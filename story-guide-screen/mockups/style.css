@@ -1,0 +1,111 @@
+/* Teller's Forge Story Guide Screen - shared mock-up look.
+   For checking the look only. Nothing here works. */
+
+:root {
+  --bg: #000;
+  --panel: #0b0b0b;
+  --frame: #3a3a3a;
+  --frame-soft: #222;
+  --text: #f2f2f2;
+  --muted: #9a9a9a;
+  --dim: #5c5c5c;
+  --accent: #f0b429;        /* the one highlight color: whose turn, needs attention */
+  --accent-ink: #1a1200;
+  --live: #3ddc84;          /* connection: live */
+  --wait: #f0b429;          /* connection: reconnecting */
+  --font: "Segoe UI", "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.frame {
+  border: 1px solid var(--frame);
+  background: var(--panel);
+  border-radius: 4px;
+}
+
+.label {
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.muted { color: var(--muted); }
+.accent { color: var(--accent); }
+
+.btn {
+  display: inline-block;
+  border: 1px solid var(--frame);
+  background: #111;
+  color: var(--text);
+  padding: 5px 12px;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 13px;
+  cursor: default;
+}
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
+.dot {
+  display: inline-block;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--live);
+  vertical-align: middle;
+}
+.dot.wait { background: var(--wait); }
+.dot.off { background: var(--dim); }
+
+.chip {
+  display: inline-block;
+  font-size: 12px;
+  border: 1px solid var(--frame);
+  border-radius: 3px;
+  padding: 1px 6px;
+  color: var(--text);
+}
+
+.portrait {
+  background: #1a1a1a center/cover no-repeat;
+  border: 1px solid var(--frame);
+  border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.switch {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--muted);
+}
+.switch i {
+  width: 30px; height: 16px; border-radius: 8px;
+  background: #333; position: relative; display: inline-block;
+}
+.switch i::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 12px; height: 12px; border-radius: 50%; background: #888;
+}
+.switch.on i { background: var(--accent); }
+.switch.on i::after { left: 16px; background: var(--accent-ink); }
+
+/* Mock-up page chrome (not part of the app) */
+.mock-note {
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px dashed var(--frame-soft);
+  margin-top: 28px;
+  padding: 12px 0 40px;
+  max-width: 900px;
+}
+.mock-note b { color: var(--text); }

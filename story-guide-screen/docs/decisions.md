@@ -1,0 +1,24 @@
+# Decisions
+
+Every decision about the app, with its date. Newest at the bottom.
+
+## 2026-12-04
+
+- **Tech:** one Kotlin + Compose Multiplatform codebase builds the Windows host, the Debian host and the Android app. The host does all the math and has final say.
+- **Clients are real apps.** The Android app is a proper installed app with Player and Table modes. HTML is used only for visual mock-ups.
+- **Connection:** the app reconnects the moment it is opened or looked at, shows the last known information at once, and catches up on missed changes ("While you were away"). A background connection is optional, off by default. See `connection.md`.
+- **Keep screen on:** a switch keeps the window open and the screen awake even if the connection drops. On by default in Table mode, off by default in Player mode.
+- **Same game, same credentials:** each saved game has a permanent ID and join key; each phone gets a permanent seat. Phones reconnect to the same game across pauses, restarts and days, as long as both devices are on and on the same network.
+- **Concept rule kept:** the first test version is everything in the concept (section 10). Milestones are checkpoints on the way.
+- **Concept rule kept:** other devices with a web browser can join too (section 3), built last.
+- **Distro:** the app will be included in the user's own Linux distro as a `.deb`.
+- **Milestones:** 0 mock-ups → 1 connect and track a hero → 2 combat → 3 game data → 4 AI helper → 5 Debian, installers, browser clients, polish.
+- **Mock-ups:** look tentatively approved; to revisit stats, art choices, double-tap, extra buttons.
+- **Versions:** Kotlin 2.4.21, Compose Multiplatform 1.13.0, Android Gradle Plugin 9.5.3, Gradle 9.9.3, Java 21, Android compile SDK 37, minimum Android 8 (SDK 26).
+
+## 2026-12-05
+
+- **Licence (owner's ruling):** the game system is Creative Commons (CC BY-SA 4.0). The name Teller's Forge, its branding, creative works made from it by the owner, and any physical products (hardware, accessories) are not Creative Commons. The owner may still change the licence. The app's code is under the MIT licence, like the Teller's Forge scripts; the rules it contains stay CC BY-SA 4.0.
+- **Where the app lives:** as the folder `story-guide-screen/` inside the public Teller's Forge GitHub project (tellersforge/tellersforge), because the app carries the Teller's Forge rules.
+- **Art:** original Teller's Forge art is fine to show publicly (owner's ruling).
+- **Hard division from adapted stories (owner's ruling):** adapted Creative Commons stories and their images may be published under their own licences, as separate story packs, each with its own credits and licence. They never become part of the app's own look, examples or built-in content, and nothing from them is shown as if it were original Teller's Forge work. The app keeps each story pack's licence and credits with it and shows them.

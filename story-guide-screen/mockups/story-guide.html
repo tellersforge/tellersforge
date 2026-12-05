@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock-up: Story Guide screen</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding: 16px; }
+  .app { width: 1560px; height: 900px; display: grid; gap: 10px;
+         grid-template-rows: 46px 1fr 150px; }
+
+  /* Top bar */
+  .top { display: flex; align-items: center; gap: 18px; padding: 0 14px; }
+  .top .game { font-weight: 600; font-size: 17px; }
+  .tabs { display: flex; gap: 2px; margin-left: 12px; }
+  .tabs span { padding: 6px 12px; font-size: 13px; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tabs span.on { color: var(--text); border-color: var(--accent); }
+  .top .spacer { flex: 1; }
+  .seats { display: flex; gap: 12px; font-size: 13px; }
+  .hosting { display: flex; border: 1px solid var(--frame); border-radius: 3px; overflow: hidden; font-size: 13px; }
+  .hosting span { padding: 4px 10px; color: var(--muted); }
+  .hosting span.on { background: var(--live); color: #001a0c; font-weight: 600; }
+
+  /* Middle */
+  .mid { display: grid; grid-template-columns: 250px 1fr 400px; gap: 10px; min-height: 0; }
+  .col { padding: 12px; min-height: 0; overflow: hidden; }
+
+  /* Turn order */
+  .turn { list-style: none; margin: 10px 0 0; padding: 0; }
+  .turn li { display: flex; align-items: center; gap: 8px; padding: 7px 8px; margin-bottom: 4px;
+             border: 1px solid var(--frame-soft); border-radius: 3px; font-size: 14px; }
+  .turn li .grip { color: var(--dim); letter-spacing: -2px; font-size: 12px; }
+  .turn li .cour { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .turn li.now { border-color: var(--accent); background: #1d1606; }
+  .turn li.now .name { color: var(--accent); font-weight: 600; }
+  .turn li.enemy .name::after { content: " (enemy)"; color: var(--dim); font-size: 11px; }
+  .round { display: flex; justify-content: space-between; align-items: baseline; }
+
+  /* Fight */
+  .fight { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .side h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .group { border: 1px dashed var(--frame); border-radius: 4px; padding: 8px; margin-bottom: 12px; }
+  .group .gname { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .card { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center;
+          border: 1px solid var(--frame); border-radius: 4px; padding: 7px; margin-bottom: 6px; background: #0f0f0f; }
+  .card .portrait { width: 54px; height: 54px; font-size: 18px; }
+  .card .n { font-weight: 600; }
+  .card .who { font-size: 12px; color: var(--muted); }
+  .card .conds { margin-top: 3px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .life { text-align: right; }
+  .life b { font-size: 22px; }
+  .life span { color: var(--muted); }
+  .life small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .1em; }
+  .card.attacker { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .card.target { border-color: #fff; }
+  .card.out { opacity: .32; }
+  .tag { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; padding: 1px 5px; border-radius: 2px; }
+  .tag.atk { background: var(--accent); color: var(--accent-ink); }
+  .tag.tgt { background: #fff; color: #000; }
+  .hint { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+  .hint b { color: var(--text); }
+
+  /* Right column */
+  .right { display: grid; grid-template-rows: auto auto 1fr; gap: 10px; min-height: 0; }
+  .stat { padding: 12px; }
+  .stat .head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .stat .head .portrait { width: 48px; height: 48px; }
+  .stat table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .stat td { padding: 3px 0; border-bottom: 1px solid var(--frame-soft); }
+  .stat td:last-child { text-align: right; font-weight: 600; }
+  .stat .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .stat p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+  .approve { padding: 12px; border-color: var(--accent); }
+  .approve .req { font-size: 14px; margin: 6px 0 10px; }
+  .approve .req b { color: var(--accent); }
+
+  .ai { padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .tip { font-size: 13px; color: var(--muted); border-left: 2px solid var(--frame); padding-left: 8px; }
+  .suggest { border: 1px solid var(--frame); border-radius: 4px; padding: 10px; }
+  .suggest .q { font-size: 14px; margin-bottom: 10px; }
+  .row { display: flex; gap: 6px; }
+
+  /* Bottom: show on table */
+  .bottom { display: grid; grid-template-columns: 140px repeat(4, 180px) 1fr; gap: 12px; padding: 12px; align-items: stretch; }
+  .bottom .intro { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .thumb { border: 1px solid var(--frame); border-radius: 4px; background: #151515 center/cover no-repeat;
+           position: relative; display: flex; align-items: flex-end; }
+  .thumb span { background: rgba(0,0,0,.75); font-size: 12px; padding: 3px 6px; width: 100%; }
+  .thumb.on { border: 2px solid var(--accent); }
+  .thumb.on::before { content: "On the Table"; position: absolute; top: 6px; left: 6px;
+                      background: var(--accent); color: var(--accent-ink); font-size: 10px; font-weight: 700;
+                      letter-spacing: .1em; text-transform: uppercase; padding: 2px 6px; border-radius: 2px; }
+  .thumb.map { background-image: repeating-linear-gradient(45deg, #161616 0 10px, #1c1c1c 10px 20px); }
+  .situation { display: flex; flex-direction: column; gap: 6px; }
+  .situation .box { flex: 1; border: 1px solid var(--frame); border-radius: 3px; padding: 8px; font-size: 14px; background: #070707; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="top frame">
+    <span class="game">The Ember Bridge</span>
+    <span class="muted" style="font-size:13px">Sample game · d20</span>
+    <div class="tabs">
+      <span class="on">Fight</span><span>Scene</span><span>Heroes</span><span>Notes &amp; Plot</span><span>Library</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="seats">
+      <span><span class="dot"></span> Bill</span>
+      <span><span class="dot"></span> Jo</span>
+      <span><span class="dot wait"></span> Sam <span class="muted">reconnecting…</span></span>
+      <span><span class="dot"></span> Table</span>
+    </div>
+    <span class="btn">▦ QR code</span>
+    <div class="hosting"><span class="on">● Live</span><span>Paused</span></div>
+    <span class="switch"><i></i> Listening: Off</span>
+  </div>
+
+  <!-- MIDDLE -->
+  <div class="mid">
+
+    <!-- Turn order -->
+    <div class="col frame">
+      <div class="round"><span class="label">Turn order</span><span class="muted" style="font-size:12px">Round 3</span></div>
+      <ul class="turn">
+        <li class="enemy"><span class="grip">⋮⋮</span><span class="name">Ember Brute</span><span class="cour">14</span></li>
+        <li class="now"><span class="grip">⋮⋮</span><span class="name">▶ Capt. Sweatpants</span><span class="cour">13</span></li>
+        <li><span class="grip">⋮⋮</span><span class="name">Mara Vey</span><span class="cour">11</span></li>
+        <li class="enemy"><span class="grip">⋮⋮</span><span class="name">Blood Bug 1</span><span class="cour">10</span></li>
+        <li><span class="grip">⋮⋮</span><span class="name">Tamsin Reed</span><span class="cour">9</span></li>
+        <li class="enemy"><span class="grip">⋮⋮</span><span class="name">Blood Bug 2</span><span class="cour">8</span></li>
+      </ul>
+      <p class="muted" style="font-size:12px;margin-top:12px">Sorted by Courage, highest first. Drag ⋮⋮ to change the order.</p>
+      <div style="margin-top:14px"><span class="btn primary">Next turn ▸</span></div>
+    </div>
+
+    <!-- The fight -->
+    <div class="col frame">
+      <p class="hint"><b>Captain Sweatpants</b> attacks → <b>Ember Brute</b>. Tap a different card to change the target.</p>
+      <div class="fight">
+        <div class="side">
+          <h3>Heroes</h3>
+          <div class="group">
+            <div class="gname">On the bridge</div>
+            <div class="card attacker">
+              <div class="portrait">CS</div>
+              <div><div class="n">Captain Sweatpants <span class="tag atk">Attacker</span></div><div class="who">Bill</div></div>
+              <div class="life"><small>Life</small><b>6</b><span> / 8</span></div>
+            </div>
+            <div class="card">
+              <div class="portrait">TR</div>
+              <div><div class="n">Tamsin Reed</div><div class="who">Sam</div>
+                <div class="conds"><span class="chip">Stunned 1</span></div></div>
+              <div class="life"><small>Life</small><b>9</b><span> / 11</span></div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="gname">On the ridge · out of reach</div>
+            <div class="card out">
+              <div class="portrait">MV</div>
+              <div><div class="n">Mara Vey</div><div class="who">Jo</div></div>
+              <div class="life"><small>Life</small><b>10</b><span> / 10</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side">
+          <h3>Enemies</h3>
+          <div class="group">
+            <div class="gname">On the bridge</div>
+            <div class="card target">
+              <div class="portrait" style="background-image:url(art/enemy_magma_elemental.jpg)"></div>
+              <div><div class="n">Ember Brute <span class="tag tgt">Target</span></div><div class="who">Giant</div></div>
+              <div class="life"><small>Life</small><b>19</b><span> / 24</span></div>
+            </div>
+            <div class="card">
+              <div class="portrait">BB</div>
+              <div><div class="n">Blood Bug 1</div><div class="who">Vermin</div>
+                <div class="conds"><span class="chip">Slowed 2</span></div></div>
+              <div class="life"><small>Life</small><b>3</b><span> / 5</span></div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="gname">On the ridge · out of reach</div>
+            <div class="card out">
+              <div class="portrait">BB</div>
+              <div><div class="n">Blood Bug 2</div><div class="who">Vermin</div></div>
+              <div class="life"><small>Life</small><b>5</b><span> / 5</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div class="right">
+      <div class="stat frame">
+        <div class="head">
+          <div class="portrait" style="background-image:url(art/enemy_magma_elemental.jpg)"></div>
+          <div><div style="font-weight:600">Ember Brute</div><div class="muted" style="font-size:12px">Stat block · from the wiki</div></div>
+        </div>
+        <div class="grid2">
+          <table>
+            <tr><td>Attack</td><td>14</td></tr>
+            <tr><td>Parry</td><td>9</td></tr>
+            <tr><td>Dodge</td><td>6</td></tr>
+          </table>
+          <table>
+            <tr><td>Armour</td><td>3</td></tr>
+            <tr><td>Life</td><td>19 / 24</td></tr>
+            <tr><td>Courage</td><td>14</td></tr>
+          </table>
+        </div>
+        <p>Weapon: great maul, 2d6+3. Burning beard: anyone who strikes it bare-handed takes 1d6.</p>
+      </div>
+
+      <div class="approve frame">
+        <span class="label accent">Needs your OK</span>
+        <div class="req"><b>Bill</b> wants to use a <b>Healing Draught</b> (Life +1d6) on Captain Sweatpants.</div>
+        <div class="row"><span class="btn primary">Approve</span><span class="btn">Decline</span></div>
+      </div>
+
+      <div class="ai frame">
+        <span class="label">AI helper · local</span>
+        <div class="tip">Tamsin's Stunned ends at the end of this round.</div>
+        <div class="tip">The Ember Brute is on the cracked part of the bridge.</div>
+        <div class="suggest">
+          <div class="q">“Captain Sweatpants has been poisoned by the Blood Bug.”</div>
+          <div class="row"><span class="btn primary">Accept</span><span class="btn">Edit</span><span class="btn">Decline</span></div>
+        </div>
+        <div style="margin-top:auto"><span class="btn">Ask AI (copy packet)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: SHOW ON TABLE -->
+  <div class="bottom frame">
+    <div class="intro"><span class="label">Show on Table</span><span class="muted" style="font-size:12px">Click a picture to put it on the Table screen.</span></div>
+    <div class="thumb on" style="background-image:url(art/scene_misty_wilds.jpg)"><span>Misty wilds</span></div>
+    <div class="thumb" style="background-image:url(art/scene_great_library.jpg)"><span>The great library</span></div>
+    <div class="thumb map"><span>Local map</span></div>
+    <div class="thumb" style="background-image:url(art/enemy_magma_elemental.jpg)"><span>Encounter: creatures</span></div>
+    <div class="situation">
+      <span class="label">Situation line</span>
+      <div class="box">The bridge is cracking under the Ember Brute's weight.</div>
+      <div><span class="btn primary">Send to Table</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="mock-note">
+  <b>Mock-up only.</b> Story Guide screen on a wide computer screen, during a fight. Nothing here works yet; it is for checking the look.
+  Sample names and numbers are made up. Pictures are original Teller's Forge art (book fan art and the Bestiary).
+</div>
+
+<script>
+  /* Mock-up helper: shrink the whole screen to fit the browser window. */
+  function fit() { document.querySelector('.app').style.zoom = Math.min(1, (window.innerWidth - 32) / 1560); }
+  fit(); window.addEventListener('resize', fit);
+</script>
+</body>
+</html>

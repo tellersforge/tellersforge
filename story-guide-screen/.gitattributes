@@ -1,0 +1,7 @@
+# Line endings: store text with Linux-style endings; Windows scripts keep Windows-style.
+* text=auto eol=lf
+*.bat text eol=crlf
+gradlew text eol=lf
+*.jpg binary
+*.png binary
+*.jar binary
