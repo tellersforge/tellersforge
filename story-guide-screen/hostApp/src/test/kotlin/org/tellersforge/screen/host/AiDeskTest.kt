@@ -233,6 +233,48 @@ class AiDeskTest {
     }
 
     @Test
+    fun theAppNeverPicksACustomModelByListOrder() {
+        // Seen on the PC test: a writing model listed first was picked.
+        assertEquals("gemma3:4b", OllamaClient.pickDefault(listOf("mireth-teacher:latest", "mireth-dictation:latest", "gemma3:4b", "llama3.1:8b")))
+        assertEquals("gemma3:latest", OllamaClient.pickDefault(listOf("gemma3:12b", "gemma3:latest")))
+        assertEquals("llama3.1:8b", OllamaClient.pickDefault(listOf("mireth-grammar:latest", "llama3.1:8b")))
+        assertNull(OllamaClient.pickDefault(listOf("mireth-teacher:latest", "my-gemma3:latest")))
+        // An older automatic pick is replaced; the Story Guide's own pick is kept.
+        val f = File(Files.createTempDirectory("tf-set").toFile(), "ai-settings.json")
+        f.writeText("""{"model":"mireth-teacher:latest"}""")
+        assertFalse(AiSettings.load(f).modelChosen)
+    }
+
+    @Test
+    fun nearDuplicateCardsAndTipsAreDropped() {
+        val s = setup()
+        val desk = s.desk()
+        s.model.reply = """{"tips":["Remember the Bi-son can charge once per fight.","Remember: the Bi-son can charge once in the fight."],
+            "suggestions":[{"text":"A Bi-son stampedes toward the heroes.","encounter":"Bi-son stampede"},
+                           {"text":"A Bi-son stampede thunders toward the party!","encounter":"Bi-son stampede"},
+                           {"text":"Steam hisses from a vent nearby."}]}"""
+        assertEquals(3, desk.think())
+        assertEquals(1, desk.notes.value.tips.size)
+        assertEquals(listOf("A Bi-son stampedes toward the heroes.", "Steam hisses from a vent nearby."), desk.notes.value.cards.map { it.text })
+        // Asked again, the AI says the same things in other words: nothing new is added.
+        s.model.reply = """{"tips":["The Bi-son can charge once per fight, remember."],
+            "suggestions":[{"text":"The Bi-son herd stampedes at the heroes.","encounter":"Bi-son stampede"},{"text":"A vent hisses steam nearby."}]}"""
+        assertEquals(0, desk.think())
+        // A declined idea doesn't come back either.
+        desk.decline(desk.notes.value.cards.last().id)
+        assertEquals(0, desk.think())
+    }
+
+    @Test
+    fun askAiCanOpenAChosenBrowser() {
+        assertEquals(listOf(listOf("cmd", "/c", "start", "", "chrome", "https://claude.ai/new")), OnlineAi.commands("Chrome", "https://claude.ai/new", windows = true))
+        assertEquals("google-chrome", OnlineAi.commands("Chrome", "u", windows = false).first().first())
+        assertTrue(OnlineAi.commands("System default", "u", windows = true).isEmpty())
+        assertEquals("Chrome", OnlineAi.nextBrowser("System default"))
+        assertEquals("System default", AiSettings().browser)
+    }
+
+    @Test
     fun aStoryZipCanCarryItsOwnContextMap() {
         val story = "# Mill\n- **Licence:** CC BY 4.0\n- **Credits:** Test.\n".toByteArray()
         val map = "# Context map: Mill\n## Scenes\n### Yard\n".toByteArray()

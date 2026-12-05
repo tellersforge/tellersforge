@@ -15,6 +15,7 @@ import org.tellersforge.screen.ai.Effect
 import org.tellersforge.screen.ai.EffectKind
 import org.tellersforge.screen.ai.LiveContext
 import org.tellersforge.screen.ai.Prompts
+import org.tellersforge.screen.ai.SameIdea
 import org.tellersforge.screen.ai.Suggestion
 import org.tellersforge.screen.ai.SummaryRule
 import org.tellersforge.screen.ai.TalkLine
@@ -178,12 +179,21 @@ class AiDesk(
         return synchronized(this) {
             val reply = AiReplyReader.read(text, table.view.value, table.story.value)
             val n0 = notesState.value
-            val known = (n0.tips.map { it.text } + n0.cards.map { it.text } + n0.log + n0.declined).map { it.lowercase() }.toSet()
+            // Anything already said, shown, accepted or declined counts as known, even in other words.
+            val knownTexts = n0.tips.map { it.text } + n0.cards.map { it.text } + n0.log + n0.declined
             var added = 0
             update { n ->
                 var id = n.nextId
-                val tips = reply.tips.filter { it.lowercase() !in known }.map { Tip(id++, it) }
-                val cards = reply.suggestions.filter { it.first.lowercase() !in known }.map { (t, e) -> Suggestion(id++, t, e) }
+                val tips = mutableListOf<Tip>()
+                reply.tips.forEach { t ->
+                    if (knownTexts.none { SameIdea.same(it, t) } && tips.none { SameIdea.same(it.text, t) }) tips += Tip(id++, t)
+                }
+                val cards = mutableListOf<Suggestion>()
+                reply.suggestions.forEach { (t, e) ->
+                    val waiting = n.cards + cards
+                    val repeat = knownTexts.any { SameIdea.same(it, t) } || waiting.any { SameIdea.same(it.text, t) || SameIdea.sameChange(it.effect, e) }
+                    if (!repeat) cards += Suggestion(id++, t, e)
+                }
                 added = tips.size + cards.size
                 n.copy(tips = (n.tips + tips).takeLast(AiNotes.MAX_TIPS), cards = n.cards + cards, nextId = id)
             }

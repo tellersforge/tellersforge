@@ -1,10 +1,8 @@
 package org.tellersforge.screen.host
 
-import java.awt.Desktop
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
-import java.net.URI
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,12 +82,13 @@ class AiHelper(
     init { useSettings(settingsState.value) }
 
     private fun useSettings(s: AiSettings) {
-        desk.model = if (s.model.isNotBlank()) OllamaClient(s.ollamaUrl, s.model) else null
-        if (s.model.isBlank()) queue {
-            // No model picked yet: take the first one Ollama has.
-            runCatching { OllamaClient.models(s.ollamaUrl) }.getOrNull()?.firstOrNull()?.let { m ->
-                changeSettings { it.copy(model = m) }
-            }
+        desk.model = if (s.model.isNotBlank() && s.modelChosen) OllamaClient(s.ollamaUrl, s.model) else null
+        if (!s.modelChosen) queue {
+            // No model picked yet: take a general chat model, never a custom one (such as a writing model).
+            val installed = runCatching { OllamaClient.models(s.ollamaUrl) }.getOrNull() ?: return@queue
+            val m = OllamaClient.pickDefault(installed)
+            if (m != null) changeSettings { it.copy(model = m, modelChosen = false) }
+            else say("No general chat model found in Ollama. Pick a model in AI settings, or install one (ollama pull gemma3:4b).")
         }
     }
 
@@ -140,8 +139,10 @@ class AiHelper(
         copy(desk.askAiPacket(question))
         val service = settingsState.value.onlineAi
         val url = OnlineAi.services[service].orEmpty()
-        if (url.isNotEmpty()) runCatching { Desktop.getDesktop().browse(URI(url)) }
-        say(if (url.isEmpty()) "Ask AI packet copied. Paste it into your AI." else "Ask AI packet copied. Paste it into $service.")
+        if (url.isEmpty()) { say("Ask AI packet copied. Paste it into your AI."); return }
+        val browser = settingsState.value.browser
+        val note = OnlineAi.open(url, browser)
+        say("Ask AI packet copied. Paste it into $service." + (note?.let { " $it" } ?: ""))
     }
 
     override fun changeSettings(change: (AiSettings) -> AiSettings) {
@@ -156,7 +157,7 @@ class AiHelper(
         val models = try { OllamaClient.models(s.ollamaUrl) } catch (e: AiProblem) { say(e.message ?: ""); return@queue }
         if (models.isEmpty()) { say("Ollama has no models installed yet."); return@queue }
         val next = models[(models.indexOf(s.model) + 1).mod(models.size)]
-        changeSettings { it.copy(model = next) }
+        changeSettings { it.copy(model = next, modelChosen = true) }
         say("Local AI model: $next")
     }
 

@@ -16,7 +16,7 @@ import org.tellersforge.screen.ai.describe
  * cards. The packets are written to `hostApp/build/ai-check/` to read.
  *
  * Settings: `TF_OLLAMA` (default http://localhost:11434) and `TF_MODEL`
- * (default: the first model installed).
+ * (default: the model picked in AI settings, else the first general chat model, never a custom one).
  * Ends with 0 when everything worked, 2 when Ollama can't be reached, 1 on any other problem.
  */
 fun main() {
@@ -62,8 +62,10 @@ fun main() {
     step("Local AI (Ollama)")
     val url = System.getenv("TF_OLLAMA")?.takeIf { it.isNotBlank() } ?: AiSettings().ollamaUrl
     val models = try { OllamaClient.models(url) } catch (e: AiProblem) { println("NO OLLAMA: ${e.message}"); exitProcess(2) }
-    val model = System.getenv("TF_MODEL")?.takeIf { it.isNotBlank() } ?: models.firstOrNull()
-        ?: run { println("NO OLLAMA MODEL: Ollama has no models installed."); exitProcess(2) }
+    val model = System.getenv("TF_MODEL")?.takeIf { it.isNotBlank() }
+        ?: AiSettings.load().takeIf { it.modelChosen }?.model?.takeIf { it in models }
+        ?: OllamaClient.pickDefault(models)
+        ?: run { println("NO OLLAMA MODEL: no general chat model installed (have: ${models.joinToString()}). Set TF_MODEL."); exitProcess(2) }
     println("OK: Ollama at $url has ${models.size} models; using $model")
     desk.model = OllamaClient(url, model)
 

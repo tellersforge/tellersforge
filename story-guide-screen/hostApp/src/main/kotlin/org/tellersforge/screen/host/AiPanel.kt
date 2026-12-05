@@ -85,6 +85,7 @@ fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions)
         Btn(if (view.settings.onlineAi == "Copy only") "Ask AI (copy)" else "Ask AI (${view.settings.onlineAi})") { actions.askAi(question) }
         SmallBtn("Service ›") { actions.changeSettings { it.copy(onlineAi = OnlineAi.next(it.onlineAi)) } }
     }
+    SmallBtn("Browser: ${view.settings.browser}  ›") { actions.changeSettings { it.copy(browser = OnlineAi.nextBrowser(it.browser)) } }
 
     Line()
     Small("Prep: copy the prep packet into a big online AI (such as Claude Opus), then copy its context map and paste it here.", Look.Muted)
@@ -211,7 +212,8 @@ private fun Settings(settings: AiSettings, actions: AiActions) {
         Field(ollama, 220) { ollama = it }
         SmallBtn("Save") { actions.changeSettings { it.copy(ollamaUrl = ollama.trim()) } }
     }
-    SmallBtn("Model: ${settings.model.ifBlank { "first installed" }}  ›") { actions.nextModel() }
+    SmallBtn("Model: ${settings.model.ifBlank { "none yet" }}  ›") { actions.nextModel() }
+    Small(if (settings.modelChosen) "Picked by you." else "Picked by the app (a general chat model). Click to choose another.", Look.Muted)
     Small("Whisper (whisper-server) address", Look.Muted)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Field(whisper, 220) { whisper = it }

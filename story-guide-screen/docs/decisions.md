@@ -75,3 +75,9 @@ Every decision about the app, with its date. Newest at the bottom.
 - **Settings per computer:** `~/Teller's Forge Screen/ai-settings.json` (Ollama address and model, Whisper address, online AI, tips by themselves). The first installed Ollama model is used until another is picked. AI notes per game: `ai-notes.json`.
 - **d100:** every AI packet states the story's dice edition, and for d100 tells the AI not to use d20 maths.
 - **Checks without the window:** `:hostApp:aiCheck` runs the AI helper on the test story and test map against the real Ollama in a scratch folder.
+
+## 2026-12-05 (after the Milestone 4 PC test)
+
+- **Model choice:** the app never picks a custom Ollama model (such as a writing model) because Ollama lists it first. Until the Story Guide picks one, it uses the first general chat model installed (gemma3, llama3.x, qwen, mistral, phi). An older automatic pick is replaced on the next start; a model the Story Guide picked is kept (`modelChosen` in `ai-settings.json`).
+- **No near-duplicate tips or cards:** an AI idea whose words mostly match one already shown, accepted or declined, or a card with the same change as one waiting, is dropped.
+- **Ask AI browser:** the Story Guide picks Chrome, Edge, Firefox or the system default. It falls back to the default browser with a note.

@@ -24,10 +24,12 @@ The whole packet is kept to about 8,000 characters (drawers and the oldest talk 
 - **Ask AI:** copies a packet (the layers plus the Story Guide's question) and opens the chosen online AI (Claude, ChatGPT, Gemini, or copy only) in the browser. No paid service hookup: the Story Guide pastes it in.
 - **Add to the table talk:** type what happened when not listening, or to correct Whisper.
 - **AI settings:** the Ollama address and model, the Whisper address, and whether tips come by themselves after new talk. Saved per computer in `~/Teller's Forge Screen/ai-settings.json`.
+- **Ask AI browser:** "Browser: … ›" picks Chrome, Edge, Firefox or the system default, so the AI opens in the browser that is signed in. If the chosen browser can't be found, the default one opens and the panel says so.
+- **Near-duplicates are dropped:** a tip or card that says the same as one already shown, accepted or declined (most of its words match), or a card with the same change as one waiting, is not added again.
 
 ## Setting up the local AI
 
-1. **Ollama** (local AI): already installed for the Writing Suite. Any chat model works; a 4B model (such as gemma3:4b) answers in seconds, a 12B model gives better tips. The app picks the first installed model until another is chosen in AI settings.
+1. **Ollama** (local AI): already installed for the Writing Suite. A 4B model (such as gemma3:4b) answers in seconds, a 12B model gives better tips. Until the Story Guide picks a model in AI settings, the app picks the first *general* chat model installed (gemma3, llama3.x, qwen, mistral, phi), never a custom one such as a writing model. With no general model installed it asks the Story Guide to pick one.
 2. **Whisper** (speech to text): install whisper.cpp's server (`whisper-server`, in the Windows release zips of whisper.cpp) and a model file (such as `ggml-base.en.bin`), then start it before the session:
 
    ```
@@ -40,7 +42,7 @@ Without Ollama, everything except tips, cards and the summary still works (map, 
 
 ## Checking it without the window
 
-`gradlew :hostApp:aiCheck` opens the test story with its test map in a scratch folder (never the real games), shows the layers, rolls a travel encounter, and asks the real local AI for a summary, tips and cards. It writes `context.txt`, `ask-ai-packet.txt` and `prep-packet.txt` to `hostApp/build/ai-check/`. Settings: `TF_OLLAMA` and `TF_MODEL`. It ends with "AI CHECK PASSED", or "NO OLLAMA" when Ollama can't be reached.
+`gradlew :hostApp:aiCheck` opens the test story with its test map in a scratch folder (never the real games), shows the layers, rolls a travel encounter, and asks the real local AI for a summary, tips and cards. It writes `context.txt`, `ask-ai-packet.txt` and `prep-packet.txt` to `hostApp/build/ai-check/`. Settings: `TF_OLLAMA` and `TF_MODEL` (otherwise the model picked in AI settings, else the first general chat model). It ends with "AI CHECK PASSED", or "NO OLLAMA" when Ollama can't be reached.
 
 ## The context map format
 

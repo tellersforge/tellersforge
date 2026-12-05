@@ -36,12 +36,20 @@ interface LocalModel {
 data class AiSettings(
     /** Where Ollama listens. It is the local AI already set up for the Writing Suite. */
     val ollamaUrl: String = "http://localhost:11434",
-    /** The Ollama model to use; empty means the first one installed. */
+    /** The Ollama model to use; empty means the first general chat model installed (never a custom one). */
     val model: String = "",
+    /**
+     * True once the Story Guide picked the model in AI settings. Until then the
+     * app picks a general chat model by itself each start (and replaces an older
+     * automatic pick, such as a custom writing model picked by list order).
+     */
+    val modelChosen: Boolean = false,
     /** Where whisper.cpp's server listens (its /inference door). */
     val whisperUrl: String = "http://127.0.0.1:8080",
     /** Which online AI the "Ask AI" button opens. */
     val onlineAi: String = "Claude",
+    /** Which browser it opens in: the one signed in to the AI service. */
+    val browser: String = "System default",
     /** Ask the local AI for tips by itself after each new bit of table talk. */
     val autoTips: Boolean = true,
 ) {
@@ -72,6 +80,45 @@ object OnlineAi {
     fun next(current: String): String {
         val names = services.keys.toList()
         return names[(names.indexOf(current) + 1).mod(names.size)]
+    }
+
+    val browsers = listOf("System default", "Chrome", "Edge", "Firefox")
+
+    fun nextBrowser(current: String): String = browsers[(browsers.indexOf(current) + 1).mod(browsers.size)]
+
+    /** How to start a browser by name on this computer, tried in order. */
+    fun commands(browser: String, url: String, windows: Boolean): List<List<String>> {
+        if (windows) {
+            // "start" finds browsers that Windows knows by name (chrome, msedge, firefox).
+            val exe = mapOf("Chrome" to "chrome", "Edge" to "msedge", "Firefox" to "firefox")[browser] ?: return emptyList()
+            return listOf(listOf("cmd", "/c", "start", "", exe, url))
+        }
+        val names = when (browser) {
+            "Chrome" -> listOf("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
+            "Edge" -> listOf("microsoft-edge", "microsoft-edge-stable")
+            "Firefox" -> listOf("firefox")
+            else -> emptyList()
+        }
+        return names.map { listOf(it, url) }
+    }
+
+    /**
+     * Opens [url] in the chosen browser. Falls back to the system's default
+     * browser; returns a plain note when it had to.
+     */
+    fun open(url: String, browser: String): String? {
+        val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
+        for (cmd in commands(browser, url, windows)) {
+            val ok = runCatching {
+                val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
+                // "start" returns at once; a missing Linux browser fails at once too.
+                !p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() == 0
+            }.getOrDefault(false)
+            if (ok) return null
+        }
+        runCatching { java.awt.Desktop.getDesktop().browse(URI(url)) }
+            .onFailure { return "Couldn't open a browser. The packet is copied; open your AI by hand." }
+        return if (browser == "System default") null else "Couldn't find $browser, so the default browser opened."
     }
 }
 
@@ -124,6 +171,24 @@ class OllamaClient(private val baseUrl: String, private val model: String) : Loc
     }
 
     companion object {
+        /**
+         * General chat models the app may pick by itself, best first. Anything
+         * else, such as a custom model built for another job (a writing model),
+         * is only used when the Story Guide picks it in AI settings.
+         */
+        val GENERAL_MODELS = listOf("gemma3", "llama3.1", "llama3.2", "llama3.3", "llama3", "qwen3", "qwen2.5", "mistral", "phi4", "gemma2", "phi3")
+
+        /** The model to use when none is picked: the first general chat model installed, never a custom one. */
+        fun pickDefault(installed: List<String>): String? {
+            fun family(name: String) = name.substringBefore(':')
+            for (f in GENERAL_MODELS) {
+                val matches = installed.filter { family(it) == f }
+                // Prefer the plain or "latest" tag over a size we don't know is best.
+                if (matches.isNotEmpty()) return matches.firstOrNull { it == f || it.endsWith(":latest") } ?: matches.first()
+            }
+            return null
+        }
+
         /** The models installed in Ollama, by name. Throws [AiProblem] when Ollama can't be reached. */
         fun models(baseUrl: String): List<String> {
             val response = try {

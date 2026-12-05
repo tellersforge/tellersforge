@@ -140,3 +140,34 @@ fun Effect.describe(save: GameSave, pack: StoryPack?): String {
         }
     }
 }
+
+/**
+ * Small local models often say the same thing twice in other words
+ * ("A Bi-son stampedes toward the heroes" / "A Bi-son stampede thunders toward the party").
+ * Two texts count as the same idea when most of their words match.
+ */
+object SameIdea {
+    private val skip = setOf("a", "an", "the", "of", "to", "and", "is", "are", "at", "in", "on", "for", "with", "toward", "towards", "it", "its")
+
+    fun words(text: String): Set<String> =
+        text.lowercase().split(Regex("[^a-z0-9]+")).filter { it.length > 1 && it !in skip }
+            .map { it.removeSuffix("s").removeSuffix("e") }.toSet()
+
+    /** True when the two texts share at least [share] of the smaller one's words. */
+    fun same(a: String, b: String, share: Double = 0.6): Boolean {
+        val x = words(a)
+        val y = words(b)
+        if (x.isEmpty() || y.isEmpty()) return a.trim().equals(b.trim(), ignoreCase = true)
+        val common = x.intersect(y).size.toDouble()
+        return common / minOf(x.size, y.size) >= share
+    }
+
+    /** Same change: both start the same fight, or change the same hero's same stat or item, or give the same condition. */
+    fun sameChange(a: Effect, b: Effect): Boolean = a.kind != EffectKind.NONE && a.kind == b.kind && when (a.kind) {
+        EffectKind.FIGHT -> a.encounter == b.encounter && a.creatures == b.creatures
+        EffectKind.STAT -> a.target == b.target && a.stat == b.stat
+        EffectKind.ITEM -> a.target == b.target && a.name.equals(b.name, true)
+        EffectKind.CONDITION -> a.target == b.target && a.name.equals(b.name, true)
+        EffectKind.NONE -> false
+    }
+}
