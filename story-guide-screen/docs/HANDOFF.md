@@ -5,7 +5,7 @@
 ## Where things stand
 
 - **Milestone 0 (look):** done. HTML mock-ups of the three screens are in `mockups/`: `story-guide.html`, `player.html` and `table.html`. The owner approved the look *tentatively* and will come back to it.
-- **Milestone 1 (connect and track a hero):** not started. Only the empty project skeleton exists. It shows a "hello" screen on every platform, drawn by shared code.
+- **Milestone 1 (connect and track a hero):** in progress. Step 1 of 5 (the hero rule book: heroes, stats, items, Story Guide changes and player requests, notices) is in `shared/.../game/` with 13 automatic checks. Steps: 1 rule book, 2 host listens and shows a QR code, 3 phone joins, 4 track a hero live, 5 staying connected. The screens still show the "hello" page.
 - The app lives in the public Teller's Forge project on GitHub, in the folder `story-guide-screen/`.
 
 ## What works (checked 2026-12-05)
@@ -33,6 +33,8 @@ Milestones are checkpoints only. The first test version is everything in the con
 - A d100 edition of the rules is planned alongside the d20 rules. The app will need to support both kinds of check maths.
 
 ## Known problems
+
+- Cloud sessions can't download from Google's Android site (dl.google.com is blocked), so the full Gradle build only runs on the Windows PC. The shared game logic can be checked in the cloud with a small stand-alone Kotlin build that points at `shared/src/*/kotlin/org/tellersforge/screen/game`.
 
 - The build prints a deprecation warning for `compose.desktop.currentOs` in `hostApp/build.gradle.kts`. It still works. Replace it when the Compose plugin offers the new form.
 - Windows path length: this repo needs `git config core.longpaths true`, because some source paths are long.
