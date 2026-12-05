@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -250,11 +248,4 @@ private fun SmallBtn(text: String, onClick: () -> Unit) = BasicText(
 )
 
 @Composable
-private fun Field(value: String, widthDp: Int, onChange: (String) -> Unit) = BasicTextField(
-    value = value,
-    onValueChange = onChange,
-    singleLine = true,
-    textStyle = TextStyle(color = Look.Text, fontSize = 13.sp),
-    cursorBrush = SolidColor(Look.Accent),
-    modifier = Modifier.width(widthDp.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Background).padding(4.dp),
-)
+private fun Field(value: String, widthDp: Int, onChange: (String) -> Unit) = TextBox(value, widthDp, onChange)

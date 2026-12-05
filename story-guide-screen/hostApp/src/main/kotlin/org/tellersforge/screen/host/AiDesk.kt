@@ -14,6 +14,7 @@ import org.tellersforge.screen.ai.ContextMapMarkdown
 import org.tellersforge.screen.ai.Effect
 import org.tellersforge.screen.ai.EffectKind
 import org.tellersforge.screen.ai.LiveContext
+import org.tellersforge.screen.ai.NameGuard
 import org.tellersforge.screen.ai.Prompts
 import org.tellersforge.screen.ai.SameIdea
 import org.tellersforge.screen.ai.Suggestion
@@ -157,9 +158,21 @@ class AiDesk(
         val snapshot = notesState.value
         if (snapshot.talk.isEmpty() || (!force && !SummaryRule.due(snapshot, clock()))) return false
         val ai = model ?: return false
-        val text = working {
-            ai.chat(Prompts.SUMMARY_SYSTEM, Prompts.summary(snapshot.summary, snapshot.log, snapshot.talk))
-        } ?: return false
+        val ask = Prompts.summary(snapshot.summary, snapshot.log, snapshot.talk)
+        val given = ask + "\n" + nameSources()
+        var text = working { ai.chat(Prompts.SUMMARY_SYSTEM, ask) } ?: return false
+        var invented = NameGuard.invented(text, given)
+        if (invented.isNotEmpty()) {
+            // One more try, naming what it made up.
+            text = working {
+                ai.chat(Prompts.SUMMARY_SYSTEM, ask + "\n\nDo not use these names, they are not in the notes: ${invented.joinToString()}.")
+            } ?: return false
+            invented = NameGuard.invented(text, given)
+        }
+        if (invented.isNotEmpty()) {
+            messageState.value = "The summary was skipped: the local AI made up names (${invented.joinToString()}). The talk is kept for the next try."
+            return false
+        }
         val summary = text.trim().take(2000)
         if (summary.isEmpty()) return false
         synchronized(this) {
@@ -175,24 +188,32 @@ class AiDesk(
     fun think(): Int {
         val ai = model ?: run { messageState.value = "No local AI set up. Check AI settings."; return 0 }
         val (context, recent) = synchronized(this) { context() to notesState.value.tips.map { it.text } }
-        val text = working { ai.chat(Prompts.LIVE_SYSTEM, Prompts.live(context, recent), json = true) } ?: return 0
+        val ask = Prompts.live(context, recent)
+        val text = working { ai.chat(Prompts.LIVE_SYSTEM, ask, json = true) } ?: return 0
         return synchronized(this) {
-            val reply = AiReplyReader.read(text, table.view.value, table.story.value)
+            val read = AiReplyReader.read(text, table.view.value, table.story.value)
+            // Tips and cards that make up a name are dropped: new names need the Story Guide's approval.
+            val given = ask + "\n" + nameSources()
+            val reply = read.copy(
+                tips = read.tips.filter { NameGuard.invented(it, given).isEmpty() },
+                suggestions = read.suggestions.filter { NameGuard.invented(it.first, given).isEmpty() },
+            )
             val n0 = notesState.value
-            // Anything already said, shown, accepted or declined counts as known, even in other words.
-            val knownTexts = n0.tips.map { it.text } + n0.cards.map { it.text } + n0.log + n0.declined
+            val m = matcher()
+            // Anything already said, shown, accepted or declined counts as known, even in other words or with another number.
+            val knownIdeas = n0.cards.map { it.text to it.effect } + (n0.log + n0.declined).map { it to Effect() }
             var added = 0
             update { n ->
                 var id = n.nextId
                 val tips = mutableListOf<Tip>()
                 reply.tips.forEach { t ->
-                    if (knownTexts.none { SameIdea.same(it, t) } && tips.none { SameIdea.same(it.text, t) }) tips += Tip(id++, t)
+                    val seen = (n0.tips.map { it.text } + tips.map { it.text }).any { m.same(it, Effect(), t, Effect()) }
+                    if (!seen) tips += Tip(id++, t)
                 }
                 val cards = mutableListOf<Suggestion>()
                 reply.suggestions.forEach { (t, e) ->
-                    val waiting = n.cards + cards
-                    val repeat = knownTexts.any { SameIdea.same(it, t) } || waiting.any { SameIdea.same(it.text, t) || SameIdea.sameChange(it.effect, e) }
-                    if (!repeat) cards += Suggestion(id++, t, e)
+                    val seen = (knownIdeas + cards.map { it.text to it.effect }).any { (kt, ke) -> m.same(kt, ke, t, e) }
+                    if (!seen) cards += Suggestion(id++, t, e)
                 }
                 added = tips.size + cards.size
                 n.copy(tips = (n.tips + tips).takeLast(AiNotes.MAX_TIPS), cards = n.cards + cards, nextId = id)
@@ -200,6 +221,24 @@ class AiDesk(
             if (added == 0 && reply.tips.isEmpty() && reply.suggestions.isEmpty()) messageState.value = "The local AI had nothing to add."
             added
         }
+    }
+
+    /** Every name the game knows, so the name check never mistakes a real one for an invented one. */
+    private fun nameSources(): String {
+        val pack = table.story.value
+        return (table.view.value.heroes.map { it.name } + pack?.creatures.orEmpty().map { it.name } +
+            pack?.encounters.orEmpty().flatMap { listOf(it.name, it.place) } + mapState.value?.let { m ->
+                m.scenes.flatMap { listOf(it.name, it.where, it.present, it.notes) } + m.drawers.flatMap { listOf(it.name, it.text) } + m.cards.flatMap { listOf(it.name, it.text) }
+            }.orEmpty() + gameName() + (pack?.name ?: "") + story()?.markdown.orEmpty()).joinToString("\n")
+    }
+
+    /** Tells ideas apart by what they are about: the game's heroes, creatures and encounters. */
+    private fun matcher(): SameIdea.Matcher {
+        val save = table.view.value
+        val pack = table.story.value
+        val creatures = pack?.creatures.orEmpty().map { it.name } + save.combat?.fighters.orEmpty().filter { it.creature != null }.map { it.name }
+        val encounters = pack?.encounters.orEmpty().associate { e -> e.id to e.creatures.keys.map { pack!!.creature(it)?.name ?: it } }
+        return SameIdea.Matcher(save.heroes.associate { it.id to it.name }, creatures, encounters)
     }
 
     private fun <T> working(action: () -> T): T? {

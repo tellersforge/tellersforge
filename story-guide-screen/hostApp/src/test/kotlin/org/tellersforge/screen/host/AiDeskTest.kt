@@ -266,6 +266,55 @@ class AiDeskTest {
     }
 
     @Test
+    fun theSameIdeaWithAnotherNumberOrOtherWordsIsDropped() {
+        // Seen on the PC test: egg sickness came back as Courage −2 after Life −2,
+        // and "Bi-son charges the group" got past the stampede card.
+        val s = setup()
+        val desk = s.desk()
+        s.model.reply = """{"suggestions":[
+            {"text":"The Scout Drifter feels sick after eating the hard boiled eggs.","hero":"The Scout Drifter","stat":"Life","by":-2},
+            {"text":"A Bi-son stampede thunders toward the heroes.","encounter":"Bi-son stampede"}]}"""
+        assertEquals(2, desk.think())
+        desk.accept(desk.notes.value.cards.first().id)
+        s.model.reply = """{"suggestions":[
+            {"text":"The Scout Drifter is still queasy from the eggs and loses heart.","hero":"The Scout Drifter","stat":"Courage","by":-2},
+            {"text":"The Bi-son charges the group!"},
+            {"text":"The Scout Drifter spots fresh tracks by the vents."},
+            {"text":"The Universalist feels sick from the sulfur smell.","hero":"The Universalist","stat":"Life","by":-1}]}"""
+        assertEquals(2, desk.think())
+        assertEquals(
+            listOf("A Bi-son stampede thunders toward the heroes.", "The Scout Drifter spots fresh tracks by the vents.", "The Universalist feels sick from the sulfur smell."),
+            desk.notes.value.cards.map { it.text },
+            "same subject and idea is dropped; a new idea about the same hero, or the same idea about another hero, stays",
+        )
+    }
+
+    @Test
+    fun theAiMayNotInventNames() {
+        val s = setup()
+        val desk = s.desk()
+        desk.hear("The sniper climbs the ridge to look around.")
+        // Seen on the PC test: the summary called the Scout Sniper "Elara".
+        val answers = ArrayDeque(listOf("Elara, the sniper, climbed the ridge.", "Elara climbed the ridge again."))
+        desk.model = object : LocalModel {
+            override fun chat(system: String, user: String, json: Boolean): String = if (json)
+                """{"tips":["Elara could spot the dogs from up there.","The Scout Sniper could spot the Pit Dogs from the ridge."],
+                    "suggestions":[{"text":"A trader named Bolvar waves from the road."},{"text":"A stranger waves from the road."}]}"""
+            else answers.removeFirst().also { if (answers.isEmpty()) answers.add("The Scout Sniper climbed the ridge to look around.") }
+        }
+        assertFalse(desk.summariseIfDue(force = true), "two tries with a made-up name: no summary")
+        assertContains(desk.message.value!!, "made up names (Elara)")
+        assertEquals(1, desk.notes.value.talk.size, "the talk is kept")
+        assertTrue(desk.summariseIfDue(force = true))
+        assertEquals("The Scout Sniper climbed the ridge to look around.", desk.notes.value.summary)
+        desk.think()
+        assertEquals(listOf("The Scout Sniper could spot the Pit Dogs from the ridge."), desk.notes.value.tips.map { it.text })
+        assertEquals(listOf("A stranger waves from the road."), desk.notes.value.cards.map { it.text })
+        assertTrue(org.tellersforge.screen.ai.Prompts.LIVE_SYSTEM.contains("Never invent names"))
+        assertTrue(org.tellersforge.screen.ai.Prompts.SUMMARY_SYSTEM.contains("Never invent names"))
+    }
+
+    @Test
     fun askAiCanOpenAChosenBrowser() {
         assertEquals(listOf(listOf("cmd", "/c", "start", "", "chrome", "https://claude.ai/new")), OnlineAi.commands("Chrome", "https://claude.ai/new", windows = true))
         assertEquals("google-chrome", OnlineAi.commands("Chrome", "u", windows = false).first().first())

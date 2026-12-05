@@ -79,5 +79,7 @@ Every decision about the app, with its date. Newest at the bottom.
 ## 2026-12-05 (after the Milestone 4 PC test)
 
 - **Model choice:** the app never picks a custom Ollama model (such as a writing model) because Ollama lists it first. Until the Story Guide picks one, it uses the first general chat model installed (gemma3, llama3.x, qwen, mistral, phi). An older automatic pick is replaced on the next start; a model the Story Guide picked is kept (`modelChosen` in `ai-settings.json`).
-- **No near-duplicate tips or cards:** an AI idea whose words mostly match one already shown, accepted or declined, or a card with the same change as one waiting, is dropped.
+- **No repeated ideas:** an AI idea is dropped when its words mostly match one already shown, accepted or declined, when it makes the same change, or when it has the same subject (hero or creature) and shares a key word with names left out, word families joined (after the PC test: egg sickness came back as Courage −2 after Life −2, and "Bi-son charges the group" after a stampede card).
+- **No invented names (owner's rule: AI-made characters and names need his approval):** both prompts forbid them, and the app drops any tip, card or summary with a capitalised name found nowhere in the game, story or map. A summary gets one retry, then is skipped with the talk kept.
+- **Text boxes** use Compose's newer state-based text field (the old value/onValueChange one is deprecated in Compose 1.13).
 - **Ask AI browser:** the Story Guide picks Chrome, Edge, Firefox or the system default. It falls back to the default browser with a note.

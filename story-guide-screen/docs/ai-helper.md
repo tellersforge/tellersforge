@@ -25,7 +25,8 @@ The whole packet is kept to about 8,000 characters (drawers and the oldest talk 
 - **Add to the table talk:** type what happened when not listening, or to correct Whisper.
 - **AI settings:** the Ollama address and model, the Whisper address, and whether tips come by themselves after new talk. Saved per computer in `~/Teller's Forge Screen/ai-settings.json`.
 - **Ask AI browser:** "Browser: … ›" picks Chrome, Edge, Firefox or the system default, so the AI opens in the browser that is signed in. If the chosen browser can't be found, the default one opens and the panel says so.
-- **Near-duplicates are dropped:** a tip or card that says the same as one already shown, accepted or declined (most of its words match), or a card with the same change as one waiting, is not added again.
+- **Repeats are dropped:** a tip or card is not added again when it says the same as one already shown, accepted or declined: most of its words match, or it makes the same change, or it is about the same hero or creature and shares a key word once names are left out (word families count as one, so "charges" and "stampede" are the same idea). The same idea about another hero still shows.
+- **No invented names:** the AI is told never to make up names, and the app checks: a tip, card or summary with a capitalised name found nowhere in the game (heroes, creatures, the story, the map) is dropped. A summary gets one retry naming the made-up names; if it still invents them, it is skipped and the talk kept. New characters and names need the owner's approval.
 
 ## Setting up the local AI
 

@@ -22,6 +22,8 @@ Rules:
   a condition in a fight ("hero" or the fighter's name, "condition", "rounds"), or a story fight ("encounter").
   Leave the change out for a plain event. Use only names and stats that appear in the notes.
 - Never roll dice and never decide what players do. The Story Guide decides everything.
+- Never invent names for people, places, creatures or things. Use only names written in the notes;
+  otherwise describe them ("a stranger", "the cook"). New characters and names need the Story Guide's approval.
 - Don't repeat tips already given."""
 
     /** The local AI's request for this moment of play. */
@@ -36,7 +38,9 @@ Rules:
 
     const val SUMMARY_SYSTEM = """You keep a running summary of a tabletop game session for the Story Guide.
 Write plain sentences, past tense, at most 150 words. Keep names, places, promises, injuries, items gained or lost
-and anything left unresolved. Drop chatter that isn't about the game. Reply with the summary text only."""
+and anything left unresolved. Drop chatter that isn't about the game. Reply with the summary text only.
+Never invent names: call every hero, person and place exactly what the notes call them, or describe them
+("the cook", "a stranger"). New characters and names need the Story Guide's approval."""
 
     fun summary(oldSummary: String, log: List<String>, talk: List<TalkLine>): String = buildString {
         append("## Summary so far\n").append(oldSummary.ifBlank { "(none yet)" }).append("\n\n")

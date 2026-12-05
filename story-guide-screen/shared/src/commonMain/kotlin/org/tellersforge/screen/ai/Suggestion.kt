@@ -142,16 +142,53 @@ fun Effect.describe(save: GameSave, pack: StoryPack?): String {
 }
 
 /**
- * Small local models often say the same thing twice in other words
- * ("A Bi-son stampedes toward the heroes" / "A Bi-son stampede thunders toward the party").
- * Two texts count as the same idea when most of their words match.
+ * Small local models often say the same idea twice in other words, or with a
+ * different number ("sick from the eggs: Life −2", then "sick from the eggs:
+ * Courage −2"; "a Bi-son stampede", then "the Bi-son charges the group").
+ * Two ideas count as the same when
+ * - most of their words match, or
+ * - they make the same change, or
+ * - they are about the same hero or creature (the subject) and share a key word
+ *   once names are left out, where words of one family count as one
+ *   (charge, stampede, rush and attack are all "attack").
  */
 object SameIdea {
-    private val skip = setOf("a", "an", "the", "of", "to", "and", "is", "are", "at", "in", "on", "for", "with", "toward", "towards", "it", "its")
+    private val skip = setOf(
+        "a", "an", "the", "of", "to", "and", "or", "is", "are", "was", "be", "at", "in", "on", "for", "with", "from",
+        "toward", "towards", "it", "its", "this", "that", "their", "his", "her", "they", "he", "she", "by", "as", "up",
+        "out", "into", "over", "again", "now", "still", "very", "some", "one", "two", "three",
+    )
+
+    /** Words that say nothing about the idea itself. */
+    private val generic = setOf(
+        "hero", "heroe", "party", "group", "everyone", "get", "feel", "become", "make", "take", "look", "seem", "start",
+        "suddenly", "nearby", "near", "round", "turn", "lose", "gain", "point", "life", "courage", "parry",
+        "dodge", "armour", "luck", "go", "come", "away", "back", "little", "bit",
+    )
+
+    /** Word families: every word on the right counts as the word on the left. */
+    private val families = mapOf(
+        "attack" to listOf("attack", "charge", "stampede", "rush", "ambush", "lunge", "strike", "bite", "thunder", "storm", "pounce", "trample", "gore"),
+        "sick" to listOf("sick", "ill", "nausea", "nauseou", "vomit", "queasy", "unwell", "stomach"),
+        "appear" to listOf("appear", "emerge", "arrive", "show", "approach", "spot", "spotted"),
+        "hurt" to listOf("hurt", "wound", "injure", "injury", "damage", "bleed", "cut"),
+        "flee" to listOf("flee", "run", "escape", "retreat", "scatter"),
+        "noise" to listOf("noise", "loud", "sound", "crack", "snap", "bang"),
+    )
+    private val family: Map<String, String> = families.flatMap { (head, list) -> list.map { stem(it) to head } }.toMap()
+
+    /** Plain word stems: "stampedes", "stampede" → "stampede"; "eating", "eats" → "eat"; "sickness" → "sick". */
+    fun stem(word: String): String {
+        var w = word.lowercase()
+        for (suffix in listOf("ness", "ing", "ed", "es", "s")) {
+            if (w.length - suffix.length >= 3 && w.endsWith(suffix)) { w = w.dropLast(suffix.length); break }
+        }
+        if (w.length > 4 && w.endsWith("e")) w = w.dropLast(1)
+        return w
+    }
 
     fun words(text: String): Set<String> =
-        text.lowercase().split(Regex("[^a-z0-9]+")).filter { it.length > 1 && it !in skip }
-            .map { it.removeSuffix("s").removeSuffix("e") }.toSet()
+        text.lowercase().split(Regex("[^a-z0-9]+")).filter { it.length > 1 && it !in skip }.map(::stem).toSet()
 
     /** True when the two texts share at least [share] of the smaller one's words. */
     fun same(a: String, b: String, share: Double = 0.6): Boolean {
@@ -169,5 +206,48 @@ object SameIdea {
         EffectKind.ITEM -> a.target == b.target && a.name.equals(b.name, true)
         EffectKind.CONDITION -> a.target == b.target && a.name.equals(b.name, true)
         EffectKind.NONE -> false
+    }
+
+    /**
+     * Knows the game's names, so it can tell what an idea is about.
+     * [heroes] maps hero ids to names; [creatures] are creature names
+     * (story creatures and fighters); [encounterCreatures] maps an encounter id
+     * to the names of its creatures.
+     */
+    class Matcher(
+        private val heroes: Map<String, String>,
+        creatures: List<String>,
+        private val encounterCreatures: Map<String, List<String>> = emptyMap(),
+    ) {
+        private fun key(name: String) = name.lowercase().replace(Regex("""\s+\d+$"""), "").replace(Regex("[^a-z0-9]+"), " ").trim()
+            .removePrefix("the ").trim()
+        private val creatureKeys = creatures.map(::key).filter { it.isNotEmpty() }.distinct()
+        private val heroKeys = heroes.mapValues { key(it.value) }
+        private val nameWords: Set<String> = (heroKeys.values + creatureKeys).flatMap { words(it) }.toSet()
+
+        private fun mentions(text: String, k: String) = Regex("""\b${Regex.escape(k)}\b""").containsMatchIn(key(text).let { " $it " })
+
+        /** What an idea is about: "hero:<id>" and "creature:<name>". */
+        fun subjects(text: String, effect: Effect = Effect()): Set<String> {
+            val out = mutableSetOf<String>()
+            heroKeys.forEach { (id, k) -> if (k.isNotEmpty() && mentions(text, k)) out += "hero:$id" }
+            creatureKeys.forEach { k -> if (mentions(text, k)) out += "creature:$k" }
+            when (effect.kind) {
+                EffectKind.STAT, EffectKind.ITEM -> out += "hero:${effect.target}"
+                EffectKind.FIGHT -> encounterCreatures[effect.encounter].orEmpty().forEach { out += "creature:${key(it)}" }
+                else -> Unit
+            }
+            return out
+        }
+
+        /** The words that carry the idea: names and empty words left out, families joined. */
+        fun keyWords(text: String): Set<String> =
+            words(text).filter { it !in nameWords && it !in generic }.map { family[it] ?: it }.toSet()
+
+        fun same(aText: String, aEffect: Effect, bText: String, bEffect: Effect): Boolean {
+            if (SameIdea.same(aText, bText) || sameChange(aEffect, bEffect)) return true
+            if (subjects(aText, aEffect).intersect(subjects(bText, bEffect)).isEmpty()) return false
+            return keyWords(aText).intersect(keyWords(bText)).isNotEmpty()
+        }
     }
 }
