@@ -1,6 +1,7 @@
 package org.tellersforge.screen.host
 
 import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
@@ -73,18 +74,29 @@ class HostTest {
 
     @Test
     fun qrCodeScansBackToTheSameJoinLink() {
-        val card = tempStore().openOrCreate("The Ember Bridge")
-        val link = JoinLink.of(card, "192.168.1.20", 47820)
-        val grid = QrCode.grid(link.toText())
+        // Codes are random, so try many games: one lucky code must not hide a bad one.
+        val store = tempStore()
+        repeat(200) { i ->
+            val card = store.openOrCreate("The Ember Bridge $i")
+            val link = JoinLink.of(card, "192.168.1.${i % 250}", 47820)
+            assertEquals(link, JoinLink.parse(scan(QrCode.grid(link.toText()))), "Game ${card.gameId}")
+        }
+    }
 
-        // Draw the grid as a picture, 4 pixels per dot, and read it with a QR scanner.
-        val scale = 4
+    /**
+     * Draws the grid as a clean picture, 8 pixels per dot, and reads it the way a
+     * scanner reads a printed code. PURE_BARCODE tells the reader the picture is a
+     * perfect code with nothing around it, so it never guesses at blur or shadows.
+     */
+    private fun scan(grid: List<BooleanArray>): String {
+        val scale = 8
         val size = grid.size * scale
         val pixels = IntArray(size * size) { i ->
             if (grid[(i / size) / scale][(i % size) / scale]) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
         }
         val bitmap = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(size, size, pixels)))
-        assertEquals(link, JoinLink.parse(QRCodeReader().decode(bitmap).text))
+        val hints = mapOf(DecodeHintType.PURE_BARCODE to true, DecodeHintType.TRY_HARDER to true)
+        return QRCodeReader().decode(bitmap, hints).text
     }
 
     @Test

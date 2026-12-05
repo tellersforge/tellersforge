@@ -162,7 +162,10 @@ fun BattleCard(battle: BattleView) {
             if (battle.target != null) Line("VS", Look.Muted, small = true)
             if (battle.target != null) FighterBox(battle.target, Modifier.weight(1f))
         }
-        battle.yourConditions.forEach { Line(it, Look.Accent, small = true) }
+        // Labelled as the player's own, so it never reads as belonging to whoever is on screen above.
+        if (battle.yourConditions.isNotEmpty()) {
+            Line("You: ${battle.yourConditions.joinToString(" \u00b7 ")}", Look.Accent, small = true)
+        }
     }
 }
 

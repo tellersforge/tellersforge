@@ -69,17 +69,21 @@ object Bestiary {
         return Entry(Creature(id, name, stats, notes), catalogue, tags, summary, threat)
     }
 
-    /** Finds creatures by name, tag or catalogue number; names that start with the words come first. */
+    /** Finds creatures by name, tag or catalogue number. Whole-word name matches come first ("pit" finds Pit Dog before Spitting Cobra). */
     fun search(entries: List<Entry>, query: String, limit: Int = 30): List<Entry> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return entries.sortedBy { it.creature.name.lowercase() }.take(limit)
+        val word = Regex("""\b${Regex.escape(q)}""")
+        val wholeWord = Regex("""\b${Regex.escape(q)}\b""")
         return entries.mapNotNull { e ->
             val name = e.creature.name.lowercase()
             when {
-                name.startsWith(q) -> 0 to e
-                name.contains(q) -> 1 to e
-                e.catalogue.lowercase() == q -> 1 to e
-                e.tags.lowercase().contains(q) -> 2 to e
+                name == q -> 0 to e
+                wholeWord.containsMatchIn(name) -> 1 to e
+                word.containsMatchIn(name) -> 2 to e
+                e.catalogue.lowercase() == q -> 2 to e
+                name.contains(q) -> 3 to e
+                wholeWord.containsMatchIn(e.tags.lowercase()) -> 4 to e
                 else -> null
             }
         }.sortedWith(compareBy({ it.first }, { it.second.creature.name.lowercase() })).map { it.second }.take(limit)

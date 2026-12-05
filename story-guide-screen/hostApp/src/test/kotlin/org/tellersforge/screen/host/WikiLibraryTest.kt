@@ -27,6 +27,13 @@ class WikiLibraryTest {
     }
 
     @Test
+    fun wholeWordMatchesComeFirst() {
+        // "pit" should find pit creatures before the many "spitting" ones.
+        val top = repoWiki.search("pit", limit = 3).map { it.creature.name.lowercase() }
+        top.forEach { assertTrue(Regex("""\bpit\b""").containsMatchIn(it), "$top") }
+    }
+
+    @Test
     fun theSettingWinsWhenItPointsAtAWiki() {
         val dir = kotlin.io.path.createTempDirectory("wiki").toFile().also { it.resolve("Bestiary").mkdirs() }
         assertEquals(dir, WikiLibrary.find(setting = dir.path, home = File("/nonexistent")).folder)
