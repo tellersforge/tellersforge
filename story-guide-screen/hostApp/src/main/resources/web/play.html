@@ -275,7 +275,7 @@ function render() {
   if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA") && app.contains(a)) { renderWaiting = true; return; }
   renderWaiting = false;
   const kids = view();
-  app.replaceChildren(...kids);
+  app.replaceChildren(...kids.flat().filter(k => k instanceof Node)); // a missing part (null) never shows as text
 }
 
 function view() {
