@@ -85,7 +85,7 @@ class AiDeskTest {
                            {"text":"A stranger rides in.","hero":"Nobody","stat":"Life","by":-1}]}"""
         assertEquals(3, desk.think())
         val asked = s.model.asked.last()
-        assertContains(asked, "Where: Sunburn Springs")
+        assertContains(asked, "THE PARTY IS AT: Sunburn Springs.")
         assertContains(asked, "The cook pays well for drake eggs", message = "the cook drawer opened because the talk said \"cook\"")
         assertContains(asked, "d20 scale")
         val (burn, stranger) = desk.notes.value.cards
@@ -230,6 +230,103 @@ class AiDeskTest {
         assertEquals("", WhisperClient.clean(" [BLANK_AUDIO] "))
         assertEquals("", WhisperClient.clean("Thank you."))
         assertEquals("I open the door.", WhisperClient.clean("(door creaks) I open the door."))
+    }
+
+    @Test
+    fun theAppNeverPicksACustomModelByListOrder() {
+        // Seen on the PC test: a writing model listed first was picked.
+        assertEquals("gemma3:4b", OllamaClient.pickDefault(listOf("mireth-teacher:latest", "mireth-dictation:latest", "gemma3:4b", "llama3.1:8b")))
+        assertEquals("gemma3:latest", OllamaClient.pickDefault(listOf("gemma3:12b", "gemma3:latest")))
+        assertEquals("llama3.1:8b", OllamaClient.pickDefault(listOf("mireth-grammar:latest", "llama3.1:8b")))
+        assertNull(OllamaClient.pickDefault(listOf("mireth-teacher:latest", "my-gemma3:latest")))
+        // An older automatic pick is replaced; the Story Guide's own pick is kept.
+        val f = File(Files.createTempDirectory("tf-set").toFile(), "ai-settings.json")
+        f.writeText("""{"model":"mireth-teacher:latest"}""")
+        assertFalse(AiSettings.load(f).modelChosen)
+    }
+
+    @Test
+    fun nearDuplicateCardsAndTipsAreDropped() {
+        val s = setup()
+        val desk = s.desk()
+        s.model.reply = """{"tips":["Remember the Bi-son can charge once per fight.","Remember: the Bi-son can charge once in the fight."],
+            "suggestions":[{"text":"A Bi-son stampedes toward the heroes.","encounter":"Bi-son stampede"},
+                           {"text":"A Bi-son stampede thunders toward the party!","encounter":"Bi-son stampede"},
+                           {"text":"Steam hisses from a vent nearby."}]}"""
+        assertEquals(3, desk.think())
+        assertEquals(1, desk.notes.value.tips.size)
+        assertEquals(listOf("A Bi-son stampedes toward the heroes.", "Steam hisses from a vent nearby."), desk.notes.value.cards.map { it.text })
+        // Asked again, the AI says the same things in other words: nothing new is added.
+        s.model.reply = """{"tips":["The Bi-son can charge once per fight, remember."],
+            "suggestions":[{"text":"The Bi-son herd stampedes at the heroes.","encounter":"Bi-son stampede"},{"text":"A vent hisses steam nearby."}]}"""
+        assertEquals(0, desk.think())
+        // A declined idea doesn't come back either.
+        desk.decline(desk.notes.value.cards.last().id)
+        assertEquals(0, desk.think())
+    }
+
+    @Test
+    fun theSameIdeaWithAnotherNumberOrOtherWordsIsDropped() {
+        // Seen on the PC test: egg sickness came back as Courage −2 after Life −2,
+        // and "Bi-son charges the group" got past the stampede card.
+        val s = setup()
+        val desk = s.desk()
+        s.model.reply = """{"suggestions":[
+            {"text":"The Scout Drifter feels sick after eating the hard boiled eggs.","hero":"The Scout Drifter","stat":"Life","by":-2},
+            {"text":"A Bi-son stampede thunders toward the heroes.","encounter":"Bi-son stampede"}]}"""
+        assertEquals(2, desk.think())
+        desk.accept(desk.notes.value.cards.first().id)
+        s.model.reply = """{"suggestions":[
+            {"text":"The Scout Drifter is still queasy from the eggs and loses heart.","hero":"The Scout Drifter","stat":"Courage","by":-2},
+            {"text":"The Bi-son charges the group!"},
+            {"text":"The Scout Drifter spots fresh tracks by the vents."},
+            {"text":"The Universalist feels sick from the sulfur smell.","hero":"The Universalist","stat":"Life","by":-1}]}"""
+        assertEquals(2, desk.think())
+        assertEquals(
+            listOf("A Bi-son stampede thunders toward the heroes.", "The Scout Drifter spots fresh tracks by the vents.", "The Universalist feels sick from the sulfur smell."),
+            desk.notes.value.cards.map { it.text },
+            "same subject and idea is dropped; a new idea about the same hero, or the same idea about another hero, stays",
+        )
+    }
+
+    @Test
+    fun theAiMayNotInventNames() {
+        val s = setup()
+        val desk = s.desk()
+        desk.hear("The sniper climbs the ridge to look around.")
+        // Seen on the PC test: the summary called the Scout Sniper "Elara".
+        val answers = ArrayDeque(listOf("Elara, the sniper, climbed the ridge.", "Elara climbed the ridge again."))
+        desk.model = object : LocalModel {
+            override fun chat(system: String, user: String, json: Boolean): String = if (json)
+                """{"tips":["Elara could spot the dogs from up there.","The Scout Sniper could spot the Pit Dogs from the ridge."],
+                    "suggestions":[{"text":"A trader named Bolvar waves from the road."},{"text":"A stranger waves from the road."}]}"""
+            else answers.removeFirst().also { if (answers.isEmpty()) answers.add("The Scout Sniper climbed the ridge to look around.") }
+        }
+        assertFalse(desk.summariseIfDue(force = true), "two tries with a made-up name: no summary")
+        assertContains(desk.message.value!!, "made up names (Elara)")
+        assertEquals(1, desk.notes.value.talk.size, "the talk is kept")
+        assertTrue(desk.summariseIfDue(force = true))
+        assertEquals("The Scout Sniper climbed the ridge to look around.", desk.notes.value.summary)
+        desk.think()
+        assertEquals(listOf("The Scout Sniper could spot the Pit Dogs from the ridge."), desk.notes.value.tips.map { it.text })
+        assertEquals(listOf("A stranger waves from the road."), desk.notes.value.cards.map { it.text })
+        // Possessives of real names are fine (seen on the PC test: nearly every tip was dropped).
+        desk.model = object : LocalModel {
+            override fun chat(system: String, user: String, json: Boolean) =
+                """{"tips":["The Universalist's wrench can pry open the cage.","The Scout Sniper’s rifle covers the Pit Dogs' camp."]}"""
+        }
+        assertEquals(2, desk.think())
+        assertTrue(org.tellersforge.screen.ai.Prompts.LIVE_SYSTEM.contains("Never invent names"))
+        assertTrue(org.tellersforge.screen.ai.Prompts.SUMMARY_SYSTEM.contains("Never invent names"))
+    }
+
+    @Test
+    fun askAiCanOpenAChosenBrowser() {
+        assertEquals(listOf(listOf("cmd", "/c", "start", "", "chrome", "https://claude.ai/new")), OnlineAi.commands("Chrome", "https://claude.ai/new", windows = true))
+        assertEquals("google-chrome", OnlineAi.commands("Chrome", "u", windows = false).first().first())
+        assertTrue(OnlineAi.commands("System default", "u", windows = true).isEmpty())
+        assertEquals("Chrome", OnlineAi.nextBrowser("System default"))
+        assertEquals("System default", AiSettings().browser)
     }
 
     @Test

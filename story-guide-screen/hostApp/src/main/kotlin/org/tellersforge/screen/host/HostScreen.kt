@@ -59,7 +59,7 @@ sealed interface HostStatus {
 /** Everything the Story Guide can click. */
 interface HostActions {
     fun copyJoinLink(text: String)
-    fun setPaused(paused: Boolean)
+    fun setPaused(value: Boolean)
     fun newJoinCode()
     fun removeSeat(seatId: String)
     fun giveHero(seatId: String, heroId: String?)

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -85,6 +83,7 @@ fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions)
         Btn(if (view.settings.onlineAi == "Copy only") "Ask AI (copy)" else "Ask AI (${view.settings.onlineAi})") { actions.askAi(question) }
         SmallBtn("Service ›") { actions.changeSettings { it.copy(onlineAi = OnlineAi.next(it.onlineAi)) } }
     }
+    SmallBtn("Browser: ${view.settings.browser}  ›") { actions.changeSettings { it.copy(browser = OnlineAi.nextBrowser(it.browser)) } }
 
     Line()
     Small("Prep: copy the prep packet into a big online AI (such as Claude Opus), then copy its context map and paste it here.", Look.Muted)
@@ -211,7 +210,8 @@ private fun Settings(settings: AiSettings, actions: AiActions) {
         Field(ollama, 220) { ollama = it }
         SmallBtn("Save") { actions.changeSettings { it.copy(ollamaUrl = ollama.trim()) } }
     }
-    SmallBtn("Model: ${settings.model.ifBlank { "first installed" }}  ›") { actions.nextModel() }
+    SmallBtn("Model: ${settings.model.ifBlank { "none yet" }}  ›") { actions.nextModel() }
+    Small(if (settings.modelChosen) "Picked by you." else "Picked by the app (a general chat model). Click to choose another.", Look.Muted)
     Small("Whisper (whisper-server) address", Look.Muted)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Field(whisper, 220) { whisper = it }
@@ -248,11 +248,4 @@ private fun SmallBtn(text: String, onClick: () -> Unit) = BasicText(
 )
 
 @Composable
-private fun Field(value: String, widthDp: Int, onChange: (String) -> Unit) = BasicTextField(
-    value = value,
-    onValueChange = onChange,
-    singleLine = true,
-    textStyle = TextStyle(color = Look.Text, fontSize = 13.sp),
-    cursorBrush = SolidColor(Look.Accent),
-    modifier = Modifier.width(widthDp.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Background).padding(4.dp),
-)
+private fun Field(value: String, widthDp: Int, onChange: (String) -> Unit) = TextBox(value, widthDp, onChange)
