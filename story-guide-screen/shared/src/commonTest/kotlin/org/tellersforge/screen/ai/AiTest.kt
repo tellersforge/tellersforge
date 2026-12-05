@@ -140,7 +140,8 @@ class AiTest {
         val map = ContextMapMarkdown.read(mapText, story)
         val save = GameSave(heroes = listOf(wren))
         val quiet = LiveContext.build(LiveContext.Input("Test", save, AiNotes(sceneId = "the-mill-yard"), story, map))
-        assertTrue("Where: The Mill Yard. Mud, a broken wheel, crows." in quiet)
+        assertTrue(quiet.lines()[1] == "THE PARTY IS AT: The Mill Yard. Everything happens here until the Story Guide moves them.", "the place comes first")
+        assertTrue("What it is like: Mud, a broken wheel, crows." in quiet)
         assertTrue("Keep in mind: The miller lies about the rats." in quiet)
         assertTrue("- Wren: Life 9/12 · Attack 10/10. Carries: Torch ×3" in quiet)
         assertTrue("d100 scale" in quiet, "the dice setting reaches the AI")
@@ -206,6 +207,25 @@ class AiTest {
         assertEquals(EffectKind.NONE, noFight.suggestions.single().second.kind)
         // Rubbish in, nothing out.
         assertEquals(AiReply(emptyList(), emptyList()), AiReplyReader.read("I don't know", save))
+    }
+
+    @Test
+    fun theNameGuardKnowsPossessivesAndPlurals() {
+        val given = "Heroes: Wren, The Universalist, The Scout Sniper. Creatures: Mill Rat, Roach. Place: The Mill Yard."
+        // Seen on the PC test: possessives were taken for made-up names.
+        assertEquals(emptyList(), NameGuard.invented("Wren's torch is low. The Universalist's wrench works. The Sniper’s rifle is ready.", given))
+        assertEquals(emptyList(), NameGuard.invented("Roaches swarm the Mill Yard. The Universalists' camp is quiet.", given))
+        assertEquals(emptyList(), NameGuard.invented("Meanwhile, after the fight, Wren rests.", given))
+        assertEquals(listOf("Elara"), NameGuard.invented("Elara's bow sings. Wren follows.", given))
+        assertEquals(listOf("Bolvar"), NameGuard.invented("A trader called Bolvar waves.", given))
+    }
+
+    @Test
+    fun everyPromptSaysWhereThePartyIs() {
+        assertTrue(Prompts.live("ctx", emptyList(), "Geyser Basins").contains("THE PARTY IS AT: Geyser Basins."))
+        assertTrue(Prompts.summary("", emptyList(), emptyList(), "Geyser Basins").startsWith("THE PARTY IS AT: Geyser Basins."))
+        assertTrue(Prompts.live("ctx", emptyList(), null).contains("Don't guess a place."))
+        assertTrue("Never place them" in Prompts.LIVE_SYSTEM)
     }
 
     @Test

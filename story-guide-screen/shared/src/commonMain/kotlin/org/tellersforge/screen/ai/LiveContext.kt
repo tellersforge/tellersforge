@@ -90,15 +90,14 @@ object LiveContext {
 
         val layer1 = buildString {
             appendLine("## Scene (always)")
+            appendLine(partyLine(scene?.name))
             appendLine("Game: $gameName" + (pack?.let { " · story: ${it.name}" } ?: ""))
             appendLine(diceLine(pack?.dice ?: DiceSystem.D20))
             if (scene != null) {
-                appendLine("Where: ${scene.name}" + if (scene.where.isNotBlank()) ". ${scene.where}" else "")
+                if (scene.where.isNotBlank()) appendLine("What it is like: ${scene.where}")
                 if (scene.present.isNotBlank()) appendLine("Also present: ${scene.present}")
                 if (scene.notes.isNotBlank()) appendLine("Keep in mind: ${scene.notes}")
                 if (scene.leadsTo.isNotEmpty()) appendLine("Can go on to: ${scene.leadsTo.joinToString(", ")}")
-            } else {
-                appendLine("Where: not set by the Story Guide.")
             }
             appendLine("Heroes: " + save.heroes.joinToString(", ") { it.name }.ifEmpty { "none yet" })
             if (combat != null) {
@@ -174,6 +173,11 @@ object LiveContext {
             if (drawerText.isNotBlank()) append("\n## Drawers opened by the talk\n").append(drawerText)
         }.trimEnd() + "\n"
     }
+
+    /** The one line that says where the party is, the same in every packet. */
+    fun partyLine(sceneName: String?): String =
+        if (sceneName != null) "THE PARTY IS AT: $sceneName. Everything happens here until the Story Guide moves them."
+        else "The Story Guide hasn't said where the party is. Don't guess a place."
 
     fun heroLine(h: Hero): String =
         "- ${h.name}: " + h.stats.joinToString(" · ") { "${it.name} ${it.current}/${it.full}" } +

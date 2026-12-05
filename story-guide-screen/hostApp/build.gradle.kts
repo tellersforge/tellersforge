@@ -25,6 +25,7 @@ dependencies {
     testImplementation(libs.kotlin.test)
     testImplementation(libs.ktor.client.core)
     testImplementation(libs.ktor.client.cio)
+    testImplementation(libs.compose.ui.test.desktop) // types into the text boxes in a test, without clicks
 }
 
 // The sample games (test data) ship inside the host app.

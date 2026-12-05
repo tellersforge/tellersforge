@@ -85,7 +85,7 @@ class AiDeskTest {
                            {"text":"A stranger rides in.","hero":"Nobody","stat":"Life","by":-1}]}"""
         assertEquals(3, desk.think())
         val asked = s.model.asked.last()
-        assertContains(asked, "Where: Sunburn Springs")
+        assertContains(asked, "THE PARTY IS AT: Sunburn Springs.")
         assertContains(asked, "The cook pays well for drake eggs", message = "the cook drawer opened because the talk said \"cook\"")
         assertContains(asked, "d20 scale")
         val (burn, stranger) = desk.notes.value.cards
@@ -310,6 +310,12 @@ class AiDeskTest {
         desk.think()
         assertEquals(listOf("The Scout Sniper could spot the Pit Dogs from the ridge."), desk.notes.value.tips.map { it.text })
         assertEquals(listOf("A stranger waves from the road."), desk.notes.value.cards.map { it.text })
+        // Possessives of real names are fine (seen on the PC test: nearly every tip was dropped).
+        desk.model = object : LocalModel {
+            override fun chat(system: String, user: String, json: Boolean) =
+                """{"tips":["The Universalist's wrench can pry open the cage.","The Scout Sniper’s rifle covers the Pit Dogs' camp."]}"""
+        }
+        assertEquals(2, desk.think())
         assertTrue(org.tellersforge.screen.ai.Prompts.LIVE_SYSTEM.contains("Never invent names"))
         assertTrue(org.tellersforge.screen.ai.Prompts.SUMMARY_SYSTEM.contains("Never invent names"))
     }

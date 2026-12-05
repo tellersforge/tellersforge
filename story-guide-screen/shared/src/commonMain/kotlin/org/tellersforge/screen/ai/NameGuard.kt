@@ -25,8 +25,25 @@ object NameGuard {
     /** Names in [output] that appear nowhere in [given] (case is ignored when looking them up). */
     fun invented(output: String, given: String): List<String> {
         val known = given.lowercase()
-        return Regex("""\b[A-Z][a-z]{2,}(?:['’][a-z]+)?\b""").findAll(output).map { it.value }
-            .filter { w -> w.lowercase() !in ordinary && !Regex("""\b${Regex.escape(w.lowercase())}""").containsMatchIn(known) }
-            .distinct().toList()
+        fun found(w: String) = Regex("""\b${Regex.escape(w)}\b""").containsMatchIn(known)
+        return Regex("""\b[A-Z][a-z]{2,}(?:['’][a-z]*)?""").findAll(output).map { it.value }
+            .filter { w -> forms(w).none { it in ordinary || found(it) } }
+            .map { bare(it) }.distinct().toList()
+    }
+
+    /** "Wren's" → "Wren"; "Universalists'" → "Universalists". */
+    private fun bare(word: String) = word.replace(Regex("""['’][a-z]*$"""), "")
+
+    /**
+     * The ways a word may appear in the notes: as written, without a possessive
+     * ("Wren's", "Sniper’s", "Universalists'"), and as a plain plural's single
+     * ("Roaches" → "Roach", "Drakes" → "Drake").
+     */
+    internal fun forms(word: String): List<String> {
+        val base = bare(word).lowercase()
+        val out = mutableListOf(word.lowercase(), base)
+        if (base.endsWith("es") && base.length > 4) out += base.dropLast(2)
+        if (base.endsWith("s") && base.length > 3) out += base.dropLast(1)
+        return out.distinct()
     }
 }

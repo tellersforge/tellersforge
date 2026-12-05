@@ -158,7 +158,7 @@ class AiDesk(
         val snapshot = notesState.value
         if (snapshot.talk.isEmpty() || (!force && !SummaryRule.due(snapshot, clock()))) return false
         val ai = model ?: return false
-        val ask = Prompts.summary(snapshot.summary, snapshot.log, snapshot.talk)
+        val ask = Prompts.summary(snapshot.summary, snapshot.log, snapshot.talk, mapState.value?.scene(snapshot.sceneId)?.name)
         val given = ask + "\n" + nameSources()
         var text = working { ai.chat(Prompts.SUMMARY_SYSTEM, ask) } ?: return false
         var invented = NameGuard.invented(text, given)
@@ -187,8 +187,10 @@ class AiDesk(
      */
     fun think(): Int {
         val ai = model ?: run { messageState.value = "No local AI set up. Check AI settings."; return 0 }
-        val (context, recent) = synchronized(this) { context() to notesState.value.tips.map { it.text } }
-        val ask = Prompts.live(context, recent)
+        val (context, recent, sceneName) = synchronized(this) {
+            Triple(context(), notesState.value.tips.map { it.text }, mapState.value?.scene(notesState.value.sceneId)?.name)
+        }
+        val ask = Prompts.live(context, recent, sceneName)
         val text = working { ai.chat(Prompts.LIVE_SYSTEM, ask, json = true) } ?: return 0
         return synchronized(this) {
             val read = AiReplyReader.read(text, table.view.value, table.story.value)

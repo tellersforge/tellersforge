@@ -83,3 +83,6 @@ Every decision about the app, with its date. Newest at the bottom.
 - **No invented names (owner's rule: AI-made characters and names need his approval):** both prompts forbid them, and the app drops any tip, card or summary with a capitalised name found nowhere in the game, story or map. A summary gets one retry, then is skipped with the talk kept.
 - **Text boxes** use Compose's newer state-based text field (the old value/onValueChange one is deprecated in Compose 1.13).
 - **Ask AI browser:** the Story Guide picks Chrome, Edge, Firefox or the system default. It falls back to the default browser with a note.
+- **Name check, round 3:** possessives ("Wren's", "Sniper’s", "Universalists'") and plain plurals ("Roaches") of known names count as known; round 2 dropped nearly every tip over them.
+- **Where the party is:** every live and summary prompt starts with "THE PARTY IS AT: …" and the AI is told never to place the party, a tip or an event anywhere else ("Can go on to" places are only where they might go next).
+- **Text box check:** `TextBoxTest` types into the new text box in a Compose UI test (no clicks), so it runs with `:hostApp:test`.

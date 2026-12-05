@@ -8,7 +8,7 @@ The AI helper is on the Story Guide's computer only. No AI runs on any phone, ta
 
 **Play (at the table), with the local AI.** The local AI (Ollama, the one already set up for the Writing Suite) runs live from the map. It never gets everything at once, only these layers, picked by the app:
 
-1. **Scene card, always:** where the party is, who is present, the dice edition, turn order and conditions in a fight.
+1. **Scene card, always:** where the party is (first line: "THE PARTY IS AT: …"; the AI is told never to place them elsewhere), who is present, the dice edition, turn order and conditions in a fight.
 2. **Stats, only for who is here:** the heroes, plus the creatures in the fight (or the fights possible in this scene).
 3. **What has happened:** the running summary, the session log of accepted events, and the table talk since the last summary. Every 4 minutes, or after about 3,000 characters of talk, the local AI shrinks the talk into the summary and the raw talk is dropped.
 4. **Drawers, only when the talk calls for them:** a drawer opens when someone says its name or one of its keywords, or names the place it belongs to.
@@ -26,7 +26,7 @@ The whole packet is kept to about 8,000 characters (drawers and the oldest talk 
 - **AI settings:** the Ollama address and model, the Whisper address, and whether tips come by themselves after new talk. Saved per computer in `~/Teller's Forge Screen/ai-settings.json`.
 - **Ask AI browser:** "Browser: … ›" picks Chrome, Edge, Firefox or the system default, so the AI opens in the browser that is signed in. If the chosen browser can't be found, the default one opens and the panel says so.
 - **Repeats are dropped:** a tip or card is not added again when it says the same as one already shown, accepted or declined: most of its words match, or it makes the same change, or it is about the same hero or creature and shares a key word once names are left out (word families count as one, so "charges" and "stampede" are the same idea). The same idea about another hero still shows.
-- **No invented names:** the AI is told never to make up names, and the app checks: a tip, card or summary with a capitalised name found nowhere in the game (heroes, creatures, the story, the map) is dropped. A summary gets one retry naming the made-up names; if it still invents them, it is skipped and the talk kept. New characters and names need the owner's approval.
+- **No invented names:** the AI is told never to make up names, and the app checks: a tip, card or summary with a capitalised name found nowhere in the game (heroes, creatures, the story, the map) is dropped. Possessives and plurals of known names ("Wren's", "Roaches") are fine. A summary gets one retry naming the made-up names; if it still invents them, it is skipped and the talk kept. New characters and names need the owner's approval.
 
 ## Setting up the local AI
 

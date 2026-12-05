@@ -22,27 +22,31 @@ Rules:
   a condition in a fight ("hero" or the fighter's name, "condition", "rounds"), or a story fight ("encounter").
   Leave the change out for a plain event. Use only names and stats that appear in the notes.
 - Never roll dice and never decide what players do. The Story Guide decides everything.
+- The party is exactly where the notes say ("THE PARTY IS AT"). Never place them, or a tip or event, anywhere else;
+  places under "Can go on to" are where they might go next, not where they are.
 - Never invent names for people, places, creatures or things. Use only names written in the notes;
   otherwise describe them ("a stranger", "the cook"). New characters and names need the Story Guide's approval.
 - Don't repeat tips already given."""
 
     /** The local AI's request for this moment of play. */
-    fun live(context: String, recentTips: List<String>): String = buildString {
+    fun live(context: String, recentTips: List<String>, sceneName: String? = null): String = buildString {
         append(context)
         if (recentTips.isNotEmpty()) {
             append("\n## Tips already given\n")
             recentTips.forEach { append("- ").append(it).append('\n') }
         }
-        append("\nWhat should the Story Guide know or consider right now? JSON only.")
+        append('\n').append(LiveContext.partyLine(sceneName)).append('\n')
+        append("What should the Story Guide know or consider right now, here? JSON only.")
     }
 
     const val SUMMARY_SYSTEM = """You keep a running summary of a tabletop game session for the Story Guide.
-Write plain sentences, past tense, at most 150 words. Keep names, places, promises, injuries, items gained or lost
+Write plain sentences, past tense, at most 150 words. Keep places as the notes say; don't move the party. Keep names, places, promises, injuries, items gained or lost
 and anything left unresolved. Drop chatter that isn't about the game. Reply with the summary text only.
 Never invent names: call every hero, person and place exactly what the notes call them, or describe them
 ("the cook", "a stranger"). New characters and names need the Story Guide's approval."""
 
-    fun summary(oldSummary: String, log: List<String>, talk: List<TalkLine>): String = buildString {
+    fun summary(oldSummary: String, log: List<String>, talk: List<TalkLine>, sceneName: String? = null): String = buildString {
+        append(LiveContext.partyLine(sceneName)).append("\n\n")
         append("## Summary so far\n").append(oldSummary.ifBlank { "(none yet)" }).append("\n\n")
         if (log.isNotEmpty()) {
             append("## Events the Story Guide accepted\n")
