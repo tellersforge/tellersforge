@@ -1,0 +1,116 @@
+package org.tellersforge.screen.android
+
+import android.content.Context
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import org.tellersforge.screen.connect.Answer
+import org.tellersforge.screen.connect.HostClient
+import org.tellersforge.screen.connect.SeatTicket
+import org.tellersforge.screen.game.Change
+import org.tellersforge.screen.game.Hero
+import org.tellersforge.screen.game.Notice
+import org.tellersforge.screen.game.Request
+
+/** The connection dot: green = live, amber = reconnecting or waiting. */
+enum class Link { LIVE, RECONNECTING, PAUSED }
+
+/** Everything the hero sheet page shows. */
+data class SheetView(
+    val ticket: SeatTicket,
+    val hero: Hero?,
+    val link: Link = Link.RECONNECTING,
+    val waiting: List<Request> = emptyList(),
+    /** Notices that arrived while the app was closed or the screen was off. */
+    val whileAway: List<Notice> = emptyList(),
+    /** The latest few notices while the app is open, such as "Life −2 (Story Guide)". */
+    val recent: List<Notice> = emptyList(),
+    /** A one-line message for the player, such as a refused request. */
+    val message: String? = null,
+    /** The seat was removed or the game changed: the phone must join again. */
+    val seatLost: String? = null,
+)
+
+/**
+ * Keeps one phone in step with the host: asks for its hero sheet every second or
+ * so while the app is on screen, shows changes, and finds the host again if it
+ * moved to a new address. Nothing runs while the app is in the background.
+ */
+class PlayerSession(private val context: Context, private val store: SeatStore, private val host: HostClient, ticket: SeatTicket) {
+    private val state = MutableStateFlow(SheetView(ticket, store.lastHero))
+    val view: StateFlow<SheetView> = state.asStateFlow()
+
+    /**
+     * Runs while the app is on screen. [returning] is true when the app was just
+     * opened or the screen woke up, so new notices go under "While you were away".
+     */
+    suspend fun run() {
+        var returning = true
+        var failures = 0
+        while (true) {
+            val ticket = state.value.ticket
+            val seenBefore = store.lastNotice
+            when (val answer = host.sheet(ticket, seenBefore)) {
+                is Answer.Yes -> {
+                    failures = 0
+                    val reply = answer.value
+                    // A brand-new seat has seen nothing yet: don't list the hero's whole history as "while you were away".
+                    val away = returning && seenBefore > 0
+                    reply.notices.lastOrNull()?.let { store.lastNotice = it.number }
+                    store.lastHero = reply.hero
+                    state.update { old ->
+                        old.copy(
+                            hero = reply.hero,
+                            link = Link.LIVE,
+                            waiting = reply.waiting,
+                            whileAway = if (away) old.whileAway + reply.notices else old.whileAway,
+                            recent = if (away) old.recent else (old.recent + reply.notices).takeLast(3),
+                        )
+                    }
+                    returning = false
+                }
+                Answer.Paused -> state.update { it.copy(link = Link.PAUSED) }
+                is Answer.No -> {
+                    state.update { it.copy(seatLost = answer.message) }
+                    return
+                }
+                is Answer.NoHost -> {
+                    failures++
+                    state.update { it.copy(link = Link.RECONNECTING) }
+                    // After a few misses, look for the game by name in case the computer's address changed.
+                    if (failures % 3 == 0) {
+                        findGameOnWifi(context, ticket.gameId)?.let { (newHost, newPort) ->
+                            if (newHost != ticket.host || newPort != ticket.port) {
+                                val moved = ticket.copy(host = newHost, port = newPort)
+                                store.save(moved)
+                                state.update { it.copy(ticket = moved) }
+                            }
+                        }
+                    }
+                }
+            }
+            delay(if (state.value.link == Link.LIVE) LIVE_PAUSE else RETRY_PAUSE)
+        }
+    }
+
+    /** The player asks for a change. It waits for the Story Guide's Approve or Decline. */
+    suspend fun ask(change: Change) {
+        when (val answer = host.ask(state.value.ticket, change)) {
+            is Answer.Yes -> state.update { it.copy(waiting = it.waiting + answer.value, message = null) }
+            is Answer.No -> state.update { it.copy(message = answer.message) }
+            Answer.Paused -> state.update { it.copy(message = "The Story Guide has paused hosting. Try again in a moment.") }
+            is Answer.NoHost -> state.update { it.copy(message = "Can't reach the Story Guide right now. Try again in a moment.") }
+        }
+    }
+
+    fun gotIt() = state.update { it.copy(whileAway = emptyList()) }
+
+    fun clearMessage() = state.update { it.copy(message = null) }
+
+    private companion object {
+        const val LIVE_PAUSE = 1_500L
+        const val RETRY_PAUSE = 3_000L
+    }
+}

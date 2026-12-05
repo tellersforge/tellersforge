@@ -1,5 +1,7 @@
 package org.tellersforge.screen.game
 
+import kotlinx.serialization.Serializable
+
 /**
  * One number on a hero's sheet, such as Life 6 / 8.
  *
@@ -7,6 +9,7 @@ package org.tellersforge.screen.game
  * shown beside it. The name is free text, so any genre or edition (d20 or d100)
  * can use its own stats.
  */
+@Serializable
 data class Stat(val name: String, val current: Int, val full: Int) {
     init {
         require(name.isNotBlank()) { "A stat needs a name." }
@@ -25,6 +28,7 @@ data class Stat(val name: String, val current: Int, val full: Int) {
 }
 
 /** One line of a hero's inventory, such as "Healing Draught ×2". */
+@Serializable
 data class Item(val name: String, val count: Int, val note: String = "") {
     init {
         require(name.isNotBlank()) { "An item needs a name." }
@@ -37,6 +41,7 @@ data class Item(val name: String, val count: Int, val note: String = "") {
  * A hero never changes in place: every change makes a new copy, so an old
  * copy can never be changed by accident behind someone's back.
  */
+@Serializable
 data class Hero(
     val id: String,
     val name: String,

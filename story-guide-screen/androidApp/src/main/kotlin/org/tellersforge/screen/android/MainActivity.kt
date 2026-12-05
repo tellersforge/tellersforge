@@ -6,12 +6,14 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,18 +26,36 @@ import kotlinx.coroutines.launch
 import org.tellersforge.screen.connect.Answer
 import org.tellersforge.screen.connect.HostClient
 import org.tellersforge.screen.connect.JoinLink
-import org.tellersforge.screen.connect.RefusalText
 import org.tellersforge.screen.connect.SeatTicket
 
 /** Starts the Android app (Player mode for now; Table mode comes later). */
 class MainActivity : ComponentActivity() {
     private val http by lazy { HttpClient(CIO) }
 
+    /** True while the app is on screen. The phone only talks to the host then. */
+    private val onScreen = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val store = SeatStore(this)
         val host = HostClient(http)
-        setContent { PhoneApp(this, store, host) }
+        setContent { PhoneApp(this, store, host, onScreen.value) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        onScreen.value = true // opened, or the screen woke up: reconnect at once
+    }
+
+    override fun onStop() {
+        onScreen.value = false
+        super.onStop()
+    }
+
+    /** Keep screen on: the screen stays awake while the app is open. */
+    fun keepScreenOn(on: Boolean) {
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     override fun onDestroy() {
@@ -49,7 +69,7 @@ sealed interface Page {
     data object Start : Page
     data object Scanning : Page
     data class Busy(val text: String) : Page
-    data class Joined(val ticket: SeatTicket, val welcomeBack: Boolean) : Page
+    data class Joined(val ticket: SeatTicket) : Page
     data class Problem(val message: String, val canRetry: Boolean) : Page
 }
 
@@ -58,7 +78,7 @@ private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 private fun needsLocalNetworkAsk() = Build.VERSION.SDK_INT >= 37
 
 @Composable
-fun PhoneApp(activity: ComponentActivity, store: SeatStore, host: HostClient) {
+fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScreen: Boolean) {
     val scope = rememberCoroutineScope()
     var page by remember { mutableStateOf<Page>(Page.Start) }
     var afterNetworkOk by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -82,19 +102,9 @@ fun PhoneApp(activity: ComponentActivity, store: SeatStore, host: HostClient) {
         }
     }
 
-    fun checkIn(ticket: SeatTicket) = withNetwork {
-        page = Page.Busy("Reconnecting to ${ticket.gameName}…")
-        scope.launch {
-            page = when (val answer = host.checkIn(ticket)) {
-                is Answer.Yes -> Page.Joined(ticket, welcomeBack = true)
-                is Answer.No -> {
-                    if (answer.message == RefusalText.UNKNOWN_SEAT || answer.message == RefusalText.WRONG_GAME) store.clear()
-                    Page.Problem(answer.message, canRetry = store.load() != null)
-                }
-                is Answer.NoHost -> Page.Problem(answer.message, canRetry = true)
-            }
-        }
-    }
+    // A saved seat goes straight to the sheet: the last known sheet shows at once,
+    // and the sheet page reconnects by itself (and finds the host by name if it moved).
+    fun checkIn(ticket: SeatTicket) = withNetwork { page = Page.Joined(ticket) }
 
     fun join(text: String) {
         val link = JoinLink.parse(text.trim())
@@ -107,11 +117,13 @@ fun PhoneApp(activity: ComponentActivity, store: SeatStore, host: HostClient) {
             scope.launch {
                 page = when (val answer = host.join(link, deviceName())) {
                     is Answer.Yes -> {
+                        store.clear()
                         store.save(answer.value)
-                        Page.Joined(answer.value, welcomeBack = false)
+                        Page.Joined(answer.value)
                     }
                     is Answer.No -> Page.Problem(answer.message, canRetry = false)
                     is Answer.NoHost -> Page.Problem(answer.message, canRetry = false)
+                    Answer.Paused -> Page.Problem("The Story Guide has paused hosting. Try again once it resumes.", canRetry = false)
                 }
             }
         }
@@ -134,10 +146,24 @@ fun PhoneApp(activity: ComponentActivity, store: SeatStore, host: HostClient) {
         )
         Page.Scanning -> ScanPage(activity, onFound = ::join, onCancel = { page = Page.Start })
         is Page.Busy -> BusyPage(current.text)
-        is Page.Joined -> JoinedPage(current.ticket, current.welcomeBack, onLeave = {
-            store.clear()
-            page = Page.Start
-        })
+        is Page.Joined -> {
+            val session = remember(current.ticket.seatId) { PlayerSession(activity, store, host, current.ticket) }
+            var keepOn by remember { mutableStateOf(store.keepScreenOn) }
+            LaunchedEffect(keepOn) { activity.keepScreenOn(keepOn) }
+            // Talk to the host only while the app is on screen; restart at once when it comes back.
+            LaunchedEffect(session, onScreen) { if (onScreen) session.run() }
+            val view by session.view.collectAsState()
+            SheetPage(
+                view = view,
+                keepScreenOn = keepOn,
+                onKeepScreenOn = { keepOn = it; store.keepScreenOn = it },
+                onAsk = { change -> scope.launch { session.ask(change) } },
+                onGotIt = session::gotIt,
+                onDismissMessage = session::clearMessage,
+                onRejoin = { store.clear(); page = Page.Start },
+                onLeave = { store.clear(); activity.keepScreenOn(false); page = Page.Start },
+            )
+        }
         is Page.Problem -> ProblemPage(
             message = current.message,
             onRetry = if (current.canRetry) ({ store.load()?.let(::checkIn) ?: run { page = Page.Start } }) else null,

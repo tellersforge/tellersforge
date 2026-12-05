@@ -19,6 +19,7 @@ dependencies {
     implementation(libs.ktor.server.core)  // the host listens on the home Wi-Fi
     implementation(libs.ktor.server.cio)
     implementation(libs.zxing.core)        // draws the QR code
+    implementation(libs.jmdns)             // announces the game by name on the Wi-Fi
     runtimeOnly(libs.slf4j.nop)            // keeps the network library quiet
 
     testImplementation(libs.kotlin.test)

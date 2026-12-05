@@ -34,7 +34,7 @@ class JoinTest {
     /** Opens the door for the sample game and returns the QR code link. */
     private fun host(preferredPort: Int): JoinLink {
         val card = store.openOrCreate("The Ember Bridge")
-        val server = HostServer({ store.openOrCreate("The Ember Bridge") }, store.seatBook(card))
+        val server = HostServer({ store.openOrCreate("The Ember Bridge") }, store.seatBook(card), store.table(card))
         servers += server
         return JoinLink.of(card, "127.0.0.1", server.start(preferredPort))
     }

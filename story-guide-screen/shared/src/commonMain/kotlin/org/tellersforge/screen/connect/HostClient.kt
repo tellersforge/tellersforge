@@ -5,11 +5,14 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
+import org.tellersforge.screen.game.Change
+import org.tellersforge.screen.game.Request
 
 /** What came back from the host. */
 sealed interface Answer<out T> {
@@ -18,6 +21,9 @@ sealed interface Answer<out T> {
 
     /** The host is there but said no, with a reason a player can read. */
     data class No(val message: String) : Answer<Nothing>
+
+    /** The host is on, but the Story Guide has paused hosting. Try again in a moment. */
+    data object Paused : Answer<Nothing>
 
     /** The host couldn't be reached at all (off, asleep, paused, or another Wi-Fi). */
     data class NoHost(val message: String) : Answer<Nothing>
@@ -39,12 +45,23 @@ class HostClient(private val http: HttpClient) {
             }
             is Answer.No -> answer
             is Answer.NoHost -> answer
+            Answer.Paused -> Answer.Paused
         }
     }
 
     /** Coming back: show the seat ticket and be let back in. */
     suspend fun checkIn(ticket: SeatTicket): Answer<SeatInfo> =
-        post(ticket.host, ticket.port, "/tf/seat", SeatCheck.serializer(), SeatCheck(ticket.gameId, ticket.seatId, ticket.seatToken), SeatInfo.serializer())
+        post(ticket.host, ticket.port, "/tf/seat", SeatCheck.serializer(), ticket.check(), SeatInfo.serializer())
+
+    /** Fetch this phone's hero sheet, plus notices after [afterNotice]. */
+    suspend fun sheet(ticket: SeatTicket, afterNotice: Long): Answer<SheetReply> =
+        post(ticket.host, ticket.port, "/tf/sheet", SheetAsk.serializer(), SheetAsk(ticket.check(), afterNotice), SheetReply.serializer())
+
+    /** Ask the Story Guide for a change to this phone's hero. Nothing changes until it's approved. */
+    suspend fun ask(ticket: SeatTicket, change: Change): Answer<Request> =
+        post(ticket.host, ticket.port, "/tf/ask", ChangeAsk.serializer(), ChangeAsk(ticket.check(), change), Request.serializer())
+
+    private fun SeatTicket.check() = SeatCheck(gameId, seatId, seatToken)
 
     private suspend fun <Q, A> post(
         host: String,
@@ -65,6 +82,7 @@ class HostClient(private val http: HttpClient) {
             return Answer.NoHost("Can't reach the Story Guide's computer at $host. Check that it's on, hosting, and on the same Wi-Fi.")
         }
         val text = response.bodyAsText()
+        if (response.status == HttpStatusCode.ServiceUnavailable) return Answer.Paused
         return if (response.status.isSuccess()) {
             runCatching { Answer.Yes(json.decodeFromString(answerSerializer, text)) }
                 .getOrElse { Answer.No(RefusalText.BAD_REQUEST) }
