@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Talk to the Story Guide's computer over the home Wi-Fi. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17 and later ask the player before an app may reach devices on the home network. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Scan the QR code on the host screen. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- A tablet without a camera can still join by pasting the join link. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
+    <!-- usesCleartextTraffic: the host is on the home network with no internet, so plain (non-HTTPS) traffic is allowed. -->
     <application
         android:label="Teller's Forge"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"

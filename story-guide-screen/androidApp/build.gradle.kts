@@ -34,4 +34,13 @@ android {
 dependencies {
     implementation(project(":shared"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.ktor.client.cio)          // talks to the host over the Wi-Fi
+    implementation(libs.androidx.camera.camera2)  // the camera, for scanning the QR code
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.zxing.core)               // reads the QR code from the camera picture
 }

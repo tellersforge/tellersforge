@@ -24,6 +24,7 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.ktor.client.core) // the phone talks to the host
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

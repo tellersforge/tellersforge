@@ -3,6 +3,7 @@ package org.tellersforge.screen.host
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,7 +41,8 @@ sealed interface HostStatus {
 }
 
 @Composable
-fun HostScreen(status: HostStatus) {
+fun HostScreen(status: HostStatus, seats: List<Seat>, onCopyJoinLink: (String) -> Unit) {
+    var copied by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Look.Background), contentAlignment = Alignment.Center) {
         Column(
             modifier = Modifier
@@ -53,6 +59,11 @@ fun HostScreen(status: HostStatus) {
                     QrPicture(status.joinText)
                     Small("Players: scan this with the Teller's Forge app to join.", Look.Text)
                     Small("Address: ${status.address}", Look.Muted)
+                    TextButton(if (copied) "Join link copied" else "Copy join link (for the emulator or typing)") {
+                        onCopyJoinLink(status.joinText)
+                        copied = true
+                    }
+                    SeatList(seats)
                 }
                 is HostStatus.Problem -> {
                     Title(status.gameName)
@@ -64,6 +75,31 @@ fun HostScreen(status: HostStatus) {
             Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
         }
     }
+}
+
+/** Every phone that has a seat at this game, in the order they joined. */
+@Composable
+private fun SeatList(seats: List<Seat>) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (seats.isEmpty()) {
+            Small("No players have joined yet.", Look.Muted)
+        } else {
+            Small("Seats", Look.Text)
+            seats.sortedBy { it.number }.forEach { Small("Seat ${it.number}: ${it.deviceName}", Look.Accent) }
+        }
+    }
+}
+
+@Composable
+private fun TextButton(text: String, onClick: () -> Unit) {
+    BasicText(
+        text,
+        modifier = Modifier
+            .border(1.dp, Look.Frame, RoundedCornerShape(4.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        style = TextStyle(color = Look.Text, fontSize = 13.sp),
+    )
 }
 
 @Composable

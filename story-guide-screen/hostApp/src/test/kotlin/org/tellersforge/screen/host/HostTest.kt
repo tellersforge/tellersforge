@@ -45,7 +45,7 @@ class HostTest {
     @Test
     fun hostAnswersWhoAreYouWithoutGivingAwayTheKey() = runBlocking {
         val card = tempStore().openOrCreate("The Ember Bridge")
-        val server = HostServer(card)
+        val server = HostServer({ card }, SeatBook(Files.createTempFile("seats", ".json").toFile()))
         val port = server.start(preferredPort = 47900)
         try {
             val text = HttpClient(CIO).use { it.get("http://127.0.0.1:$port/tf/hello").bodyAsText() }
@@ -62,7 +62,7 @@ class HostTest {
     fun busyPortIsSkipped() {
         val card = tempStore().openOrCreate("The Ember Bridge")
         java.net.ServerSocket(47910).use {
-            val server = HostServer(card)
+            val server = HostServer({ card }, SeatBook(Files.createTempFile("seats", ".json").toFile()))
             try {
                 assertEquals(47911, server.start(preferredPort = 47910))
             } finally {
