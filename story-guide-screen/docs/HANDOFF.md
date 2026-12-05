@@ -112,4 +112,4 @@ To use a real phone instead, turn on USB debugging on it and run the same `adb i
 
 ### Debian
 
-`./gradlew :hostApp:packageDeb` builds the `.deb` (see `packaging/README.md`). To be tested in a VirtualBox Debian machine.
+`./gradlew :hostApp:packageDeb` builds the `.deb` (see `packaging/README.md`). Tested 2026-12-05 in a VirtualBox Debian 13 machine: builds (64 MB) without the Android SDK, installs, starts on GNOME, 69 host checks pass on Linux. In a VM the log may say "Cannot create Linux GL context"; the app falls back to software drawing and works.
