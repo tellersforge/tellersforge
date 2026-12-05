@@ -66,6 +66,8 @@ interface HostActions {
     fun change(heroId: String, change: Change)
     fun approve(requestId: Long)
     fun decline(requestId: Long)
+    /** Takes a hero out of the game; any seat holding them is left without a hero. */
+    fun removeHero(heroId: String)
     /** A new hero a player typed in: accept gives it to their seat; decline sends them back to the form. */
     fun acceptHero(startingId: Long)
     fun declineHero(startingId: Long)
@@ -240,6 +242,16 @@ private fun HeroCard(hero: Hero, actions: HostActions) {
             }
         }
         Small("Double-click a number to restore it to its full total.", Look.Muted)
+        var confirm by remember(hero.id) { mutableStateOf(false) }
+        if (!confirm) {
+            SmallButton("Remove hero") { confirm = true }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Small("Remove ${hero.name} from the game? Their sheet is gone for good.", Look.Accent)
+                SmallButton("Yes, remove") { confirm = false; actions.removeHero(hero.id) }
+                SmallButton("Keep") { confirm = false }
+            }
+        }
     }
 }
 

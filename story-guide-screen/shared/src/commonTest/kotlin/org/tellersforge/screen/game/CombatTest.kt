@@ -152,4 +152,17 @@ class CombatTest {
         g.updateCombat { it.removeFighter("hero:cs") }
         assertEquals("Ember Brute", g.combat!!.current?.name)
     }
+
+    @Test
+    fun removingAHeroTakesThemOutOfTheFightAndTheirNoticesToo() {
+        val g = game()
+        g.startCombat(listOf("cs", "bill"), listOf(brute()))
+        g.storyGuideChange("bill", Change.AdjustStat("Life", -1))
+        g.playerRequest("bill", Change.AdjustStat("Life", +1))
+        g.removeHero("bill")
+        assertNull(g.hero("bill"))
+        assertEquals(listOf("Captain Sweatpants", "Ember Brute"), g.combat!!.fighters.map { it.name })
+        assertTrue(g.requests.isEmpty())
+        assertTrue(g.noticesSince("bill").isEmpty())
+    }
 }

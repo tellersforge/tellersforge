@@ -60,6 +60,9 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     @Synchronized
     fun addHero(hero: Hero) = changed { game.addHero(hero) }
 
+    @Synchronized
+    fun removeHero(heroId: String) = changed { game.removeHero(heroId) }
+
     /** What one phone may see: only its own hero, its new notices, its waiting requests and its view of the fight. */
     @Synchronized
     fun tableFor(seatNumber: Int, gameName: String) = SheetReply(seatNumber = seatNumber, table = game.tableView(gameName))
