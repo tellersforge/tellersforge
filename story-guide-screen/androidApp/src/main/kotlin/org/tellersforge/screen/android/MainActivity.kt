@@ -149,11 +149,13 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
         is Page.Joined -> {
             val session = remember(current.ticket.seatId) { PlayerSession(activity, store, host, current.ticket) }
             var keepOn by remember { mutableStateOf(store.keepScreenOn) }
-            LaunchedEffect(keepOn) { activity.keepScreenOn(keepOn) }
             // Talk to the host only while the app is on screen; restart at once when it comes back.
             LaunchedEffect(session, onScreen) { if (onScreen) session.run() }
             val view by session.view.collectAsState()
-            SheetPage(
+            val tableView = view.table
+            // Table mode keeps the screen on by default; Player mode follows the switch (off by default).
+            LaunchedEffect(keepOn, tableView != null) { activity.keepScreenOn(keepOn || tableView != null) }
+            if (tableView != null && view.seatLost == null) TablePage(tableView, view.link) else SheetPage(
                 view = view,
                 keepScreenOn = keepOn,
                 onKeepScreenOn = { keepOn = it; store.keepScreenOn = it },

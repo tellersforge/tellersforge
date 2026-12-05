@@ -5,6 +5,7 @@ import java.security.SecureRandom
 import kotlin.random.asKotlinRandom
 import kotlinx.serialization.json.Json
 import org.tellersforge.screen.connect.GameCard
+import org.tellersforge.screen.game.StoryPack
 
 /**
  * Where saved games live on the Story Guide's computer. Each game has its own
@@ -31,7 +32,7 @@ class GameStore(val folder: File = defaultFolder()) {
     fun seatBook(card: GameCard) = SeatBook(File(File(folder, card.gameId), SEATS_FILE))
 
     /** The heroes, requests and notices saved with this game. */
-    fun table(card: GameCard) = HostTable(File(File(folder, card.gameId), STATE_FILE))
+    fun table(card: GameCard, pack: StoryPack? = null) = HostTable(File(File(folder, card.gameId), STATE_FILE), pack)
 
     fun save(card: GameCard) {
         val dir = File(folder, card.gameId).apply { mkdirs() }
@@ -52,6 +53,11 @@ class GameStore(val folder: File = defaultFolder()) {
     }
 
     companion object {
+        /** Reads a story pack that ships inside the app, such as "eggs-over-sunburn.json". */
+        fun bundledPack(name: String): StoryPack? = GameStore::class.java.classLoader.getResource(name)?.readText()?.let {
+            runCatching { Json { ignoreUnknownKeys = true }.decodeFromString(StoryPack.serializer(), it) }.getOrNull()
+        }
+
         const val CARD_FILE = "game-card.json"
         const val SEATS_FILE = "seats.json"
         const val STATE_FILE = "game-state.json"

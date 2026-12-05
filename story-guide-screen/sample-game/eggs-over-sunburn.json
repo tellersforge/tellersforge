@@ -1,0 +1,662 @@
+{
+  "name": "Eggs Over Sunburn (test pack)",
+  "licence": "Teller's Forge. Original Wildlands adventure by the Teller's Forge Collaboration Team. Not Creative Commons story content; used here as test data for the app.",
+  "credits": "Numbers taken from the Eggs Over Sunburn Story Guide Book (2026-10-08), Part 6. Hero numbers use the book's level-1 baseline. Creature Courage comes from each creature's base entry in the Teller's Forge bestiary, because the book does not list it; people use the level-1 baseline of 11.",
+  "heroes": [
+    {
+      "id": "scout-drifter",
+      "name": "The Scout Drifter",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 16,
+          "full": 16
+        },
+        {
+          "name": "Attack",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Parry",
+          "current": 8,
+          "full": 8
+        },
+        {
+          "name": "Dodge",
+          "current": 8,
+          "full": 8
+        },
+        {
+          "name": "Armour",
+          "current": 1,
+          "full": 1
+        },
+        {
+          "name": "Courage",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Ranged Attack",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Luck",
+          "current": 10,
+          "full": 10
+        }
+      ],
+      "items": [
+        {
+          "name": "Revolver",
+          "count": 1,
+          "note": "2d6+4"
+        },
+        {
+          "name": "Knife",
+          "count": 1,
+          "note": "1d4"
+        },
+        {
+          "name": "Tabs",
+          "count": 12
+        },
+        {
+          "name": "Hard Boiled-ed eggs",
+          "count": 2,
+          "note": "Eat: roll d6. 1 = sick for a day (-2 to every roll); otherwise heal 1d6 Life and stink until washed."
+        }
+      ]
+    },
+    {
+      "id": "scout-sniper",
+      "name": "The Scout Sniper",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 16,
+          "full": 16
+        },
+        {
+          "name": "Attack",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Parry",
+          "current": 8,
+          "full": 8
+        },
+        {
+          "name": "Dodge",
+          "current": 8,
+          "full": 8
+        },
+        {
+          "name": "Armour",
+          "current": 1,
+          "full": 1
+        },
+        {
+          "name": "Courage",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Ranged Attack",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Luck",
+          "current": 10,
+          "full": 10
+        }
+      ],
+      "items": [
+        {
+          "name": "Scoped rifle",
+          "count": 1,
+          "note": "Built it himself."
+        },
+        {
+          "name": "Knife",
+          "count": 1,
+          "note": "1d4"
+        },
+        {
+          "name": "Tabs",
+          "count": 10
+        }
+      ]
+    },
+    {
+      "id": "universalist",
+      "name": "The Universalist",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 16,
+          "full": 16
+        },
+        {
+          "name": "Attack",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Parry",
+          "current": 8,
+          "full": 8
+        },
+        {
+          "name": "Dodge",
+          "current": 8,
+          "full": 8
+        },
+        {
+          "name": "Armour",
+          "current": 1,
+          "full": 1
+        },
+        {
+          "name": "Courage",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Ranged Attack",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Luck",
+          "current": 10,
+          "full": 10
+        }
+      ],
+      "items": [
+        {
+          "name": "Pistol",
+          "count": 1,
+          "note": "1d6+1"
+        },
+        {
+          "name": "Pipe wrench",
+          "count": 1,
+          "note": "1d6+1"
+        },
+        {
+          "name": "Knife",
+          "count": 1,
+          "note": "1d4"
+        },
+        {
+          "name": "Light armour",
+          "count": 1
+        },
+        {
+          "name": "Tabs",
+          "count": 8
+        }
+      ]
+    }
+  ],
+  "creatures": [
+    {
+      "id": "crab-mutant",
+      "name": "Crab Mutant",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 21,
+          "full": 21
+        },
+        {
+          "name": "Attack",
+          "current": 17,
+          "full": 17
+        },
+        {
+          "name": "Parry",
+          "current": 14,
+          "full": 14
+        },
+        {
+          "name": "Dodge",
+          "current": 6,
+          "full": 6
+        },
+        {
+          "name": "Armour",
+          "current": 5,
+          "full": 5
+        },
+        {
+          "name": "Courage",
+          "current": 14,
+          "full": 14
+        }
+      ],
+      "notes": "Pincers 1d6+3, two a round. Animal: no ranged attack. Water Breathing 3."
+    },
+    {
+      "id": "cooked-crab-mutant",
+      "name": "Cooked Crab Mutant",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 21,
+          "full": 21
+        },
+        {
+          "name": "Attack",
+          "current": 17,
+          "full": 17
+        },
+        {
+          "name": "Parry",
+          "current": 14,
+          "full": 14
+        },
+        {
+          "name": "Dodge",
+          "current": 6,
+          "full": 6
+        },
+        {
+          "name": "Armour",
+          "current": 3,
+          "full": 3
+        },
+        {
+          "name": "Courage",
+          "current": 14,
+          "full": 14
+        }
+      ],
+      "notes": "Shell cracked by the hot spring. Pincers 1d6+3, two a round. Smells like breakfast."
+    },
+    {
+      "id": "young-bearded-drake",
+      "name": "Young Bearded Drake",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 23,
+          "full": 23
+        },
+        {
+          "name": "Attack",
+          "current": 21,
+          "full": 21
+        },
+        {
+          "name": "Dodge",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Armour",
+          "current": 1,
+          "full": 1
+        },
+        {
+          "name": "Courage",
+          "current": 16,
+          "full": 16
+        }
+      ],
+      "notes": "No parry. Sickle claws 1d6+5, bite 1d6+4 (2 attacks a round). Fast. Rerolls a natural 1 on its Attack. Runs in a pair."
+    },
+    {
+      "id": "bearded-drake",
+      "name": "Bearded Drake",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 30,
+          "full": 30
+        },
+        {
+          "name": "Attack",
+          "current": 18,
+          "full": 18
+        },
+        {
+          "name": "Dodge",
+          "current": 8,
+          "full": 8
+        },
+        {
+          "name": "Armour",
+          "current": 4,
+          "full": 4
+        },
+        {
+          "name": "Courage",
+          "current": 14,
+          "full": 14
+        }
+      ],
+      "notes": "No parry. Great bite 1d6+6 and claws 1d6+4 (one of each a round). Fire and acid get past its armour only half-way (Story Guide's call)."
+    },
+    {
+      "id": "bi-son",
+      "name": "Bi-son",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 31,
+          "full": 31
+        },
+        {
+          "name": "Attack",
+          "current": 17,
+          "full": 17
+        },
+        {
+          "name": "Dodge",
+          "current": 5,
+          "full": 5
+        },
+        {
+          "name": "Armour",
+          "current": 2,
+          "full": 2
+        },
+        {
+          "name": "Courage",
+          "current": 12,
+          "full": 12
+        }
+      ],
+      "notes": "No parry. Horns 1d6+6 or stomp 1d6+5. Toughness 2. Charge 1d6+8 once per fight from medium range or farther; it can only be dodged unless the defender is Huge or bigger. Does not talk."
+    },
+    {
+      "id": "roach",
+      "name": "Roach",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 9,
+          "full": 9
+        },
+        {
+          "name": "Attack",
+          "current": 9,
+          "full": 9
+        },
+        {
+          "name": "Dodge",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Armour",
+          "current": 2,
+          "full": 2
+        },
+        {
+          "name": "Courage",
+          "current": 9,
+          "full": 9
+        }
+      ],
+      "notes": "No parry. Mandibles 1d6-1. A bite may carry a radiation point (Story Guide's call)."
+    },
+    {
+      "id": "roach-swarm",
+      "name": "Roach Swarm",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 28,
+          "full": 28
+        },
+        {
+          "name": "Attack",
+          "current": 10,
+          "full": 10
+        },
+        {
+          "name": "Dodge",
+          "current": 3,
+          "full": 3
+        },
+        {
+          "name": "Armour",
+          "current": 0,
+          "full": 0
+        },
+        {
+          "name": "Courage",
+          "current": 20,
+          "full": 20
+        }
+      ],
+      "notes": "No parry. Swarm bites 1d6+1, two a round, to two targets. Single-target hits do half damage (round down); fire, grenades and area damage do full."
+    },
+    {
+      "id": "pit-dog",
+      "name": "Pit Dog",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 18,
+          "full": 18
+        },
+        {
+          "name": "Attack",
+          "current": 17,
+          "full": 17
+        },
+        {
+          "name": "Dodge",
+          "current": 8,
+          "full": 8
+        },
+        {
+          "name": "Armour",
+          "current": 1,
+          "full": 1
+        },
+        {
+          "name": "Courage",
+          "current": 15,
+          "full": 15
+        }
+      ],
+      "notes": "No parry. Bite 1d6+2. Packs of 3 to 5. Never flees while a handler is alive."
+    },
+    {
+      "id": "pit-dogs-handler",
+      "name": "Pit Dogs Handler",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 18,
+          "full": 18
+        },
+        {
+          "name": "Attack",
+          "current": 14,
+          "full": 14
+        },
+        {
+          "name": "Parry",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Dodge",
+          "current": 7,
+          "full": 7
+        },
+        {
+          "name": "Armour",
+          "current": 3,
+          "full": 3
+        },
+        {
+          "name": "Courage",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Ranged Attack",
+          "current": 14,
+          "full": 14
+        }
+      ],
+      "notes": "Club or machete 1d6+5. Revolver 2d6+4, ranges 5/15/30/50/100 m."
+    },
+    {
+      "id": "mongo-rider",
+      "name": "Mongo Rider",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 17,
+          "full": 17
+        },
+        {
+          "name": "Attack",
+          "current": 14,
+          "full": 14
+        },
+        {
+          "name": "Parry",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Dodge",
+          "current": 8,
+          "full": 8
+        },
+        {
+          "name": "Armour",
+          "current": 2,
+          "full": 2
+        },
+        {
+          "name": "Courage",
+          "current": 11,
+          "full": 11
+        },
+        {
+          "name": "Ranged Attack",
+          "current": 14,
+          "full": 14
+        }
+      ],
+      "notes": "Machete 1d6+5. Revolver 2d6+4, ranges 5/15/30/50/100 m."
+    },
+    {
+      "id": "defense-bot",
+      "name": "Defense Bot",
+      "stats": [
+        {
+          "name": "Life",
+          "current": 18,
+          "full": 18
+        },
+        {
+          "name": "Attack",
+          "current": 15,
+          "full": 15
+        },
+        {
+          "name": "Dodge",
+          "current": 7,
+          "full": 7
+        },
+        {
+          "name": "Armour",
+          "current": 4,
+          "full": 4
+        },
+        {
+          "name": "Courage",
+          "current": 20,
+          "full": 20
+        },
+        {
+          "name": "Ranged Attack",
+          "current": 15,
+          "full": 15
+        }
+      ],
+      "notes": "Slam 1d6+2. Laser pistol 2d6+6, ranges 5/20/40/80/150 m. Scanning 2. Not hostile unless ordered."
+    }
+  ],
+  "encounters": [
+    {
+      "id": "breakfast-raid",
+      "name": "Breakfast raid at the Sulfur Spoon",
+      "place": "Sunburn Springs (D8), opening scene",
+      "creatures": {
+        "crab-mutant": 1
+      },
+      "notes": "A Crab Mutant climbs out of the hot spring during breakfast. Optional twist: swap in the Cooked Crab Mutant. The three heroes fight it together."
+    },
+    {
+      "id": "drake-pair",
+      "name": "A pair of Young Bearded Drakes",
+      "place": "The Wildlands, any hex",
+      "creatures": {
+        "young-bearded-drake": 2
+      },
+      "notes": "Young Bearded Drakes run in a pair."
+    },
+    {
+      "id": "drake-mother",
+      "name": "The Bearded Drake and her eggs",
+      "place": "The Drake's nest",
+      "creatures": {
+        "bearded-drake": 1
+      },
+      "notes": "The Drake is a mother. The heroes can also talk, heal or trick their way past."
+    },
+    {
+      "id": "roach-cart",
+      "name": "Roaches at the messenger's cart",
+      "place": "Below the ridge",
+      "creatures": {
+        "roach-swarm": 1
+      },
+      "notes": "The swarm scatters and regroups around the heroes. Fire or noise works best."
+    },
+    {
+      "id": "pit-dogs",
+      "name": "Pit Dogs and their handler",
+      "place": "Pit Dogs Camp (J9)",
+      "creatures": {
+        "pit-dogs-handler": 1,
+        "pit-dog": 3
+      },
+      "notes": "The dogs never flee while the handler is alive."
+    },
+    {
+      "id": "bi-son-stampede",
+      "name": "Bi-son stampede",
+      "place": "Geyser Basins (around D8)",
+      "creatures": {
+        "bi-son": 1
+      },
+      "notes": "One angry Bi-son out of the herd. Remember its charge."
+    },
+    {
+      "id": "mongo-riders",
+      "name": "Mongo riders on the road",
+      "place": "Near the hunting lodge (H8)",
+      "creatures": {
+        "mongo-rider": 2
+      },
+      "notes": "Riders with revolvers. Battle groups help here: riders at range, heroes behind cover."
+    }
+  ]
+}

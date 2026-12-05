@@ -1,0 +1,38 @@
+package org.tellersforge.screen.game
+
+import kotlinx.serialization.Serializable
+
+/**
+ * A ready-made fight from a story: which creatures, how many, and where.
+ * [creatures] maps a creature id from the pack to how many of them appear.
+ */
+@Serializable
+data class Encounter(val id: String, val name: String, val place: String = "", val creatures: Map<String, Int>, val notes: String = "")
+
+/**
+ * A story's game data for the app: heroes, creatures and encounters, with the
+ * story's own licence and credits kept beside it (the hard division rule).
+ *
+ * This is a simple test format. How stories really get into the app is still
+ * open and is settled in Milestone 3.
+ */
+@Serializable
+data class StoryPack(
+    val name: String,
+    val licence: String,
+    val credits: String,
+    val heroes: List<Hero> = emptyList(),
+    val creatures: List<Creature> = emptyList(),
+    val encounters: List<Encounter> = emptyList(),
+) {
+    fun creature(id: String) = creatures.firstOrNull { it.id == id }
+
+    /** The creatures of one encounter, numbered when there is more than one of a kind ("Pit Dog 2"). */
+    fun creaturesFor(encounterId: String): List<Creature> {
+        val encounter = encounters.firstOrNull { it.id == encounterId } ?: error("No encounter $encounterId.")
+        return encounter.creatures.flatMap { (id, count) ->
+            val base = creature(id) ?: error("Encounter ${encounter.name} names a creature $id that isn't in the pack.")
+            List(count) { i -> if (count == 1) base else base.copy(id = "${base.id}-${i + 1}", name = "${base.name} ${i + 1}") }
+        }
+    }
+}

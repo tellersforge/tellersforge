@@ -9,10 +9,12 @@ import kotlinx.coroutines.flow.update
 import org.tellersforge.screen.connect.Answer
 import org.tellersforge.screen.connect.HostClient
 import org.tellersforge.screen.connect.SeatTicket
+import org.tellersforge.screen.game.BattleView
 import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.Notice
 import org.tellersforge.screen.game.Request
+import org.tellersforge.screen.game.TableView
 
 /** The connection dot: green = live, amber = reconnecting or waiting. */
 enum class Link { LIVE, RECONNECTING, PAUSED }
@@ -23,6 +25,10 @@ data class SheetView(
     val hero: Hero?,
     val link: Link = Link.RECONNECTING,
     val waiting: List<Request> = emptyList(),
+    /** The fight as this player sees it, or null when nobody is fighting. */
+    val battle: BattleView? = null,
+    /** Set when the Story Guide made this device the Table screen. */
+    val table: TableView? = null,
     /** Notices that arrived while the app was closed or the screen was off. */
     val whileAway: List<Notice> = emptyList(),
     /** The latest few notices while the app is open, such as "Life −2 (Story Guide)". */
@@ -65,6 +71,8 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
                             hero = reply.hero,
                             link = Link.LIVE,
                             waiting = reply.waiting,
+                            battle = reply.battle,
+                            table = reply.table,
                             whileAway = if (away) old.whileAway + reply.notices else old.whileAway,
                             recent = if (away) old.recent else (old.recent + reply.notices).takeLast(3),
                         )
