@@ -150,7 +150,9 @@ fun Effect.describe(save: GameSave, pack: StoryPack?): String {
  * - they make the same change, or
  * - they are about the same hero or creature (the subject) and share a key word
  *   once names are left out, where words of one family count as one
- *   (charge, stampede, rush and attack are all "attack").
+ *   (charge, stampede, rush and attack are all "attack"), or
+ * - they share two or more key words whoever they are about: the same event
+ *   aimed at another hero.
  */
 object SameIdea {
     private val skip = setOf(
@@ -162,7 +164,7 @@ object SameIdea {
     /** Words that say nothing about the idea itself. */
     private val generic = setOf(
         "hero", "heroe", "party", "group", "everyone", "get", "feel", "become", "make", "take", "look", "seem", "start",
-        "suddenly", "nearby", "near", "round", "turn", "lose", "gain", "point", "life", "courage", "parry",
+        "suddenly", "sudden", "nearby", "near", "round", "turn", "lose", "gain", "point", "life", "courage", "parry",
         "dodge", "armour", "luck", "go", "come", "away", "back", "little", "bit",
     )
 
@@ -174,6 +176,8 @@ object SameIdea {
         "hurt" to listOf("hurt", "wound", "injure", "injury", "damage", "bleed", "cut"),
         "flee" to listOf("flee", "run", "escape", "retreat", "scatter"),
         "noise" to listOf("noise", "loud", "sound", "crack", "snap", "bang"),
+        "erupt" to listOf("erupt", "eruption", "burst", "blast", "explode", "explosion", "spout", "gush"),
+        "burn" to listOf("burn", "scald", "scorch", "singe", "sear"),
     )
     private val family: Map<String, String> = families.flatMap { (head, list) -> list.map { stem(it) to head } }.toMap()
 
@@ -246,8 +250,14 @@ object SameIdea {
 
         fun same(aText: String, aEffect: Effect, bText: String, bEffect: Effect): Boolean {
             if (SameIdea.same(aText, bText) || sameChange(aEffect, bEffect)) return true
+            val a = keyWords(aText)
+            val b = keyWords(bText)
+            val shared = a.intersect(b).size
+            // The same event aimed at someone else ("a geyser erupts and scalds Wren" / "… soaks Bill"):
+            // two or more key words in common, whoever it is about.
+            if (shared >= 2) return true
             if (subjects(aText, aEffect).intersect(subjects(bText, bEffect)).isEmpty()) return false
-            return keyWords(aText).intersect(keyWords(bText)).isNotEmpty()
+            return shared >= 1
         }
     }
 }

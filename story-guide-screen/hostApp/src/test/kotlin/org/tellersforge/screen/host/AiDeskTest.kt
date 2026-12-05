@@ -290,6 +290,22 @@ class AiDeskTest {
     }
 
     @Test
+    fun theSameEventAimedAtAnotherHeroIsDropped() {
+        // Seen on the PC test: "sudden geyser eruption" came twice, at two different heroes.
+        val s = setup()
+        val desk = s.desk()
+        s.model.reply = """{"suggestions":[
+            {"text":"A sudden geyser eruption scalds The Scout Drifter.","hero":"The Scout Drifter","stat":"Life","by":-2},
+            {"text":"A geyser erupts beside The Universalist and burns an arm.","hero":"The Universalist","stat":"Life","by":-2},
+            {"text":"The Universalist hears a geyser rumble far away."}]}"""
+        assertEquals(2, desk.think())
+        assertEquals(
+            listOf("A sudden geyser eruption scalds The Scout Drifter.", "The Universalist hears a geyser rumble far away."),
+            desk.notes.value.cards.map { it.text },
+        )
+    }
+
+    @Test
     fun theAiMayNotInventNames() {
         val s = setup()
         val desk = s.desk()

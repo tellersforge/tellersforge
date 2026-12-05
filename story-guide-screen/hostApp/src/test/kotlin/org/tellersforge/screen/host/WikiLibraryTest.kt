@@ -12,8 +12,8 @@ class WikiLibraryTest {
 
     @Test
     fun readsEveryCreatureInTheRepoWiki() {
-        assertNotNull(repoWiki.folder, "No wiki folder found above ${System.getProperty("user.dir")}")
-        val pages = repoWiki.folder!!.resolve("Bestiary").listFiles { f -> f.name.endsWith(".md") }!!.size
+        val folder = assertNotNull(repoWiki.folder, "No wiki folder found above ${System.getProperty("user.dir")}")
+        val pages = assertNotNull(folder.resolve("Bestiary").listFiles { f -> f.name.endsWith(".md") }).size
         assertEquals(pages, repoWiki.creatures.size, "Some Bestiary pages could not be read")
         repoWiki.creatures.forEach { e ->
             val names = e.creature.stats.map { it.name }

@@ -45,6 +45,13 @@ import androidx.compose.ui.layout.ContentScale
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -340,10 +347,15 @@ private fun Input(
     onChange: (String) -> Unit,
 ) = Box(modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).padding(8.dp)) {
     if (value.isEmpty() && hint.isNotEmpty()) Line(hint, Look.Muted, small = true)
+    // Compose's newer text field (the value/onValueChange one is deprecated), used the simple way:
+    // the text goes in, every change comes back.
+    val state = rememberTextFieldState(value)
+    val latest by rememberUpdatedState(onChange)
+    LaunchedEffect(state) { snapshotFlow { state.text.toString() }.drop(1).collect { latest(it) } }
+    LaunchedEffect(value) { if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value) }
     BasicTextField(
-        value = value,
-        onValueChange = onChange,
-        singleLine = singleLine,
+        state = state,
+        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
         textStyle = TextStyle(color = Look.Text, fontSize = 16.sp),
         cursorBrush = SolidColor(Look.Accent),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
