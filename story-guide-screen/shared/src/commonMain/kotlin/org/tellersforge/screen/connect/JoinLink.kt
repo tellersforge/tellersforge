@@ -8,6 +8,11 @@ package org.tellersforge.screen.connect
  * game by name on the Wi-Fi, so a new address after a router restart is fine.
  *
  * Example: tfscreen://join?v=1&game=ABC…&key=XYZ…&name=The%20Ember%20Bridge&host=192.168.1.20&port=47820
+ *
+ * The QR code shows the web form instead, so a phone's own camera opens it in
+ * the browser (no app needed), and the Teller's Forge app reads it too:
+ * http://192.168.1.20:47820/play#v=1&game=ABC…&key=XYZ…&name=The%20Ember%20Bridge
+ * The key sits after "#", which a browser never sends over the network.
  */
 data class JoinLink(
     val gameId: String,
@@ -26,8 +31,18 @@ data class JoinLink(
         append("&port=").append(port)
     }
 
+    /** The web form: opens the browser player page on the host. */
+    fun toWebText(): String = buildString {
+        append("http://").append(if (':' in host) "[$host]" else host).append(':').append(port).append(WEB_PATH).append('#')
+        append("v=").append(VERSION)
+        append("&game=").append(encode(gameId))
+        append("&key=").append(encode(joinKey))
+        append("&name=").append(encode(gameName))
+    }
+
     companion object {
         const val PREFIX = "tfscreen://join?"
+        const val WEB_PATH = "/play"
 
         /** The name the host announces itself under on the Wi-Fi, so phones can find it after an address change. */
         const val SERVICE_TYPE = "_tfscreen._tcp"
@@ -37,11 +52,36 @@ data class JoinLink(
 
         /** Reads the text of a scanned QR code. Returns null if it isn't a Teller's Forge join code. */
         fun parse(text: String): JoinLink? {
+            if (text.startsWith("http://")) return parseWeb(text)
             if (!text.startsWith(PREFIX)) return null
-            val fields = text.removePrefix(PREFIX).split('&').mapNotNull { part ->
+            return fromFields(fields(text.removePrefix(PREFIX)) ?: return null)
+        }
+
+        /** Reads the web form: http://host:port/play#v=1&game=…&key=…&name=… */
+        private fun parseWeb(text: String): JoinLink? {
+            val hash = text.indexOf('#').takeIf { it > 0 } ?: return null
+            val address = text.substring("http://".length, hash)
+            if (!address.endsWith(WEB_PATH)) return null
+            val authority = address.removeSuffix(WEB_PATH)
+            val (host, port) = if (authority.startsWith("[")) {
+                val close = authority.indexOf(']').takeIf { it > 0 } ?: return null
+                authority.substring(1, close) to authority.substring(close + 1).removePrefix(":")
+            } else {
+                val colon = authority.lastIndexOf(':').takeIf { it > 0 } ?: return null
+                authority.substring(0, colon) to authority.substring(colon + 1)
+            }
+            val f = fields(text.substring(hash + 1)) ?: return null
+            return fromFields(f + mapOf("host" to host, "port" to port))
+        }
+
+        private fun fields(query: String): Map<String, String>? {
+            return query.split('&').mapNotNull { part ->
                 val eq = part.indexOf('=')
                 if (eq <= 0) null else part.substring(0, eq) to (decode(part.substring(eq + 1)) ?: return null)
             }.toMap()
+        }
+
+        private fun fromFields(fields: Map<String, String>): JoinLink? {
             if (fields["v"]?.toIntOrNull() != VERSION) return null
             val port = fields["port"]?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
             return JoinLink(

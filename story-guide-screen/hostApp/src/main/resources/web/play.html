@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Teller's Forge</title>
+<style>
+  /* Same look as the phone app: plain black frames, amber for what needs attention. */
+  :root { --bg:#000; --panel:#0b0b0b; --frame:#3a3a3a; --text:#f2f2f2; --muted:#9a9a9a; --accent:#f0b429; --live:#3ddc84; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 12px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 4px 0; }
+  .muted { color: var(--muted); }
+  .accent { color: var(--accent); }
+  .small { font-size: 14px; }
+  .box { border: 1px solid var(--frame); border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .box.turn { border-color: var(--accent); }
+  .center { align-items: center; text-align: center; }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--frame); border-radius: 4px; padding: 10px 14px; cursor: pointer; }
+  button:active { border-color: var(--accent); }
+  button.small { padding: 4px 12px; min-width: 40px; }
+  input, textarea { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--frame); border-radius: 4px; padding: 8px; width: 100%; }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .grow { flex: 1; min-width: 0; }
+  .num { padding: 0 8px; cursor: pointer; user-select: none; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .vs { display: flex; align-items: center; justify-content: space-evenly; gap: 8px; width: 100%; }
+  .vs .box { flex: 1; align-items: center; }
+  /* The Table screen: big, no buttons. */
+  body.table main { max-width: none; padding: 24px; align-items: center; }
+  body.table h1 { font-size: 34px; }
+  .fighter { width: 100%; border: 1px solid var(--frame); border-radius: 4px; padding: 10px 16px; font-size: 24px; display: flex; align-items: center; gap: 12px; }
+  .fighter.turn { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .fighter.enemy .name { padding-left: 2em; }
+  .spot { max-width: 100%; max-height: 360px; object-fit: contain; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">Loading…</p></main>
+<script>
+"use strict";
+// The browser player page. It talks to the Story Guide's computer through the
+// same doors as the phone app (/tf/join, /tf/sheet, /tf/ask, /tf/hero, /tf/picture).
+// The seat ticket is kept in this browser, so reopening the page lets the player back in.
+
+const STARTING_STATS = ["Life", "Attack", "Parry", "Dodge", "Armour", "Courage", "Ranged Attack", "Luck"];
+const NEEDED_STATS = ["Life", "Courage"];
+const LIVE_PAUSE = 1500, RETRY_PAUSE = 4000;
+
+const app = document.getElementById("app");
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  drop(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
+const state = {
+  ticket: null, link: "reconnecting", hero: null, waiting: [], battle: null, table: null,
+  startingHero: null, message: null, seatLost: null, whileAway: [], recent: [],
+  draft: { name: "", numbers: STARTING_STATS.map(() => ""), items: "" }, problem: null,
+  leaveArmed: false, joinOffer: null, picture: null,
+};
+
+// ---- Small helpers ----
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false && kid !== "") e.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return e;
+}
+const line = (text, cls) => el("div", { class: cls || "" }, text);
+const signed = n => n < 0 ? "−" + (-n) : "+" + n;
+
+/** Short text for a change, the same words the phone app uses ("Life −2"). */
+function describe(c) {
+  switch (c.type) {
+    case "adjust-stat": return c.stat + " " + signed(c.by);
+    case "restore-stat": return c.stat + " restored";
+    case "set-full": return c.stat + " full total now " + c.full;
+    case "adjust-item": return c.item + " " + signed(c.by);
+    default: return "a change";
+  }
+}
+
+/** "Torch ×3: lasts an hour" → Torch, 3, "lasts an hour". "x3" works too. */
+function parseItems(text) {
+  return text.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 100).map(lineText => {
+    const colon = lineText.indexOf(":");
+    const left = (colon < 0 ? lineText : lineText.slice(0, colon)).trim();
+    const note = colon < 0 ? "" : lineText.slice(colon + 1).trim();
+    const m = /^(.*?)\s*[×xX]\s*(\d+)$/.exec(left);
+    const [name, count] = m && m[1].trim() ? [m[1], parseInt(m[2], 10)] : [left, 1];
+    return { name: name.trim() || "Item", count: Math.max(1, count), note };
+  });
+}
+
+/** Sends a message to the host. Answers {ok, value} or {ok:false, status, message}. */
+async function send(path, body, asBytes) {
+  try {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+    if (r.ok) return { ok: true, value: asBytes ? await r.blob() : await r.json() };
+    let message = "The Story Guide's computer said no.";
+    try { message = (await r.json()).message || message; } catch (e) {}
+    return { ok: false, status: r.status, message };
+  } catch (e) {
+    return { ok: false, status: 0, message: "Can't reach the Story Guide's computer." };
+  }
+}
+
+function seatCheck() {
+  const t = state.ticket;
+  return { gameId: t.gameId, seatId: t.seatId, seatToken: t.seatToken };
+}
+
+// ---- Joining ----
+
+/** Reads the game details after "#" in the join link from the QR code. */
+function linkFromHash() {
+  const h = location.hash.replace(/^#/, "");
+  if (!h) return null;
+  const f = {};
+  for (const part of h.split("&")) {
+    const eq = part.indexOf("=");
+    if (eq > 0) { try { f[part.slice(0, eq)] = decodeURIComponent(part.slice(eq + 1)); } catch (e) { return null; } }
+  }
+  if (f.v !== "1" || !f.game || !f.key || !f.name) return null;
+  return { gameId: f.game, joinKey: f.key, gameName: f.name };
+}
+
+function guessDeviceName() {
+  const ua = navigator.userAgent;
+  const kind = /iPad|Tablet/.test(ua) ? "tablet" : /Android|iPhone|Mobile/.test(ua) ? "phone" : "computer";
+  return "Browser on a " + kind;
+}
+
+async function join(offer, deviceName) {
+  state.problem = null;
+  render();
+  const r = await send("/tf/join", { gameId: offer.gameId, joinKey: offer.joinKey, deviceName: deviceName.trim().slice(0, 60) || guessDeviceName() });
+  if (!r.ok) { state.problem = r.message; render(); return; }
+  const seat = r.value.seat;
+  const ticket = { gameId: seat.gameId, gameName: seat.gameName, seatId: seat.seatId, seatToken: r.value.seatToken, seatNumber: seat.seatNumber };
+  store.set("tf-seat:" + ticket.gameId, ticket);
+  store.set("tf-last", ticket.gameId);
+  store.set("tf-name", deviceName.trim());
+  start(ticket);
+}
+
+// ---- Staying in step ----
+
+let returning = true;
+let pollTimer = null;
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { returning = true; return; }
+  // Back on screen: ask right away, and list what changed under "While you were away".
+  if (state.ticket && !state.seatLost) { clearTimeout(pollTimer); poll(); }
+});
+
+function start(ticket) {
+  state.ticket = ticket;
+  state.joinOffer = null;
+  returning = true;
+  history.replaceState(null, "", location.pathname); // the join key leaves the address bar
+  poll();
+}
+
+async function poll() {
+  clearTimeout(pollTimer);
+  const t = state.ticket;
+  const noticeKey = "tf-notice:" + t.gameId;
+  const seenBefore = store.get(noticeKey) || 0;
+  const r = await send("/tf/sheet", { seat: seatCheck(), afterNotice: seenBefore });
+  if (r.ok) {
+    const reply = r.value;
+    if (state.link !== "live" && state.message && state.message.startsWith("This code is for a different game")) state.message = null;
+    const notices = reply.notices || [];
+    // A brand-new seat has seen nothing yet: don't list the hero's whole history as "while you were away".
+    const away = returning && seenBefore > 0;
+    if (notices.length) store.set(noticeKey, notices[notices.length - 1].number);
+    const declined = state.startingHero && !reply.startingHero && !reply.hero;
+    if (declined) state.message = "The Story Guide didn't accept " + state.startingHero + ". Talk it over, then send it again.";
+    if (reply.hero) state.draft = { name: "", numbers: STARTING_STATS.map(() => ""), items: "" };
+    Object.assign(state, {
+      link: "live", hero: reply.hero || null, waiting: reply.waiting || [], battle: reply.battle || null,
+      table: reply.table || null, startingHero: reply.startingHero || null,
+    });
+    if (away) state.whileAway = state.whileAway.concat(notices);
+    else state.recent = state.recent.concat(notices).slice(-3);
+    returning = false;
+    await showSpotlight(reply.table && reply.table.spotlightPicture);
+  } else if (r.status === 503) {
+    state.link = "paused";
+  } else if (r.status === 404) {
+    // The Story Guide has another game open: keep the seat and keep asking.
+    state.link = "reconnecting";
+    state.message = r.message;
+  } else if (r.status === 403) {
+    state.seatLost = r.message;
+    store.drop("tf-seat:" + t.gameId);
+    render();
+    return;
+  } else {
+    state.link = "reconnecting";
+  }
+  render();
+  pollTimer = setTimeout(poll, state.link === "live" ? LIVE_PAUSE : RETRY_PAUSE);
+}
+
+const pictures = new Map();
+async function showSpotlight(key) {
+  if (!key) { state.picture = null; return; }
+  if (!pictures.has(key)) {
+    const r = await send("/tf/picture", { seat: seatCheck(), key }, true);
+    if (!r.ok) { state.picture = null; return; }
+    pictures.set(key, URL.createObjectURL(r.value));
+    // Keep only the last few, so a long fight doesn't fill the memory.
+    while (pictures.size > 6) { const [old, url] = pictures.entries().next().value; URL.revokeObjectURL(url); pictures.delete(old); }
+  }
+  state.picture = pictures.get(key);
+}
+
+async function ask(change) {
+  const r = await send("/tf/ask", { seat: seatCheck(), change });
+  if (r.ok) state.waiting = state.waiting.concat([r.value]);
+  else state.message = r.message;
+  render();
+}
+
+async function sendHero() {
+  const d = state.draft;
+  const stats = STARTING_STATS.map((name, i) => [name, parseInt(d.numbers[i], 10)])
+    .filter(([, n]) => !isNaN(n)).map(([name, n]) => ({ name, current: n, full: n }));
+  const items = parseItems(d.items);
+  const missing = NEEDED_STATS.filter(n => !stats.some(s => s.name === n));
+  const names = items.map(i => i.name.toLowerCase());
+  state.problem =
+    !d.name.trim() ? "Give your hero a name." :
+    missing.length ? "Fill in " + missing.join(" and ") + "." :
+    new Set(names).size !== names.length ? "Two items have the same name. Put them on one line with ×, such as \"Torch ×2\"." : null;
+  if (state.problem) { render(); return; }
+  const r = await send("/tf/hero", { seat: seatCheck(), name: d.name.trim(), stats, items });
+  if (r.ok) state.startingHero = r.value.hero.name;
+  else state.problem = r.message;
+  render();
+}
+
+function leave() {
+  if (!state.leaveArmed) { state.leaveArmed = true; render(); setTimeout(() => { state.leaveArmed = false; render(); }, 4000); return; }
+  clearTimeout(pollTimer);
+  store.drop("tf-seat:" + state.ticket.gameId);
+  store.drop("tf-notice:" + state.ticket.gameId);
+  store.drop("tf-last");
+  location.replace(location.pathname);
+}
+
+// ---- Drawing the page ----
+
+// Typing must never be lost to a redraw: the page is only redrawn while no text box has the focus.
+let renderWaiting = false;
+document.addEventListener("focusout", () => setTimeout(() => { if (renderWaiting) render(); }, 0));
+
+function render() {
+  const a = document.activeElement;
+  if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA") && app.contains(a)) { renderWaiting = true; return; }
+  renderWaiting = false;
+  const kids = view();
+  app.replaceChildren(...kids);
+}
+
+function view() {
+  document.body.classList.toggle("table", !!(state.table && !state.seatLost));
+  if (state.joinOffer) return joinPage(state.joinOffer);
+  if (!state.ticket) return [
+    el("h1", {}, "Teller's Forge"),
+    line("To join the Story Guide's game, scan the code on the Story Guide's screen with this device's camera.", "muted"),
+  ];
+  if (state.seatLost) return [
+    line(state.seatLost, "accent"),
+    line("Scan the game's code on the Story Guide's screen to join again.", "muted"),
+  ];
+  if (state.table) return tablePage(state.table);
+  return sheetPage();
+}
+
+function joinPage(offer) {
+  const name = el("input", { value: store.get("tf-name") || guessDeviceName(), maxlength: 60, "aria-label": "Name for this device" });
+  return [
+    el("h1", {}, "Teller's Forge"),
+    line("Join " + offer.gameName, "accent"),
+    line("Name this device, so the Story Guide knows whose seat it is:", "muted small"),
+    name,
+    el("button", { onclick: () => join(offer, name.value) }, "Join the game"),
+    state.problem && line(state.problem, "accent small"),
+  ];
+}
+
+function statusLine() {
+  const [color, label] = state.link === "live" ? ["var(--live)", "Live"] : state.link === "paused" ? ["var(--accent)", "Waiting"] : ["var(--accent)", "Reconnecting…"];
+  return el("div", { class: "row small", style: "color:" + color },
+    el("span", { class: "dot", style: "background:" + color }),
+    label + " · " + state.ticket.gameName + " · Seat " + state.ticket.seatNumber);
+}
+
+function sheetPage() {
+  const out = [statusLine()];
+  if (state.link === "paused") out.push(line("Waiting for the Story Guide to resume " + state.ticket.gameName + "… Showing your last known sheet.", "muted small"));
+  if (state.whileAway.length) out.push(el("div", { class: "box center", style: "border-color:var(--accent)" },
+    line("While you were away", "accent"),
+    state.whileAway.map(n => line(n.text, "small")),
+    el("button", { onclick: () => { state.whileAway = []; render(); } }, "Got it")));
+  if (state.battle) out.push(battleCard(state.battle));
+  if (state.message) out.push(el("div", { class: "accent small", style: "cursor:pointer", title: "Tap to hide", onclick: () => { state.message = null; render(); } }, state.message));
+  state.waiting.forEach(w => out.push(line("⧗ Waiting for the Story Guide: " + describe(w.change), "accent small")));
+  state.recent.slice().reverse().forEach(n => out.push(line(n.text, "muted small")));
+
+  const hero = state.hero;
+  if (!hero) {
+    if (state.startingHero) out.push(line("Waiting for the Story Guide to accept " + state.startingHero + "…", "accent"));
+    else {
+      out.push(line("Your hero sheet will appear here once the Story Guide gives you a hero. Or type in your own starting hero:", "muted"));
+      out.push(newHeroForm());
+    }
+  } else {
+    out.push(el("h1", {}, hero.name));
+    hero.stats.forEach(s => out.push(el("div", { class: "row" },
+      el("div", { class: "grow" }, s.name),
+      el("div", { class: "num" + (s.current < s.full ? " accent" : ""), title: "Double-tap to ask for it back to full", ondblclick: () => ask({ type: "restore-stat", stat: s.name }) }, s.current + " / " + s.full),
+      el("button", { class: "small", "aria-label": s.name + " down", onclick: () => ask({ type: "adjust-stat", stat: s.name, by: -1 }) }, "−"),
+      el("button", { class: "small", "aria-label": s.name + " up", onclick: () => ask({ type: "adjust-stat", stat: s.name, by: 1 }) }, "+"))));
+    out.push(line("Double-tap a stat to ask for it to be restored to its full total.", "muted small"));
+    if ((hero.items || []).length) out.push(line("Inventory", "muted"));
+    (hero.items || []).forEach(i => out.push(el("div", { class: "row" },
+      el("div", { class: "grow" }, line(i.name + " ×" + i.count), i.note && line(i.note, "muted small")),
+      el("button", { class: "small", onclick: () => ask({ type: "adjust-item", item: i.name, by: -1 }) }, "Use"))));
+  }
+  out.push(el("button", { onclick: leave }, state.leaveArmed ? "Tap again to leave this game" : "Leave this game"));
+  return out;
+}
+
+function battleCard(b) {
+  const box = f => f && el("div", { class: "box" },
+    line(f.name, f.side === "ENEMIES" ? "accent" : ""),
+    f.health && line(f.health, "muted small"),
+    f.life && line("Life " + f.life, "small"));
+  return el("div", { class: "box center" + (b.yourTurn ? " turn" : "") },
+    line(b.yourTurn ? "▶ Your turn · Round " + b.round : b.turnName + "'s turn · Round " + b.round, b.yourTurn ? "accent" : "muted"),
+    el("div", { class: "vs" }, box(b.attacker), b.target && line("VS", "muted small"), box(b.target)),
+    (b.yourConditions || []).length > 0 && line("You: " + b.yourConditions.join(" · "), "accent small"));
+}
+
+function newHeroForm() {
+  const d = state.draft;
+  const name = el("input", { value: d.name, maxlength: 60, placeholder: "Name", oninput: e => { d.name = e.target.value; } });
+  const rows = STARTING_STATS.map((stat, i) => el("div", { class: "row" },
+    el("div", { class: "grow" }, NEEDED_STATS.includes(stat) ? stat + " *" : stat),
+    el("input", { value: d.numbers[i], inputmode: "numeric", style: "width:90px", placeholder: NEEDED_STATS.includes(stat) ? "" : "none", "aria-label": stat,
+      oninput: e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); d.numbers[i] = e.target.value; } })));
+  const items = el("textarea", { rows: 4, maxlength: 2000, oninput: e => { d.items = e.target.value; } });
+  items.value = d.items;
+  return el("div", { class: "box" },
+    line("New hero"), name, rows,
+    line("* needed. Leave a number blank if your hero has none.", "muted small"),
+    line("Inventory, one item per line, such as \"Torch ×3\" or \"Knife: 1d4\"", "muted small"), items,
+    state.problem && line(state.problem, "accent small"),
+    el("button", { onclick: () => { document.activeElement && document.activeElement.blur(); sendHero(); } }, "Send to the Story Guide"));
+}
+
+function tablePage(t) {
+  const out = [el("h1", {}, t.gameName)];
+  if (state.link !== "live") out.push(line(state.link === "paused" ? "Waiting for the Story Guide…" : "Reconnecting…", "accent small"));
+  if (t.round == null) { out.push(line("Table screen", "muted")); return out; }
+  out.push(line("Round " + t.round, "accent"));
+  if (state.picture) {
+    out.push(el("img", { class: "spot", src: state.picture, alt: t.spotlightName || "" }));
+    if (t.spotlightName) out.push(line(t.spotlightName, "accent"));
+  }
+  (t.fighters || []).forEach(f => out.push(el("div", { class: "fighter" + (f.isTurn ? " turn" : "") + (f.side === "ENEMIES" ? " enemy" : "") },
+    el("span", { class: "grow name" }, (f.isTurn ? "▶ " : "") + f.name),
+    f.health && el("span", { class: "muted" }, f.health),
+    f.group && el("span", { class: "muted small" }, "· " + f.group))));
+  return out;
+}
+
+// ---- Start ----
+
+(function begin() {
+  const offer = linkFromHash();
+  if (offer) {
+    const saved = store.get("tf-seat:" + offer.gameId);
+    if (saved) { store.set("tf-last", offer.gameId); start(saved); return; }
+    state.joinOffer = offer;
+    render();
+    return;
+  }
+  const last = store.get("tf-last");
+  const saved = last && store.get("tf-seat:" + last);
+  if (saved) start(saved); else render();
+})();
+</script>
+</body>
+</html>

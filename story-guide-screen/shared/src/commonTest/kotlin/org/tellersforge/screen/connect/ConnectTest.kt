@@ -9,6 +9,18 @@ import kotlin.test.assertNull
 /** Automatic checks for the game ID card and the QR code text. */
 class ConnectTest {
     @Test
+    fun theWebJoinLinkOpensThePlayPageAndTheAppReadsItToo() {
+        val link = JoinLink("ABC234", "KEY234KEY234KEY234KEY234", "Teller's Forge: Ünder the Bridge & Co", "192.168.1.20", 47820)
+        val web = link.toWebText()
+        assertEquals(true, web.startsWith("http://192.168.1.20:47820/play#v=1&game=ABC234&key="), web)
+        assertEquals(link, JoinLink.parse(web))
+        val v6 = link.copy(host = "fe80::1")
+        assertEquals(v6, JoinLink.parse(v6.toWebText()))
+        assertNull(JoinLink.parse("http://192.168.1.20:47820/other#v=1&game=A&key=K&name=N"), "Only the play page counts.")
+        assertNull(JoinLink.parse("http://192.168.1.20:47820/play"), "No game details, no join.")
+    }
+
+    @Test
     fun newGameGetsAnIdAndASecretKey() {
         val card = GameCard.new("The Ember Bridge", Random(1))
         assertEquals(GameCard.ID_LENGTH, card.gameId.length)

@@ -36,7 +36,7 @@ dependencies {
 // The sample games (test data) ship inside the host app.
 sourceSets.main {
     resources.srcDir("../sample-game")
-    resources.include("**/story.md", "**/context-map.md", "**/pictures/**")
+    resources.include("**/story.md", "**/context-map.md", "**/pictures/**", "web/**")
 }
 
 tasks.test {

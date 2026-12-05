@@ -60,6 +60,32 @@ class HostTest {
     }
 
     @Test
+    fun hostServesTheBrowserPlayerPage() = runBlocking {
+        val card = tempStore().openOrCreate("The Ember Bridge")
+        val server = HostServer({ card }, SeatBook(Files.createTempFile("seats", ".json").toFile()), HostTable(Files.createTempFile("state", ".json").toFile().apply { delete() }))
+        val port = server.start(preferredPort = 47920)
+        try {
+            HttpClient(CIO) { followRedirects = true }.use { client ->
+                val page = client.get("http://127.0.0.1:$port/play")
+                assertEquals("text/html", page.headers["Content-Type"]?.substringBefore(';'))
+                val text = page.bodyAsText()
+                assertTrue("/tf/sheet" in text && "/tf/join" in text, "The page uses the same doors as the phone app.")
+                assertFalse(text.contains(card.joinKey), "The page itself never carries the join key.")
+                assertEquals(text, client.get("http://127.0.0.1:$port/").bodyAsText(), "The plain address leads to the page.")
+            }
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun theQrCodesWebLinkScansBackToo() {
+        val card = tempStore().openOrCreate("Teller's Forge: Ünder the Bridge")
+        val link = JoinLink.of(card, "192.168.1.20", 47820)
+        assertEquals(link, JoinLink.parse(scan(QrCode.grid(link.toWebText()))))
+    }
+
+    @Test
     fun busyPortIsSkipped() {
         val card = tempStore().openOrCreate("The Ember Bridge")
         java.net.ServerSocket(47910).use {

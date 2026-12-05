@@ -1,7 +1,12 @@
 package org.tellersforge.screen.host
 
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.withCharset
+import io.ktor.server.response.header
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondRedirect
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
@@ -19,6 +24,7 @@ import kotlinx.serialization.json.Json
 import org.tellersforge.screen.AppInfo
 import org.tellersforge.screen.connect.GameCard
 import org.tellersforge.screen.connect.Hello
+import org.tellersforge.screen.connect.JoinLink
 import org.tellersforge.screen.connect.JoinReply
 import org.tellersforge.screen.connect.JoinRequest
 import org.tellersforge.screen.connect.Refusal
@@ -42,6 +48,8 @@ import org.tellersforge.screen.game.StartingHero
  * - `/tf/seat`: a returning phone shows its seat ticket and is let back in.
  * - `/tf/sheet`: a phone asks for its own hero sheet and new notices (every second or two).
  * - `/tf/ask`: a phone asks for a change; it waits for the Story Guide's Approve or Decline.
+ * - `/play`: the browser player and Table page, for devices without the app. It
+ *   uses the same doors. The QR code's link opens it.
  */
 class HostServer(
     private val card: () -> GameCard,
@@ -50,6 +58,7 @@ class HostServer(
     private val pictures: Pictures? = null,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val playPage: ByteArray? by lazy { HostServer::class.java.getResourceAsStream("/web/play.html")?.use { it.readBytes() } }
     private var server: EmbeddedServer<*, *>? = null
 
     /**
@@ -73,6 +82,12 @@ class HostServer(
             ?: throw BindException("Ports $preferredPort to ${preferredPort + PORT_TRIES - 1} are all in use.")
         server = embeddedServer(CIO, port = chosen, host = "0.0.0.0") {
             routing {
+                get("/") { call.respondRedirect(JoinLink.WEB_PATH) }
+                get(JoinLink.WEB_PATH) {
+                    val page = playPage ?: return@get call.respond(HttpStatusCode.NotFound)
+                    call.response.header(HttpHeaders.CacheControl, "no-store")
+                    call.respondBytes(page, ContentType.Text.Html.withCharset(Charsets.UTF_8))
+                }
                 get("/tf/hello") {
                     val game = card()
                     call.respondJson(Hello.serializer(), Hello(AppInfo.NAME, AppInfo.VERSION, game.gameId, game.name))
