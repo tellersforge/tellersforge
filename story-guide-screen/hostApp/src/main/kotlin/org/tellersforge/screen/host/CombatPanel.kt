@@ -27,12 +27,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.tellersforge.screen.game.Bestiary
 import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.Combat
 import org.tellersforge.screen.game.Encounter
 import org.tellersforge.screen.game.Fighter
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Side
+import org.tellersforge.screen.game.roundsText
 import org.tellersforge.screen.screens.Look
 
 /** Everything the Story Guide can do in a fight. */
@@ -49,6 +51,13 @@ interface CombatActions {
     fun heroChange(heroId: String, change: Change)
     fun addCondition(fighterId: String, name: String, rounds: Int)
     fun removeCondition(fighterId: String, name: String)
+    /** Takes a fighter out of the fight (fled, or added by mistake). */
+    fun removeFighter(fighterId: String)
+    /** Where the wiki was found, or null when there is none on this computer. */
+    val bestiaryFolder: String?
+    fun searchBestiary(query: String): List<Bestiary.Entry>
+    /** Adds a wiki creature to the fight, or starts a fight with every hero against it. */
+    fun addCreature(creatureId: String)
 }
 
 /**
@@ -70,6 +79,7 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
             }
         }
         if (encounters.isEmpty()) Btn("Start a fight (every hero against the sample creatures)") { actions.startFight(null) }
+        BestiaryPicker(actions, fightGoingOn = false)
         return
     }
     var attacker by remember { mutableStateOf<String?>(null) }
@@ -137,6 +147,7 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
                 Small("Group: ${f.group.ifBlank { "none" }}", Look.Muted, Modifier.width(200.dp))
                 Mini("Put in \"${groupName.trim().ifBlank { "…" }}\"") { if (groupName.isNotBlank()) actions.setGroup(f.id, groupName) }
                 Mini("No group") { actions.setGroup(f.id, "") }
+                Mini("Leaves the fight") { if (attacker == f.id) attacker = null; actions.removeFighter(f.id) }
                 Mini("+ ${conditionName.trim().ifBlank { "condition" }}") {
                     val rounds = conditionRounds.toIntOrNull() ?: 0
                     if (conditionName.isNotBlank() && rounds > 0) actions.addCondition(f.id, conditionName, rounds)
@@ -144,7 +155,7 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
             }
             combat.conditionsOf(f.id).forEach { c ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Small("${c.name}, ${c.roundsLeft} rounds left", Look.Accent)
+                    Small("${c.name}, ${roundsText(c.roundsLeft)} left", Look.Accent)
                     Mini("Remove") { actions.removeCondition(f.id, c.name) }
                 }
             }
@@ -152,6 +163,44 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
         }
     }
     Small("Click a name to see its full stats. Greyed out = out of reach of the fighter whose turn it is.", Look.Muted)
+    BestiaryPicker(actions, fightGoingOn = true)
+}
+
+/**
+ * Search the wiki Bestiary and add a creature: to the fight going on, or to a
+ * new fight with every hero. Shows the best 8 matches.
+ */
+@Composable
+private fun BestiaryPicker(actions: CombatActions, fightGoingOn: Boolean) {
+    var query by remember { mutableStateOf("") }
+    Head("Wiki Bestiary")
+    val folder = actions.bestiaryFolder
+    if (folder == null) {
+        Small("No wiki found on this computer. Put the Teller's Forge wiki folder in \"Teller's Forge Screen/wiki\" in your home folder.", Look.Muted)
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Small("Find a creature:", Look.Muted)
+        Field(query, 220) { query = it }
+    }
+    if (query.isBlank()) {
+        Small("Type part of a name, a kind such as \"undead\", or a catalogue number such as BE-085.", Look.Muted)
+        return
+    }
+    val found = remember(query) { actions.searchBestiary(query) }
+    if (found.isEmpty()) Small("Nothing matches \"$query\".", Look.Muted)
+    found.forEach { e ->
+        val c = e.creature
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Mini(if (fightGoingOn) "Add to fight" else "Fight it") { actions.addCreature(c.id) }
+            Column {
+                val numbers = c.stats.joinToString(" · ") { "${it.name} ${it.full}" }
+                Small("${c.name}${if (e.threat.isNotBlank()) "  (Threat ${e.threat})" else ""}", Look.Text)
+                Small(numbers, Look.Muted)
+                if (e.summary.isNotBlank()) Small(e.summary.take(140) + if (e.summary.length > 140) "…" else "", Look.Muted)
+            }
+        }
+    }
 }
 
 /** Life with − and + beside it. Heroes change through the game, so their player gets a notice. */

@@ -104,6 +104,9 @@ fun SheetPage(
     }
     view.battle?.let { BattleCard(it) }
     view.message?.let { Line(it, Look.Accent, small = true, modifier = Modifier.clickable(onClick = onDismissMessage)) }
+    // Notices sit near the top so players see them without scrolling (newest first).
+    view.waiting.forEach { Line("\u29d7 Waiting for the Story Guide: ${it.change.describe()}", Look.Accent, small = true) }
+    view.recent.asReversed().forEach { Line(it.text, Look.Muted, small = true) }
 
     val hero = view.hero
     if (hero == null) {
@@ -134,8 +137,6 @@ fun SheetPage(
             }
         }
     }
-    view.waiting.forEach { Line("\u29d7 Waiting for the Story Guide: ${it.change.describe()}", Look.Accent, small = true) }
-    view.recent.forEach { Line(it.text, Look.Muted, small = true) }
     Button(if (keepScreenOn) "Keep screen on: On" else "Keep screen on: Off") { onKeepScreenOn(!keepScreenOn) }
     Button("Leave this game", onLeave)
 }
@@ -161,7 +162,10 @@ fun BattleCard(battle: BattleView) {
             if (battle.target != null) Line("VS", Look.Muted, small = true)
             if (battle.target != null) FighterBox(battle.target, Modifier.weight(1f))
         }
-        battle.yourConditions.forEach { Line(it, Look.Accent, small = true) }
+        // Labelled as the player's own, so it never reads as belonging to whoever is on screen above.
+        if (battle.yourConditions.isNotEmpty()) {
+            Line("You: ${battle.yourConditions.joinToString(" \u00b7 ")}", Look.Accent, small = true)
+        }
     }
 }
 

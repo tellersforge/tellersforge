@@ -19,13 +19,14 @@ import org.tellersforge.screen.game.adjust
 import org.tellersforge.screen.game.changeCreature
 import org.tellersforge.screen.game.move
 import org.tellersforge.screen.game.removeCondition
+import org.tellersforge.screen.game.removeFighter
 import org.tellersforge.screen.game.restore
 import org.tellersforge.screen.game.setAttack
 import org.tellersforge.screen.game.setGroup
 
 /** The game the host opens until game picking arrives: the Eggs Over Sunburn test game. */
 private const val SAMPLE_GAME = "Eggs Over Sunburn"
-private const val SAMPLE_PACK = "eggs-over-sunburn.json"
+private const val SAMPLE_STORY = "eggs-over-sunburn"
 
 /** Starts the Story Guide host app on Windows or Debian. */
 fun main() {
@@ -33,7 +34,14 @@ fun main() {
     val cardState = MutableStateFlow(store.openOrCreate(SAMPLE_GAME))
     val card = cardState.value
     val seatBook = store.seatBook(card)
-    val table = store.table(card, GameStore.bundledPack(SAMPLE_PACK)).apply { addSampleHeroesIfEmpty() }
+    val wiki = WikiLibrary.find()
+    // The game's own story zip if the Story Guide opened one, otherwise the test story that ships with the app.
+    var startMessage: String? = null
+    val savedStory = store.storyFile(card).takeIf { it.isFile }?.let { f ->
+        runCatching { StoryZip.open(f, wiki) }.onFailure { startMessage = "Couldn't open the saved story: ${it.message}" }.getOrNull()
+    }
+    val story = savedStory ?: StoryZip.bundled(SAMPLE_STORY, wiki)
+    val table = store.table(card, story?.pack).apply { addSampleHeroesIfEmpty() }
     val server = HostServer({ cardState.value }, seatBook, table)
     val announcer = Announcer()
     val status = startHosting(card, server, announcer)
@@ -45,6 +53,8 @@ fun main() {
         val currentCard by cardState.collectAsState()
         var paused by remember { mutableStateOf(false) }
         var reminders by remember { mutableStateOf(emptyList<String>()) }
+        val currentStory by table.story.collectAsState()
+        var storyMessage by remember { mutableStateOf(startMessage) }
         val actions = remember {
             object : HostActions {
                 override fun copyJoinLink(text: String) =
@@ -60,6 +70,21 @@ fun main() {
                 override fun change(heroId: String, change: Change) { runCatching { table.storyGuideChange(heroId, change) } }
                 override fun approve(requestId: Long) { runCatching { table.approve(requestId) } }
                 override fun decline(requestId: Long) { runCatching { table.decline(requestId) } }
+                override fun openStory() {
+                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open a story zip", java.awt.FileDialog.LOAD)
+                    dialog.setFilenameFilter { _, name -> name.endsWith(".zip", ignoreCase = true) }
+                    dialog.isVisible = true
+                    val name = dialog.file ?: return
+                    val file = java.io.File(dialog.directory, name)
+                    storyMessage = try {
+                        val opened = store.useStory(cardState.value, file, wiki)
+                        table.useStory(opened.pack)
+                        "Opened ${opened.pack.name}."
+                    } catch (e: Exception) {
+                        "Couldn't open ${file.name}: ${e.message}"
+                    }
+                }
+                override fun addStoryHeroes() { runCatching { table.addStoryHeroes() } }
             }
         }
         val combatActions = remember {
@@ -83,6 +108,12 @@ fun main() {
                 override fun heroChange(heroId: String, change: Change) = safely { table.storyGuideChange(heroId, change) }
                 override fun addCondition(fighterId: String, name: String, rounds: Int) = safely { table.addCondition(fighterId, name, rounds) }
                 override fun removeCondition(fighterId: String, name: String) = safely { table.updateFight { it.removeCondition(fighterId, name) } }
+                override fun removeFighter(fighterId: String) = safely { table.updateFight { it.removeFighter(fighterId) } }
+                override val bestiaryFolder: String? get() = wiki.folder?.path
+                override fun searchBestiary(query: String) = runCatching { wiki.search(query, limit = 8) }.getOrDefault(emptyList())
+                override fun addCreature(creatureId: String) = safely {
+                    wiki.creatures.firstOrNull { it.creature.id == creatureId }?.let { table.addCreature(it.creature) }
+                }
             }
         }
         Window(
@@ -90,7 +121,10 @@ fun main() {
             title = AppInfo.NAME,
             state = rememberWindowState(width = 1100.dp, height = 800.dp),
         ) {
-            HostScreen(status, currentCard, paused, seats, game, table.encounters, reminders, actions, combatActions)
+            HostScreen(
+                status, currentCard, paused, seats, game, currentStory?.encounters.orEmpty(), reminders, actions, combatActions,
+                story = currentStory, storyMessage = storyMessage,
+            )
         }
     }
 }

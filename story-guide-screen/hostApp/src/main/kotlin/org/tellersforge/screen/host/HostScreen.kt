@@ -43,6 +43,7 @@ import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.Encounter
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
+import org.tellersforge.screen.game.StoryPack
 import org.tellersforge.screen.screens.Look
 
 /** What the host window shows about the connection. */
@@ -65,6 +66,10 @@ interface HostActions {
     fun change(heroId: String, change: Change)
     fun approve(requestId: Long)
     fun decline(requestId: Long)
+    /** Lets the Story Guide pick a story .zip file and opens it for this game. */
+    fun openStory()
+    /** Adds the story's heroes that aren't in the game yet. */
+    fun addStoryHeroes()
 }
 
 /**
@@ -82,12 +87,16 @@ fun HostScreen(
     reminders: List<String>,
     actions: HostActions,
     combatActions: CombatActions,
+    story: StoryPack? = null,
+    storyMessage: String? = null,
 ) {
     Row(Modifier.fillMaxSize().background(Look.Background).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Panel(Modifier.width(320.dp).fillMaxHeight()) {
             JoinPanel(status, card, paused, actions)
             Divider()
             SeatPanel(seats, game.heroes, actions)
+            Divider()
+            StoryPanel(story, storyMessage, game.heroes, actions)
         }
         Panel(Modifier.weight(1f).fillMaxHeight()) {
             RequestPanel(game, actions)
@@ -128,6 +137,24 @@ private fun JoinPanel(status: HostStatus, card: GameCard, paused: Boolean, actio
 }
 
 /** Every phone with a seat. Click "Hero:" to give that seat the next hero (or none). */
+/** Which story is open, its licence and credits, and a button to open another story zip. */
+@Composable
+private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, actions: HostActions) {
+    Title("Story")
+    if (story == null) {
+        Small("No story open.", Look.Muted)
+    } else {
+        Small(story.name, Look.Text)
+        Small("${story.heroes.size} heroes · ${story.creatures.size} creatures · ${story.encounters.size} encounters", Look.Muted)
+        Small("Licence: ${story.licence}", Look.Muted)
+        Small("Credits: ${story.credits}", Look.Muted)
+        val missing = story.heroes.count { h -> heroes.none { it.id == h.id } }
+        if (missing > 0) Button("Add the story's heroes ($missing)") { actions.addStoryHeroes() }
+    }
+    Button("Open story zip…") { actions.openStory() }
+    message?.let { Small(it, Look.Accent) }
+}
+
 @Composable
 private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, actions: HostActions) {
     Heading("Seats")

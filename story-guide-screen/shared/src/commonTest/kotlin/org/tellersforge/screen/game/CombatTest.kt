@@ -59,6 +59,7 @@ class CombatTest {
         assertEquals("Poisoned, 2 rounds (Story Guide)", g.noticesSince("cs").last().text)
         g.nextTurn(); g.nextTurn() // end of round 1
         assertEquals(1, g.combat!!.conditionsOf("hero:cs").single().roundsLeft)
+        assertEquals(listOf("Poisoned, 1 round"), g.battleViewFor("cs")?.yourConditions)
         g.nextTurn()
         val ended = g.nextTurn() // end of round 2
         assertEquals(listOf("Poisoned"), ended.map { it.name })
@@ -114,5 +115,41 @@ class CombatTest {
         g.addCondition("creature:brute", "Burning", 3)
         val again = Game(kotlinx.serialization.json.Json.decodeFromString(GameSave.serializer(), kotlinx.serialization.json.Json.encodeToString(GameSave.serializer(), g.save())))
         assertEquals(g.combat, again.combat)
+    }
+
+    @Test
+    fun aCreatureCanJoinMidFightByCourageWithoutStealingTheTurn() {
+        val g = game()
+        g.startCombat(listOf("cs", "bill"), listOf(brute())) // Captain 13, Bill 10, Brute 9
+        g.nextTurn() // Bill's turn
+        g.addCreatureToFight(rat()) // Courage 14: goes to the top
+        g.addCreatureToFight(rat())
+        val c = g.combat!!
+        assertEquals(listOf("Ash Rat", "Ash Rat 2", "Captain Sweatpants", "Bill", "Ember Brute"), c.fighters.map { it.name })
+        assertEquals("Bill", c.current?.name)
+        assertEquals(listOf("creature:rat", "creature:rat-2"), c.fighters.take(2).map { it.id })
+    }
+
+    @Test
+    fun addingACreatureWithNoFightStartsOneWithEveryHero() {
+        val g = game()
+        g.addCreatureToFight(brute())
+        assertEquals(listOf("Captain Sweatpants", "Bill", "Ember Brute"), g.combat!!.fighters.map { it.name })
+    }
+
+    @Test
+    fun removingAFighterKeepsTheTurnSensible() {
+        val g = game()
+        g.startCombat(listOf("cs", "bill"), listOf(brute()))
+        g.nextTurn() // Bill
+        g.addCondition("hero:bill", "Stunned", 2)
+        g.updateCombat { it.setAttack("creature:brute", "hero:bill") }
+        g.updateCombat { it.removeFighter("hero:bill") }
+        val c = g.combat!!
+        assertEquals("Ember Brute", c.current?.name)
+        assertNull(c.attack)
+        assertTrue(c.conditions.isEmpty())
+        g.updateCombat { it.removeFighter("hero:cs") }
+        assertEquals("Ember Brute", g.combat!!.current?.name)
     }
 }

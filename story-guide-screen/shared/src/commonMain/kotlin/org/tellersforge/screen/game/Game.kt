@@ -163,6 +163,12 @@ class Game(save: GameSave = GameSave()) {
         return Combat.start(heroFighters + enemyFighters).also { combat = it }
     }
 
+    /** Adds a creature to the fight. With no fight going on, a fight starts with every hero against it. */
+    fun addCreatureToFight(creature: Creature): Combat {
+        val c = combat ?: return startCombat(heroes.map { it.id }, listOf(creature))
+        return c.addCreature(creature).also { combat = it }
+    }
+
     fun endCombat() {
         combat = null
     }
@@ -187,7 +193,7 @@ class Game(save: GameSave = GameSave()) {
     /** A condition such as Poisoned for 3 rounds. A hero's player is told at once. */
     fun addCondition(fighterId: String, name: String, rounds: Int) {
         val updated = updateCombat { it.addCondition(fighterId, name, rounds) }
-        updated.fighter(fighterId)?.heroId?.let { notify(it, "${name.trim()}, $rounds rounds (Story Guide)") }
+        updated.fighter(fighterId)?.heroId?.let { notify(it, "${name.trim()}, ${roundsText(rounds)} (Story Guide)") }
     }
 
     /** What one player sees of the fight, or null when there is none. Other heroes' Life is never shown. */
@@ -211,7 +217,7 @@ class Game(save: GameSave = GameSave()) {
             yourTurn = me != null && c.current?.id == me.id,
             attacker = view(attack?.let { c.fighter(it.attackerId) } ?: c.current),
             target = view(attack?.let { c.fighter(it.targetId) }),
-            yourConditions = me?.let { m -> c.conditionsOf(m.id).map { "${it.name}, ${it.roundsLeft} rounds" } }.orEmpty(),
+            yourConditions = me?.let { m -> c.conditionsOf(m.id).map { "${it.name}, ${roundsText(it.roundsLeft)}" } }.orEmpty(),
         )
     }
 
