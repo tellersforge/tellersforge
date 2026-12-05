@@ -1,0 +1,99 @@
+package org.tellersforge.screen.host
+
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.qrcode.QRCodeReader
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.tellersforge.screen.connect.Hello
+import org.tellersforge.screen.connect.JoinLink
+
+/** Automatic checks for the host's saved games, its front door and its QR code. */
+class HostTest {
+    private fun tempStore() = GameStore(Files.createTempDirectory("tf-games").toFile())
+
+    @Test
+    fun sameGameKeepsTheSameIdAndKeyAfterARestart() {
+        val store = tempStore()
+        val first = store.openOrCreate("The Ember Bridge")
+        // A fresh GameStore on the same folder is like opening the app again days later.
+        val again = GameStore(store.folder).openOrCreate("The Ember Bridge")
+        assertEquals(first, again)
+        assertEquals(1, store.all().size)
+    }
+
+    @Test
+    fun newJoinKeyIsSaved() {
+        val store = tempStore()
+        val card = store.openOrCreate("The Ember Bridge")
+        val renewed = store.renewJoinKey(card)
+        assertNotEquals(card.joinKey, renewed.joinKey)
+        assertEquals(renewed, GameStore(store.folder).openOrCreate("The Ember Bridge"))
+    }
+
+    @Test
+    fun hostAnswersWhoAreYouWithoutGivingAwayTheKey() = runBlocking {
+        val card = tempStore().openOrCreate("The Ember Bridge")
+        val server = HostServer(card)
+        val port = server.start(preferredPort = 47900)
+        try {
+            val text = HttpClient(CIO).use { it.get("http://127.0.0.1:$port/tf/hello").bodyAsText() }
+            val hello = Json.decodeFromString(Hello.serializer(), text)
+            assertEquals(card.gameId, hello.gameId)
+            assertEquals("The Ember Bridge", hello.gameName)
+            assertFalse(text.contains(card.joinKey), "The join key is never sent out.")
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun busyPortIsSkipped() {
+        val card = tempStore().openOrCreate("The Ember Bridge")
+        java.net.ServerSocket(47910).use {
+            val server = HostServer(card)
+            try {
+                assertEquals(47911, server.start(preferredPort = 47910))
+            } finally {
+                server.stop()
+            }
+        }
+    }
+
+    @Test
+    fun qrCodeScansBackToTheSameJoinLink() {
+        val card = tempStore().openOrCreate("The Ember Bridge")
+        val link = JoinLink.of(card, "192.168.1.20", 47820)
+        val grid = QrCode.grid(link.toText())
+
+        // Draw the grid as a picture, 4 pixels per dot, and read it with a QR scanner.
+        val scale = 4
+        val size = grid.size * scale
+        val pixels = IntArray(size * size) { i ->
+            if (grid[(i / size) / scale][(i % size) / scale]) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+        }
+        val bitmap = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(size, size, pixels)))
+        assertEquals(link, JoinLink.parse(QRCodeReader().decode(bitmap).text))
+    }
+
+    @Test
+    fun pretendNetworkCardsAreSkipped() {
+        assertTrue(Network.isHomeCard("wlan0", "Intel(R) Wi-Fi 6 AX201 160MHz"))
+        assertTrue(Network.isHomeCard("eth3", "Realtek PCIe GbE Family Controller"))
+        assertFalse(Network.isHomeCard("eth7", "VirtualBox Host-Only Ethernet Adapter"))
+        assertFalse(Network.isHomeCard("eth9", "Hyper-V Virtual Ethernet Adapter"))
+        assertFalse(Network.isHomeCard("docker0", ""))
+        assertEquals(listOf("192.168.1.20", "10.0.0.5", "172.20.1.1"), listOf("172.20.1.1", "10.0.0.5", "192.168.1.20").sortedBy(Network::rank))
+    }
+}

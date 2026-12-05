@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
@@ -14,6 +15,19 @@ kotlin {
 dependencies {
     implementation(project(":shared"))
     implementation(compose.desktop.currentOs)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.ktor.server.core)  // the host listens on the home Wi-Fi
+    implementation(libs.ktor.server.cio)
+    implementation(libs.zxing.core)        // draws the QR code
+    runtimeOnly(libs.slf4j.nop)            // keeps the network library quiet
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.ktor.client.core)
+    testImplementation(libs.ktor.client.cio)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 compose.desktop {

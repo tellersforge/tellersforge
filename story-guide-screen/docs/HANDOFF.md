@@ -5,7 +5,7 @@
 ## Where things stand
 
 - **Milestone 0 (look):** done. HTML mock-ups of the three screens are in `mockups/`: `story-guide.html`, `player.html` and `table.html`. The owner approved the look *tentatively* and will come back to it.
-- **Milestone 1 (connect and track a hero):** in progress. Step 1 of 5 (the hero rule book: heroes, stats, items, Story Guide changes and player requests, notices) is in `shared/.../game/` with 13 automatic checks. Steps: 1 rule book, 2 host listens and shows a QR code, 3 phone joins, 4 track a hero live, 5 staying connected. The screens still show the "hello" page.
+- **Milestone 1 (connect and track a hero):** in progress. Step 1 of 5 (the hero rule book: heroes, stats, items, Story Guide changes and player requests, notices) is in `shared/.../game/` (13 checks). Step 2 (game ID card, host listens on the Wi-Fi, QR code on the host screen) is in `shared/.../connect/` and `hostApp/` (12 more checks: `:shared:desktopTest` and `:hostApp:test`). Steps: 1 rule book, 2 host listens and shows a QR code, 3 phone joins, 4 track a hero live, 5 staying connected. The host window now shows the game name and the QR code; the Android app still shows the "hello" page. The first time the host runs, Windows asks whether to let it use the network: allow it on private networks.
 - The app lives in the public Teller's Forge project on GitHub, in the folder `story-guide-screen/`.
 
 ## What works (checked 2026-12-05)
