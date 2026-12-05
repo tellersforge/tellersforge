@@ -32,7 +32,7 @@ Milestones are checkpoints only. The first test version is everything in the con
 
 - Mock-up details to revisit: stats and numbers shown, art choices, double-tap behaviour, the extra buttons.
 - Debian test setup: WSL or a VirtualBox virtual machine. WSL may conflict with VirtualBox.
-- A d100 edition of the rules is planned alongside the d20 rules. The app will need to support both kinds of check maths.
+- **d100 edition (owner, 2026-12-05: must be supported):** the d100 rules aren't fully built yet. The app already has a per-story dice setting (`DiceSystem`, the story file's `Dice:` line, shown in the host's Story panel). Nothing in the app is tied to d20: stats are free names and numbers, the app never rolls dice, and vague health is a fraction of full Life. When the d100 rules are ready, anything that does check maths (AI tips, check helpers) must read the story's dice setting instead of assuming d20.
 
 ## Known problems
 

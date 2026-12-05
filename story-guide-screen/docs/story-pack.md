@@ -15,6 +15,7 @@ The zip may also hold everything inside one top folder (what you get when you zi
 
 - **Licence:** CC BY 4.0
 - **Credits:** Written by A. Writer.
+- **Dice:** d20
 
 Any other text, such as the story itself, is ignored by the app.
 
@@ -48,6 +49,7 @@ Any other text, such as the story itself, is ignored by the app.
 Rules:
 
 - **Title and licence:** the `# ` line is the story's name. `Licence` and `Credits` lines are required, because every story carries its own (the hard division rule).
+- **Dice:** `d20` or `d100`, the edition of the rules the story's numbers are written for. Left out, it means d20. The d100 rules aren't finished yet; the app tracks numbers the same way for both.
 - **Numbers lines:** every `**Name** number` on a line becomes a stat the app tracks, in that order. `Threat` is shown in notes, not tracked. Courage sets the turn order; a wiki-style `**Attributes:** … COU 14` line also works.
 - **Items:** a nested list under `**Items:**`, one item per line: `Name`, then optionally `×count`, then optionally `: note`.
 - **Wiki creatures:** `**Wiki:** page-name` takes a creature from the wiki Bestiary (the page's file name without `.md`). Numbers written below it replace the wiki's. The heading is the name players see.

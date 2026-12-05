@@ -65,4 +65,12 @@ class StoryMarkdownTest {
         val twice = story.replace("### Landshark", "### Mill Rat")
         assertFailsWith<StoryMarkdown.StoryProblem> { StoryMarkdown.read(twice) { wikiShark } }
     }
+
+    @Test
+    fun theDiceSystemIsD20UnlessTheStorySaysD100() {
+        assertEquals(DiceSystem.D20, StoryMarkdown.read(story) { wikiShark }.pack.dice)
+        val d100 = story.replace("- **Credits:**", "- **Dice:** d100\n- **Credits:**")
+        assertEquals(DiceSystem.D100, StoryMarkdown.read(d100) { wikiShark }.pack.dice)
+        assertFailsWith<StoryMarkdown.StoryProblem> { StoryMarkdown.read(story.replace("- **Credits:**", "- **Dice:** d6\n- **Credits:**")) { wikiShark } }
+    }
 }

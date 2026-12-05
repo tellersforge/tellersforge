@@ -1,6 +1,7 @@
 # Eggs Over Sunburn
 
 - **Licence:** Teller's Forge. Original Wildlands adventure by the Teller's Forge Collaboration Team. Not Creative Commons story content; used here as test data for the app.
+- **Dice:** d20
 - **Credits:** Numbers taken from the Eggs Over Sunburn Story Guide Book (2026-10-08), Part 6. Hero numbers use the book's level-1 baseline. Creature Courage comes from each creature's base entry in the Teller's Forge bestiary, because the book does not list it; people use the level-1 baseline of 11.
 
 Test pack for the Story Guide screen app: numbers and short notes only, no story text.
