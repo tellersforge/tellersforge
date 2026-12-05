@@ -125,7 +125,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     /** Adds the story's heroes that aren't in the game yet. Returns how many were added. */
     @Synchronized
     fun addStoryHeroes(): Int {
-        val missing = pack?.heroes.orEmpty().filter { h -> game.hero(h.id) == null }
+        val missing = pack?.heroesMissingFrom(game.heroes).orEmpty()
         if (missing.isNotEmpty()) changed { missing.forEach(game::addHero) }
         return missing.size
     }

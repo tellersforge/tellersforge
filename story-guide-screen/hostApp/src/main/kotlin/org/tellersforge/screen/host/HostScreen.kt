@@ -148,7 +148,7 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
         Small("${story.heroes.size} heroes · ${story.creatures.size} creatures · ${story.encounters.size} encounters", Look.Muted)
         Small("Licence: ${story.licence}", Look.Muted)
         Small("Credits: ${story.credits}", Look.Muted)
-        val missing = story.heroes.count { h -> heroes.none { it.id == h.id } }
+        val missing = story.heroesMissingFrom(heroes).size
         if (missing > 0) Button("Add the story's heroes ($missing)") { actions.addStoryHeroes() }
     }
     Button("Open story zip…") { actions.openStory() }
