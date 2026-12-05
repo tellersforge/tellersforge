@@ -34,6 +34,20 @@ class GameStore(val folder: File = defaultFolder()) {
     /** The heroes, requests and notices saved with this game. */
     fun table(card: GameCard, pack: StoryPack? = null) = HostTable(File(File(folder, card.gameId), STATE_FILE), pack)
 
+    /**
+     * The story zip the Story Guide opened for this game, copied into the game's
+     * folder as story.zip so the game still opens if the original is moved.
+     */
+    fun storyFile(card: GameCard) = File(File(folder, card.gameId), STORY_FILE)
+
+    /** Copies a story zip into the game's folder after checking that it opens. */
+    fun useStory(card: GameCard, zip: File, wiki: WikiLibrary?): StoryZip {
+        val story = StoryZip.open(zip, wiki)
+        val target = storyFile(card).apply { parentFile.mkdirs() }
+        if (zip.canonicalFile != target.canonicalFile) zip.copyTo(target, overwrite = true)
+        return story
+    }
+
     fun save(card: GameCard) {
         val dir = File(folder, card.gameId).apply { mkdirs() }
         val file = File(dir, CARD_FILE)
@@ -53,14 +67,10 @@ class GameStore(val folder: File = defaultFolder()) {
     }
 
     companion object {
-        /** Reads a story pack that ships inside the app, such as "eggs-over-sunburn.json". */
-        fun bundledPack(name: String): StoryPack? = GameStore::class.java.classLoader.getResource(name)?.readText()?.let {
-            runCatching { Json { ignoreUnknownKeys = true }.decodeFromString(StoryPack.serializer(), it) }.getOrNull()
-        }
-
         const val CARD_FILE = "game-card.json"
         const val SEATS_FILE = "seats.json"
         const val STATE_FILE = "game-state.json"
+        const val STORY_FILE = "story.zip"
         fun defaultFolder() = File(System.getProperty("user.home"), "Teller's Forge Screen/games")
     }
 }

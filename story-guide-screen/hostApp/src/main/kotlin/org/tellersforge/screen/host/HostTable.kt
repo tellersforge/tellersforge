@@ -25,7 +25,17 @@ import org.tellersforge.screen.game.Stat
  * shuts down. Phones and the Story Guide's clicks both come through here,
  * one at a time.
  */
-class HostTable(private val file: File, private val pack: StoryPack? = null) {
+class HostTable(private val file: File, pack: StoryPack? = null) {
+    private val packState = MutableStateFlow(pack)
+
+    /** The story open for this game (its encounters, creatures and heroes), live for the host window. */
+    val story: StateFlow<StoryPack?> = packState.asStateFlow()
+    private val pack: StoryPack? get() = packState.value
+
+    /** Switches to another story. Heroes already in the game stay as they are. */
+    @Synchronized
+    fun useStory(newPack: StoryPack) { packState.value = newPack }
+
     private val json = Json { prettyPrint = true }
     private val game = Game(load())
     private val state = MutableStateFlow(game.save())
@@ -112,12 +122,21 @@ class HostTable(private val file: File, private val pack: StoryPack? = null) {
     /** The story pack's encounters, for the "Start a fight" buttons. */
     val encounters: List<Encounter> get() = pack?.encounters.orEmpty()
 
+    /** Adds the story's heroes that aren't in the game yet. Returns how many were added. */
+    @Synchronized
+    fun addStoryHeroes(): Int {
+        val missing = pack?.heroes.orEmpty().filter { h -> game.hero(h.id) == null }
+        if (missing.isNotEmpty()) changed { missing.forEach(game::addHero) }
+        return missing.size
+    }
+
     /** Adds the story pack's heroes (or two made-up ones) to an empty game, so there is something to test with. */
     @Synchronized
     fun addSampleHeroesIfEmpty() {
         if (game.heroes.isNotEmpty()) return
-        if (pack != null && pack.heroes.isNotEmpty()) {
-            changed { pack.heroes.forEach(game::addHero) }
+        val p = pack
+        if (p != null && p.heroes.isNotEmpty()) {
+            changed { p.heroes.forEach(game::addHero) }
             return
         }
         changed {
