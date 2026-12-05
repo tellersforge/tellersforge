@@ -12,7 +12,10 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import org.tellersforge.screen.game.Change
+import org.tellersforge.screen.game.Item
 import org.tellersforge.screen.game.Request
+import org.tellersforge.screen.game.Stat
+import org.tellersforge.screen.game.StartingHero
 
 /** What came back from the host. */
 sealed interface Answer<out T> {
@@ -60,6 +63,10 @@ class HostClient(private val http: HttpClient) {
     /** Ask the Story Guide for a change to this phone's hero. Nothing changes until it's approved. */
     suspend fun ask(ticket: SeatTicket, change: Change): Answer<Request> =
         post(ticket.host, ticket.port, "/tf/ask", ChangeAsk.serializer(), ChangeAsk(ticket.check(), change), Request.serializer())
+
+    /** Send up a new hero for the Story Guide to accept. */
+    suspend fun sendHero(ticket: SeatTicket, name: String, stats: List<Stat>, items: List<Item> = emptyList()): Answer<StartingHero> =
+        post(ticket.host, ticket.port, "/tf/hero", HeroAsk.serializer(), HeroAsk(ticket.check(), name, stats, items), StartingHero.serializer())
 
     private fun SeatTicket.check() = SeatCheck(gameId, seatId, seatToken)
 

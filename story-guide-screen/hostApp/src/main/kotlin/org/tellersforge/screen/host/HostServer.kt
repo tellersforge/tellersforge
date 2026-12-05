@@ -27,7 +27,10 @@ import org.tellersforge.screen.connect.SeatInfo
 import org.tellersforge.screen.connect.SheetAsk
 import org.tellersforge.screen.connect.SheetReply
 import org.tellersforge.screen.connect.ChangeAsk
+import org.tellersforge.screen.connect.HeroAsk
+import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.Request
+import org.tellersforge.screen.game.StartingHero
 
 /**
  * The host's "front door" on the home Wi-Fi. Phones knock here.
@@ -88,7 +91,7 @@ class HostServer(private val card: () -> GameCard, private val seats: SeatBook, 
                 post("/tf/sheet") {
                     val ask = call.read(SheetAsk.serializer()) ?: return@post
                     val seat = call.seatFor(ask.seat) ?: return@post
-                    val reply = if (seat.table) table.tableFor(seat.number, card().name) else table.sheetFor(seat.number, seat.heroId, ask.afterNotice)
+                    val reply = if (seat.table) table.tableFor(seat.number, card().name) else table.sheetFor(seat.number, seat.heroId, ask.afterNotice, seat.seatId)
                     call.respondJson(SheetReply.serializer(), reply)
                 }
                 post("/tf/ask") {
@@ -104,6 +107,16 @@ class HostServer(private val card: () -> GameCard, private val seats: SeatBook, 
                         return@post call.refuse(HttpStatusCode.Conflict, e.message ?: RefusalText.BAD_REQUEST)
                     }
                     call.respondJson(Request.serializer(), request)
+                }
+                post("/tf/hero") {
+                    val ask = call.read(HeroAsk.serializer()) ?: return@post
+                    val seat = call.seatFor(ask.seat) ?: return@post
+                    if (seat.heroId != null) return@post call.refuse(HttpStatusCode.Conflict, RefusalText.HAS_HERO)
+                    val hero = runCatching { Hero("new", ask.name.trim().take(60), ask.stats, ask.items) }.getOrNull()
+                    if (hero == null || hero.name.isBlank() || hero.stats.isEmpty() || hero.stats.size > 30 || hero.items.size > 100) {
+                        return@post call.refuse(HttpStatusCode.Conflict, RefusalText.BAD_HERO)
+                    }
+                    call.respondJson(StartingHero.serializer(), table.submitStartingHero(hero, seat.seatId))
                 }
             }
         }.start(wait = false)

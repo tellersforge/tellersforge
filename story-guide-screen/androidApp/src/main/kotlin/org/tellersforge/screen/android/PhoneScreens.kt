@@ -37,6 +37,22 @@ import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.FighterView
 import org.tellersforge.screen.game.Side
 import org.tellersforge.screen.game.TableView
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.KeyboardType
+import org.tellersforge.screen.game.Item
+import org.tellersforge.screen.game.Stat
 import org.tellersforge.screen.screens.Look
 
 /** First page: join a game by scanning the host's QR code, or by pasting its join link. */
@@ -72,6 +88,7 @@ fun SheetPage(
     keepScreenOn: Boolean,
     onKeepScreenOn: (Boolean) -> Unit,
     onAsk: (Change) -> Unit,
+    onSendHero: (String, List<Stat>, List<Item>) -> Unit,
     onGotIt: () -> Unit,
     onDismissMessage: () -> Unit,
     onRejoin: () -> Unit,
@@ -110,7 +127,12 @@ fun SheetPage(
 
     val hero = view.hero
     if (hero == null) {
-        Line("Your hero sheet will appear here once the Story Guide gives you a hero.", Look.Muted)
+        if (view.startingHero != null) {
+            Line("Waiting for the Story Guide to accept ${view.startingHero}…", Look.Accent)
+        } else {
+            Line("Your hero sheet will appear here once the Story Guide gives you a hero. Or type in your own starting hero:", Look.Muted)
+            NewHeroForm(onSendHero)
+        }
     } else {
         Title(hero.name)
         hero.stats.forEach { stat ->
@@ -230,6 +252,77 @@ fun ProblemPage(message: String, onRetry: (() -> Unit)?, onBack: () -> Unit) = F
 }
 
 // The building blocks: black page, thin grey frame, white text, one amber highlight.
+
+/** The stats most Teller's Forge heroes start with. Any can be left blank; a blank one is left out. */
+private val STARTING_STATS = listOf("Life", "Attack", "Parry", "Dodge", "Armour", "Courage", "Ranged Attack", "Luck")
+
+/**
+ * A player types in a starting hero: a name, numbers and an inventory, one item
+ * per line ("Rope", "Torch ×3", "Knife: 1d4"). It goes to the Story Guide, who
+ * accepts or declines it.
+ */
+@Composable
+private fun NewHeroForm(onSend: (String, List<Stat>, List<Item>) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    val numbers: SnapshotStateList<String> = rememberSaveable(
+        saver = listSaver<SnapshotStateList<String>, String>(save = { it.toList() }, restore = { it.toMutableStateList() }),
+    ) { STARTING_STATS.map { "" }.toMutableStateList() }
+    var items by rememberSaveable { mutableStateOf("") }
+    var problem by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth().border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Line("New hero", Look.Text)
+        Input("Name", name) { name = it.take(60) }
+        STARTING_STATS.forEachIndexed { i, stat ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Line(stat, Look.Text, modifier = Modifier.weight(1f))
+                Input("", numbers[i], Modifier.width(80.dp), number = true) { numbers[i] = it.filter(Char::isDigit).take(4) }
+            }
+        }
+        Line("Inventory, one item per line, such as \"Torch ×3\" or \"Knife: 1d4\"", Look.Muted, small = true)
+        Input("", items, Modifier.height(110.dp), singleLine = false) { items = it.take(2000) }
+        problem?.let { Line(it, Look.Accent, small = true) }
+        Button("Send to the Story Guide") {
+            val stats = STARTING_STATS.mapIndexedNotNull { i, stat -> numbers[i].toIntOrNull()?.let { Stat(stat, it, it) } }
+            val parsed = parseItems(items)
+            problem = when {
+                name.isBlank() -> "Give your hero a name."
+                stats.isEmpty() -> "Fill in at least one number."
+                parsed.map { it.name.lowercase() }.toSet().size != parsed.size -> "Two items have the same name. Put them on one line with ×, such as \"Torch ×2\"."
+                else -> null
+            }
+            if (problem == null) onSend(name.trim(), stats, parsed)
+        }
+    }
+}
+
+/** "Torch ×3: lasts an hour" → Torch, 3, "lasts an hour". "x3" works too. */
+internal fun parseItems(text: String): List<Item> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.take(100).map { line ->
+    val (left, note) = line.indexOf(':').let { if (it < 0) line to "" else line.substring(0, it) to line.substring(it + 1) }
+    val m = Regex("""^(.*?)\s*[×xX]\s*(\d+)$""").find(left.trim())
+    val (itemName, count) = if (m != null && m.groupValues[1].isNotBlank()) m.groupValues[1] to m.groupValues[2].toInt() else left.trim() to 1
+    Item(itemName.trim().ifBlank { "Item" }, count.coerceAtLeast(1), note.trim())
+}
+
+@Composable
+private fun Input(
+    hint: String,
+    value: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    number: Boolean = false,
+    singleLine: Boolean = true,
+    onChange: (String) -> Unit,
+) = Box(modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).padding(8.dp)) {
+    if (value.isEmpty() && hint.isNotEmpty()) Line(hint, Look.Muted, small = true)
+    BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = singleLine,
+        textStyle = TextStyle(color = Look.Text, fontSize = 16.sp),
+        cursorBrush = SolidColor(Look.Accent),
+        keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
 
 @Composable
 private fun Frame(scroll: Boolean = false, content: @Composable ColumnScope.() -> Unit) {

@@ -65,13 +65,29 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     fun tableFor(seatNumber: Int, gameName: String) = SheetReply(seatNumber = seatNumber, table = game.tableView(gameName))
 
     @Synchronized
-    fun sheetFor(seatNumber: Int, heroId: String?, afterNotice: Long) = SheetReply(
+    fun sheetFor(seatNumber: Int, heroId: String?, afterNotice: Long, seatId: String = "") = SheetReply(
         seatNumber = seatNumber,
         hero = heroId?.let(game::hero),
         notices = heroId?.let { game.noticesSince(it, afterNotice) }.orEmpty(),
         waiting = heroId?.let(game::requestsFor).orEmpty(),
         battle = heroId?.let(game::battleViewFor),
+        startingHero = if (heroId == null && seatId.isNotEmpty()) game.startingHeroFor(seatId)?.hero?.name else null,
     )
+
+    // New heroes typed in on a phone: they wait for the Story Guide.
+
+    @Synchronized
+    fun submitStartingHero(hero: Hero, seatId: String) = changed { game.submitStartingHero(hero, seatId) }
+
+    /** Accepts a new hero. Returns it with the seat that sent it, so the host can give that seat the hero. */
+    @Synchronized
+    fun acceptStartingHero(id: Long): Pair<Hero, String> = changed {
+        val seatId = game.startingHeroes.first { it.id == id }.seatId
+        game.acceptStartingHero(id) to seatId
+    }
+
+    @Synchronized
+    fun declineStartingHero(id: Long) = changed { game.declineStartingHero(id) }
 
     // Combat. Every change is saved at once, like everything else.
 

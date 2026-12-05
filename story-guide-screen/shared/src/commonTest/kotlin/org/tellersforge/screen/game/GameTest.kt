@@ -106,7 +106,8 @@ class GameTest {
         val waiting = game.submitStartingHero(captain())
         assertNull(game.hero("cs"))
         game.acceptStartingHero(waiting.id)
-        assertEquals("Captain Sweatpants", game.hero("cs")!!.name)
+        // The host picks the id from the name, whatever the phone sent.
+        assertEquals("Captain Sweatpants", game.hero("captain-sweatpants")!!.name)
         assertTrue(game.startingHeroes.isEmpty())
     }
 

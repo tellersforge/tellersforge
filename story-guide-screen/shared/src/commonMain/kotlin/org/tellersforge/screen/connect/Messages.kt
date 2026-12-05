@@ -1,6 +1,8 @@
 package org.tellersforge.screen.connect
 
 import kotlinx.serialization.Serializable
+import org.tellersforge.screen.game.Item
+import org.tellersforge.screen.game.Stat
 import org.tellersforge.screen.game.BattleView
 import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.Hero
@@ -58,7 +60,13 @@ data class SheetReply(
     val battle: BattleView? = null,
     /** Set when the Story Guide made this device the Table screen: show this instead of a hero sheet. */
     val table: TableView? = null,
+    /** The name of the new hero this seat sent up, while it waits for the Story Guide. */
+    val startingHero: String? = null,
 )
+
+/** A player sends up a new hero they typed in. The Story Guide accepts or declines it. */
+@Serializable
+data class HeroAsk(val seat: SeatCheck, val name: String, val stats: List<Stat>, val items: List<Item> = emptyList())
 
 /** A player asks for a change to their own hero. It waits for the Story Guide. */
 @Serializable
@@ -75,5 +83,7 @@ object RefusalText {
     const val UNKNOWN_SEAT = "The Story Guide removed this seat. Scan the game's code to join again."
     const val PAUSED = "The Story Guide has paused hosting."
     const val NO_HERO = "The Story Guide hasn't given you a hero yet."
+    const val HAS_HERO = "This seat already has a hero."
+    const val BAD_HERO = "That hero needs a name and at least one number."
     const val BAD_REQUEST = "The host didn't understand the phone. Make sure both apps are up to date."
 }

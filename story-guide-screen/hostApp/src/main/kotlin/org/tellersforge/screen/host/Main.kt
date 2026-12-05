@@ -84,6 +84,13 @@ fun main() {
                         "Couldn't open ${file.name}: ${e.message}"
                     }
                 }
+                override fun acceptHero(startingId: Long) {
+                    runCatching {
+                        val (hero, seatId) = table.acceptStartingHero(startingId)
+                        if (seatId.isNotEmpty() && seatBook.seats.value.any { it.seatId == seatId && it.heroId == null }) seatBook.giveHero(seatId, hero.id)
+                    }
+                }
+                override fun declineHero(startingId: Long) { runCatching { table.declineStartingHero(startingId) } }
                 override fun addStoryHeroes() { runCatching { table.addStoryHeroes() } }
             }
         }
