@@ -163,6 +163,12 @@ class Game(save: GameSave = GameSave()) {
         return Combat.start(heroFighters + enemyFighters).also { combat = it }
     }
 
+    /** Adds a creature to the fight. With no fight going on, a fight starts with every hero against it. */
+    fun addCreatureToFight(creature: Creature): Combat {
+        val c = combat ?: return startCombat(heroes.map { it.id }, listOf(creature))
+        return c.addCreature(creature).also { combat = it }
+    }
+
     fun endCombat() {
         combat = null
     }

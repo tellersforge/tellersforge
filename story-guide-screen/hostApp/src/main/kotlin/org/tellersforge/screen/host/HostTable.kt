@@ -83,6 +83,10 @@ class HostTable(private val file: File, private val pack: StoryPack? = null) {
     @Synchronized
     fun updateFight(change: (Combat) -> Combat) = changed { game.updateCombat(change) }
 
+    /** A creature joins the fight (or starts one with every hero), such as one picked from the wiki Bestiary. */
+    @Synchronized
+    fun addCreature(creature: Creature) = changed { game.addCreatureToFight(creature) }
+
     @Synchronized
     fun addCondition(fighterId: String, name: String, rounds: Int) = changed { game.addCondition(fighterId, name, rounds) }
 

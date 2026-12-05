@@ -156,5 +156,45 @@ fun Creature.restore(stat: String): Creature {
     return copy(stats = stats.map { if (it.name == stat) it.restored() else it })
 }
 
+/**
+ * A creature joins a fight already going on, such as one picked from the wiki
+ * Bestiary. It takes its place by Courage (after anyone with the same Courage),
+ * and whose turn it is stays with the same fighter. A second one of the same
+ * kind is numbered ("Pit Dog 2").
+ */
+fun Combat.addCreature(creature: Creature): Combat {
+    val taken = fighters.map { it.id }.toSet()
+    val baseId = "creature:${creature.id}"
+    val (id, c) = if (baseId !in taken) baseId to creature else {
+        val n = generateSequence(2) { it + 1 }.first { "$baseId-$it" !in taken }
+        "$baseId-$n" to creature.copy(id = "${creature.id}-$n", name = "${creature.name} $n")
+    }
+    val courage = c.stat("Courage")?.current ?: 0
+    val fighter = Fighter(id = id, name = c.name, side = Side.ENEMIES, courage = courage, creature = c)
+    val at = fighters.indexOfFirst { it.courage < courage }.let { if (it < 0) fighters.size else it }
+    val currentId = current?.id
+    val list = fighters.toMutableList().apply { add(at, fighter) }
+    return copy(fighters = list, turn = list.indexOfFirst { it.id == currentId }.coerceAtLeast(0))
+}
+
+/** A fighter leaves the fight (fled, or added by mistake). If it was their turn, the next fighter's turn starts. */
+fun Combat.removeFighter(fighterId: String): Combat {
+    val index = fighters.indexOfFirst { it.id == fighterId }
+    require(index >= 0) { "No fighter $fighterId." }
+    require(fighters.size > 1) { "The last fighter can't leave; end the fight instead." }
+    val list = fighters.filterNot { it.id == fighterId }
+    val newTurn = when {
+        index < turn -> turn - 1
+        index == turn -> if (turn >= list.size) 0 else turn
+        else -> turn
+    }
+    return copy(
+        fighters = list,
+        turn = newTurn,
+        conditions = conditions.filterNot { it.fighterId == fighterId },
+        attack = attack?.takeUnless { it.attackerId == fighterId || it.targetId == fighterId },
+    )
+}
+
 /** "1 round", "3 rounds". */
 fun roundsText(n: Int): String = if (n == 1) "1 round" else "$n rounds"

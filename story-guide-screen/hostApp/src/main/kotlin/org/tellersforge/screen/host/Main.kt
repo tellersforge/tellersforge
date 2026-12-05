@@ -19,6 +19,7 @@ import org.tellersforge.screen.game.adjust
 import org.tellersforge.screen.game.changeCreature
 import org.tellersforge.screen.game.move
 import org.tellersforge.screen.game.removeCondition
+import org.tellersforge.screen.game.removeFighter
 import org.tellersforge.screen.game.restore
 import org.tellersforge.screen.game.setAttack
 import org.tellersforge.screen.game.setGroup
@@ -34,6 +35,7 @@ fun main() {
     val card = cardState.value
     val seatBook = store.seatBook(card)
     val table = store.table(card, GameStore.bundledPack(SAMPLE_PACK)).apply { addSampleHeroesIfEmpty() }
+    val wiki = WikiLibrary.find()
     val server = HostServer({ cardState.value }, seatBook, table)
     val announcer = Announcer()
     val status = startHosting(card, server, announcer)
@@ -83,6 +85,12 @@ fun main() {
                 override fun heroChange(heroId: String, change: Change) = safely { table.storyGuideChange(heroId, change) }
                 override fun addCondition(fighterId: String, name: String, rounds: Int) = safely { table.addCondition(fighterId, name, rounds) }
                 override fun removeCondition(fighterId: String, name: String) = safely { table.updateFight { it.removeCondition(fighterId, name) } }
+                override fun removeFighter(fighterId: String) = safely { table.updateFight { it.removeFighter(fighterId) } }
+                override val bestiaryFolder: String? get() = wiki.folder?.path
+                override fun searchBestiary(query: String) = runCatching { wiki.search(query, limit = 8) }.getOrDefault(emptyList())
+                override fun addCreature(creatureId: String) = safely {
+                    wiki.creatures.firstOrNull { it.creature.id == creatureId }?.let { table.addCreature(it.creature) }
+                }
             }
         }
         Window(
