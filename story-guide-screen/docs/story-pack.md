@@ -5,6 +5,7 @@ A story is **one `.zip` file**. Inside it:
 - `story.md`: the story's game data, written like a wiki page (below).
 - Pictures, in any folder (for example `pictures/`). The story file points at them.
 - Optionally a licence file. The licence and credits lines in `story.md` are required either way.
+- Optionally `context-map.md`: the AI helper's context map for the story (format in `ai-helper.md`).
 
 The zip may also hold everything inside one top folder (what you get when you zip a folder). In the host app, press **Open story zip…** in the Story panel. The app checks the zip, keeps a copy with the game (`story.zip` in the game's folder), and shows the story's encounters in the Combat panel.
 

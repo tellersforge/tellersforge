@@ -1,0 +1,87 @@
+# The AI helper (Milestone 4)
+
+The AI helper is on the Story Guide's computer only. No AI runs on any phone, tablet or the Table screen, and nothing from the AI helper is ever sent to them. It sits in the third column of the host window.
+
+## The two stages
+
+**Prep (before the session), with a big online AI.** Press **Copy prep packet** and paste it into a large online AI such as Claude Opus. The packet holds the story file and the exact layout of a *context map*. Copy the map the AI writes back, then press **Paste context map**. The app checks it against the story (every scene, encounter and creature must exist) and keeps it with the game as `context-map.md`. A broken map is refused with a plain message and the old one stays. A story zip may also ship its own `context-map.md` beside `story.md`; a pasted map wins over it.
+
+**Play (at the table), with the local AI.** The local AI (Ollama, the one already set up for the Writing Suite) runs live from the map. It never gets everything at once, only these layers, picked by the app:
+
+1. **Scene card, always:** where the party is, who is present, the dice edition, turn order and conditions in a fight.
+2. **Stats, only for who is here:** the heroes, plus the creatures in the fight (or the fights possible in this scene).
+3. **What has happened:** the running summary, the session log of accepted events, and the table talk since the last summary. Every 4 minutes, or after about 3,000 characters of talk, the local AI shrinks the talk into the summary and the raw talk is dropped.
+4. **Drawers, only when the talk calls for them:** a drawer opens when someone says its name or one of its keywords, or names the place it belongs to.
+
+The whole packet is kept to about 8,000 characters (drawers and the oldest talk are trimmed first), which suits small local models.
+
+## What the Story Guide sees
+
+- **Listening.** Off until the Story Guide presses **Start listening…** and confirms the players have agreed. While on, a red "Listening to the table" line shows. Sound is sent only to Whisper on the same computer and never saved.
+- **Tips:** short, quiet notes. **Done** clears one.
+- **Cards** with **Accept**, **Edit** and **Decline**. A card may carry one change: a hero's stat, a hero's item, a condition in a fight, or a story fight. Accept puts it into the game at once (the hero's player gets the usual notice) and writes the event in the session log. Edit changes the words and the number first. Anything the AI names that isn't in the game (an unknown hero or stat) turns the card into a plain event, so a wrong guess can never change the wrong number. Declined ideas aren't shown again.
+- **Scene and travel.** "Set scene" says where the party is, with no roll. "Travel to …" moves the party along a road: the host rolls the road's chance (the one roll the app makes) and on a hit shows a travel encounter card to Accept or Decline.
+- **Ask AI:** copies a packet (the layers plus the Story Guide's question) and opens the chosen online AI (Claude, ChatGPT, Gemini, or copy only) in the browser. No paid service hookup: the Story Guide pastes it in.
+- **Add to the table talk:** type what happened when not listening, or to correct Whisper.
+- **AI settings:** the Ollama address and model, the Whisper address, and whether tips come by themselves after new talk. Saved per computer in `~/Teller's Forge Screen/ai-settings.json`.
+
+## Setting up the local AI
+
+1. **Ollama** (local AI): already installed for the Writing Suite. Any chat model works; a 4B model (such as gemma3:4b) answers in seconds, a 12B model gives better tips. The app picks the first installed model until another is chosen in AI settings.
+2. **Whisper** (speech to text): install whisper.cpp's server (`whisper-server`, in the Windows release zips of whisper.cpp) and a model file (such as `ggml-base.en.bin`), then start it before the session:
+
+   ```
+   whisper-server -m ggml-base.en.bin --port 8080
+   ```
+
+   The app sends 20-second pieces of sound to `http://127.0.0.1:8080/inference`, with the names of heroes, creatures and places as a hint. Almost silent pieces are skipped.
+
+Without Ollama, everything except tips, cards and the summary still works (map, layers, travel, Ask AI). Without Whisper, type the talk instead.
+
+## Checking it without the window
+
+`gradlew :hostApp:aiCheck` opens the test story with its test map in a scratch folder (never the real games), shows the layers, rolls a travel encounter, and asks the real local AI for a summary, tips and cards. It writes `context.txt`, `ask-ai-packet.txt` and `prep-packet.txt` to `hostApp/build/ai-check/`. Settings: `TF_OLLAMA` and `TF_MODEL`. It ends with "AI CHECK PASSED", or "NO OLLAMA" when Ollama can't be reached.
+
+## The context map format
+
+```markdown
+# Context map: The Old Mill
+
+## Scenes
+
+### The Mill Yard
+- **Where:** Mud, a broken wheel, crows.
+- **Present:** The miller.
+- **Encounters:** In the cellar
+- **Leads to:** The Cellar
+- **Notes:** The miller lies about the rats.
+
+## Drawers
+
+### The miller's debt
+- **Place:** The Mill Yard
+- **Keywords:** money, debt
+The miller owes the baron forty silver.
+
+## Routes
+
+### The Mill Yard to The Cellar
+- **Chance:** 2 in 6
+- **Cards:** Rats on the stairs
+
+## Encounter cards
+
+### Rats on the stairs
+- **Creatures:** Mill Rat ×2
+- **Text:** Rats pour down the stairs.
+```
+
+- Scenes, drawers and encounter cards need unique names. "Leads to", drawer "Place" and route ends name scenes exactly.
+- **Chance:** `2 in 6`, `1/4` or `30%`. Roads work both ways.
+- An encounter card has an **Encounter** (a story encounter), or **Creatures** (story creatures with `×count`), or only **Text** (something that happens).
+- Drawer text is every line under the drawer that isn't a `**Field:**` line.
+
+## Not done yet
+
+- The concept's "window handler" that sizes and docks the online AI's window beside the screen: today Ask AI opens the service in the browser and copies the packet. Docking comes with the Windows and Debian polish (Milestone 5).
+- d100: the dice edition reaches every AI packet, so the AI is told not to use d20 maths. Check helpers wait for the d100 rules.

@@ -30,11 +30,20 @@ dependencies {
 // The sample games (test data) ship inside the host app.
 sourceSets.main {
     resources.srcDir("../sample-game")
-    resources.include("**/story.md", "**/pictures/**")
+    resources.include("**/story.md", "**/context-map.md", "**/pictures/**")
 }
 
 tasks.test {
     useJUnitPlatform()
+}
+
+// Checks the AI helper against the real local AI (Ollama), without the window: gradlew :hostApp:aiCheck
+tasks.register<JavaExec>("aiCheck") {
+    group = "verification"
+    description = "Runs the AI helper on the test story with the local AI (Ollama) and prints what it said."
+    mainClass.set("org.tellersforge.screen.host.AiCheckKt")
+    classpath = sourceSets.main.get().runtimeClasspath
+    workingDir = projectDir
 }
 
 compose.desktop {

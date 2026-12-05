@@ -1,0 +1,117 @@
+package org.tellersforge.screen.host
+
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import javax.sound.sampled.AudioFormat
+import javax.sound.sampled.AudioSystem
+import javax.sound.sampled.DataLine
+import javax.sound.sampled.TargetDataLine
+import kotlin.math.sqrt
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Whether the app is listening to the table. Off until the Story Guide turns it on. */
+sealed interface Listening {
+    data object Off : Listening
+    data object On : Listening
+    data class Problem(val message: String) : Listening
+}
+
+/**
+ * Listens to the table through the computer's microphone, in pieces of about
+ * 20 seconds, and hands each piece to Whisper on this computer. The words go to
+ * [heard]. Pieces that are almost silent are skipped (Whisper tends to invent
+ * words in silence, and it saves work).
+ *
+ * Privacy: listening is off until the Story Guide turns it on, the host screen
+ * shows clearly when it is on, and no sound is ever saved or sent anywhere
+ * except Whisper on this same computer.
+ */
+class Listener(
+    private val whisper: () -> WhisperClient,
+    private val hints: () -> String,
+    private val heard: (String) -> Unit,
+    private val pieceSeconds: Int = 20,
+) {
+    private val state = MutableStateFlow<Listening>(Listening.Off)
+    val status: StateFlow<Listening> = state.asStateFlow()
+
+    @Volatile private var line: TargetDataLine? = null
+    @Volatile private var thread: Thread? = null
+
+    @Synchronized
+    fun start() {
+        if (thread != null) return
+        val format = AudioFormat(RATE.toFloat(), 16, 1, true, false)
+        val mic = try {
+            (AudioSystem.getLine(DataLine.Info(TargetDataLine::class.java, format)) as TargetDataLine).apply { open(format); start() }
+        } catch (e: Exception) {
+            state.value = Listening.Problem("No microphone the app can use. Check that one is plugged in and allowed.")
+            return
+        }
+        line = mic
+        state.value = Listening.On
+        thread = Thread({ run(mic) }, "tf-listener").apply { isDaemon = true; start() }
+    }
+
+    @Synchronized
+    fun stop() {
+        thread = null
+        line?.run { stop(); close() }
+        line = null
+        state.value = Listening.Off
+    }
+
+    private fun run(mic: TargetDataLine) {
+        val piece = ByteArray(RATE * 2 * pieceSeconds)
+        val me = Thread.currentThread()
+        while (thread === me) {
+            var filled = 0
+            while (filled < piece.size && thread === me) {
+                val n = mic.read(piece, filled, piece.size - filled)
+                if (n <= 0) break
+                filled += n
+            }
+            if (filled == 0 || thread !== me) break
+            val pcm = piece.copyOf(filled)
+            if (loudness(pcm) < QUIET) continue
+            try {
+                val words = WhisperClient.clean(whisper().transcribe(wav(pcm), hints()))
+                if (thread === me) state.value = Listening.On
+                if (words.isNotEmpty()) heard(words)
+            } catch (e: AiProblem) {
+                if (thread === me) state.value = Listening.Problem(e.message ?: "Whisper isn't answering.")
+            }
+        }
+    }
+
+    companion object {
+        /** Whisper wants 16,000 samples a second, mono. */
+        const val RATE = 16000
+
+        /** Below this average loudness (out of 32,767) a piece counts as silence. */
+        const val QUIET = 200.0
+
+        /** Root-mean-square loudness of 16-bit little-endian sound. */
+        fun loudness(pcm: ByteArray): Double {
+            if (pcm.size < 2) return 0.0
+            val b = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN)
+            var sum = 0.0
+            val n = pcm.size / 2
+            repeat(n) { val s = b.short.toDouble(); sum += s * s }
+            return sqrt(sum / n)
+        }
+
+        /** Wraps raw 16-bit mono sound in a WAV header. */
+        fun wav(pcm: ByteArray, rate: Int = RATE): ByteArray {
+            val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
+                put("RIFF".toByteArray()); putInt(36 + pcm.size); put("WAVE".toByteArray())
+                put("fmt ".toByteArray()); putInt(16); putShort(1); putShort(1); putInt(rate); putInt(rate * 2); putShort(2); putShort(16)
+                put("data".toByteArray()); putInt(pcm.size)
+            }.array()
+            return ByteArrayOutputStream().apply { write(header); write(pcm) }.toByteArray()
+        }
+    }
+}

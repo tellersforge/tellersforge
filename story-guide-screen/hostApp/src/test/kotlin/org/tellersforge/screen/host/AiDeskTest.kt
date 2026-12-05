@@ -1,0 +1,255 @@
+package org.tellersforge.screen.host
+
+import com.sun.net.httpserver.HttpServer
+import java.io.File
+import java.net.InetSocketAddress
+import java.nio.file.Files
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.tellersforge.screen.ai.CardSource
+import org.tellersforge.screen.ai.EffectKind
+import org.tellersforge.screen.ai.SummaryRule
+
+class AiDeskTest {
+    /** A pretend local AI that answers from a script and remembers what it was asked. */
+    private class FakeModel(var summary: String = "The heroes ate breakfast.", var reply: String = "{}") : LocalModel {
+        val asked = mutableListOf<String>()
+        override fun chat(system: String, user: String, json: Boolean): String {
+            asked += user
+            return if (json) reply else summary
+        }
+    }
+
+    private class Setup(val folder: File, val now: LongArray = longArrayOf(1_000_000)) {
+        val story = StoryZip.bundled("eggs-over-sunburn")!!
+        val store = GameStore(folder)
+        val card = store.openOrCreate("AI test")
+        val table = store.table(card, story.pack).apply { addSampleHeroesIfEmpty() }
+        val model = FakeModel()
+        fun desk(seed: Int = 1) = AiDesk(store.aiNotesFile(card), store.contextMapFile(card), table, { card.name }, { story }, model, { now[0] }, Random(seed))
+    }
+
+    private fun setup() = Setup(Files.createTempDirectory("tf-ai").toFile())
+
+    @Test
+    fun theTestStoryShipsWithAContextMapThatLoads() {
+        val s = setup()
+        val desk = s.desk()
+        val map = assertNotNull(desk.map.value, desk.message.value)
+        assertEquals(5, map.scenes.size)
+        assertContains(desk.message.value!!, "the story's context map")
+        // Every encounter card points at something the story has.
+        map.cards.forEach { c -> c.encounter.takeIf { it.isNotEmpty() }?.let { e -> assertTrue(s.story.pack.encounters.any { it.id == e }) } }
+    }
+
+    @Test
+    fun travelRollsAndAcceptingTheCardStartsTheFight() {
+        val s = setup()
+        // Find a seed whose roll hits on the 3-in-6 road.
+        val seed = (0..100).first { seed ->
+            val d = s.desk(seed)
+            d.setScene("geyser-basins")
+            d.travelTo("the-drake-s-nest").card != null
+        }
+        val desk = s.desk(seed)
+        desk.newSession()
+        desk.setScene("geyser-basins")
+        val result = desk.travelTo("the-drake-s-nest")
+        assertEquals("the-drake-s-nest", desk.notes.value.sceneId)
+        val card = desk.notes.value.cards.single()
+        assertEquals(CardSource.TRAVEL, card.source)
+        assertEquals(EffectKind.FIGHT, card.effect.kind)
+        assertContains(desk.notes.value.log.last(), "rolled ${result.rolled}")
+        assertNull(desk.accept(card.id))
+        val fight = assertNotNull(s.table.view.value.combat)
+        assertTrue(fight.fighters.any { it.name.startsWith("Young Bearded Drake") })
+        assertTrue(desk.notes.value.cards.isEmpty())
+        assertEquals(card.text, desk.notes.value.log.last())
+    }
+
+    @Test
+    fun thinkAddsCheckedTipsAndCardsAndAcceptChangesTheGameWithANotice() {
+        val s = setup()
+        val desk = s.desk()
+        desk.setScene("sunburn-springs")
+        desk.hear("I ask the cook about the road.")
+        s.model.reply = """{"tips":["The cook pays for drake eggs."],
+            "suggestions":[{"text":"The Scout Drifter burns a hand on the pan.","hero":"The Scout Drifter","stat":"Life","by":-2},
+                           {"text":"A stranger rides in.","hero":"Nobody","stat":"Life","by":-1}]}"""
+        assertEquals(3, desk.think())
+        val asked = s.model.asked.last()
+        assertContains(asked, "Where: Sunburn Springs")
+        assertContains(asked, "The cook pays well for drake eggs", message = "the cook drawer opened because the talk said \"cook\"")
+        assertContains(asked, "d20 scale")
+        val (burn, stranger) = desk.notes.value.cards
+        assertEquals(EffectKind.STAT, burn.effect.kind)
+        assertEquals(EffectKind.NONE, stranger.effect.kind)
+
+        // Edit, then accept: the edited number goes in, and the player is told.
+        assertNull(desk.accept(burn.id, burn.copy(effect = burn.effect.copy(by = -3))))
+        val drifter = s.table.view.value.heroes.first { it.id == "the-scout-drifter" }
+        assertEquals(13, drifter.stat("Life")!!.current)
+        assertEquals("Life −3 (Story Guide)", s.table.view.value.notices.last().text)
+        desk.decline(stranger.id)
+        assertTrue(desk.notes.value.cards.isEmpty())
+
+        // The same tip twice is not added again, and old tips are passed to the AI so it doesn't repeat.
+        assertEquals(0, desk.think())
+        assertContains(s.model.asked.last(), "## Tips already given\n- The cook pays for drake eggs.")
+    }
+
+    @Test
+    fun theSummaryReplacesTheRawTalkWhenDue() {
+        val s = setup()
+        val desk = s.desk()
+        desk.hear("We sit down to breakfast.")
+        assertFalse(desk.summariseIfDue(), "not yet: just started")
+        s.now[0] += SummaryRule.EVERY_MILLIS
+        desk.hear("A crab climbs out of the spring!")
+        assertTrue(desk.summariseIfDue())
+        assertEquals("The heroes ate breakfast.", desk.notes.value.summary)
+        assertTrue(desk.notes.value.talk.isEmpty(), "the raw talk is dropped after the summary")
+        assertContains(s.model.asked.last(), "A crab climbs out of the spring!")
+    }
+
+    @Test
+    fun aBrokenModelOrMapIsSaidInPlainWordsAndNothingBreaks() {
+        val s = setup()
+        val desk = s.desk()
+        desk.model = object : LocalModel {
+            override fun chat(system: String, user: String, json: Boolean): String = throw AiProblem("Can't reach Ollama at x. Is Ollama running?")
+        }
+        assertEquals(0, desk.think())
+        assertEquals("Can't reach Ollama at x. Is Ollama running?", desk.message.value)
+        assertFalse(desk.busy.value)
+
+        val before = desk.map.value
+        assertFalse(desk.importMap("# Context map\n## Scenes\n### A\n- **Leads to:** Nowhere"))
+        assertContains(desk.message.value!!, "no scene called \"Nowhere\"")
+        assertEquals(before, desk.map.value, "the old map stays")
+    }
+
+    @Test
+    fun aPastedMapIsSavedWithTheGameAndWinsOverTheStorysOwn() {
+        val s = setup()
+        val desk = s.desk()
+        desk.setScene("pit-dogs-camp")
+        val pasted = "```markdown\n# Context map: Small\n\n## Scenes\n### Sunburn Springs\n- **Where:** Steam.\n```"
+        assertTrue(desk.importMap(pasted))
+        assertEquals(listOf("sunburn-springs"), desk.map.value!!.scenes.map { it.id })
+        assertNull(desk.notes.value.sceneId, "the old scene isn't in the new map")
+        assertTrue(s.store.contextMapFile(s.card).readText().startsWith("# Context map: Small"))
+        // Reopened, the pasted map comes back, and so do the notes.
+        desk.setScene("sunburn-springs")
+        val again = s.desk()
+        assertEquals(1, again.map.value!!.scenes.size)
+        assertEquals("sunburn-springs", again.notes.value.sceneId)
+    }
+
+    @Test
+    fun packetsHoldTheStoryAndTheQuestion() {
+        val s = setup()
+        val desk = s.desk()
+        val prep = desk.prepPacket()
+        assertContains(prep, "# Eggs Over Sunburn")
+        assertContains(prep, "## Encounter cards")
+        assertContains(prep, "Pit Dogs and their handler")
+        val ask = desk.askAiPacket("Is the handler nearby?")
+        assertContains(ask, "## My question\nIs the handler nearby?")
+        assertContains(ask, "## Stats of who is here")
+        assertContains(desk.whisperHints(), "The Scout Sniper")
+    }
+
+    @Test
+    fun conditionCardsNeedAFightAndSayWhyNot() {
+        val s = setup()
+        val desk = s.desk()
+        s.table.startEncounter("pit-dogs-and-their-handler")
+        s.model.reply = """{"suggestions":[{"text":"The Universalist is bitten and bleeding.","hero":"The Universalist","condition":"Bleeding","rounds":2}]}"""
+        desk.think()
+        val card = desk.notes.value.cards.single()
+        assertEquals(EffectKind.CONDITION, card.effect.kind)
+        s.table.endFight()
+        assertContains(desk.accept(card.id)!!, "Couldn't do it")
+        assertEquals(1, desk.notes.value.cards.size, "the card stays so the Story Guide can decline it")
+    }
+
+    @Test
+    fun ollamaAndWhisperClientsSpeakTheirLanguages() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        var chatBody = ""
+        var whisperBody = ""
+        server.createContext("/api/tags") { ex ->
+            val b = """{"models":[{"name":"gemma3:4b"},{"name":"llama3.1:8b"}]}""".toByteArray()
+            ex.sendResponseHeaders(200, b.size.toLong()); ex.responseBody.use { it.write(b) }
+        }
+        server.createContext("/api/chat") { ex ->
+            chatBody = ex.requestBody.readBytes().decodeToString()
+            val b = """{"model":"gemma3:4b","message":{"role":"assistant","content":"{\"tips\":[]}"},"done":true}""".toByteArray()
+            ex.sendResponseHeaders(200, b.size.toLong()); ex.responseBody.use { it.write(b) }
+        }
+        server.createContext("/inference") { ex ->
+            whisperBody = ex.requestBody.readBytes().decodeToString(throwOnInvalidSequence = false)
+            val b = """{"text":" The crab attacks!\n"}""".toByteArray()
+            ex.sendResponseHeaders(200, b.size.toLong()); ex.responseBody.use { it.write(b) }
+        }
+        server.start()
+        try {
+            val url = "http://127.0.0.1:${server.address.port}"
+            assertEquals(listOf("gemma3:4b", "llama3.1:8b"), OllamaClient.models(url))
+            assertEquals("{\"tips\":[]}", OllamaClient(url, "gemma3:4b").chat("sys", "hello", json = true))
+            assertContains(chatBody, "\"format\":\"json\"")
+            assertContains(chatBody, "\"stream\":false")
+            assertContains(chatBody, "\"model\":\"gemma3:4b\"")
+            val wav = Listener.wav(ByteArray(3200))
+            assertEquals("The crab attacks!", WhisperClient(url).transcribe(wav, "Crab Mutant"))
+            assertContains(whisperBody, "name=\"file\"; filename=\"talk.wav\"")
+            assertContains(whisperBody, "name=\"response_format\"\r\n\r\njson")
+            assertContains(whisperBody, "Crab Mutant")
+        } finally {
+            server.stop(0)
+        }
+        val gone = assertFailsWith<AiProblem> { OllamaClient.models("http://127.0.0.1:1") }
+        assertContains(gone.message!!, "Is Ollama running?")
+    }
+
+    @Test
+    fun soundHelpers() {
+        val wav = Listener.wav(ByteArray(32000))
+        assertEquals("RIFF", wav.copyOfRange(0, 4).decodeToString())
+        assertEquals(44 + 32000, wav.size)
+        assertEquals(0.0, Listener.loudness(ByteArray(100)))
+        assertTrue(Listener.loudness(ByteArray(100) { if (it % 2 == 1) 0x10 else 0 }) > Listener.QUIET)
+        assertEquals("", WhisperClient.clean(" [BLANK_AUDIO] "))
+        assertEquals("", WhisperClient.clean("Thank you."))
+        assertEquals("I open the door.", WhisperClient.clean("(door creaks) I open the door."))
+    }
+
+    @Test
+    fun aStoryZipCanCarryItsOwnContextMap() {
+        val story = "# Mill\n- **Licence:** CC BY 4.0\n- **Credits:** Test.\n".toByteArray()
+        val map = "# Context map: Mill\n## Scenes\n### Yard\n".toByteArray()
+        // The map is never mistaken for the story file, even when the story file has another name.
+        val zip = StoryZip.read(mapOf("mill/the-mill.md" to story, "mill/context-map.md" to map), null, "mill.zip")
+        assertEquals("Mill", zip.pack.name)
+        assertContains(zip.contextMap!!, "### Yard")
+        assertContains(zip.markdown, "# Mill")
+    }
+
+    @Test
+    fun settingsSaveAndLoad() {
+        val f = File(Files.createTempDirectory("tf-set").toFile(), "ai-settings.json")
+        assertEquals(AiSettings(), AiSettings.load(f))
+        AiSettings.save(AiSettings(model = "gemma3:12b", autoTips = false), f)
+        assertEquals("gemma3:12b", AiSettings.load(f).model)
+        assertEquals("ChatGPT", OnlineAi.next("Claude"))
+        assertEquals("Claude", OnlineAi.next("Copy only"))
+    }
+}

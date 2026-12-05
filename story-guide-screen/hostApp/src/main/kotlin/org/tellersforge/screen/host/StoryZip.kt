@@ -19,6 +19,10 @@ class StoryZip private constructor(
     /** "creature:crab-mutant" → the picture's path inside the zip. */
     val pictures: Map<String, String>,
     private val files: Map<String, ByteArray>,
+    /** The story file's whole text, for the prep packet (the big AI reads the plot from it). */
+    val markdown: String = "",
+    /** The story's own context map (`context-map.md` beside the story file), if it ships with one. */
+    val contextMap: String? = null,
 ) {
     /** The bytes of a picture, for showing on screens. */
     fun picture(key: String): ByteArray? = pictures[key]?.let { files[it] }
@@ -27,6 +31,8 @@ class StoryZip private constructor(
     fun file(path: String): ByteArray? = files[path.removePrefix("./")]
 
     companion object {
+        /** A context map that ships inside the story zip, beside the story file. */
+        const val CONTEXT_MAP = "context-map.md"
         private const val MAX_FILES = 2000
         private const val MAX_BYTES = 200L * 1024 * 1024
 
@@ -61,21 +67,26 @@ class StoryZip private constructor(
         fun bundled(folder: String, wiki: WikiLibrary? = null): StoryZip? {
             val loader = StoryZip::class.java.classLoader
             val md = loader.getResource("$folder/story.md")?.readBytes() ?: return null
-            return runCatching { read(mapOf("story.md" to md), wiki, folder, checkPictures = false) }.getOrNull()
+            val files = linkedMapOf("story.md" to md)
+            loader.getResource("$folder/$CONTEXT_MAP")?.readBytes()?.let { files[CONTEXT_MAP] = it }
+            return runCatching { read(files, wiki, folder, checkPictures = false) }.getOrNull()
         }
 
         internal fun read(files: Map<String, ByteArray>, wiki: WikiLibrary?, label: String, checkPictures: Boolean = true): StoryZip {
             // A zip made from a folder often has everything inside one top folder: look through it.
             val top = files.keys.map { it.substringBefore('/', "") }.distinct()
             val inner = if (top.size == 1 && top[0].isNotEmpty()) files.mapKeys { it.key.substringAfter('/') } else files
-            val markdowns = inner.keys.filter { !it.contains('/') && it.endsWith(".md", ignoreCase = true) }
+            val markdowns = inner.keys.filter {
+                !it.contains('/') && it.endsWith(".md", ignoreCase = true) && !it.equals(CONTEXT_MAP, ignoreCase = true)
+            }
             val storyName = markdowns.firstOrNull { it.equals("story.md", ignoreCase = true) }
                 ?: markdowns.filterNot { it.lowercase().startsWith("licen") || it.lowercase().startsWith("readme") }.singleOrNull()
                 ?: throw StoryMarkdown.StoryProblem(
                     if (markdowns.isEmpty()) "$label has no story file. Put a story.md file in it."
                     else "$label has several Markdown files. Name the story file story.md."
                 )
-            val result = StoryMarkdown.read(inner.getValue(storyName).decodeToString()) { id ->
+            val markdown = inner.getValue(storyName).decodeToString()
+            val result = StoryMarkdown.read(markdown) { id ->
                 wiki?.creatures?.firstOrNull { it.creature.id == id }?.creature
             }
             if (checkPictures) {
@@ -83,7 +94,8 @@ class StoryZip private constructor(
                     throw StoryMarkdown.StoryProblem("$label: the picture \"$it\" named in $storyName isn't in the zip.")
                 }
             }
-            return StoryZip(result.pack, result.pictures.mapValues { clean(it.value) ?: it.value }, inner)
+            val map = inner.entries.firstOrNull { it.key.equals(CONTEXT_MAP, ignoreCase = true) }?.value?.decodeToString()
+            return StoryZip(result.pack, result.pictures.mapValues { clean(it.value) ?: it.value }, inner, markdown, map)
         }
 
         /** Zip paths: forward slashes, no leading "./", and never anything that climbs out of the story ("../"). */

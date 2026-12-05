@@ -1,0 +1,166 @@
+package org.tellersforge.screen.host
+
+import java.awt.Desktop
+import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
+import java.net.URI
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.tellersforge.screen.ai.AiNotes
+import org.tellersforge.screen.ai.ContextMap
+import org.tellersforge.screen.ai.Suggestion
+import org.tellersforge.screen.connect.GameCard
+
+/** Everything the Story Guide can do in the AI helper panel. */
+interface AiActions {
+    fun startListening()
+    fun stopListening()
+    fun setScene(sceneId: String?)
+    fun travelTo(sceneId: String)
+    fun copyPrepPacket()
+    fun pasteContextMap()
+    fun getTips()
+    fun summariseNow()
+    fun hear(text: String)
+    fun accept(cardId: Long, edited: Suggestion?)
+    fun decline(cardId: Long)
+    fun dismissTip(tipId: Long)
+    fun askAi(question: String)
+    fun newSession()
+    fun changeSettings(change: (AiSettings) -> AiSettings)
+    fun nextModel()
+}
+
+/** What the AI panel shows. */
+data class AiView(
+    val notes: AiNotes,
+    val map: ContextMap?,
+    val message: String?,
+    val busy: Boolean,
+    val listening: Listening,
+    val settings: AiSettings,
+    /** What the last button did, such as "Prep packet copied". */
+    val done: String? = null,
+)
+
+/**
+ * Joins the AI helper's parts on the host: the desk (notes, map, cards), the
+ * local AI (Ollama), listening (Whisper), the settings and the clipboard.
+ * The local AI's slow work runs one job at a time on its own thread, so the
+ * screen never freezes.
+ */
+class AiHelper(
+    store: GameStore,
+    card: GameCard,
+    table: HostTable,
+    gameName: () -> String,
+    story: () -> StoryZip?,
+    private val settingsFile: java.io.File = AiSettings.file(),
+) : AiActions {
+    private val settingsState = MutableStateFlow(AiSettings.load(settingsFile))
+    val settings: StateFlow<AiSettings> = settingsState.asStateFlow()
+
+    private val doneState = MutableStateFlow<String?>(null)
+    /** What the last button did, in plain words ("Prep packet copied"). */
+    val done: StateFlow<String?> = doneState.asStateFlow()
+
+    val desk = AiDesk(store.aiNotesFile(card), store.contextMapFile(card), table, gameName, story)
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "tf-ai").apply { isDaemon = true } }
+    private val thinkQueued = AtomicBoolean(false)
+
+    val listener = Listener(
+        whisper = { WhisperClient(settingsState.value.whisperUrl) },
+        hints = desk::whisperHints,
+        heard = { words ->
+            desk.hear(words)
+            if (settingsState.value.autoTips) queueThink() else queue { desk.summariseIfDue() }
+        },
+    )
+
+    init { useSettings(settingsState.value) }
+
+    private fun useSettings(s: AiSettings) {
+        desk.model = if (s.model.isNotBlank()) OllamaClient(s.ollamaUrl, s.model) else null
+        if (s.model.isBlank()) queue {
+            // No model picked yet: take the first one Ollama has.
+            runCatching { OllamaClient.models(s.ollamaUrl) }.getOrNull()?.firstOrNull()?.let { m ->
+                changeSettings { it.copy(model = m) }
+            }
+        }
+    }
+
+    private fun queue(job: () -> Unit) { worker.execute { runCatching(job) } }
+
+    /** Tips after new talk: at most one waiting at a time, so a slow model never builds a queue. */
+    private fun queueThink() {
+        if (!thinkQueued.compareAndSet(false, true)) return
+        queue {
+            thinkQueued.set(false)
+            desk.summariseIfDue()
+            desk.think()
+        }
+    }
+
+    private fun say(text: String) { doneState.value = text }
+
+    override fun startListening() { doneState.value = null; listener.start() }
+    override fun stopListening() = listener.stop()
+    override fun setScene(sceneId: String?) { runCatching { desk.setScene(sceneId) } }
+
+    override fun travelTo(sceneId: String) {
+        runCatching { desk.travelTo(sceneId) }.onSuccess { r ->
+            val to = desk.map.value?.scene(sceneId)?.name ?: sceneId
+            say(r.describe(to))
+        }
+    }
+
+    override fun copyPrepPacket() { copy(desk.prepPacket()); say("Prep packet copied. Paste it into a big online AI.") }
+
+    override fun pasteContextMap() {
+        val text = runCatching {
+            Toolkit.getDefaultToolkit().systemClipboard.getData(DataFlavor.stringFlavor) as? String
+        }.getOrNull().orEmpty()
+        doneState.value = null
+        desk.importMap(text)
+    }
+
+    override fun getTips() = queue { desk.think() }
+    override fun summariseNow() = queue { desk.summariseIfDue(force = true) }
+    override fun hear(text: String) { desk.hear(text); if (settingsState.value.autoTips) queueThink() }
+    override fun accept(cardId: Long, edited: Suggestion?) { desk.accept(cardId, edited) }
+    override fun decline(cardId: Long) = desk.decline(cardId)
+    override fun dismissTip(tipId: Long) = desk.dismissTip(tipId)
+    override fun newSession() = desk.newSession()
+
+    override fun askAi(question: String) {
+        copy(desk.askAiPacket(question))
+        val service = settingsState.value.onlineAi
+        val url = OnlineAi.services[service].orEmpty()
+        if (url.isNotEmpty()) runCatching { Desktop.getDesktop().browse(URI(url)) }
+        say(if (url.isEmpty()) "Ask AI packet copied. Paste it into your AI." else "Ask AI packet copied. Paste it into $service.")
+    }
+
+    override fun changeSettings(change: (AiSettings) -> AiSettings) {
+        val next = change(settingsState.value)
+        settingsState.value = next
+        runCatching { AiSettings.save(next, settingsFile) }
+        desk.model = if (next.model.isNotBlank()) OllamaClient(next.ollamaUrl, next.model) else null
+    }
+
+    override fun nextModel() = queue {
+        val s = settingsState.value
+        val models = try { OllamaClient.models(s.ollamaUrl) } catch (e: AiProblem) { say(e.message ?: ""); return@queue }
+        if (models.isEmpty()) { say("Ollama has no models installed yet."); return@queue }
+        val next = models[(models.indexOf(s.model) + 1).mod(models.size)]
+        changeSettings { it.copy(model = next) }
+        say("Local AI model: $next")
+    }
+
+    private fun copy(text: String) = runCatching {
+        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+    }
+}

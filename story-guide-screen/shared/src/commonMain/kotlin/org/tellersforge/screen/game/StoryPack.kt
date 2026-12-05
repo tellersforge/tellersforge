@@ -67,9 +67,13 @@ data class StoryPack(
     /** The creatures of one encounter, numbered when there is more than one of a kind ("Pit Dog 2"). */
     fun creaturesFor(encounterId: String): List<Creature> {
         val encounter = encounters.firstOrNull { it.id == encounterId } ?: error("No encounter $encounterId.")
-        return encounter.creatures.flatMap { (id, count) ->
-            val base = creature(id) ?: error("Encounter ${encounter.name} names a creature $id that isn't in the pack.")
+        return creaturesFrom(encounter.creatures, "Encounter ${encounter.name}")
+    }
+
+    /** Creatures by id and count, numbered when there is more than one of a kind ("Pit Dog 2"). */
+    fun creaturesFrom(counts: Map<String, Int>, label: String = "The list"): List<Creature> =
+        counts.flatMap { (id, count) ->
+            val base = creature(id) ?: error("$label names a creature $id that isn't in the pack.")
             List(count) { i -> if (count == 1) base else base.copy(id = "${base.id}-${i + 1}", name = "${base.name} ${i + 1}") }
         }
-    }
 }
