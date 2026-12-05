@@ -2,7 +2,7 @@
 
 A free, open helper app for Teller's Forge Story Guides. The host app runs on Windows or Debian; players and the table join from the Android app over home Wi-Fi with a QR code. No accounts, no internet.
 
-Design: [docs/concept.md](docs/concept.md). Decisions: [docs/decisions.md](docs/decisions.md). Connection design: [docs/connection.md](docs/connection.md).
+**Start here:** [docs/HANDOFF.md](docs/HANDOFF.md) (where things stand, and how to build). Design: [docs/concept.md](docs/concept.md). Decisions: [docs/decisions.md](docs/decisions.md). Connection design: [docs/connection.md](docs/connection.md).
 
 ## Folders
 
@@ -18,7 +18,7 @@ Design: [docs/concept.md](docs/concept.md). Decisions: [docs/decisions.md](docs/
 
 ## Building
 
-Needs Java 21 and the Android SDK (`JAVA_HOME` and `ANDROID_HOME` set). The first build downloads its building blocks.
+Needs Java 21 and the Android SDK (`JAVA_HOME` and `ANDROID_HOME` set). Run the commands from inside this `story-guide-screen` folder. The first build downloads its building blocks.
 
 ```powershell
 .\gradlew.bat :hostApp:run                 # start the host app
