@@ -60,7 +60,11 @@ object StoryMarkdown {
 
         val heroes = entries(sections["heroes"]).map { (name, body) -> readHero(title, name, body) }
         val creatures = entries(sections["creatures"]).map { (name, body) ->
-            readCreature(title, name, body, wiki).also { c -> picture(body)?.let { pictures["creature:${c.id}"] = it } }
+            readCreature(title, name, body, wiki).let { c ->
+                val own = picture(body)
+                own?.let { pictures["creature:${c.id}"] = it }
+                if (own != null) c.copy(picture = "story/${own.removePrefix("./")}") else c
+            }
         }
         val encounters = entries(sections["encounters"]).map { (name, body) ->
             readEncounter(title, name, body, creatures).also { e -> picture(body)?.let { pictures["encounter:${e.id}"] = it } }
@@ -98,7 +102,7 @@ object StoryMarkdown {
         val stats = (base?.stats.orEmpty().map { s -> given.firstOrNull { it.name == s.name } ?: s }) +
             given.filter { g -> base?.stats.orEmpty().none { it.name == g.name } }
         val notes = listOfNotNull(base?.notes?.takeIf { it.isNotBlank() }, field(body, "Notes")).joinToString(" ")
-        return Creature(slug(name), name, stats, notes)
+        return Creature(slug(name), name, stats, notes, base?.picture.orEmpty())
     }
 
     private fun readEncounter(story: String, name: String, body: List<String>, creatures: List<Creature>): Encounter {

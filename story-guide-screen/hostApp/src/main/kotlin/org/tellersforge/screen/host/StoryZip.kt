@@ -23,6 +23,9 @@ class StoryZip private constructor(
     /** The bytes of a picture, for showing on screens. */
     fun picture(key: String): ByteArray? = pictures[key]?.let { files[it] }
 
+    /** Any file in the story by its path inside the zip, such as "pictures/crab.jpg". */
+    fun file(path: String): ByteArray? = files[path.removePrefix("./")]
+
     companion object {
         private const val MAX_FILES = 2000
         private const val MAX_BYTES = 200L * 1024 * 1024

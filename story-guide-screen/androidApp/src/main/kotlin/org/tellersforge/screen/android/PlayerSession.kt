@@ -31,6 +31,8 @@ data class SheetView(
     val battle: BattleView? = null,
     /** Set when the Story Guide made this device the Table screen. */
     val table: TableView? = null,
+    /** The picture of the enemy in the Table screen's spotlight, once fetched. */
+    val spotlightPicture: ByteArray? = null,
     /** Notices that arrived while the app was closed or the screen was off. */
     val whileAway: List<Notice> = emptyList(),
     /** The latest few notices while the app is open, such as "Life −2 (Story Guide)". */
@@ -101,6 +103,7 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
                         )
                     }
                     returning = false
+                    showSpotlight(ticket, reply.table?.spotlightPicture)
                 }
                 Answer.Paused -> state.update { it.copy(link = Link.PAUSED) }
                 is Answer.No -> {
@@ -124,6 +127,21 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
             }
             delay(if (state.value.link == Link.LIVE) LIVE_PAUSE else RETRY_PAUSE)
         }
+    }
+
+    private val pictureCache = LinkedHashMap<String, ByteArray>()
+
+    /** Fetches the spotlight picture once and keeps the last few, so a fight doesn't download them again and again. */
+    private suspend fun showSpotlight(ticket: SeatTicket, key: String?) {
+        if (key == null) {
+            state.update { it.copy(spotlightPicture = null) }
+            return
+        }
+        val bytes = pictureCache[key] ?: (host.picture(ticket, key) as? Answer.Yes)?.value?.also {
+            pictureCache[key] = it
+            while (pictureCache.size > 12) pictureCache.remove(pictureCache.keys.first())
+        }
+        state.update { it.copy(spotlightPicture = bytes) }
     }
 
     /** The player asks for a change. It waits for the Story Guide's Approve or Decline. */

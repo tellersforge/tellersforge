@@ -42,8 +42,10 @@ fun main() {
         runCatching { StoryZip.open(f, wiki) }.onFailure { startMessage = "Couldn't open the saved story: ${it.message}" }.getOrNull()
     }
     val story = savedStory ?: StoryZip.bundled(SAMPLE_STORY, wiki)
+    val openStoryZip = java.util.concurrent.atomic.AtomicReference(story)
+    val pictures = Pictures(wiki) { openStoryZip.get() }
     val table = store.table(card, story?.pack).apply { addSampleHeroesIfEmpty() }
-    val server = HostServer({ cardState.value }, seatBook, table)
+    val server = HostServer({ cardState.value }, seatBook, table, pictures)
     val announcer = Announcer()
     val status = startHosting(card, server, announcer)
     Runtime.getRuntime().addShutdownHook(Thread { announcer.stop(); server.stop() })
@@ -79,6 +81,7 @@ fun main() {
                     val file = java.io.File(dialog.directory, name)
                     storyMessage = try {
                         val opened = store.useStory(cardState.value, file, wiki)
+                        openStoryZip.set(opened)
                         table.useStory(opened.pack)
                         "Opened ${opened.pack.name}."
                     } catch (e: Exception) {

@@ -7,6 +7,7 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.receiveText
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
@@ -28,6 +29,7 @@ import org.tellersforge.screen.connect.SheetAsk
 import org.tellersforge.screen.connect.SheetReply
 import org.tellersforge.screen.connect.ChangeAsk
 import org.tellersforge.screen.connect.HeroAsk
+import org.tellersforge.screen.connect.PictureAsk
 import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.Request
 import org.tellersforge.screen.game.StartingHero
@@ -41,7 +43,12 @@ import org.tellersforge.screen.game.StartingHero
  * - `/tf/sheet`: a phone asks for its own hero sheet and new notices (every second or two).
  * - `/tf/ask`: a phone asks for a change; it waits for the Story Guide's Approve or Decline.
  */
-class HostServer(private val card: () -> GameCard, private val seats: SeatBook, private val table: HostTable) {
+class HostServer(
+    private val card: () -> GameCard,
+    private val seats: SeatBook,
+    private val table: HostTable,
+    private val pictures: Pictures? = null,
+) {
     private val json = Json { ignoreUnknownKeys = true }
     private var server: EmbeddedServer<*, *>? = null
 
@@ -107,6 +114,14 @@ class HostServer(private val card: () -> GameCard, private val seats: SeatBook, 
                         return@post call.refuse(HttpStatusCode.Conflict, e.message ?: RefusalText.BAD_REQUEST)
                     }
                     call.respondJson(Request.serializer(), request)
+                }
+                post("/tf/picture") {
+                    val ask = call.read(PictureAsk.serializer()) ?: return@post
+                    call.seatFor(ask.seat) ?: return@post
+                    // Only pictures of creatures in the fight right now: a phone can't browse the computer.
+                    val bytes = if (ask.key in table.picturesInPlay()) pictures?.bytes(ask.key) else null
+                    if (bytes == null) return@post call.refuse(HttpStatusCode.NotFound, RefusalText.NO_PICTURE)
+                    call.respondBytes(bytes, ContentType.parse(Pictures.contentType(ask.key)))
                 }
                 post("/tf/hero") {
                     val ask = call.read(HeroAsk.serializer()) ?: return@post

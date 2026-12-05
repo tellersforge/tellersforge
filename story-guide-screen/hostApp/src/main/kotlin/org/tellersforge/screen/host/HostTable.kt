@@ -64,6 +64,10 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     fun removeHero(heroId: String) = changed { game.removeHero(heroId) }
 
     /** What one phone may see: only its own hero, its new notices, its waiting requests and its view of the fight. */
+    /** Picture keys the Table screen may fetch now (creatures in the fight). */
+    @Synchronized
+    fun picturesInPlay(): Set<String> = game.picturesInPlay()
+
     @Synchronized
     fun tableFor(seatNumber: Int, gameName: String) = SheetReply(seatNumber = seatNumber, table = game.tableView(gameName))
 

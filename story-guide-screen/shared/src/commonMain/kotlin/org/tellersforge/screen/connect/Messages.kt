@@ -64,6 +64,10 @@ data class SheetReply(
     val startingHero: String? = null,
 )
 
+/** The Table screen asks for a picture by its key (see Creature.picture). */
+@Serializable
+data class PictureAsk(val seat: SeatCheck, val key: String)
+
 /** A player sends up a new hero they typed in. The Story Guide accepts or declines it. */
 @Serializable
 data class HeroAsk(val seat: SeatCheck, val name: String, val stats: List<Stat>, val items: List<Item> = emptyList())
@@ -83,6 +87,7 @@ object RefusalText {
     const val UNKNOWN_SEAT = "The Story Guide removed this seat. Scan the game's code to join again."
     const val PAUSED = "The Story Guide has paused hosting."
     const val NO_HERO = "The Story Guide hasn't given you a hero yet."
+    const val NO_PICTURE = "That picture isn't available."
     const val HAS_HERO = "This seat already has a hero."
     const val BAD_HERO = "That hero needs a name and at least one number."
     const val BAD_REQUEST = "The host didn't understand the phone. Make sure both apps are up to date."

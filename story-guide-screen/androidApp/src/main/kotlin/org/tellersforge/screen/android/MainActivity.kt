@@ -155,7 +155,7 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
             val tableView = view.table
             // Table mode keeps the screen on by default; Player mode follows the switch (off by default).
             LaunchedEffect(keepOn, tableView != null) { activity.keepScreenOn(keepOn || tableView != null) }
-            if (tableView != null && view.seatLost == null) TablePage(tableView, view.link) else SheetPage(
+            if (tableView != null && view.seatLost == null) TablePage(tableView, view.link, view.spotlightPicture) else SheetPage(
                 view = view,
                 keepScreenOn = keepOn,
                 onKeepScreenOn = { keepOn = it; store.keepScreenOn = it },
