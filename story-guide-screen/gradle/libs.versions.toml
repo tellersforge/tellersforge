@@ -12,6 +12,7 @@ zxing = "3.5.4"
 serialization = "1.13.0"
 slf4j = "2.0.20"
 camerax = "1.7.0"
+jmdns = "3.6.5"
 
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
@@ -28,6 +29,7 @@ zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+jmdns = { module = "org.jmdns:jmdns", version.ref = "jmdns" }
 slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
 
 [plugins]

@@ -30,6 +30,9 @@ class GameStore(val folder: File = defaultFolder()) {
     /** The seats saved with this game. */
     fun seatBook(card: GameCard) = SeatBook(File(File(folder, card.gameId), SEATS_FILE))
 
+    /** The heroes, requests and notices saved with this game. */
+    fun table(card: GameCard) = HostTable(File(File(folder, card.gameId), STATE_FILE))
+
     fun save(card: GameCard) {
         val dir = File(folder, card.gameId).apply { mkdirs() }
         val file = File(dir, CARD_FILE)
@@ -51,6 +54,7 @@ class GameStore(val folder: File = defaultFolder()) {
     companion object {
         const val CARD_FILE = "game-card.json"
         const val SEATS_FILE = "seats.json"
+        const val STATE_FILE = "game-state.json"
         fun defaultFolder() = File(System.getProperty("user.home"), "Teller's Forge Screen/games")
     }
 }

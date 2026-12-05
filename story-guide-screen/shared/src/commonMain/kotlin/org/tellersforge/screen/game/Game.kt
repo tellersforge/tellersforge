@@ -1,5 +1,7 @@
 package org.tellersforge.screen.game
 
+import kotlinx.serialization.Serializable
+
 /** Who made a change. */
 enum class Who { STORY_GUIDE, PLAYER }
 
@@ -8,13 +10,27 @@ enum class Who { STORY_GUIDE, PLAYER }
  * Notices are numbered in order, so a phone that was away can ask for
  * "everything after number 12" and show it under "While you were away".
  */
+@Serializable
 data class Notice(val number: Long, val heroId: String, val text: String)
 
 /** A player's change that is waiting for the Story Guide's Approve or Decline. */
+@Serializable
 data class Request(val id: Long, val heroId: String, val change: Change)
 
 /** A new hero a player typed in on their phone, waiting for the Story Guide to accept it. */
+@Serializable
 data class StartingHero(val id: Long, val hero: Hero)
+
+/** Everything the rule book holds, in a form that can be saved to a file and loaded again. */
+@Serializable
+data class GameSave(
+    val heroes: List<Hero> = emptyList(),
+    val requests: List<Request> = emptyList(),
+    val startingHeroes: List<StartingHero> = emptyList(),
+    val notices: List<Notice> = emptyList(),
+    val nextId: Long = 1,
+    val nextNotice: Long = 1,
+)
 
 /**
  * The master copy of the game. It lives on the host, which has the final say.
@@ -23,13 +39,19 @@ data class StartingHero(val id: Long, val hero: Hero)
  * 1. Story Guide changes apply at once. The player only gets a notice.
  * 2. Player changes wait as a [Request] until the Story Guide approves or declines.
  */
-class Game {
-    private val heroesById = linkedMapOf<String, Hero>()
-    private val requestsById = linkedMapOf<Long, Request>()
-    private val startingById = linkedMapOf<Long, StartingHero>()
-    private val noticeList = mutableListOf<Notice>()
-    private var nextId = 1L
-    private var nextNotice = 1L
+class Game(save: GameSave = GameSave()) {
+    private val heroesById = linkedMapOf<String, Hero>().apply { save.heroes.forEach { put(it.id, it) } }
+    private val requestsById = linkedMapOf<Long, Request>().apply { save.requests.forEach { put(it.id, it) } }
+    private val startingById = linkedMapOf<Long, StartingHero>().apply { save.startingHeroes.forEach { put(it.id, it) } }
+    private val noticeList = save.notices.toMutableList()
+    private var nextId = save.nextId
+    private var nextNotice = save.nextNotice
+
+    /** A copy of everything, ready to save. */
+    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice)
+
+    /** The requests one hero's player is still waiting on. */
+    fun requestsFor(heroId: String): List<Request> = requestsById.values.filter { it.heroId == heroId }
 
     val heroes: List<Hero> get() = heroesById.values.toList()
     val requests: List<Request> get() = requestsById.values.toList()

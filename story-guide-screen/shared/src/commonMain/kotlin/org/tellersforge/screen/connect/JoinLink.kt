@@ -28,6 +28,9 @@ data class JoinLink(
 
     companion object {
         const val PREFIX = "tfscreen://join?"
+
+        /** The name the host announces itself under on the Wi-Fi, so phones can find it after an address change. */
+        const val SERVICE_TYPE = "_tfscreen._tcp"
         const val VERSION = 1
 
         fun of(card: GameCard, host: String, port: Int) = JoinLink(card.gameId, card.joinKey, card.name, host, port)

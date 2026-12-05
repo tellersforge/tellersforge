@@ -1,6 +1,10 @@
 package org.tellersforge.screen.connect
 
 import kotlinx.serialization.Serializable
+import org.tellersforge.screen.game.Change
+import org.tellersforge.screen.game.Hero
+import org.tellersforge.screen.game.Notice
+import org.tellersforge.screen.game.Request
 
 /** A phone asks to join, using what it read from the QR code. */
 @Serializable
@@ -34,6 +38,26 @@ data class SeatCheck(val gameId: String, val seatId: String, val seatToken: Stri
 @Serializable
 data class SeatInfo(val gameId: String, val gameName: String, val seatId: String, val seatNumber: Int)
 
+/** A phone asks for its hero sheet and any notices after number [afterNotice]. */
+@Serializable
+data class SheetAsk(val seat: SeatCheck, val afterNotice: Long = 0)
+
+/**
+ * The phone's view of the game: its own hero (or none yet), new notices, and
+ * its requests still waiting for the Story Guide. Never anyone else's hero.
+ */
+@Serializable
+data class SheetReply(
+    val seatNumber: Int,
+    val hero: Hero? = null,
+    val notices: List<Notice> = emptyList(),
+    val waiting: List<Request> = emptyList(),
+)
+
+/** A player asks for a change to their own hero. It waits for the Story Guide. */
+@Serializable
+data class ChangeAsk(val seat: SeatCheck, val change: Change)
+
 /** The host's answer when it says no, in plain words a player can read. */
 @Serializable
 data class Refusal(val message: String)
@@ -43,5 +67,7 @@ object RefusalText {
     const val WRONG_GAME = "This code is for a different game than the one the Story Guide has open."
     const val OLD_CODE = "This code is out of date. Ask the Story Guide to show the new one."
     const val UNKNOWN_SEAT = "The Story Guide removed this seat. Scan the game's code to join again."
+    const val PAUSED = "The Story Guide has paused hosting."
+    const val NO_HERO = "The Story Guide hasn't given you a hero yet."
     const val BAD_REQUEST = "The host didn't understand the phone. Make sure both apps are up to date."
 }

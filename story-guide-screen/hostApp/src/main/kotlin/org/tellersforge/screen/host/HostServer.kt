@@ -24,6 +24,10 @@ import org.tellersforge.screen.connect.Refusal
 import org.tellersforge.screen.connect.RefusalText
 import org.tellersforge.screen.connect.SeatCheck
 import org.tellersforge.screen.connect.SeatInfo
+import org.tellersforge.screen.connect.SheetAsk
+import org.tellersforge.screen.connect.SheetReply
+import org.tellersforge.screen.connect.ChangeAsk
+import org.tellersforge.screen.game.Request
 
 /**
  * The host's "front door" on the home Wi-Fi. Phones knock here.
@@ -31,12 +35,19 @@ import org.tellersforge.screen.connect.SeatInfo
  * - `/tf/hello`: "who are you?" Answers with the game's name, never the key.
  * - `/tf/join`: a new phone shows the join key from the QR code and gets a seat.
  * - `/tf/seat`: a returning phone shows its seat ticket and is let back in.
- *
- * The live hero sheet comes in step 4.
+ * - `/tf/sheet`: a phone asks for its own hero sheet and new notices (every second or two).
+ * - `/tf/ask`: a phone asks for a change; it waits for the Story Guide's Approve or Decline.
  */
-class HostServer(private val card: () -> GameCard, private val seats: SeatBook) {
+class HostServer(private val card: () -> GameCard, private val seats: SeatBook, private val table: HostTable) {
     private val json = Json { ignoreUnknownKeys = true }
     private var server: EmbeddedServer<*, *>? = null
+
+    /**
+     * Paused: the door stays open, but phones are told "the Story Guide has paused
+     * hosting" and wait. They come back on their own when hosting resumes.
+     */
+    @Volatile
+    var paused: Boolean = false
 
     /** The port the door is open on, or null when hosting is off. */
     var port: Int? = null
@@ -60,6 +71,7 @@ class HostServer(private val card: () -> GameCard, private val seats: SeatBook) 
                     val request = call.read(JoinRequest.serializer()) ?: return@post
                     val game = card()
                     when {
+                        paused -> call.refuse(HttpStatusCode.ServiceUnavailable, RefusalText.PAUSED)
                         request.gameId != game.gameId -> call.refuse(HttpStatusCode.NotFound, RefusalText.WRONG_GAME)
                         !SeatBook.sameSecret(request.joinKey, game.joinKey) -> call.refuse(HttpStatusCode.Forbidden, RefusalText.OLD_CODE)
                         else -> {
@@ -70,13 +82,28 @@ class HostServer(private val card: () -> GameCard, private val seats: SeatBook) 
                 }
                 post("/tf/seat") {
                     val check = call.read(SeatCheck.serializer()) ?: return@post
-                    val game = card()
-                    val seat = seats.find(check.seatId, check.seatToken)
-                    when {
-                        check.gameId != game.gameId -> call.refuse(HttpStatusCode.NotFound, RefusalText.WRONG_GAME)
-                        seat == null -> call.refuse(HttpStatusCode.Forbidden, RefusalText.UNKNOWN_SEAT)
-                        else -> call.respondJson(SeatInfo.serializer(), seat.info(game))
+                    val seat = call.seatFor(check) ?: return@post
+                    call.respondJson(SeatInfo.serializer(), seat.info(card()))
+                }
+                post("/tf/sheet") {
+                    val ask = call.read(SheetAsk.serializer()) ?: return@post
+                    val seat = call.seatFor(ask.seat) ?: return@post
+                    val (hero, notices, waiting) = table.sheetFor(seat.heroId, ask.afterNotice)
+                    call.respondJson(SheetReply.serializer(), SheetReply(seat.number, hero, notices, waiting))
+                }
+                post("/tf/ask") {
+                    val ask = call.read(ChangeAsk.serializer()) ?: return@post
+                    val seat = call.seatFor(ask.seat) ?: return@post
+                    val heroId = seat.heroId ?: return@post call.refuse(HttpStatusCode.Conflict, RefusalText.NO_HERO)
+                    // A player can only ever ask about their own hero: the hero comes from the seat, not the phone.
+                    val request = try {
+                        table.playerRequest(heroId, ask.change)
+                    } catch (e: IllegalArgumentException) {
+                        return@post call.refuse(HttpStatusCode.Conflict, e.message ?: RefusalText.BAD_REQUEST)
+                    } catch (e: IllegalStateException) {
+                        return@post call.refuse(HttpStatusCode.Conflict, e.message ?: RefusalText.BAD_REQUEST)
                     }
+                    call.respondJson(Request.serializer(), request)
                 }
             }
         }.start(wait = false)
@@ -89,6 +116,17 @@ class HostServer(private val card: () -> GameCard, private val seats: SeatBook) 
         server?.stop(gracePeriodMillis = 200, timeoutMillis = 1_000)
         server = null
         port = null
+    }
+
+    /** Checks a phone's seat ticket. Answers "no" and returns null if it isn't valid. */
+    private suspend fun ApplicationCall.seatFor(check: SeatCheck): Seat? {
+        val seat = seats.find(check.seatId, check.seatToken)
+        return when {
+            paused -> null.also { refuse(HttpStatusCode.ServiceUnavailable, RefusalText.PAUSED) }
+            check.gameId != card().gameId -> null.also { refuse(HttpStatusCode.NotFound, RefusalText.WRONG_GAME) }
+            seat == null -> null.also { refuse(HttpStatusCode.Forbidden, RefusalText.UNKNOWN_SEAT) }
+            else -> seat
+        }
     }
 
     private fun Seat.info(game: GameCard) = SeatInfo(game.gameId, game.name, seatId, number)

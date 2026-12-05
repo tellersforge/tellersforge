@@ -146,3 +146,22 @@ class GameTest {
         assertFailsWith<IllegalArgumentException> { Hero("x", "X", listOf(Stat("Life", 1, 1), Stat("Life", 2, 2))) }
     }
 }
+
+/** Save and resume: pause tonight, open next week, everything is where you left it. */
+class GameSaveTest {
+    @Test
+    fun gameComesBackExactlyAsItWasSaved() {
+        val game = Game()
+        game.addHero(Hero("cs", "Captain Sweatpants", listOf(Stat("Life", 8, 8)), listOf(Item("Healing Draught", 2))))
+        game.storyGuideChange("cs", Change.AdjustStat("Life", -2))
+        val waiting = game.playerRequest("cs", Change.AdjustItem("Healing Draught", -1))
+
+        val text = kotlinx.serialization.json.Json.encodeToString(GameSave.serializer(), game.save())
+        val again = Game(kotlinx.serialization.json.Json.decodeFromString(GameSave.serializer(), text))
+
+        assertEquals(game.save(), again.save())
+        assertEquals(listOf(waiting), again.requestsFor("cs"))
+        // Numbering carries on where it stopped, so old and new requests never clash.
+        assertTrue(again.playerRequest("cs", Change.RestoreStat("Life")).id > waiting.id)
+    }
+}

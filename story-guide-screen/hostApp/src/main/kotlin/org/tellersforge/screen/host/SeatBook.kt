@@ -10,9 +10,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-/** One phone's permanent seat at one game. */
+/** One phone's permanent seat at one game. [heroId] is the hero the Story Guide gave it, if any. */
 @Serializable
-data class Seat(val seatId: String, val seatToken: String, val number: Int, val deviceName: String)
+data class Seat(val seatId: String, val seatToken: String, val number: Int, val deviceName: String, val heroId: String? = null)
 
 /**
  * The list of seats for one game, saved as `seats.json` in the game's folder,
@@ -38,6 +38,11 @@ class SeatBook(private val file: File) {
     /** A returning phone shows its ticket. Returns its seat, or null if the ticket isn't valid. */
     fun find(seatId: String, seatToken: String): Seat? =
         state.value.firstOrNull { it.seatId == seatId && sameSecret(it.seatToken, seatToken) }
+
+    /** The Story Guide gives a seat a hero (or takes it away with null). */
+    @Synchronized
+    fun giveHero(seatId: String, heroId: String?) =
+        update(state.value.map { if (it.seatId == seatId) it.copy(heroId = heroId) else it })
 
     /** The Story Guide removes a seat (lost phone, player left). */
     @Synchronized
