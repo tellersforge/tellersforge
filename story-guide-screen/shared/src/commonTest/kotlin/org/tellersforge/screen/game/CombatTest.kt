@@ -59,6 +59,7 @@ class CombatTest {
         assertEquals("Poisoned, 2 rounds (Story Guide)", g.noticesSince("cs").last().text)
         g.nextTurn(); g.nextTurn() // end of round 1
         assertEquals(1, g.combat!!.conditionsOf("hero:cs").single().roundsLeft)
+        assertEquals(listOf("Poisoned, 1 round"), g.battleViewFor("cs")?.yourConditions)
         g.nextTurn()
         val ended = g.nextTurn() // end of round 2
         assertEquals(listOf("Poisoned"), ended.map { it.name })

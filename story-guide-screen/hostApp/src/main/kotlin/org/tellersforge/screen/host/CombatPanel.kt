@@ -33,6 +33,7 @@ import org.tellersforge.screen.game.Encounter
 import org.tellersforge.screen.game.Fighter
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Side
+import org.tellersforge.screen.game.roundsText
 import org.tellersforge.screen.screens.Look
 
 /** Everything the Story Guide can do in a fight. */
@@ -144,7 +145,7 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
             }
             combat.conditionsOf(f.id).forEach { c ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Small("${c.name}, ${c.roundsLeft} rounds left", Look.Accent)
+                    Small("${c.name}, ${roundsText(c.roundsLeft)} left", Look.Accent)
                     Mini("Remove") { actions.removeCondition(f.id, c.name) }
                 }
             }

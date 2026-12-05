@@ -155,3 +155,6 @@ fun Creature.restore(stat: String): Creature {
     require(stat(stat) != null) { "$name has no stat called $stat." }
     return copy(stats = stats.map { if (it.name == stat) it.restored() else it })
 }
+
+/** "1 round", "3 rounds". */
+fun roundsText(n: Int): String = if (n == 1) "1 round" else "$n rounds"
