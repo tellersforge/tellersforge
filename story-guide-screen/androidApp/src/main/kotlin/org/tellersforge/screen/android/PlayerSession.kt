@@ -12,6 +12,8 @@ import org.tellersforge.screen.connect.SeatTicket
 import org.tellersforge.screen.game.BattleView
 import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.Hero
+import org.tellersforge.screen.game.Item
+import org.tellersforge.screen.game.Stat
 import org.tellersforge.screen.game.Notice
 import org.tellersforge.screen.game.Request
 import org.tellersforge.screen.game.TableView
@@ -35,6 +37,8 @@ data class SheetView(
     val recent: List<Notice> = emptyList(),
     /** A one-line message for the player, such as a refused request. */
     val message: String? = null,
+    /** The name of the new hero this player sent up, while it waits for the Story Guide. */
+    val startingHero: String? = null,
     /** The seat was removed or the game changed: the phone must join again. */
     val seatLost: String? = null,
 )
@@ -67,7 +71,11 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
                     reply.notices.lastOrNull()?.let { store.lastNotice = it.number }
                     store.lastHero = reply.hero
                     state.update { old ->
+                        // A new hero that stopped waiting without becoming this seat's hero was declined.
+                        val declined = old.startingHero != null && reply.startingHero == null && reply.hero == null
                         old.copy(
+                            startingHero = reply.startingHero,
+                            message = if (declined) "The Story Guide didn't accept ${old.startingHero}. Talk it over, then send it again." else old.message,
                             hero = reply.hero,
                             link = Link.LIVE,
                             waiting = reply.waiting,
@@ -107,6 +115,16 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
     suspend fun ask(change: Change) {
         when (val answer = host.ask(state.value.ticket, change)) {
             is Answer.Yes -> state.update { it.copy(waiting = it.waiting + answer.value, message = null) }
+            is Answer.No -> state.update { it.copy(message = answer.message) }
+            Answer.Paused -> state.update { it.copy(message = "The Story Guide has paused hosting. Try again in a moment.") }
+            is Answer.NoHost -> state.update { it.copy(message = "Can't reach the Story Guide right now. Try again in a moment.") }
+        }
+    }
+
+    /** The player sends up a new hero they typed in. It waits for the Story Guide's Accept or Decline. */
+    suspend fun sendHero(name: String, stats: List<Stat>, items: List<Item>) {
+        when (val answer = host.sendHero(state.value.ticket, name, stats, items)) {
+            is Answer.Yes -> state.update { it.copy(startingHero = answer.value.hero.name, message = null) }
             is Answer.No -> state.update { it.copy(message = answer.message) }
             Answer.Paused -> state.update { it.copy(message = "The Story Guide has paused hosting. Try again in a moment.") }
             is Answer.NoHost -> state.update { it.copy(message = "Can't reach the Story Guide right now. Try again in a moment.") }

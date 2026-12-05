@@ -66,6 +66,9 @@ interface HostActions {
     fun change(heroId: String, change: Change)
     fun approve(requestId: Long)
     fun decline(requestId: Long)
+    /** A new hero a player typed in: accept gives it to their seat; decline sends them back to the form. */
+    fun acceptHero(startingId: Long)
+    fun declineHero(startingId: Long)
     /** Lets the Story Guide pick a story .zip file and opens it for this game. */
     fun openStory()
     /** Adds the story's heroes that aren't in the game yet. */
@@ -179,8 +182,20 @@ private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, actions: HostAction
 /** Player changes waiting for Approve or Decline. Nothing sticks until the Story Guide answers. */
 @Composable
 private fun RequestPanel(game: GameSave, actions: HostActions) {
-    if (game.requests.isEmpty()) return
+    if (game.requests.isEmpty() && game.startingHeroes.isEmpty()) return
     Heading("Waiting for you")
+    game.startingHeroes.forEach { s ->
+        val h = s.hero
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Small("New hero from a player: ${h.name}", Look.Accent)
+                SmallButton("Accept") { actions.acceptHero(s.id) }
+                SmallButton("Decline") { actions.declineHero(s.id) }
+            }
+            Small(h.stats.joinToString(" · ") { "${it.name} ${it.full}" }, Look.Text)
+            if (h.items.isNotEmpty()) Small(h.items.joinToString(", ") { if (it.count == 1) it.name else "${it.name} ×${it.count}" }, Look.Muted)
+        }
+    }
     game.requests.forEach { request ->
         val heroName = game.heroes.firstOrNull { it.id == request.heroId }?.name ?: request.heroId
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

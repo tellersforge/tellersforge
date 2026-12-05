@@ -19,7 +19,12 @@ data class Request(val id: Long, val heroId: String, val change: Change)
 
 /** A new hero a player typed in on their phone, waiting for the Story Guide to accept it. */
 @Serializable
-data class StartingHero(val id: Long, val hero: Hero)
+data class StartingHero(
+    val id: Long,
+    val hero: Hero,
+    /** The seat that sent it, so the hero goes to that seat when accepted. Empty when typed on the host. */
+    val seatId: String = "",
+)
 
 /** Everything the rule book holds, in a form that can be saved to a file and loaded again. */
 @Serializable
@@ -127,13 +132,23 @@ class Game(save: GameSave = GameSave()) {
         notify(request.heroId, "${request.change.describe()}: declined")
     }
 
-    /** A player sends up the hero they typed in. It waits for the Story Guide. */
-    fun submitStartingHero(hero: Hero): StartingHero {
-        require(hero.id !in heroesById) { "There is already a hero with the id ${hero.id}." }
-        val starting = StartingHero(nextId++, hero)
+    /**
+     * A player sends up the hero they typed in. It waits for the Story Guide.
+     * The host picks the hero's id from the name, so two players can't clash.
+     * A seat can have only one new hero waiting; sending again replaces it.
+     */
+    fun submitStartingHero(hero: Hero, seatId: String = ""): StartingHero {
+        if (seatId.isNotEmpty()) startingById.values.filter { it.seatId == seatId }.forEach { startingById.remove(it.id) }
+        val taken = heroesById.keys + startingById.values.map { it.hero.id }
+        val base = StoryMarkdown.slug(hero.name)
+        val id = if (base !in taken) base else generateSequence(2) { it + 1 }.map { "$base-$it" }.first { it !in taken }
+        val starting = StartingHero(nextId++, hero.copy(id = id), seatId)
         startingById[starting.id] = starting
         return starting
     }
+
+    /** The new hero this seat has waiting for the Story Guide, if any. */
+    fun startingHeroFor(seatId: String): StartingHero? = startingById.values.firstOrNull { it.seatId == seatId }
 
     /** The Story Guide accepts a new hero. From now on it is tracked in both places. */
     fun acceptStartingHero(id: Long): Hero {
