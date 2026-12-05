@@ -37,10 +37,23 @@ data class SheetView(
     val recent: List<Notice> = emptyList(),
     /** A one-line message for the player, such as a refused request. */
     val message: String? = null,
+    /** What the player has typed into the new-hero form. Kept here so a Decline doesn't wipe it. */
+    val draft: HeroDraft = HeroDraft(),
     /** The name of the new hero this player sent up, while it waits for the Story Guide. */
     val startingHero: String? = null,
     /** The seat was removed or the game changed: the phone must join again. */
     val seatLost: String? = null,
+)
+
+/** The stats every Teller's Forge hero has (rules, chapter 6). Life and Courage are needed; the rest may be "none", such as Parry with only a gun. */
+val STARTING_STATS = listOf("Life", "Attack", "Parry", "Dodge", "Armour", "Courage", "Ranged Attack", "Luck")
+val NEEDED_STATS = setOf("Life", "Courage")
+
+/** The new-hero form as typed so far. [numbers] lines up with [STARTING_STATS]. */
+data class HeroDraft(
+    val name: String = "",
+    val numbers: List<String> = STARTING_STATS.map { "" },
+    val items: String = "",
 )
 
 /**
@@ -77,6 +90,8 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
                             startingHero = reply.startingHero,
                             message = if (declined) "The Story Guide didn't accept ${old.startingHero}. Talk it over, then send it again." else old.message,
                             hero = reply.hero,
+                            // Once the hero is accepted the form is done with.
+                            draft = if (reply.hero != null) HeroDraft() else old.draft,
                             link = Link.LIVE,
                             waiting = reply.waiting,
                             battle = reply.battle,
@@ -130,6 +145,8 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
             is Answer.NoHost -> state.update { it.copy(message = "Can't reach the Story Guide right now. Try again in a moment.") }
         }
     }
+
+    fun updateDraft(draft: HeroDraft) = state.update { it.copy(draft = draft) }
 
     fun gotIt() = state.update { it.copy(whileAway = emptyList()) }
 

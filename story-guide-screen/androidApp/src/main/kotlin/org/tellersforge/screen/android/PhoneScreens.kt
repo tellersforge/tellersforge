@@ -44,11 +44,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import org.tellersforge.screen.game.Item
@@ -89,6 +85,7 @@ fun SheetPage(
     onKeepScreenOn: (Boolean) -> Unit,
     onAsk: (Change) -> Unit,
     onSendHero: (String, List<Stat>, List<Item>) -> Unit,
+    onDraft: (HeroDraft) -> Unit,
     onGotIt: () -> Unit,
     onDismissMessage: () -> Unit,
     onRejoin: () -> Unit,
@@ -131,7 +128,7 @@ fun SheetPage(
             Line("Waiting for the Story Guide to accept ${view.startingHero}…", Look.Accent)
         } else {
             Line("Your hero sheet will appear here once the Story Guide gives you a hero. Or type in your own starting hero:", Look.Muted)
-            NewHeroForm(onSendHero)
+            NewHeroForm(view.draft, onDraft, onSendHero)
         }
     } else {
         Title(hero.name)
@@ -253,44 +250,45 @@ fun ProblemPage(message: String, onRetry: (() -> Unit)?, onBack: () -> Unit) = F
 
 // The building blocks: black page, thin grey frame, white text, one amber highlight.
 
-/** The stats most Teller's Forge heroes start with. Any can be left blank; a blank one is left out. */
-private val STARTING_STATS = listOf("Life", "Attack", "Parry", "Dodge", "Armour", "Courage", "Ranged Attack", "Luck")
-
 /**
  * A player types in a starting hero: a name, numbers and an inventory, one item
  * per line ("Rope", "Torch ×3", "Knife: 1d4"). It goes to the Story Guide, who
- * accepts or declines it.
+ * accepts or declines it. What's typed lives in the session, so it survives a Decline.
+ *
+ * No number is filled in for the player: in the rules each value comes from the
+ * hero's own attributes (chapter 6), so there is no default to guess. Life and
+ * Courage are needed (Courage sets the turn order); a blank other stat means
+ * "none", like Parry for someone with only a gun.
  */
 @Composable
-private fun NewHeroForm(onSend: (String, List<Stat>, List<Item>) -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
-    val numbers: SnapshotStateList<String> = rememberSaveable(
-        saver = listSaver<SnapshotStateList<String>, String>(save = { it.toList() }, restore = { it.toMutableStateList() }),
-    ) { STARTING_STATS.map { "" }.toMutableStateList() }
-    var items by rememberSaveable { mutableStateOf("") }
+private fun NewHeroForm(draft: HeroDraft, onDraft: (HeroDraft) -> Unit, onSend: (String, List<Stat>, List<Item>) -> Unit) {
     var problem by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Line("New hero", Look.Text)
-        Input("Name", name) { name = it.take(60) }
+        Input("Name", draft.name) { onDraft(draft.copy(name = it.take(60))) }
         STARTING_STATS.forEachIndexed { i, stat ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Line(stat, Look.Text, modifier = Modifier.weight(1f))
-                Input("", numbers[i], Modifier.width(80.dp), number = true) { numbers[i] = it.filter(Char::isDigit).take(4) }
+                Line(if (stat in NEEDED_STATS) "$stat *" else stat, Look.Text, modifier = Modifier.weight(1f))
+                Input(if (stat in NEEDED_STATS) "" else "none", draft.numbers[i], Modifier.width(80.dp), number = true) { typed ->
+                    onDraft(draft.copy(numbers = draft.numbers.toMutableList().also { it[i] = typed.filter(Char::isDigit).take(4) }))
+                }
             }
         }
+        Line("* needed. Leave a number blank if your hero has none.", Look.Muted, small = true)
         Line("Inventory, one item per line, such as \"Torch ×3\" or \"Knife: 1d4\"", Look.Muted, small = true)
-        Input("", items, Modifier.height(110.dp), singleLine = false) { items = it.take(2000) }
+        Input("", draft.items, Modifier.fillMaxWidth().height(110.dp), singleLine = false) { onDraft(draft.copy(items = it.take(2000))) }
         problem?.let { Line(it, Look.Accent, small = true) }
         Button("Send to the Story Guide") {
-            val stats = STARTING_STATS.mapIndexedNotNull { i, stat -> numbers[i].toIntOrNull()?.let { Stat(stat, it, it) } }
-            val parsed = parseItems(items)
+            val stats = STARTING_STATS.mapIndexedNotNull { i, stat -> draft.numbers[i].toIntOrNull()?.let { Stat(stat, it, it) } }
+            val parsed = parseItems(draft.items)
+            val missing = NEEDED_STATS.filter { n -> stats.none { it.name == n } }
             problem = when {
-                name.isBlank() -> "Give your hero a name."
-                stats.isEmpty() -> "Fill in at least one number."
+                draft.name.isBlank() -> "Give your hero a name."
+                missing.isNotEmpty() -> "Fill in ${missing.joinToString(" and ")}."
                 parsed.map { it.name.lowercase() }.toSet().size != parsed.size -> "Two items have the same name. Put them on one line with ×, such as \"Torch ×2\"."
                 else -> null
             }
-            if (problem == null) onSend(name.trim(), stats, parsed)
+            if (problem == null) onSend(draft.name.trim(), stats, parsed)
         }
     }
 }

@@ -161,6 +161,7 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
                 onKeepScreenOn = { keepOn = it; store.keepScreenOn = it },
                 onAsk = { change -> scope.launch { session.ask(change) } },
                 onSendHero = { name, stats, items -> scope.launch { session.sendHero(name, stats, items) } },
+                onDraft = session::updateDraft,
                 onGotIt = session::gotIt,
                 onDismissMessage = session::clearMessage,
                 onRejoin = { store.clear(); page = Page.Start },
