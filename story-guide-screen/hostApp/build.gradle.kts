@@ -24,6 +24,7 @@ dependencies {
     implementation(libs.ktor.server.cio)
     implementation(libs.zxing.core)        // draws the QR code
     implementation(libs.jmdns)             // announces the game by name on the Wi-Fi
+    implementation(libs.jna.platform)      // docks the online AI's window beside the screen on Windows
     runtimeOnly(libs.slf4j.nop)            // keeps the network library quiet
 
     testImplementation(libs.kotlin.test)
@@ -51,17 +52,54 @@ tasks.register<JavaExec>("aiCheck") {
     workingDir = projectDir
 }
 
+// The installed app carries the wiki's Bestiary (pages and their pictures, about 8 MB), so the
+// creature picker works without a copy of the wiki. A wiki the Story Guide puts in
+// ~/Teller's Forge Screen/wiki, or TF_WIKI, still wins.
+val appResources = layout.buildDirectory.dir("app-resources")
+val bundleWiki by tasks.registering(Sync::class) {
+    from("../../wiki/Bestiary") { into("common/wiki/Bestiary"); include("*.md") }
+    from("../../wiki/Images") { into("common/wiki/Images"); include("BE-*") }
+    into(appResources)
+}
+
 compose.desktop {
     application {
         mainClass = "org.tellersforge.screen.host.MainKt"
 
         nativeDistributions {
-            // Windows installer and Debian package, built later in Milestone 5.
+            // Windows installer (.msi) and Debian package (.deb).
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
             packageName = "tellers-forge-screen"
             packageVersion = "0.1.0"
             description = "Teller's Forge digital Story Guide screen"
             vendor = "Teller's Forge"
+            licenseFile.set(project.file("../LICENSE"))
+            appResourcesRootDir.set(appResources)
+            // Java parts the app uses beyond the basics: the local AI and Whisper (java.net.http),
+            // the game's name on the Wi-Fi (java.naming, java.logging), the microphone (java.desktop),
+            // and what the network library needs (java.management, jdk.unsupported).
+            modules("java.net.http", "java.naming", "java.logging", "java.management", "jdk.unsupported", "java.desktop")
+
+            windows {
+                menuGroup = "Teller's Forge"
+                shortcut = true
+                dirChooser = true
+                perUserInstall = true // installs without asking for an administrator
+                upgradeUuid = "0e3bb3ab-fede-407f-b2a6-065a9c2c0939" // never change: lets new versions replace old ones
+                iconFile.set(project.file("../packaging/icons/app.ico"))
+            }
+            linux {
+                packageName = "tellers-forge-screen"
+                debMaintainer = "tellersforgeRPG@gmail.com"
+                menuGroup = "Game"
+                appCategory = "games"
+                shortcut = true
+                iconFile.set(project.file("../packaging/icons/app.png"))
+            }
         }
     }
 }
+
+// Every packaging task gets the bundled wiki first.
+tasks.matching { it.name.startsWith("package") || it.name.startsWith("create") || it.name.startsWith("prepare") || it.name == "runDistributable" }
+    .configureEach { dependsOn(bundleWiki) }

@@ -52,6 +52,8 @@ data class AiSettings(
     val browser: String = "System default",
     /** Ask the local AI for tips by itself after each new bit of table talk. */
     val autoTips: Boolean = true,
+    /** After Ask AI opens the AI, put its window beside the screen (screen left, AI right). */
+    val dockAi: Boolean = true,
 ) {
     companion object {
         private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }

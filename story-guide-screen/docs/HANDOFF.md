@@ -11,6 +11,8 @@
 - **Milestone 3 (wiki game data):** in progress. Done: `shared/.../game/Bestiary.kt` reads wiki Bestiary pages, `hostApp/.../WikiLibrary.kt` finds the wiki, the combat panel has a creature picker, and stories open as zips (`StoryMarkdown.kt`, `StoryZip.kt`, format in `docs/story-pack.md`). 79 automatic checks.
 - **Milestone 3:** done and merged (PRs 8 to 14).
 - **Milestone 4 (AI helper):** built: context maps from a big online AI (`shared/.../ai/ContextMap.kt`), the layered live context (`LiveContext.kt`), prompts and packets (`Prompts.kt`), Accept / Edit / Decline cards (`Suggestion.kt`), travel encounter rolls (`Travel.kt`); on the host `AiDesk.kt`, `LocalAi.kt` (Ollama and Whisper), `Listener.kt` (microphone), `AiHelper.kt` and the third-column `AiPanel.kt`. The test story ships with a test map (`sample-game/eggs-over-sunburn/context-map.md`). `:hostApp:aiCheck` checks it against the real Ollama without the window. Full guide: `ai-helper.md`. 113 automatic checks.
+- **Milestone 4:** done and merged (PRs 15 to 17).
+- **Milestone 5 (installers, Debian, browser clients, polish):** in progress. Done so far: the Windows installer and `.deb` settings with the bundled Bestiary and a placeholder icon (`packaging/README.md`), and docking the online AI's window beside the screen (`WindowDock.kt`). Linux is tested in a VirtualBox Debian machine on the Windows PC (owner's choice, 2026-12-05). Next: browser clients, then the Debian test.
 - The app lives in the public Teller's Forge project on GitHub, in the folder `story-guide-screen/`.
 
 ## What works (checked 2026-12-05)
@@ -25,7 +27,7 @@
 1. **Milestone 1: connect and track a hero.** Build the host and phone connection from `connection.md`: QR join, a permanent game ID and join key, permanent seats, find-by-name on the Wi-Fi, reconnect on open or wake, "While you were away", Keep screen on. Also the approve/decline flow for player changes and instant Story Guide changes with a notice. Includes a test where a phone reconnects to the same game after the host was paused for days.
 2. Milestone 2: combat (turn order by Courage, battle groups, conditions counting down, vague enemy health for players).
 3. Milestone 3: game data read from the Teller's Forge wiki files.
-4. Milestone 4: AI helper (local Ollama and Whisper; a large online AI for prep). Built; see `ai-helper.md`. Left for Milestone 5: docking the online AI's window beside the screen.
+4. Milestone 4: AI helper (local Ollama and Whisper; a large online AI for prep). Done; see `ai-helper.md`.
 5. Milestone 5: Debian host, the `.deb` package, a Windows installer, browser clients, polish.
 
 Milestones are checkpoints only. The first test version is everything in the concept (concept section 10).
@@ -92,7 +94,7 @@ Run these from inside the `story-guide-screen` folder:
 .\gradlew.bat :shared:desktopTest          # run the automatic checks
 .\gradlew.bat :hostApp:test               # the host's automatic checks
 .\gradlew.bat :hostApp:aiCheck            # the AI helper against the real Ollama (no window)
-.\gradlew.bat :hostApp:packageMsi          # Windows installer (Milestone 5)
+.\gradlew.bat :hostApp:packageMsi          # Windows installer (see packaging/README.md)
 ```
 
 The first build downloads its building blocks, which takes a few minutes.
@@ -108,6 +110,6 @@ The first build downloads its building blocks, which takes a few minutes.
 
 To use a real phone instead, turn on USB debugging on it and run the same `adb install` command.
 
-### Debian (later)
+### Debian
 
-`./gradlew :hostApp:packageDeb` builds the `.deb`. Untested so far.
+`./gradlew :hostApp:packageDeb` builds the `.deb` (see `packaging/README.md`). To be tested in a VirtualBox Debian machine.
