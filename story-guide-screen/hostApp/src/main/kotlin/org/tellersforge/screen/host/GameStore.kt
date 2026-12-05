@@ -40,6 +40,12 @@ class GameStore(val folder: File = defaultFolder()) {
      */
     fun storyFile(card: GameCard) = File(File(folder, card.gameId), STORY_FILE)
 
+    /** The AI helper's notes for this game: scene, summary, tips and cards. */
+    fun aiNotesFile(card: GameCard) = File(File(folder, card.gameId), AI_NOTES_FILE)
+
+    /** The context map the Story Guide pasted in for this game. */
+    fun contextMapFile(card: GameCard) = File(File(folder, card.gameId), StoryZip.CONTEXT_MAP)
+
     /** Copies a story zip into the game's folder after checking that it opens. */
     fun useStory(card: GameCard, zip: File, wiki: WikiLibrary?): StoryZip {
         val story = StoryZip.open(zip, wiki)
@@ -71,6 +77,7 @@ class GameStore(val folder: File = defaultFolder()) {
         const val SEATS_FILE = "seats.json"
         const val STATE_FILE = "game-state.json"
         const val STORY_FILE = "story.zip"
+        const val AI_NOTES_FILE = "ai-notes.json"
         fun defaultFolder() = File(System.getProperty("user.home"), "Teller's Forge Screen/games")
     }
 }

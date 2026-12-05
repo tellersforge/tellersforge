@@ -120,6 +120,23 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     @Synchronized
     fun addCreature(creature: Creature) = changed { game.addCreatureToFight(creature) }
 
+    /**
+     * A fight with these creatures (an accepted AI or travel card). With no fight
+     * going on, it starts one with every hero; otherwise they join the fight.
+     */
+    @Synchronized
+    fun fightCreatures(creatures: List<Creature>) = changed {
+        require(creatures.isNotEmpty()) { "No creatures to fight." }
+        if (game.combat == null) game.startCombat(game.heroes.map { it.id }, creatures)
+        else creatures.forEach(game::addCreatureToFight)
+    }
+
+    /** The open story's creatures for one encounter, or for a list of creature ids and counts. */
+    fun storyCreatures(encounterId: String = "", counts: Map<String, Int> = emptyMap()): List<Creature> {
+        val p = pack ?: error("No story is open.")
+        return if (encounterId.isNotEmpty()) p.creaturesFor(encounterId) else p.creaturesFrom(counts)
+    }
+
     @Synchronized
     fun addCondition(fighterId: String, name: String, rounds: Int) = changed { game.addCondition(fighterId, name, rounds) }
 

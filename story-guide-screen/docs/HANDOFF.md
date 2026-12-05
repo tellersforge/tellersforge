@@ -1,6 +1,6 @@
 # Handoff: Story Guide screen app
 
-*Written 2026-12-05 by the Teller's Forge Collaboration Team. Read this first, then `concept.md`, `decisions.md` and `connection.md` in this folder.*
+*Written 2026-12-05 by the Teller's Forge Collaboration Team. Read this first, then `concept.md`, `decisions.md`, `connection.md` and `ai-helper.md` in this folder.*
 
 ## Where things stand
 
@@ -9,6 +9,8 @@
 - **Milestone 1:** done and merged (PRs 3 to 6), tested on the Windows PC with the emulator.
 - **Milestone 2 (combat):** built: `shared/.../game/Combat.kt`, the host's `CombatPanel.kt`, the phone's battle card and a basic Table screen, plus the Eggs Over Sunburn test pack in `sample-game/`. 54 automatic checks.
 - **Milestone 3 (wiki game data):** in progress. Done: `shared/.../game/Bestiary.kt` reads wiki Bestiary pages, `hostApp/.../WikiLibrary.kt` finds the wiki, the combat panel has a creature picker, and stories open as zips (`StoryMarkdown.kt`, `StoryZip.kt`, format in `docs/story-pack.md`). 79 automatic checks.
+- **Milestone 3:** done and merged (PRs 8 to 14).
+- **Milestone 4 (AI helper):** built: context maps from a big online AI (`shared/.../ai/ContextMap.kt`), the layered live context (`LiveContext.kt`), prompts and packets (`Prompts.kt`), Accept / Edit / Decline cards (`Suggestion.kt`), travel encounter rolls (`Travel.kt`); on the host `AiDesk.kt`, `LocalAi.kt` (Ollama and Whisper), `Listener.kt` (microphone), `AiHelper.kt` and the third-column `AiPanel.kt`. The test story ships with a test map (`sample-game/eggs-over-sunburn/context-map.md`). `:hostApp:aiCheck` checks it against the real Ollama without the window. Full guide: `ai-helper.md`. 101 automatic checks.
 - The app lives in the public Teller's Forge project on GitHub, in the folder `story-guide-screen/`.
 
 ## What works (checked 2026-12-05)
@@ -23,7 +25,7 @@
 1. **Milestone 1: connect and track a hero.** Build the host and phone connection from `connection.md`: QR join, a permanent game ID and join key, permanent seats, find-by-name on the Wi-Fi, reconnect on open or wake, "While you were away", Keep screen on. Also the approve/decline flow for player changes and instant Story Guide changes with a notice. Includes a test where a phone reconnects to the same game after the host was paused for days.
 2. Milestone 2: combat (turn order by Courage, battle groups, conditions counting down, vague enemy health for players).
 3. Milestone 3: game data read from the Teller's Forge wiki files.
-4. Milestone 4: AI helper (local Ollama and Whisper; a large online AI for prep).
+4. Milestone 4: AI helper (local Ollama and Whisper; a large online AI for prep). Built; see `ai-helper.md`. Left for Milestone 5: docking the online AI's window beside the screen.
 5. Milestone 5: Debian host, the `.deb` package, a Windows installer, browser clients, polish.
 
 Milestones are checkpoints only. The first test version is everything in the concept (concept section 10).
@@ -88,6 +90,8 @@ Run these from inside the `story-guide-screen` folder:
 ```powershell
 .\gradlew.bat :hostApp:run                 # open the host app window
 .\gradlew.bat :shared:desktopTest          # run the automatic checks
+.\gradlew.bat :hostApp:test               # the host's automatic checks
+.\gradlew.bat :hostApp:aiCheck            # the AI helper against the real Ollama (no window)
 .\gradlew.bat :hostApp:packageMsi          # Windows installer (Milestone 5)
 ```
 

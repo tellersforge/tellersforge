@@ -1,0 +1,258 @@
+package org.tellersforge.screen.host
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.tellersforge.screen.ai.CardSource
+import org.tellersforge.screen.ai.EffectKind
+import org.tellersforge.screen.ai.Suggestion
+import org.tellersforge.screen.ai.describe
+import org.tellersforge.screen.game.GameSave
+import org.tellersforge.screen.game.StoryPack
+import org.tellersforge.screen.screens.Look
+
+/**
+ * The AI helper, for the Story Guide only: listening, where the party is,
+ * quiet tips, Accept / Edit / Decline cards, Ask AI and the prep packet.
+ * Nothing here goes to any player or the Table screen.
+ */
+@Composable
+fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions) {
+    Head("AI helper")
+    Listen(view.listening, actions)
+    view.message?.let { Small(it, Look.Accent) }
+    view.done?.let { Small(it, Look.Live) }
+
+    Line()
+    Scenes(view, actions)
+
+    Line()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Btn(if (view.busy) "Thinking…" else "Get tips now") { if (!view.busy) actions.getTips() }
+        Btn("Summarise now") { if (!view.busy) actions.summariseNow() }
+    }
+    if (view.notes.tips.isEmpty() && view.notes.cards.isEmpty()) Small("No tips yet.", Look.Muted)
+    view.notes.tips.asReversed().forEach { tip ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Small("• ${tip.text}", Look.Text, Modifier.weight(1f))
+            SmallBtn("Done") { actions.dismissTip(tip.id) }
+        }
+    }
+    view.notes.cards.forEach { Card(it, game, story, actions) }
+
+    Line()
+    var talk by remember { mutableStateOf("") }
+    Small("Add to the table talk (when not listening, or to correct it):", Look.Muted)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Field(talk, 220) { talk = it }
+        SmallBtn("Add") { if (talk.isNotBlank()) { actions.hear(talk); talk = "" } }
+    }
+    if (view.notes.talk.isNotEmpty()) Small("Heard since the summary: " + view.notes.talk.takeLast(3).joinToString(" … ") { it.text }, Look.Muted)
+    if (view.notes.summary.isNotBlank()) Small("Summary: ${view.notes.summary}", Look.Muted)
+    if (view.notes.log.isNotEmpty()) Small("Log: " + view.notes.log.takeLast(3).joinToString(" · "), Look.Muted)
+
+    Line()
+    var question by remember { mutableStateOf("") }
+    Small("Ask an online AI (copies a packet to paste in):", Look.Muted)
+    Field(question, 300) { question = it }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Btn(if (view.settings.onlineAi == "Copy only") "Ask AI (copy)" else "Ask AI (${view.settings.onlineAi})") { actions.askAi(question) }
+        SmallBtn("Service ›") { actions.changeSettings { it.copy(onlineAi = OnlineAi.next(it.onlineAi)) } }
+    }
+
+    Line()
+    Small("Prep: copy the prep packet into a big online AI (such as Claude Opus), then copy its context map and paste it here.", Look.Muted)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Btn("Copy prep packet") { actions.copyPrepPacket() }
+        Btn("Paste context map") { actions.pasteContextMap() }
+    }
+
+    Line()
+    Settings(view.settings, actions)
+}
+
+@Composable
+private fun Listen(listening: Listening, actions: AiActions) {
+    var asking by remember { mutableStateOf(false) }
+    when (listening) {
+        Listening.On -> {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(12.dp).background(Color(0xFFE5484D), CircleShape))
+                BasicText("Listening to the table", style = TextStyle(color = Color(0xFFE5484D), fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+            }
+            Btn("Stop listening") { actions.stopListening() }
+        }
+        else -> {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(10.dp).background(Look.Muted, CircleShape))
+                Small("Not listening", Look.Muted)
+            }
+            if (listening is Listening.Problem) Small(listening.message, Look.Accent)
+            if (!asking) {
+                Btn("Start listening…") { asking = true }
+            } else {
+                Small("Have the players agreed to the app listening? Sound stays on this computer.", Look.Accent)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Btn("Yes, start listening") { asking = false; actions.startListening() }
+                    Btn("Not yet") { asking = false }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Scenes(view: AiView, actions: AiActions) {
+    val map = view.map
+    if (map == null) {
+        Small("No context map yet. Use the prep packet below, or put a context-map.md in the story zip.", Look.Muted)
+        return
+    }
+    val here = map.scene(view.notes.sceneId)
+    Small("Scene: ${here?.name ?: "not set"}", Look.Text)
+    if (here != null && here.where.isNotBlank()) Small(here.where, Look.Muted)
+    val next = here?.let { map.nextScenes(it.id) }.orEmpty()
+    if (next.isNotEmpty()) {
+        Small("Travel (rolls for a random encounter on the road):", Look.Muted)
+        next.forEach { s -> SmallBtn("Travel to ${s.name}") { actions.travelTo(s.id) } }
+    }
+    SmallBtn("Set scene: ${here?.name ?: "none"}  ›") {
+        // Cycle through every scene without a roll: none → first → … → none.
+        val ids = listOf<String?>(null) + map.scenes.map { it.id }
+        actions.setScene(ids[(ids.indexOf(view.notes.sceneId) + 1) % ids.size])
+    }
+}
+
+/** One suggestion with Accept, Edit and Decline. Edit lets the Story Guide change the words and the number first. */
+@Composable
+private fun Card(card: Suggestion, game: GameSave, story: StoryPack?, actions: AiActions) {
+    var editing by remember(card.id) { mutableStateOf(false) }
+    var text by remember(card.id) { mutableStateOf(card.text) }
+    val effect = card.effect
+    val numberLabel = when (effect.kind) {
+        EffectKind.STAT, EffectKind.ITEM -> "By"
+        EffectKind.CONDITION -> "Rounds"
+        else -> null
+    }
+    var number by remember(card.id) { mutableStateOf(if (effect.kind == EffectKind.CONDITION) effect.rounds.toString() else effect.by.toString()) }
+    Column(
+        Modifier.fillMaxWidth().border(1.dp, Look.Accent, RoundedCornerShape(4.dp)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Small(if (card.source == CardSource.TRAVEL) "Travel encounter" else "AI suggests", Look.Accent)
+        if (!editing) {
+            Small(card.text, Look.Text)
+            Small(effect.describe(game, story), Look.Muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallBtn("Accept") { actions.accept(card.id, null) }
+                SmallBtn("Edit") { editing = true }
+                SmallBtn("Decline") { actions.decline(card.id) }
+            }
+        } else {
+            Field(text, 280) { text = it }
+            if (numberLabel != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Small(numberLabel, Look.Muted)
+                    Field(number, 60) { number = it }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallBtn("Accept edited") {
+                    val n = number.trim().toIntOrNull()
+                    val newEffect = when (effect.kind) {
+                        EffectKind.STAT, EffectKind.ITEM -> if (n != null && n != 0) effect.copy(by = n) else effect
+                        EffectKind.CONDITION -> if (n != null && n > 0) effect.copy(rounds = n) else effect
+                        else -> effect
+                    }
+                    editing = false
+                    actions.accept(card.id, card.copy(text = text.trim().ifEmpty { card.text }, effect = newEffect))
+                }
+                SmallBtn("Cancel") { editing = false; text = card.text }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Settings(settings: AiSettings, actions: AiActions) {
+    var open by remember { mutableStateOf(false) }
+    SmallBtn(if (open) "Hide AI settings" else "AI settings") { open = !open }
+    if (!open) return
+    var ollama by remember { mutableStateOf(settings.ollamaUrl) }
+    var whisper by remember { mutableStateOf(settings.whisperUrl) }
+    Small("Local AI (Ollama) address", Look.Muted)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Field(ollama, 220) { ollama = it }
+        SmallBtn("Save") { actions.changeSettings { it.copy(ollamaUrl = ollama.trim()) } }
+    }
+    SmallBtn("Model: ${settings.model.ifBlank { "first installed" }}  ›") { actions.nextModel() }
+    Small("Whisper (whisper-server) address", Look.Muted)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Field(whisper, 220) { whisper = it }
+        SmallBtn("Save") { actions.changeSettings { it.copy(whisperUrl = whisper.trim()) } }
+    }
+    SmallBtn(if (settings.autoTips) "Tips by themselves: on" else "Tips by themselves: off") {
+        actions.changeSettings { it.copy(autoTips = !it.autoTips) }
+    }
+    SmallBtn("Start a new session (clears summary, tips and log)") { actions.newSession() }
+}
+
+@Composable
+private fun Line() = Box(Modifier.fillMaxWidth().height(1.dp).background(Look.Frame))
+
+@Composable
+private fun Head(text: String) = BasicText(text, style = TextStyle(color = Look.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
+
+@Composable
+private fun Small(text: String, color: Color, modifier: Modifier = Modifier) =
+    BasicText(text, modifier = modifier, style = TextStyle(color = color, fontSize = 13.sp))
+
+@Composable
+private fun Btn(text: String, onClick: () -> Unit) = BasicText(
+    text,
+    modifier = Modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+    style = TextStyle(color = Look.Text, fontSize = 13.sp),
+)
+
+@Composable
+private fun SmallBtn(text: String, onClick: () -> Unit) = BasicText(
+    text,
+    modifier = Modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 2.dp),
+    style = TextStyle(color = Look.Text, fontSize = 13.sp),
+)
+
+@Composable
+private fun Field(value: String, widthDp: Int, onChange: (String) -> Unit) = BasicTextField(
+    value = value,
+    onValueChange = onChange,
+    singleLine = true,
+    textStyle = TextStyle(color = Look.Text, fontSize = 13.sp),
+    cursorBrush = SolidColor(Look.Accent),
+    modifier = Modifier.width(widthDp.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Background).padding(4.dp),
+)

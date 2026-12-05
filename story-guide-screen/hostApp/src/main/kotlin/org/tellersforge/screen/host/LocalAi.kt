@@ -1,0 +1,195 @@
+package org.tellersforge.screen.host
+
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+import java.util.UUID
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** A problem talking to the local AI or Whisper, said in plain words. */
+class AiProblem(message: String) : Exception(message)
+
+/** The local AI, as the AI helper uses it: one question in, one answer out. */
+interface LocalModel {
+    /** Asks the model. With [json] the model is told to answer in JSON. Slow: call it off the screen's thread. */
+    fun chat(system: String, user: String, json: Boolean = false): String
+}
+
+/**
+ * The AI helper's settings on this computer (not per game), saved in
+ * `~/Teller's Forge Screen/ai-settings.json`.
+ */
+@Serializable
+data class AiSettings(
+    /** Where Ollama listens. It is the local AI already set up for the Writing Suite. */
+    val ollamaUrl: String = "http://localhost:11434",
+    /** The Ollama model to use; empty means the first one installed. */
+    val model: String = "",
+    /** Where whisper.cpp's server listens (its /inference door). */
+    val whisperUrl: String = "http://127.0.0.1:8080",
+    /** Which online AI the "Ask AI" button opens. */
+    val onlineAi: String = "Claude",
+    /** Ask the local AI for tips by itself after each new bit of table talk. */
+    val autoTips: Boolean = true,
+) {
+    companion object {
+        private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
+
+        fun file(home: File = File(System.getProperty("user.home"))) = File(home, "Teller's Forge Screen/ai-settings.json")
+
+        fun load(f: File = file()): AiSettings =
+            if (!f.isFile) AiSettings() else runCatching { json.decodeFromString(serializer(), f.readText()) }.getOrDefault(AiSettings())
+
+        fun save(settings: AiSettings, f: File = file()) {
+            f.parentFile?.mkdirs()
+            f.writeText(json.encodeToString(serializer(), settings))
+        }
+    }
+}
+
+/** The online AIs the "Ask AI" button can open. The packet is copied either way; the Story Guide pastes it in. */
+object OnlineAi {
+    val services = linkedMapOf(
+        "Claude" to "https://claude.ai/new",
+        "ChatGPT" to "https://chatgpt.com/",
+        "Gemini" to "https://gemini.google.com/app",
+        "Copy only" to "",
+    )
+
+    fun next(current: String): String {
+        val names = services.keys.toList()
+        return names[(names.indexOf(current) + 1).mod(names.size)]
+    }
+}
+
+private val http: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build()
+private val lenient = Json { ignoreUnknownKeys = true; isLenient = true }
+
+/**
+ * Talks to Ollama on this computer (`/api/chat` and `/api/tags`). No internet, no
+ * paid service: everything stays on the Story Guide's computer.
+ */
+class OllamaClient(private val baseUrl: String, private val model: String) : LocalModel {
+    override fun chat(system: String, user: String, json: Boolean): String {
+        val body = buildJsonObject {
+            put("model", model)
+            put("stream", false)
+            if (json) put("format", "json")
+            put("messages", buildJsonArray {
+                add(buildJsonObject { put("role", "system"); put("content", system) })
+                add(buildJsonObject { put("role", "user"); put("content", user) })
+            })
+            put("options", buildJsonObject { put("temperature", 0.4) })
+            put("keep_alive", "30m")
+        }
+        val reply = send(
+            HttpRequest.newBuilder(uri("/api/chat")).timeout(Duration.ofMinutes(3))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(),
+        )
+        val obj = runCatching { lenient.parseToJsonElement(reply).jsonObject }.getOrNull()
+            ?: throw AiProblem("Ollama sent back something the app can't read.")
+        (obj["error"] as? JsonPrimitive)?.let { throw AiProblem("Ollama says: ${it.content}") }
+        return (obj["message"] as? JsonObject)?.get("content")?.jsonPrimitive?.content
+            ?: throw AiProblem("Ollama's answer had no text.")
+    }
+
+    private fun uri(path: String) = runCatching { URI(baseUrl.trimEnd('/') + path) }
+        .getOrElse { throw AiProblem("The Ollama address \"$baseUrl\" isn't a web address.") }
+
+    private fun send(request: HttpRequest): String {
+        val response = try {
+            http.send(request, HttpResponse.BodyHandlers.ofString())
+        } catch (e: java.net.http.HttpTimeoutException) {
+            throw AiProblem("Ollama took too long to answer. A smaller model may help.")
+        } catch (e: Exception) {
+            throw AiProblem("Can't reach Ollama at $baseUrl. Is Ollama running?")
+        }
+        if (response.statusCode() == 404) throw AiProblem("Ollama doesn't have the model \"$model\". Pick another in AI settings.")
+        if (response.statusCode() !in 200..299) throw AiProblem("Ollama answered with an error (${response.statusCode()}).")
+        return response.body()
+    }
+
+    companion object {
+        /** The models installed in Ollama, by name. Throws [AiProblem] when Ollama can't be reached. */
+        fun models(baseUrl: String): List<String> {
+            val response = try {
+                http.send(
+                    HttpRequest.newBuilder(URI(baseUrl.trimEnd('/') + "/api/tags")).timeout(Duration.ofSeconds(5)).GET().build(),
+                    HttpResponse.BodyHandlers.ofString(),
+                )
+            } catch (e: Exception) {
+                throw AiProblem("Can't reach Ollama at $baseUrl. Is Ollama running?")
+            }
+            if (response.statusCode() !in 200..299) throw AiProblem("Ollama answered with an error (${response.statusCode()}).")
+            val obj = runCatching { lenient.parseToJsonElement(response.body()).jsonObject }.getOrNull() ?: return emptyList()
+            return (obj["models"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.get("name")?.jsonPrimitive?.content }
+        }
+    }
+}
+
+/**
+ * Sends a piece of recorded sound to whisper.cpp's server on this computer and
+ * gets the words back. Nothing leaves the computer.
+ */
+class WhisperClient(private val baseUrl: String) {
+    /** [wav] is a whole WAV file. [prompt] hints names Whisper should know (heroes, places). */
+    fun transcribe(wav: ByteArray, prompt: String = ""): String {
+        val boundary = "tf-" + UUID.randomUUID().toString().replace("-", "")
+        val body = ByteArrayOutputStream().apply {
+            fun text(name: String, value: String) {
+                write("--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray())
+            }
+            write("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"talk.wav\"\r\nContent-Type: audio/wav\r\n\r\n".toByteArray())
+            write(wav)
+            write("\r\n".toByteArray())
+            text("temperature", "0.0")
+            text("response_format", "json")
+            if (prompt.isNotBlank()) text("prompt", prompt)
+            write("--$boundary--\r\n".toByteArray())
+        }.toByteArray()
+        val uri = runCatching { URI(baseUrl.trimEnd('/') + "/inference") }
+            .getOrElse { throw AiProblem("The Whisper address \"$baseUrl\" isn't a web address.") }
+        val response = try {
+            http.send(
+                HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(2))
+                    .header("Content-Type", "multipart/form-data; boundary=$boundary")
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(body)).build(),
+                HttpResponse.BodyHandlers.ofString(),
+            )
+        } catch (e: Exception) {
+            throw AiProblem("Can't reach Whisper at $baseUrl. Is whisper-server running?")
+        }
+        if (response.statusCode() !in 200..299) throw AiProblem("Whisper answered with an error (${response.statusCode()}).")
+        val obj = runCatching { lenient.parseToJsonElement(response.body()).jsonObject }.getOrNull()
+            ?: return response.body().trim()
+        (obj["error"] as? JsonPrimitive)?.let { throw AiProblem("Whisper says: ${it.content}") }
+        return obj["text"]?.jsonPrimitive?.content?.trim().orEmpty()
+    }
+
+    companion object {
+        /**
+         * Whisper sometimes "hears" these in silence or noise. Lines that are only
+         * one of them, or only a [bracketed] sound, are dropped.
+         */
+        private val noise = setOf("thank you.", "thanks for watching!", "thank you for watching.", "you", "bye.", ".")
+
+        fun clean(text: String): String {
+            val t = text.replace(Regex("""\[[^\]]*]|\([^)]*\)"""), " ").replace(Regex("\\s+"), " ").trim()
+            return if (t.lowercase() in noise) "" else t
+        }
+    }
+}

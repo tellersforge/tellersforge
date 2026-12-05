@@ -1,0 +1,290 @@
+package org.tellersforge.screen.host
+
+import java.io.File
+import kotlin.random.Random
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
+import org.tellersforge.screen.ai.AiNotes
+import org.tellersforge.screen.ai.AiReplyReader
+import org.tellersforge.screen.ai.CardSource
+import org.tellersforge.screen.ai.ContextMap
+import org.tellersforge.screen.ai.ContextMapMarkdown
+import org.tellersforge.screen.ai.Effect
+import org.tellersforge.screen.ai.EffectKind
+import org.tellersforge.screen.ai.LiveContext
+import org.tellersforge.screen.ai.Prompts
+import org.tellersforge.screen.ai.Suggestion
+import org.tellersforge.screen.ai.SummaryRule
+import org.tellersforge.screen.ai.TalkLine
+import org.tellersforge.screen.ai.Tip
+import org.tellersforge.screen.ai.Travel
+import org.tellersforge.screen.game.Change
+
+/**
+ * The AI helper's desk on the host: the context map, where the party is, the
+ * table talk, the running summary, tips and the Accept / Edit / Decline cards.
+ * Saved in `ai-notes.json` beside the game, so it survives a restart.
+ *
+ * Nothing here reaches any client: the AI helper is for the Story Guide only.
+ * The local AI is slow, so [think] and [summariseIfDue] are called off the screen's thread.
+ */
+class AiDesk(
+    private val notesFile: File,
+    /** The context map pasted in for this game (`context-map.md` in the game's folder). It wins over the story's own. */
+    private val mapFile: File,
+    private val table: HostTable,
+    private val gameName: () -> String,
+    private val story: () -> StoryZip?,
+    var model: LocalModel? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val random: Random = Random.Default,
+) {
+    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
+    private val notesState = MutableStateFlow(load())
+    private val mapState = MutableStateFlow<ContextMap?>(null)
+    private val messageState = MutableStateFlow<String?>(null)
+    private val busyState = MutableStateFlow(false)
+
+    /** Everything the AI panel shows, live. */
+    val notes: StateFlow<AiNotes> = notesState.asStateFlow()
+    val map: StateFlow<ContextMap?> = mapState.asStateFlow()
+
+    /** The last thing to tell the Story Guide ("Context map loaded: 6 scenes", "Can't reach Ollama…"). */
+    val message: StateFlow<String?> = messageState.asStateFlow()
+
+    /** True while the local AI is working. */
+    val busy: StateFlow<Boolean> = busyState.asStateFlow()
+
+    init { reloadMap() }
+
+    // The context map.
+
+    /** Loads the game's pasted map, or the story's own. Call again after opening another story. */
+    @Synchronized
+    fun reloadMap() {
+        val pack = table.story.value
+        val (text, from) = when {
+            mapFile.isFile -> mapFile.readText() to "this game's context map"
+            story()?.contextMap != null -> story()!!.contextMap!! to "the story's context map"
+            else -> { mapState.value = null; return }
+        }
+        mapState.value = try {
+            ContextMapMarkdown.read(text, pack).also { messageState.value = "Loaded ${from}: ${count(it)}." }
+        } catch (e: Exception) {
+            messageState.value = "Couldn't read $from: ${e.message}"
+            null
+        }
+        val scene = notesState.value.sceneId
+        if (scene != null && mapState.value?.scene(scene) == null) update { it.copy(sceneId = null) }
+    }
+
+    /**
+     * The Story Guide pastes in the map the big AI wrote. It is checked against
+     * the story first; a broken map is refused with a plain message and the old one stays.
+     */
+    @Synchronized
+    fun importMap(markdown: String): Boolean {
+        val text = markdown.trim().removePrefix("```markdown").removePrefix("```md").removePrefix("```").removeSuffix("```").trim()
+        if (text.isEmpty()) { messageState.value = "Nothing to paste: copy the context map first."; return false }
+        return try {
+            val map = ContextMapMarkdown.read(text, table.story.value)
+            mapFile.parentFile?.mkdirs()
+            mapFile.writeText(text + "\n")
+            mapState.value = map
+            messageState.value = "Context map pasted: ${count(map)}."
+            if (notesState.value.sceneId != null && map.scene(notesState.value.sceneId) == null) update { it.copy(sceneId = null) }
+            true
+        } catch (e: Exception) {
+            messageState.value = "Couldn't use the pasted map: ${e.message}"
+            false
+        }
+    }
+
+    private fun count(m: ContextMap) =
+        "${m.scenes.size} scenes, ${m.drawers.size} drawers, ${m.routes.size} roads, ${m.cards.size} encounter cards"
+
+    // Where the party is.
+
+    /** The Story Guide says where the party is now (no travel roll). */
+    @Synchronized
+    fun setScene(sceneId: String?) {
+        if (sceneId != null) requireNotNull(mapState.value?.scene(sceneId)) { "No scene $sceneId." }
+        update { it.copy(sceneId = sceneId) }
+    }
+
+    /**
+     * The party travels to another scene. The host rolls the road's chance; on a
+     * hit, a travel card waits for Accept or Decline. Returns the roll for the log.
+     */
+    @Synchronized
+    fun travelTo(sceneId: String): Travel.Result {
+        val m = mapState.value ?: error("No context map yet.")
+        val to = m.scene(sceneId) ?: error("No scene $sceneId.")
+        val result = Travel.roll(m, notesState.value.sceneId, sceneId, random)
+        update { n ->
+            val card = result.card?.let { c ->
+                Suggestion(n.nextId, "On the way to ${to.name}: ${c.name}." + if (c.text.isNotBlank()) " ${c.text}" else "", Travel.effectOf(c), CardSource.TRAVEL)
+            }
+            n.copy(
+                sceneId = sceneId,
+                log = (n.log + result.describe(to.name)).takeLast(AiNotes.MAX_LOG),
+                cards = n.cards + listOfNotNull(card),
+                nextId = if (card != null) n.nextId + 1 else n.nextId,
+            )
+        }
+        return result
+    }
+
+    // Table talk.
+
+    /** Words Whisper heard (or the Story Guide typed). */
+    @Synchronized
+    fun hear(text: String) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        update { it.copy(talk = it.talk + TalkLine(clock(), t)) }
+    }
+
+    /**
+     * Shrinks the talk into the running summary when it is time (every few
+     * minutes, or when a lot has been said). The raw talk is then dropped.
+     * Returns true when it summarised.
+     */
+    fun summariseIfDue(force: Boolean = false): Boolean {
+        val snapshot = notesState.value
+        if (snapshot.talk.isEmpty() || (!force && !SummaryRule.due(snapshot, clock()))) return false
+        val ai = model ?: return false
+        val text = working {
+            ai.chat(Prompts.SUMMARY_SYSTEM, Prompts.summary(snapshot.summary, snapshot.log, snapshot.talk))
+        } ?: return false
+        val summary = text.trim().take(2000)
+        if (summary.isEmpty()) return false
+        synchronized(this) {
+            update { n -> n.copy(summary = summary, talk = n.talk.drop(snapshot.talk.size), lastSummaryAt = clock()) }
+        }
+        return true
+    }
+
+    /**
+     * Asks the local AI for tips and suggestions for this moment, from the
+     * layered context. Returns how many tips and cards were added.
+     */
+    fun think(): Int {
+        val ai = model ?: run { messageState.value = "No local AI set up. Check AI settings."; return 0 }
+        val (context, recent) = synchronized(this) { context() to notesState.value.tips.map { it.text } }
+        val text = working { ai.chat(Prompts.LIVE_SYSTEM, Prompts.live(context, recent), json = true) } ?: return 0
+        return synchronized(this) {
+            val reply = AiReplyReader.read(text, table.view.value, table.story.value)
+            val n0 = notesState.value
+            val known = (n0.tips.map { it.text } + n0.cards.map { it.text } + n0.log + n0.declined).map { it.lowercase() }.toSet()
+            var added = 0
+            update { n ->
+                var id = n.nextId
+                val tips = reply.tips.filter { it.lowercase() !in known }.map { Tip(id++, it) }
+                val cards = reply.suggestions.filter { it.first.lowercase() !in known }.map { (t, e) -> Suggestion(id++, t, e) }
+                added = tips.size + cards.size
+                n.copy(tips = (n.tips + tips).takeLast(AiNotes.MAX_TIPS), cards = n.cards + cards, nextId = id)
+            }
+            if (added == 0 && reply.tips.isEmpty() && reply.suggestions.isEmpty()) messageState.value = "The local AI had nothing to add."
+            added
+        }
+    }
+
+    private fun <T> working(action: () -> T): T? {
+        busyState.value = true
+        return try {
+            action().also { messageState.value = null }
+        } catch (e: AiProblem) {
+            messageState.value = e.message
+            null
+        } catch (e: Exception) {
+            messageState.value = "The local AI ran into a problem: ${e.message}"
+            null
+        } finally {
+            busyState.value = false
+        }
+    }
+
+    // Cards and tips.
+
+    /**
+     * Accept: the change goes into the game at once (a hero's player gets the
+     * usual notice) and the event goes into the session log. [edited] is the
+     * card after the Story Guide's Edit. Returns a problem in plain words, or null.
+     */
+    @Synchronized
+    fun accept(cardId: Long, edited: Suggestion? = null): String? {
+        val card = edited ?: notesState.value.cards.firstOrNull { it.id == cardId } ?: return "That card is gone."
+        val problem = runCatching { apply(card.effect) }.exceptionOrNull()?.let { "Couldn't do it: ${it.message}" }
+        if (problem != null) { messageState.value = problem; return problem }
+        update { n -> n.copy(cards = n.cards.filterNot { it.id == cardId }, log = (n.log + card.text).takeLast(AiNotes.MAX_LOG)) }
+        return null
+    }
+
+    @Synchronized
+    fun decline(cardId: Long) = update { n ->
+        val card = n.cards.firstOrNull { it.id == cardId }
+        n.copy(cards = n.cards.filterNot { it.id == cardId }, declined = (n.declined + listOfNotNull(card?.text)).takeLast(20))
+    }
+
+    @Synchronized
+    fun dismissTip(tipId: Long) = update { n -> n.copy(tips = n.tips.filterNot { it.id == tipId }) }
+
+    /** Starts the notes afresh for a new session; the map and the scene stay. */
+    @Synchronized
+    fun newSession() = update { AiNotes(sceneId = it.sceneId, nextId = it.nextId) }
+
+    private fun apply(effect: Effect) {
+        when (effect.kind) {
+            EffectKind.NONE -> Unit
+            EffectKind.STAT -> table.storyGuideChange(effect.target, Change.AdjustStat(effect.stat, effect.by))
+            EffectKind.ITEM -> table.storyGuideChange(effect.target, Change.AdjustItem(effect.name, effect.by))
+            EffectKind.CONDITION -> table.addCondition(effect.target, effect.name, effect.rounds)
+            EffectKind.FIGHT -> table.fightCreatures(table.storyCreatures(effect.encounter, effect.creatures))
+        }
+    }
+
+    // Packets.
+
+    /** What the local AI sees right now, in layers. */
+    @Synchronized
+    fun context(extraText: String = ""): String = LiveContext.build(
+        LiveContext.Input(gameName(), table.view.value, notesState.value, table.story.value, mapState.value),
+        extraText,
+    )
+
+    /** The "Ask AI" packet for an online AI: the layered context plus the Story Guide's question. */
+    fun askAiPacket(question: String): String = Prompts.askAi(context(question), question)
+
+    /** The prep packet for a big online AI: the story file and the context map format. */
+    fun prepPacket(): String = Prompts.prep(story()?.markdown.orEmpty().ifBlank { "(No story file is open.)" }, table.story.value)
+
+    /** Names Whisper should know: heroes, creatures and places. */
+    fun whisperHints(): String {
+        val names = table.view.value.heroes.map { it.name } +
+            table.story.value?.creatures.orEmpty().map { it.name } + mapState.value?.scenes.orEmpty().map { it.name }
+        return names.distinct().joinToString(", ").take(600)
+    }
+
+    private fun update(change: (AiNotes) -> AiNotes) {
+        val next = change(notesState.value)
+        notesState.value = next
+        write(next)
+    }
+
+    private fun write(n: AiNotes) {
+        notesFile.parentFile?.mkdirs()
+        val temp = File(notesFile.path + ".tmp")
+        temp.writeText(json.encodeToString(AiNotes.serializer(), n))
+        if (!temp.renameTo(notesFile)) {
+            notesFile.delete()
+            check(temp.renameTo(notesFile)) { "Couldn't save ${notesFile.path}." }
+        }
+    }
+
+    private fun load(): AiNotes =
+        if (!notesFile.isFile) AiNotes()
+        else runCatching { json.decodeFromString(AiNotes.serializer(), notesFile.readText()) }.getOrDefault(AiNotes())
+}

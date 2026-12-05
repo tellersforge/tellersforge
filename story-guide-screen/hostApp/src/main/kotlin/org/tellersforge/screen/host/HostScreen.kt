@@ -95,6 +95,8 @@ fun HostScreen(
     combatActions: CombatActions,
     story: StoryPack? = null,
     storyMessage: String? = null,
+    /** The AI helper panel, shown as a third column. */
+    aiPanel: (@Composable () -> Unit)? = null,
 ) {
     Row(Modifier.fillMaxSize().background(Look.Background).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Panel(Modifier.width(320.dp).fillMaxHeight()) {
@@ -111,6 +113,7 @@ fun HostScreen(
             game.heroes.forEach { HeroCard(it, actions) }
             Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
         }
+        if (aiPanel != null) Panel(Modifier.width(360.dp).fillMaxHeight()) { aiPanel() }
     }
 }
 

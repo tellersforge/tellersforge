@@ -47,8 +47,9 @@ fun main() {
     val table = store.table(card, story?.pack).apply { addSampleHeroesIfEmpty() }
     val server = HostServer({ cardState.value }, seatBook, table, pictures)
     val announcer = Announcer()
+    val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() })
     val status = startHosting(card, server, announcer)
-    Runtime.getRuntime().addShutdownHook(Thread { announcer.stop(); server.stop() })
+    Runtime.getRuntime().addShutdownHook(Thread { ai.listener.stop(); announcer.stop(); server.stop() })
 
     application {
         val seats by seatBook.seats.collectAsState()
@@ -83,6 +84,7 @@ fun main() {
                         val opened = store.useStory(cardState.value, file, wiki)
                         openStoryZip.set(opened)
                         table.useStory(opened.pack)
+                        ai.desk.reloadMap()
                         "Opened ${opened.pack.name}."
                     } catch (e: Exception) {
                         "Couldn't open ${file.name}: ${e.message}"
@@ -137,11 +139,21 @@ fun main() {
         Window(
             onCloseRequest = ::exitApplication,
             title = AppInfo.NAME,
-            state = rememberWindowState(width = 1100.dp, height = 800.dp),
+            state = rememberWindowState(width = 1480.dp, height = 860.dp),
         ) {
             HostScreen(
                 status, currentCard, paused, seats, game, currentStory?.encounters.orEmpty(), reminders, actions, combatActions,
                 story = currentStory, storyMessage = storyMessage,
+                aiPanel = {
+                    val notes by ai.desk.notes.collectAsState()
+                    val map by ai.desk.map.collectAsState()
+                    val message by ai.desk.message.collectAsState()
+                    val busy by ai.desk.busy.collectAsState()
+                    val listening by ai.listener.status.collectAsState()
+                    val settings by ai.settings.collectAsState()
+                    val done by ai.done.collectAsState()
+                    AiPanel(AiView(notes, map, message, busy, listening, settings, done), game, currentStory, ai)
+                },
             )
         }
     }
