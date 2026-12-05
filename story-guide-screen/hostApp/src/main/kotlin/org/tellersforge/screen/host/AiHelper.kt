@@ -28,6 +28,8 @@ interface AiActions {
     fun decline(cardId: Long)
     fun dismissTip(tipId: Long)
     fun askAi(question: String)
+    /** Put the online AI's window beside the screen: the screen on the left, the AI on the right. */
+    fun dockAi()
     fun newSession()
     fun changeSettings(change: (AiSettings) -> AiSettings)
     fun nextModel()
@@ -69,6 +71,12 @@ class AiHelper(
     val desk = AiDesk(store.aiNotesFile(card), store.contextMapFile(card), table, gameName, story)
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "tf-ai").apply { isDaemon = true } }
     private val thinkQueued = AtomicBoolean(false)
+
+    /** The Story Guide screen's own window, so docking can move it to the left. */
+    @Volatile var hostWindow: java.awt.Window? = null
+
+    /** Docking waits for the browser on its own thread, so the local AI's jobs never wait behind it. */
+    private val docker = Executors.newSingleThreadExecutor { Thread(it, "tf-dock").apply { isDaemon = true } }
 
     val listener = Listener(
         whisper = { WhisperClient(settingsState.value.whisperUrl) },
@@ -143,6 +151,16 @@ class AiHelper(
         val browser = settingsState.value.browser
         val note = OnlineAi.open(url, browser)
         say("Ask AI packet copied. Paste it into $service." + (note?.let { " $it" } ?: ""))
+        if (settingsState.value.dockAi) dockAi()
+    }
+
+    override fun dockAi() {
+        val service = settingsState.value.onlineAi.takeIf { it in OnlineAi.services } ?: "Claude"
+        docker.execute {
+            val problem = runCatching { WindowDock.dock(hostWindow, service, org.tellersforge.screen.AppInfo.NAME) }
+                .getOrElse { "Couldn't move the windows (${it.message})." }
+            if (problem != null) say(problem)
+        }
     }
 
     override fun changeSettings(change: (AiSettings) -> AiSettings) {

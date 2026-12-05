@@ -84,7 +84,13 @@ The miller owes the baron forty silver.
 - An encounter card has an **Encounter** (a story encounter), or **Creatures** (story creatures with `×count`), or only **Text** (something that happens).
 - Drawer text is every line under the drawer that isn't a `**Field:**` line.
 
+## Docking the online AI's window
+
+After **Ask AI** opens the service, the app puts the AI's window beside the screen: the Story Guide screen on the left (62% of the screen width), the AI on the right. It looks for a browser window whose title names the service ("Claude", "ChatGPT" or "Gemini") for about 9 seconds, then also accepts the AI's own app, and gives up after 12 seconds with a plain note. **Put AI window beside screen** docks it again at any time; **After Ask AI** turns the automatic docking off (`dockAi` in `ai-settings.json`). Code: `hostApp/.../WindowDock.kt`.
+
+- **Windows:** through the system's window calls (JNA `User32`).
+- **Linux:** through `wmctrl` (`sudo apt install wmctrl`). Without it, the note says to install it. Wayland desktops may refuse to move other apps' windows; an X11 session works.
+
 ## Not done yet
 
-- The concept's "window handler" that sizes and docks the online AI's window beside the screen: today Ask AI opens the service in the browser and copies the packet. Docking comes with the Windows and Debian polish (Milestone 5).
 - d100: the dice edition reaches every AI packet, so the AI is told not to use d20 maths. Check helpers wait for the d100 rules.

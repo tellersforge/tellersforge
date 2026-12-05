@@ -89,3 +89,10 @@ Every decision about the app, with its date. Newest at the bottom.
 - **Same event, any target:** two AI ideas that share two or more key words count as the same event even when aimed at different heroes ("a geyser erupts and scalds…" twice).
 - **Warnings cleared:** `compose.desktop.currentOs` replaced by plain Compose dependencies (the plugin's own advice); the phone's text boxes moved to the newer text field too.
 - **Text boxes keep every letter:** the newer text field keeps its own text and the screen's copy lags behind fast typing, so late echoes reset the field ("Marla" became "Mala" on the phone). `rememberSyncedTextState` (shared) remembers each value the field sent until it comes back and only takes the screen's value when it is a real change, such as clearing after "Add". Host and phone use it.
+
+## 2026-12-05 (Milestone 5 begins)
+
+- **Linux testing:** in a VirtualBox Debian machine on the Windows PC (owner's choice).
+- **Installers:** Compose's own packaging (MSI on Windows, DEB on Debian), each with its own trimmed Java runtime. The MSI installs per user, so no admin rights are needed. The Bestiary ships inside the app as a last fallback, so a fresh install has creatures without the wiki folder.
+- **Placeholder icon** until the owner sends the real logo.
+- **Docking the online AI:** after Ask AI, the AI's browser window goes to the right of the screen and the Story Guide screen to the left (62%). Browser windows are preferred over the AI's own desktop app. Windows uses the system window calls (JNA); Linux uses `wmctrl`. It can be turned off and redone with a button.

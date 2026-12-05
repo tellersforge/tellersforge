@@ -84,6 +84,12 @@ fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions)
         SmallBtn("Service ›") { actions.changeSettings { it.copy(onlineAi = OnlineAi.next(it.onlineAi)) } }
     }
     SmallBtn("Browser: ${view.settings.browser}  ›") { actions.changeSettings { it.copy(browser = OnlineAi.nextBrowser(it.browser)) } }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        SmallBtn("Put AI window beside screen") { actions.dockAi() }
+        SmallBtn(if (view.settings.dockAi) "After Ask AI: beside screen" else "After Ask AI: leave it") {
+            actions.changeSettings { it.copy(dockAi = !it.dockAi) }
+        }
+    }
 
     Line()
     Small("Prep: copy the prep packet into a big online AI (such as Claude Opus), then copy its context map and paste it here.", Look.Muted)

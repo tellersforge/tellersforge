@@ -39,4 +39,13 @@ class WikiLibraryTest {
         assertEquals(dir, WikiLibrary.find(setting = dir.path, home = File("/nonexistent")).folder)
         dir.deleteRecursively()
     }
+
+    @Test
+    fun theInstalledAppsBestiaryIsTheLastChoice() {
+        val res = kotlin.io.path.createTempDirectory("res").toFile().also { it.resolve("wiki/Bestiary").mkdirs() }
+        val nowhere = kotlin.io.path.createTempDirectory("start").toFile()
+        val found = WikiLibrary.find(setting = null, home = File("/nonexistent"), start = nowhere, bundled = res.path).folder
+        assertEquals(res.resolve("wiki"), found)
+        res.deleteRecursively(); nowhere.deleteRecursively()
+    }
 }

@@ -141,6 +141,7 @@ fun main() {
             title = AppInfo.NAME,
             state = rememberWindowState(width = 1480.dp, height = 860.dp),
         ) {
+            ai.hostWindow = window
             HostScreen(
                 status, currentCard, paused, seats, game, currentStory?.encounters.orEmpty(), reminders, actions, combatActions,
                 story = currentStory, storyMessage = storyMessage,

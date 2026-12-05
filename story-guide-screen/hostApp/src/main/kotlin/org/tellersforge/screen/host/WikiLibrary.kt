@@ -41,11 +41,15 @@ class WikiLibrary(val folder: File?) {
             setting: String? = System.getenv("TF_WIKI"),
             home: File = File(System.getProperty("user.home")),
             start: File = File(System.getProperty("user.dir")).absoluteFile,
+            /** The installed app's own resources folder (set by the installer's launcher). */
+            bundled: String? = System.getProperty("compose.application.resources.dir"),
         ): WikiLibrary {
             val candidates = buildList {
                 setting?.takeIf { it.isNotBlank() }?.let { add(File(it)) }
                 add(home.resolve("Teller's Forge Screen").resolve("wiki"))
                 generateSequence(start) { it.parentFile }.forEach { add(it.resolve("wiki")) }
+                // Last: the Bestiary that ships inside the installed app.
+                bundled?.takeIf { it.isNotBlank() }?.let { add(File(it).resolve("wiki")) }
             }
             return WikiLibrary(candidates.firstOrNull { isWiki(it) })
         }
