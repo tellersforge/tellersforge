@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -139,6 +141,8 @@ fun main() {
         Window(
             onCloseRequest = ::exitApplication,
             title = AppInfo.NAME,
+            // The Teller's Forge d20 icon in the title bar and taskbar (owner's rule: the d20 icon wherever it's shown small).
+            icon = remember { appIcon() },
             state = rememberWindowState(width = 1480.dp, height = 860.dp),
         ) {
             ai.hostWindow = window
@@ -172,3 +176,8 @@ private fun startHosting(card: GameCard, server: HostServer, announcer: Announce
         HostStatus.Problem(card.name, "Couldn't open the connection: ${e.message}")
     }
 }
+
+/** The d20 icon from the app's own files, or null (the default icon) if it can't be read. */
+private fun appIcon(): BitmapPainter? = runCatching {
+    HostServer::class.java.getResourceAsStream("/web/icon.png")!!.use { javax.imageio.ImageIO.read(it) }.toComposeImageBitmap()
+}.getOrNull()?.let(::BitmapPainter)
