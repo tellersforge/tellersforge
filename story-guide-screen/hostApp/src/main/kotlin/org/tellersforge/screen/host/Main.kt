@@ -23,6 +23,7 @@ import org.tellersforge.screen.game.removeFighter
 import org.tellersforge.screen.game.restore
 import org.tellersforge.screen.game.setAttack
 import org.tellersforge.screen.game.setGroup
+import org.tellersforge.screen.game.setLink
 
 /** The game the host opens until game picking arrives: the Eggs Over Sunburn test game. */
 private const val SAMPLE_GAME = "Eggs Over Sunburn"
@@ -90,6 +91,12 @@ fun main() {
                         if (seatId.isNotEmpty() && seatBook.seats.value.any { it.seatId == seatId && it.heroId == null }) seatBook.giveHero(seatId, hero.id)
                     }
                 }
+                override fun removeHero(heroId: String) {
+                    runCatching {
+                        table.removeHero(heroId)
+                        seatBook.seats.value.filter { it.heroId == heroId }.forEach { seatBook.giveHero(it.seatId, null) }
+                    }
+                }
                 override fun declineHero(startingId: Long) { runCatching { table.declineStartingHero(startingId) } }
                 override fun addStoryHeroes() { runCatching { table.addStoryHeroes() } }
             }
@@ -115,6 +122,7 @@ fun main() {
                 override fun heroChange(heroId: String, change: Change) = safely { table.storyGuideChange(heroId, change) }
                 override fun addCondition(fighterId: String, name: String, rounds: Int) = safely { table.addCondition(fighterId, name, rounds) }
                 override fun removeCondition(fighterId: String, name: String) = safely { table.updateFight { it.removeCondition(fighterId, name) } }
+                override fun setLink(a: String, b: String, linked: Boolean) = safely { table.updateFight { it.setLink(a, b, linked) } }
                 override fun removeFighter(fighterId: String) = safely { table.updateFight { it.removeFighter(fighterId) } }
                 override val bestiaryFolder: String? get() = wiki.folder?.path
                 override fun searchBestiary(query: String) = runCatching { wiki.search(query, limit = 8) }.getOrDefault(emptyList())

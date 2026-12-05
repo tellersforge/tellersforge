@@ -51,6 +51,8 @@ interface CombatActions {
     fun heroChange(heroId: String, change: Change)
     fun addCondition(fighterId: String, name: String, rounds: Int)
     fun removeCondition(fighterId: String, name: String)
+    /** Marks two battle groups as within reach of each other (a bow across the gap), or not. */
+    fun setLink(a: String, b: String, linked: Boolean)
     /** Takes a fighter out of the fight (fled, or added by mistake). */
     fun removeFighter(fighterId: String)
     /** Where the wiki was found, or null when there is none on this computer. */
@@ -102,6 +104,7 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
         Small("Rounds:", Look.Muted)
         Field(conditionRounds, 40) { conditionRounds = it.filter(Char::isDigit).take(2) }
     }
+    GroupLinks(combat, actions)
     if (attacker != null) Small("Now pick the target for ${combat.fighter(attacker!!)?.name}.", Look.Accent)
     combat.attack?.let { a ->
         Small("Players see: ${combat.fighter(a.attackerId)?.name} attacks ${combat.fighter(a.targetId)?.name}", Look.Text)
@@ -164,6 +167,27 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
     }
     Small("Click a name to see its full stats. Greyed out = out of reach of the fighter whose turn it is.", Look.Muted)
     BestiaryPicker(actions, fightGoingOn = true)
+}
+
+/**
+ * Which battle groups can reach each other. A group always reaches itself;
+ * linking two (say "at the bridge" and "on the ridge") puts everyone in both
+ * within reach, for bows, spells or a short dash.
+ */
+@Composable
+private fun GroupLinks(combat: Combat, actions: CombatActions) {
+    val groups = combat.groups
+    if (groups.size < 2) return
+    Small("Groups within reach of each other:", Look.Muted)
+    groups.forEachIndexed { i, a ->
+        groups.drop(i + 1).forEach { b ->
+            val linked = combat.links.any { (x, y) -> (x == a && y == b) || (x == b && y == a) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Small("\"$a\" and \"$b\"", if (linked) Look.Text else Look.Muted, Modifier.width(320.dp))
+                Mini(if (linked) "In reach" else "Out of reach") { actions.setLink(a, b, !linked) }
+            }
+        }
+    }
 }
 
 /**

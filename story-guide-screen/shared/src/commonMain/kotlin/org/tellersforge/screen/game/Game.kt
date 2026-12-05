@@ -93,6 +93,20 @@ class Game(save: GameSave = GameSave()) {
     fun hero(id: String): Hero? = heroesById[id]
 
     /** The Story Guide adds a hero directly. */
+    /**
+     * Takes a hero out of the game (a test hero, or one added by mistake): their
+     * waiting requests and notices go too, and they leave any fight going on.
+     */
+    fun removeHero(heroId: String) {
+        heroesById.remove(heroId) ?: error("No hero $heroId.")
+        requestsById.values.filter { it.heroId == heroId }.forEach { requestsById.remove(it.id) }
+        noticeList.removeAll { it.heroId == heroId }
+        combat?.let { c ->
+            val f = c.fighters.firstOrNull { it.heroId == heroId } ?: return@let
+            combat = if (c.fighters.size == 1) null else c.removeFighter(f.id)
+        }
+    }
+
     fun addHero(hero: Hero) {
         require(hero.id !in heroesById) { "There is already a hero with the id ${hero.id}." }
         heroesById[hero.id] = hero
