@@ -122,12 +122,12 @@ private fun JoinPanel(status: HostStatus, card: GameCard, paused: Boolean, actio
     var copied by remember(card.joinKey) { mutableStateOf(false) }
     when (status) {
         is HostStatus.Hosting -> {
-            val joinText = JoinLink.of(card, status.address, status.port).toText()
+            val joinText = JoinLink.of(card, status.address, status.port).toWebText()
             Title(status.gameName)
             if (paused) StatusLine(Look.Accent, "Hosting paused") else StatusLine(Look.Live, "Hosting on your Wi-Fi")
             Button(if (paused) "Resume hosting" else "Pause hosting") { actions.setPaused(!paused) }
             QrPicture(joinText)
-            Small("Players: scan this with the Teller's Forge app to join.", Look.Text)
+            Small("Players: scan this with the phone's camera (opens the browser) or the Teller's Forge app.", Look.Text)
             Small("Address: ${status.address}:${status.port}", Look.Muted)
             Button(if (copied) "Join link copied" else "Copy join link") {
                 actions.copyJoinLink(joinText)

@@ -36,7 +36,7 @@ dependencies {
 // The sample games (test data) ship inside the host app.
 sourceSets.main {
     resources.srcDir("../sample-game")
-    resources.include("**/story.md", "**/context-map.md", "**/pictures/**")
+    resources.include("**/story.md", "**/context-map.md", "**/pictures/**", "web/**")
 }
 
 tasks.test {
@@ -56,7 +56,7 @@ tasks.register<JavaExec>("aiCheck") {
 // creature picker works without a copy of the wiki. A wiki the Story Guide puts in
 // ~/Teller's Forge Screen/wiki, or TF_WIKI, still wins.
 val appResources = layout.buildDirectory.dir("app-resources")
-val bundleWiki by tasks.registering(Sync::class) {
+val bundleWiki = tasks.register<Sync>("bundleWiki") {
     from("../../wiki/Bestiary") { into("common/wiki/Bestiary"); include("*.md") }
     from("../../wiki/Images") { into("common/wiki/Images"); include("BE-*") }
     into(appResources)
@@ -78,7 +78,7 @@ compose.desktop {
             // Java parts the app uses beyond the basics: the local AI and Whisper (java.net.http),
             // the game's name on the Wi-Fi (java.naming, java.logging), the microphone (java.desktop),
             // and what the network library needs (java.management, jdk.unsupported).
-            modules("java.net.http", "java.naming", "java.logging", "java.management", "jdk.unsupported", "java.desktop")
+            modules("java.instrument", "java.net.http", "java.naming", "java.logging", "java.management", "jdk.unsupported", "java.desktop")
 
             windows {
                 menuGroup = "Teller's Forge"

@@ -7,3 +7,4 @@ The installers are built by Compose's packaging tasks; every setting lives in `h
 - **Bundled Bestiary:** the build copies `wiki/Bestiary/*.md` and the Bestiary pictures (`wiki/Images/BE-*`) into the app (`bundleWiki` task), so the creature picker works without the wiki folder. A wiki folder set in `TF_WIKI`, `~/Teller's Forge Screen/wiki` or above the app still wins.
 - **Java runtime:** each installer carries its own trimmed Java runtime (the `modules(...)` list). If the installed app fails with a missing class, run `.\gradlew.bat :hostApp:suggestRuntimeModules` and add what it lists.
 - **Icons:** `icons/app.ico` (Windows) and `icons/app.png` (Linux) are placeholders (amber "TF" on black) until the real Teller's Forge logo arrives.
+- **Windows Firewall:** the first start asks whether the app may use the network. Choose private networks. A per-user install can't add the rule by itself (that needs an administrator).
