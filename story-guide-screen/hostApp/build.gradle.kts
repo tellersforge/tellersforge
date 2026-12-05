@@ -27,6 +27,12 @@ dependencies {
     testImplementation(libs.ktor.client.cio)
 }
 
+// The sample games (test data) ship inside the host app.
+sourceSets.main {
+    resources.srcDir("../sample-game")
+    resources.include("**/*.json")
+}
+
 tasks.test {
     useJUnitPlatform()
 }

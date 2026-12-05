@@ -12,7 +12,15 @@ import kotlinx.serialization.json.Json
 
 /** One phone's permanent seat at one game. [heroId] is the hero the Story Guide gave it, if any. */
 @Serializable
-data class Seat(val seatId: String, val seatToken: String, val number: Int, val deviceName: String, val heroId: String? = null)
+data class Seat(
+    val seatId: String,
+    val seatToken: String,
+    val number: Int,
+    val deviceName: String,
+    val heroId: String? = null,
+    /** True when the Story Guide uses this device as the shared Table screen. */
+    val table: Boolean = false,
+)
 
 /**
  * The list of seats for one game, saved as `seats.json` in the game's folder,
@@ -43,6 +51,11 @@ class SeatBook(private val file: File) {
     @Synchronized
     fun giveHero(seatId: String, heroId: String?) =
         update(state.value.map { if (it.seatId == seatId) it.copy(heroId = heroId) else it })
+
+    /** The Story Guide makes a device the Table screen (no hero, display only), or a player screen again. */
+    @Synchronized
+    fun setTable(seatId: String, table: Boolean) =
+        update(state.value.map { if (it.seatId == seatId) it.copy(table = table, heroId = if (table) null else it.heroId) else it })
 
     /** The Story Guide removes a seat (lost phone, player left). */
     @Synchronized

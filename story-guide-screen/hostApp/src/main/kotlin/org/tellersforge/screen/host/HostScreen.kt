@@ -40,6 +40,7 @@ import org.tellersforge.screen.AppInfo
 import org.tellersforge.screen.connect.GameCard
 import org.tellersforge.screen.connect.JoinLink
 import org.tellersforge.screen.game.Change
+import org.tellersforge.screen.game.Encounter
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.screens.Look
@@ -60,6 +61,7 @@ interface HostActions {
     fun newJoinCode()
     fun removeSeat(seatId: String)
     fun giveHero(seatId: String, heroId: String?)
+    fun setTable(seatId: String, table: Boolean)
     fun change(heroId: String, change: Change)
     fun approve(requestId: Long)
     fun decline(requestId: Long)
@@ -70,7 +72,17 @@ interface HostActions {
  * the right. The Story Guide sees everything; nothing here goes to the Table screen.
  */
 @Composable
-fun HostScreen(status: HostStatus, card: GameCard, paused: Boolean, seats: List<Seat>, game: GameSave, actions: HostActions) {
+fun HostScreen(
+    status: HostStatus,
+    card: GameCard,
+    paused: Boolean,
+    seats: List<Seat>,
+    game: GameSave,
+    encounters: List<Encounter>,
+    reminders: List<String>,
+    actions: HostActions,
+    combatActions: CombatActions,
+) {
     Row(Modifier.fillMaxSize().background(Look.Background).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Panel(Modifier.width(320.dp).fillMaxHeight()) {
             JoinPanel(status, card, paused, actions)
@@ -79,6 +91,8 @@ fun HostScreen(status: HostStatus, card: GameCard, paused: Boolean, seats: List<
         }
         Panel(Modifier.weight(1f).fillMaxHeight()) {
             RequestPanel(game, actions)
+            CombatPanel(game, encounters, reminders, combatActions)
+            Divider()
             game.heroes.forEach { HeroCard(it, actions) }
             Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
         }
@@ -120,13 +134,16 @@ private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, actions: HostAction
     if (seats.isEmpty()) Small("No players have joined yet.", Look.Muted)
     seats.sortedBy { it.number }.forEach { seat ->
         val hero = heroes.firstOrNull { it.id == seat.heroId }
-        Small("Seat ${seat.number}: ${seat.deviceName}", Look.Text)
+        Small("Seat ${seat.number}: ${seat.deviceName}${if (seat.table) " · Table screen" else ""}", Look.Text)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button("Hero: ${hero?.name ?: "none"}  ›") {
-                // Cycle: none → first hero → second hero → … → none.
-                val ids = listOf<String?>(null) + heroes.map { it.id }
-                actions.giveHero(seat.seatId, ids[(ids.indexOf(seat.heroId) + 1) % ids.size])
+            if (!seat.table) {
+                Button("Hero: ${hero?.name ?: "none"}  ›") {
+                    // Cycle: none → first hero → second hero → … → none.
+                    val ids = listOf<String?>(null) + heroes.map { it.id }
+                    actions.giveHero(seat.seatId, ids[(ids.indexOf(seat.heroId) + 1) % ids.size])
+                }
             }
+            Button(if (seat.table) "Make player screen" else "Make Table screen") { actions.setTable(seat.seatId, !seat.table) }
             Button("Remove") { actions.removeSeat(seat.seatId) }
         }
     }

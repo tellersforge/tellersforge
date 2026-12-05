@@ -18,6 +18,9 @@ import org.tellersforge.screen.connect.SeatTicket
 import org.tellersforge.screen.connect.SheetReply
 import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.Request
+import org.tellersforge.screen.game.adjust
+import org.tellersforge.screen.game.changeCreature
+import org.tellersforge.screen.game.setAttack
 
 /** Step 4 and 5: a real host and the real phone code track a hero together. */
 class SheetTest {
@@ -123,5 +126,39 @@ class SheetTest {
         val reopened = store.table(card)
         reopened.addSampleHeroesIfEmpty() // must not reset the heroes
         assertEquals(5, reopened.view.value.heroes.first { it.id == "captain-sweatpants" }.stat("Life")!!.current)
+    }
+}
+
+/** Milestone 2: the phone sees the fight, but only what a player should. */
+class BattleSheetTest {
+    private val store = GameStore(Files.createTempDirectory("tf-games").toFile())
+    private val card = store.openOrCreate("The Ember Bridge")
+    private val seats = store.seatBook(card)
+    private val table = store.table(card).apply { addSampleHeroesIfEmpty() }
+    private val server = HostServer({ card }, seats, table)
+    private val http = HttpClient(CIO)
+    private val phone = HostClient(http)
+
+    @AfterTest
+    fun tidyUp() {
+        server.stop()
+        http.close()
+    }
+
+    @Test
+    fun phoneSeesTheMatchupWithVagueEnemyHealth() = runBlocking {
+        val link = JoinLink.of(card, "127.0.0.1", server.start(48110))
+        val ticket = assertIs<Answer.Yes<SeatTicket>>(phone.join(link, "Pixel 8")).value
+        seats.giveHero(ticket.seatId, "captain-sweatpants")
+
+        assertNull(assertIs<Answer.Yes<SheetReply>>(phone.sheet(ticket, 0)).value.battle, "No fight, no battle view.")
+
+        table.startSampleFight()
+        table.updateFight { c -> c.changeCreature("creature:ember-brute") { it.adjust("Life", -12) }.setAttack("creature:ember-brute", "hero:captain-sweatpants") }
+        val battle = assertIs<Answer.Yes<SheetReply>>(phone.sheet(ticket, 0)).value.battle!!
+        assertEquals("Ember Brute", battle.attacker?.name)
+        assertEquals("badly hurt", battle.attacker?.health)
+        assertEquals("8 / 8", battle.target?.life)
+        assertTrue(battle.yourTurn, "Captain Sweatpants has the highest Courage (13).")
     }
 }

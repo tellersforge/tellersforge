@@ -88,8 +88,8 @@ class HostServer(private val card: () -> GameCard, private val seats: SeatBook, 
                 post("/tf/sheet") {
                     val ask = call.read(SheetAsk.serializer()) ?: return@post
                     val seat = call.seatFor(ask.seat) ?: return@post
-                    val (hero, notices, waiting) = table.sheetFor(seat.heroId, ask.afterNotice)
-                    call.respondJson(SheetReply.serializer(), SheetReply(seat.number, hero, notices, waiting))
+                    val reply = if (seat.table) table.tableFor(seat.number, card().name) else table.sheetFor(seat.number, seat.heroId, ask.afterNotice)
+                    call.respondJson(SheetReply.serializer(), reply)
                 }
                 post("/tf/ask") {
                     val ask = call.read(ChangeAsk.serializer()) ?: return@post

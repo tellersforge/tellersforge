@@ -1,10 +1,12 @@
 package org.tellersforge.screen.connect
 
 import kotlinx.serialization.Serializable
+import org.tellersforge.screen.game.BattleView
 import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.Notice
 import org.tellersforge.screen.game.Request
+import org.tellersforge.screen.game.TableView
 
 /** A phone asks to join, using what it read from the QR code. */
 @Serializable
@@ -52,6 +54,10 @@ data class SheetReply(
     val hero: Hero? = null,
     val notices: List<Notice> = emptyList(),
     val waiting: List<Request> = emptyList(),
+    /** The fight as this player sees it, or null when nobody is fighting. */
+    val battle: BattleView? = null,
+    /** Set when the Story Guide made this device the Table screen: show this instead of a hero sheet. */
+    val table: TableView? = null,
 )
 
 /** A player asks for a change to their own hero. It waits for the Story Guide. */

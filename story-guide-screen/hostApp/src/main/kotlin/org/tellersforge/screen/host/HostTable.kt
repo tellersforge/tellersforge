@@ -5,7 +5,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
+import org.tellersforge.screen.connect.SheetReply
 import org.tellersforge.screen.game.Change
+import org.tellersforge.screen.game.Combat
+import org.tellersforge.screen.game.Condition
+import org.tellersforge.screen.game.Creature
+import org.tellersforge.screen.game.Encounter
+import org.tellersforge.screen.game.StoryPack
 import org.tellersforge.screen.game.Game
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
@@ -19,7 +25,7 @@ import org.tellersforge.screen.game.Stat
  * shuts down. Phones and the Story Guide's clicks both come through here,
  * one at a time.
  */
-class HostTable(private val file: File) {
+class HostTable(private val file: File, private val pack: StoryPack? = null) {
     private val json = Json { prettyPrint = true }
     private val game = Game(load())
     private val state = MutableStateFlow(game.save())
@@ -44,18 +50,72 @@ class HostTable(private val file: File) {
     @Synchronized
     fun addHero(hero: Hero) = changed { game.addHero(hero) }
 
-    /** What one phone may see: only its own hero, its new notices and its waiting requests. */
+    /** What one phone may see: only its own hero, its new notices, its waiting requests and its view of the fight. */
     @Synchronized
-    fun sheetFor(heroId: String?, afterNotice: Long) = Triple(
-        heroId?.let(game::hero),
-        heroId?.let { game.noticesSince(it, afterNotice) }.orEmpty(),
-        heroId?.let(game::requestsFor).orEmpty(),
+    fun tableFor(seatNumber: Int, gameName: String) = SheetReply(seatNumber = seatNumber, table = game.tableView(gameName))
+
+    @Synchronized
+    fun sheetFor(seatNumber: Int, heroId: String?, afterNotice: Long) = SheetReply(
+        seatNumber = seatNumber,
+        hero = heroId?.let(game::hero),
+        notices = heroId?.let { game.noticesSince(it, afterNotice) }.orEmpty(),
+        waiting = heroId?.let(game::requestsFor).orEmpty(),
+        battle = heroId?.let(game::battleViewFor),
     )
 
-    /** Adds made-up sample heroes to an empty game, so there is something to test with. */
+    // Combat. Every change is saved at once, like everything else.
+
+    /** Starts a fight with every hero and the sample creatures. */
+    @Synchronized
+    fun startSampleFight() = changed { game.startCombat(game.heroes.map { it.id }, sampleCreatures()) }
+
+    /** Starts one of the story pack's encounters with every hero. */
+    @Synchronized
+    fun startEncounter(encounterId: String) =
+        changed { game.startCombat(game.heroes.map { it.id }, (pack ?: error("No story pack loaded.")).creaturesFor(encounterId)) }
+
+    @Synchronized
+    fun endFight() = changed { game.endCombat() }
+
+    @Synchronized
+    fun nextTurn(): List<Condition> = changed { game.nextTurn() }
+
+    @Synchronized
+    fun updateFight(change: (Combat) -> Combat) = changed { game.updateCombat(change) }
+
+    @Synchronized
+    fun addCondition(fighterId: String, name: String, rounds: Int) = changed { game.addCondition(fighterId, name, rounds) }
+
+    /** Made-up creatures for testing, until encounters come from the game data. */
+    private fun sampleCreatures() = listOf(
+        Creature(
+            "ember-brute", "Ember Brute",
+            listOf(Stat("Life", 18, 18), Stat("Attack", 12, 12), Stat("Parry", 8, 8), Stat("Dodge", 7, 7), Stat("Armour", 2, 2), Stat("Courage", 9, 9)),
+            "Damage 1d6+2. Big, slow, smoulders when angry.",
+        ),
+        Creature(
+            "ash-rat-1", "Ash Rat",
+            listOf(Stat("Life", 4, 4), Stat("Attack", 9, 9), Stat("Parry", 5, 5), Stat("Dodge", 9, 9), Stat("Armour", 0, 0), Stat("Courage", 7, 7)),
+            "Damage 1d4. Bites, then runs.",
+        ),
+        Creature(
+            "ash-rat-2", "Ash Rat 2",
+            listOf(Stat("Life", 4, 4), Stat("Attack", 9, 9), Stat("Parry", 5, 5), Stat("Dodge", 9, 9), Stat("Armour", 0, 0), Stat("Courage", 7, 7)),
+            "Damage 1d4. Bites, then runs.",
+        ),
+    )
+
+    /** The story pack's encounters, for the "Start a fight" buttons. */
+    val encounters: List<Encounter> get() = pack?.encounters.orEmpty()
+
+    /** Adds the story pack's heroes (or two made-up ones) to an empty game, so there is something to test with. */
     @Synchronized
     fun addSampleHeroesIfEmpty() {
         if (game.heroes.isNotEmpty()) return
+        if (pack != null && pack.heroes.isNotEmpty()) {
+            changed { pack.heroes.forEach(game::addHero) }
+            return
+        }
         changed {
             game.addHero(
                 Hero(

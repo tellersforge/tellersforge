@@ -30,6 +30,30 @@ data class GameSave(
     val notices: List<Notice> = emptyList(),
     val nextId: Long = 1,
     val nextNotice: Long = 1,
+    val combat: Combat? = null,
+)
+
+/** One fighter as a player sees them: an enemy's health only in words, a hero's Life only to its own player. */
+@Serializable
+data class FighterView(val name: String, val side: Side, val health: String? = null, val life: String? = null)
+
+/** One fighter on the Table screen. */
+@Serializable
+data class TableFighter(val name: String, val side: Side, val group: String = "", val isTurn: Boolean = false, val health: String? = null)
+
+/** The Table screen: the game's name and, in a fight, the turn order. No buttons, nothing private. */
+@Serializable
+data class TableView(val gameName: String, val round: Int? = null, val fighters: List<TableFighter> = emptyList())
+
+/** The battle as one player sees it: the two fighters involved, whose turn, and their own conditions. */
+@Serializable
+data class BattleView(
+    val round: Int,
+    val turnName: String,
+    val yourTurn: Boolean,
+    val attacker: FighterView? = null,
+    val target: FighterView? = null,
+    val yourConditions: List<String> = emptyList(),
 )
 
 /**
@@ -47,8 +71,12 @@ class Game(save: GameSave = GameSave()) {
     private var nextId = save.nextId
     private var nextNotice = save.nextNotice
 
+    /** The fight in progress, or null when nobody is fighting. */
+    var combat: Combat? = save.combat
+        private set
+
     /** A copy of everything, ready to save. */
-    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice)
+    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice, combat)
 
     /** The requests one hero's player is still waiting on. */
     fun requestsFor(heroId: String): List<Request> = requestsById.values.filter { it.heroId == heroId }
@@ -118,6 +146,94 @@ class Game(save: GameSave = GameSave()) {
     /** The Story Guide turns a new hero down. */
     fun declineStartingHero(id: Long) {
         startingById.remove(id) ?: error("No new hero is waiting with number $id.")
+    }
+
+    /**
+     * Starts a fight with these heroes and creatures, sorted by Courage (highest first).
+     * A hero's Courage comes from their sheet.
+     */
+    fun startCombat(heroIds: List<String>, creatures: List<Creature>): Combat {
+        val heroFighters = heroIds.map { id ->
+            val hero = heroOrFail(id)
+            Fighter(id = "hero:$id", name = hero.name, side = Side.HEROES, courage = hero.stat("Courage")?.current ?: 0, heroId = id)
+        }
+        val enemyFighters = creatures.map { c ->
+            Fighter(id = "creature:${c.id}", name = c.name, side = Side.ENEMIES, courage = c.stat("Courage")?.current ?: 0, creature = c)
+        }
+        return Combat.start(heroFighters + enemyFighters).also { combat = it }
+    }
+
+    fun endCombat() {
+        combat = null
+    }
+
+    /** Any change to the fight that doesn't need to tell players (order, groups, attacker and target). */
+    fun updateCombat(change: (Combat) -> Combat): Combat {
+        val updated = change(combat ?: error("There is no fight going on."))
+        combat = updated
+        return updated
+    }
+
+    /** Next turn. When conditions run out, the Story Guide gets them back as reminders and the player is told. */
+    fun nextTurn(): List<Condition> {
+        val result = (combat ?: error("There is no fight going on.")).nextTurn()
+        combat = result.combat
+        result.endedConditions.forEach { c ->
+            result.combat.fighter(c.fighterId)?.heroId?.let { notify(it, "${c.name} has worn off") }
+        }
+        return result.endedConditions
+    }
+
+    /** A condition such as Poisoned for 3 rounds. A hero's player is told at once. */
+    fun addCondition(fighterId: String, name: String, rounds: Int) {
+        val updated = updateCombat { it.addCondition(fighterId, name, rounds) }
+        updated.fighter(fighterId)?.heroId?.let { notify(it, "${name.trim()}, $rounds rounds (Story Guide)") }
+    }
+
+    /** What one player sees of the fight, or null when there is none. Other heroes' Life is never shown. */
+    fun battleViewFor(heroId: String): BattleView? {
+        val c = combat ?: return null
+        fun view(f: Fighter?): FighterView? = f?.let {
+            when {
+                it.creature != null -> {
+                    val life = it.creature.stat("Life")
+                    FighterView(it.name, it.side, health = life?.let { l -> Combat.health(l.current, l.full).words })
+                }
+                it.heroId == heroId -> FighterView(it.name, it.side, life = hero(heroId)?.stat("Life")?.let { l -> "${l.current} / ${l.full}" })
+                else -> FighterView(it.name, it.side)
+            }
+        }
+        val me = c.fighters.firstOrNull { it.heroId == heroId }
+        val attack = c.attack
+        return BattleView(
+            round = c.round,
+            turnName = c.current?.name.orEmpty(),
+            yourTurn = me != null && c.current?.id == me.id,
+            attacker = view(attack?.let { c.fighter(it.attackerId) } ?: c.current),
+            target = view(attack?.let { c.fighter(it.targetId) }),
+            yourConditions = me?.let { m -> c.conditionsOf(m.id).map { "${it.name}, ${it.roundsLeft} rounds" } }.orEmpty(),
+        )
+    }
+
+    /**
+     * What the shared Table screen shows: whose turn it is and who stands where.
+     * Enemies' health only in words; heroes' health never.
+     */
+    fun tableView(gameName: String): TableView {
+        val c = combat ?: return TableView(gameName)
+        return TableView(
+            gameName = gameName,
+            round = c.round,
+            fighters = c.fighters.mapIndexed { i, f ->
+                TableFighter(
+                    name = f.name,
+                    side = f.side,
+                    group = f.group,
+                    isTurn = i == c.turn,
+                    health = f.creature?.stat("Life")?.let { Combat.health(it.current, it.full).words },
+                )
+            },
+        )
     }
 
     /** Notices for one hero after a given number: the "While you were away" list. */

@@ -32,7 +32,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.tellersforge.screen.AppInfo
+import org.tellersforge.screen.game.BattleView
 import org.tellersforge.screen.game.Change
+import org.tellersforge.screen.game.FighterView
+import org.tellersforge.screen.game.Side
+import org.tellersforge.screen.game.TableView
 import org.tellersforge.screen.screens.Look
 
 /** First page: join a game by scanning the host's QR code, or by pasting its join link. */
@@ -98,6 +102,7 @@ fun SheetPage(
             }
         }
     }
+    view.battle?.let { BattleCard(it) }
     view.message?.let { Line(it, Look.Accent, small = true, modifier = Modifier.clickable(onClick = onDismissMessage)) }
 
     val hero = view.hero
@@ -133,6 +138,84 @@ fun SheetPage(
     view.recent.forEach { Line(it.text, Look.Muted, small = true) }
     Button(if (keepScreenOn) "Keep screen on: On" else "Keep screen on: Off") { onKeepScreenOn(!keepScreenOn) }
     Button("Leave this game", onLeave)
+}
+
+/**
+ * The fight, the way a classic console battle screen shows it: only the two
+ * fighters involved, facing each other. Enemies show "healthy, hurt, badly hurt",
+ * never numbers; only your own hero shows Life.
+ */
+@Composable
+fun BattleCard(battle: BattleView) {
+    Column(
+        Modifier.fillMaxWidth().border(1.dp, if (battle.yourTurn) Look.Accent else Look.Frame, RoundedCornerShape(4.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Line(
+            if (battle.yourTurn) "\u25b6 Your turn \u00b7 Round ${battle.round}" else "${battle.turnName}'s turn \u00b7 Round ${battle.round}",
+            if (battle.yourTurn) Look.Accent else Look.Muted,
+        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
+            FighterBox(battle.attacker, Modifier.weight(1f))
+            if (battle.target != null) Line("VS", Look.Muted, small = true)
+            if (battle.target != null) FighterBox(battle.target, Modifier.weight(1f))
+        }
+        battle.yourConditions.forEach { Line(it, Look.Accent, small = true) }
+    }
+}
+
+@Composable
+private fun FighterBox(f: FighterView?, modifier: Modifier) {
+    if (f == null) return
+    Column(
+        modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Line(f.name, if (f.side == Side.ENEMIES) Look.Accent else Look.Text)
+        f.health?.let { Line(it, Look.Muted, small = true) }
+        f.life?.let { Line("Life $it", Look.Text, small = true) }
+    }
+}
+
+/**
+ * The shared Table screen: no buttons, no touch controls. The Story Guide decides
+ * what it shows. In a fight: whose turn it is and who stands where. Heroes' health never shows.
+ */
+@Composable
+fun TablePage(view: TableView, link: Link) {
+    Box(Modifier.fillMaxSize().background(Look.Background).safeDrawingPadding().padding(24.dp)) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            BasicText(view.gameName, style = TextStyle(color = Look.Text, fontSize = 34.sp, fontWeight = FontWeight.SemiBold))
+            if (link != Link.LIVE) Line(if (link == Link.PAUSED) "Waiting for the Story Guide…" else "Reconnecting…", Look.Accent, small = true)
+            if (view.round == null) {
+                Line("Table screen", Look.Muted)
+            } else {
+                Line("Round ${view.round}", Look.Accent)
+                view.fighters.forEach { f ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .border(1.dp, if (f.isTurn) Look.Accent else Look.Frame, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BasicText(
+                            (if (f.isTurn) "\u25b6 " else "   ") + f.name,
+                            modifier = Modifier.weight(1f),
+                            style = TextStyle(
+                                color = if (f.isTurn) Look.Accent else if (f.side == Side.ENEMIES) Look.Muted else Look.Text,
+                                fontSize = 24.sp,
+                                fontWeight = if (f.isTurn) FontWeight.SemiBold else FontWeight.Normal,
+                            ),
+                        )
+                        f.health?.let { Line(it, Look.Muted) }
+                        if (f.group.isNotBlank()) Line("  \u00b7 ${f.group}", Look.Muted, small = true)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
