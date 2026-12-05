@@ -48,7 +48,14 @@ data class TableFighter(val name: String, val side: Side, val group: String = ""
 
 /** The Table screen: the game's name and, in a fight, the turn order. No buttons, nothing private. */
 @Serializable
-data class TableView(val gameName: String, val round: Int? = null, val fighters: List<TableFighter> = emptyList())
+data class TableView(
+    val gameName: String,
+    val round: Int? = null,
+    val fighters: List<TableFighter> = emptyList(),
+    /** The enemy in the spotlight and its picture key, so the Table screen can show what the heroes face. */
+    val spotlightName: String? = null,
+    val spotlightPicture: String? = null,
+)
 
 /** The battle as one player sees it: the two fighters involved, whose turn, and their own conditions. */
 @Serializable
@@ -268,8 +275,21 @@ class Game(save: GameSave = GameSave()) {
                     health = f.creature?.stat("Life")?.let { Combat.health(it.current, it.full).words },
                 )
             },
-        )
+        ).let { view -> spotlight(c)?.let { view.copy(spotlightName = it.name, spotlightPicture = it.creature!!.picture) } ?: view }
     }
+
+    /**
+     * Which enemy the Table screen shows: one in the attack being made (the
+     * attacker first), otherwise the enemy whose turn it is. Only enemies with a picture.
+     */
+    private fun spotlight(c: Combat): Fighter? {
+        fun pictured(id: String?) = id?.let(c::fighter)?.takeIf { it.creature?.picture?.isNotEmpty() == true }
+        return pictured(c.attack?.attackerId) ?: pictured(c.attack?.targetId) ?: pictured(c.current?.id)
+    }
+
+    /** Picture keys the Table screen may ask for right now: the pictures of creatures in the fight. */
+    fun picturesInPlay(): Set<String> =
+        combat?.fighters.orEmpty().mapNotNull { it.creature?.picture?.takeIf(String::isNotEmpty) }.toSet()
 
     /** Notices for one hero after a given number: the "While you were away" list. */
     fun noticesSince(heroId: String, afterNumber: Long = 0): List<Notice> =

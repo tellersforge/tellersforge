@@ -38,6 +38,11 @@ import org.tellersforge.screen.game.FighterView
 import org.tellersforge.screen.game.Side
 import org.tellersforge.screen.game.TableView
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -207,7 +212,7 @@ private fun FighterBox(f: FighterView?, modifier: Modifier) {
  * what it shows. In a fight: whose turn it is and who stands where. Heroes' health never shows.
  */
 @Composable
-fun TablePage(view: TableView, link: Link) {
+fun TablePage(view: TableView, link: Link, picture: ByteArray? = null) {
     Box(Modifier.fillMaxSize().background(Look.Background).safeDrawingPadding().padding(24.dp)) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText(view.gameName, style = TextStyle(color = Look.Text, fontSize = 34.sp, fontWeight = FontWeight.SemiBold))
@@ -216,6 +221,19 @@ fun TablePage(view: TableView, link: Link) {
                 Line("Table screen", Look.Muted)
             } else {
                 Line("Round ${view.round}", Look.Accent)
+                // The enemy in the spotlight, as big as fits: what the heroes are facing.
+                val image = remember(picture) {
+                    picture?.let { runCatching { decodeScaled(it, 1600)?.asImageBitmap() }.getOrNull() }
+                }
+                if (image != null) {
+                    Image(
+                        bitmap = image,
+                        contentDescription = view.spotlightName,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    )
+                    view.spotlightName?.let { Line(it, Look.Accent) }
+                }
                 view.fighters.forEach { f ->
                     Row(
                         Modifier.fillMaxWidth()
@@ -239,6 +257,15 @@ fun TablePage(view: TableView, link: Link) {
             }
         }
     }
+}
+
+/** Decodes a picture no bigger than [maxSide] pixels a side, so a huge wiki image can't run the tablet out of memory. */
+private fun decodeScaled(bytes: ByteArray, maxSide: Int): android.graphics.Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
 }
 
 @Composable

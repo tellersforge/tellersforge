@@ -18,7 +18,18 @@ class WikiLibrary(val folder: File?) {
         val dir = folder?.resolve("Bestiary") ?: return@lazy emptyList()
         dir.listFiles { f -> f.isFile && f.name.endsWith(".md") }.orEmpty()
             .mapNotNull { f -> runCatching { Bestiary.read(f.nameWithoutExtension, f.readText()) }.getOrNull() }
+            .map { e -> if (hasRealPicture(e.creature.picture)) e else e.copy(creature = e.creature.copy(picture = "")) }
             .sortedBy { it.creature.name.lowercase() }
+    }
+
+    /**
+     * Many wiki pictures are still 1-pixel placeholders. A picture smaller than
+     * 1 KB counts as none, so the Table screen doesn't show an empty square.
+     */
+    private fun hasRealPicture(key: String): Boolean {
+        if (!key.startsWith("wiki/")) return false
+        val file = folder?.resolve(key.removePrefix("wiki/")) ?: return false
+        return file.isFile && file.length() >= 1024
     }
 
     fun search(query: String, limit: Int = 30) = Bestiary.search(creatures, query, limit)

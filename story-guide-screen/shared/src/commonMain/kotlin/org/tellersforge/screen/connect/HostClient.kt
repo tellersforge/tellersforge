@@ -1,6 +1,7 @@
 package org.tellersforge.screen.connect
 
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -67,6 +68,25 @@ class HostClient(private val http: HttpClient) {
     /** Send up a new hero for the Story Guide to accept. */
     suspend fun sendHero(ticket: SeatTicket, name: String, stats: List<Stat>, items: List<Item> = emptyList()): Answer<StartingHero> =
         post(ticket.host, ticket.port, "/tf/hero", HeroAsk.serializer(), HeroAsk(ticket.check(), name, stats, items), StartingHero.serializer())
+
+    /** The Table screen fetches a creature's picture (only ones in the fight are served). */
+    suspend fun picture(ticket: SeatTicket, key: String): Answer<ByteArray> {
+        val response = try {
+            http.post("http://${hostForUrl(ticket.host)}:${ticket.port}/tf/picture") {
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(PictureAsk.serializer(), PictureAsk(ticket.check(), key)))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return Answer.NoHost("Can't reach the Story Guide's computer.")
+        }
+        return when {
+            response.status == HttpStatusCode.ServiceUnavailable -> Answer.Paused
+            response.status.isSuccess() -> Answer.Yes(response.body<ByteArray>())
+            else -> Answer.No(RefusalText.NO_PICTURE)
+        }
+    }
 
     private fun SeatTicket.check() = SeatCheck(gameId, seatId, seatToken)
 

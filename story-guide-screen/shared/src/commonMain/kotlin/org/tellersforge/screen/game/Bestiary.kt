@@ -66,7 +66,9 @@ object Bestiary {
             .firstOrNull { it.isNotBlank() && !it.startsWith("*") && !it.startsWith("!") && !it.startsWith("#") }
             ?.let { plain(it) }.orEmpty()
 
-        return Entry(Creature(id, name, stats, notes), catalogue, tags, summary, threat)
+        val picture = lines.firstNotNullOfOrNull { Regex("""!\[[^\]]*]\(\.\./(Images/[^)\s]+)\)""").find(it)?.groupValues?.get(1) }
+            ?.let { "wiki/$it" }.orEmpty()
+        return Entry(Creature(id, name, stats, notes, picture), catalogue, tags, summary, threat)
     }
 
     /** Finds creatures by name, tag or catalogue number. Whole-word name matches come first ("pit" finds Pit Dog before Spitting Cobra). */

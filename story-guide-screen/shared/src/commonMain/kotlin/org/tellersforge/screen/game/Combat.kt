@@ -11,7 +11,17 @@ enum class Side { HEROES, ENEMIES }
  * [notes] holds anything else from the stat block, such as "Damage 1d6+2".
  */
 @Serializable
-data class Creature(val id: String, val name: String, val stats: List<Stat>, val notes: String = "") {
+data class Creature(
+    val id: String,
+    val name: String,
+    val stats: List<Stat>,
+    val notes: String = "",
+    /**
+     * Where its picture is, for the Table screen: "wiki/Images/…jpg" (a file in
+     * the wiki folder) or "story/pictures/…" (a file in the story zip). Empty for none.
+     */
+    val picture: String = "",
+) {
     fun stat(name: String): Stat? = stats.firstOrNull { it.name == name }
 }
 

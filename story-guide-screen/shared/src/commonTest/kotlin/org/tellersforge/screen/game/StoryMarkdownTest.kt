@@ -54,6 +54,7 @@ class StoryMarkdownTest {
         assertTrue(shark.notes.startsWith("Great bite"))
         assertEquals(mapOf("mill-rat" to 2, "landshark" to 1), p.encounters.single().creatures)
         assertEquals("pictures/rat.jpg", r.pictures["creature:mill-rat"])
+        assertEquals("story/pictures/rat.jpg", rat.picture)
     }
 
     @Test
