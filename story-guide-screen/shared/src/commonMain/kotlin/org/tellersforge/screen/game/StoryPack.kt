@@ -1,6 +1,28 @@
 package org.tellersforge.screen.game
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
+/**
+ * Which edition of the rules a story uses. The app never rolls dice, so this
+ * doesn't change any maths in the app today; it tells the Story Guide (and later
+ * the AI helper and any check helpers) which scale the numbers are on.
+ * The d100 rules aren't finished yet.
+ */
+@Serializable
+enum class DiceSystem(val label: String) {
+    @SerialName("d20") D20("d20"),
+    @SerialName("d100") D100("d100");
+
+    companion object {
+        /** "d20", "D100", "d 100" → the system; null for anything else. */
+        fun parse(text: String): DiceSystem? = when (text.lowercase().replace(" ", "")) {
+            "d20" -> D20
+            "d100", "d%" -> D100
+            else -> null
+        }
+    }
+}
 
 /**
  * A ready-made fight from a story: which creatures, how many, and where.
@@ -24,6 +46,7 @@ data class StoryPack(
     val heroes: List<Hero> = emptyList(),
     val creatures: List<Creature> = emptyList(),
     val encounters: List<Encounter> = emptyList(),
+    val dice: DiceSystem = DiceSystem.D20,
 ) {
     fun creature(id: String) = creatures.firstOrNull { it.id == id }
 

@@ -7,6 +7,7 @@ package org.tellersforge.screen.game
  *     # Eggs Over Sunburn
  *     - **Licence:** CC BY 4.0
  *     - **Credits:** Written by …
+ *     - **Dice:** d20               (or d100; d20 when left out)
  *
  *     ## Heroes
  *     ### The Scout Drifter
@@ -55,6 +56,8 @@ object StoryMarkdown {
         val credits = field(top, "Credits")
             ?: throw StoryProblem("$title: add a \"- **Credits:**\" line under the title.")
 
+        val dice = field(top, "Dice")?.let { DiceSystem.parse(it) ?: throw StoryProblem("$title: the Dice line must say d20 or d100, not \"$it\".") }
+            ?: DiceSystem.D20
         val sections = sections(lines, "## ")
         val pictures = mutableMapOf<String, String>()
 
@@ -72,7 +75,7 @@ object StoryMarkdown {
         dupes(heroes.map { it.id }, "heroes", title)
         dupes(creatures.map { it.id }, "creatures", title)
         dupes(encounters.map { it.id }, "encounters", title)
-        return Result(StoryPack(title, licence, credits, heroes, creatures, encounters), pictures)
+        return Result(StoryPack(title, licence, credits, heroes, creatures, encounters, dice), pictures)
     }
 
     /** "The Scout Drifter" → "the-scout-drifter". */

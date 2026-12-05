@@ -242,10 +242,12 @@ fun TablePage(view: TableView, link: Link, picture: ByteArray? = null) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BasicText(
-                            (if (f.isTurn) "\u25b6 " else "   ") + f.name,
+                            // Enemies are set in from the right side of the name column, like the host's tracker,
+                            // so the two sides read apart without greying anyone out.
+                            (if (f.isTurn) "\u25b6 " else "   ") + (if (f.side == Side.ENEMIES) "      " else "") + f.name,
                             modifier = Modifier.weight(1f),
                             style = TextStyle(
-                                color = if (f.isTurn) Look.Accent else if (f.side == Side.ENEMIES) Look.Muted else Look.Text,
+                                color = if (f.isTurn) Look.Accent else Look.Text,
                                 fontSize = 24.sp,
                                 fontWeight = if (f.isTurn) FontWeight.SemiBold else FontWeight.Normal,
                             ),

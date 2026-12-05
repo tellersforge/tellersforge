@@ -43,6 +43,7 @@ import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.Encounter
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
+import org.tellersforge.screen.game.DiceSystem
 import org.tellersforge.screen.game.StoryPack
 import org.tellersforge.screen.screens.Look
 
@@ -151,6 +152,7 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
     } else {
         Small(story.name, Look.Text)
         Small("${story.heroes.size} heroes · ${story.creatures.size} creatures · ${story.encounters.size} encounters", Look.Muted)
+        Small("Dice: ${story.dice.label}" + if (story.dice == DiceSystem.D100) " (the d100 rules aren't finished yet; numbers are tracked the same way)" else "", Look.Muted)
         Small("Licence: ${story.licence}", Look.Muted)
         Small("Credits: ${story.credits}", Look.Muted)
         val missing = story.heroesMissingFrom(heroes).size
