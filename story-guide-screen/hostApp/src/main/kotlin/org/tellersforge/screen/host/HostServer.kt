@@ -59,6 +59,7 @@ class HostServer(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val playPage: ByteArray? by lazy { HostServer::class.java.getResourceAsStream("/web/play.html")?.use { it.readBytes() } }
+    private val iconPng: ByteArray? by lazy { HostServer::class.java.getResourceAsStream("/web/icon.png")?.use { it.readBytes() } }
     private var server: EmbeddedServer<*, *>? = null
 
     /**
@@ -87,6 +88,10 @@ class HostServer(
                     val page = playPage ?: return@get call.respond(HttpStatusCode.NotFound)
                     call.response.header(HttpHeaders.CacheControl, "no-store")
                     call.respondBytes(page, ContentType.Text.Html.withCharset(Charsets.UTF_8))
+                }
+                get("/icon.png") {
+                    val icon = iconPng ?: return@get call.respond(HttpStatusCode.NotFound)
+                    call.respondBytes(icon, ContentType.Image.PNG)
                 }
                 get("/tf/hello") {
                     val game = card()

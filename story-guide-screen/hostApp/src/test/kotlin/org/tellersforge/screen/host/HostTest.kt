@@ -72,6 +72,7 @@ class HostTest {
                 assertTrue("/tf/sheet" in text && "/tf/join" in text, "The page uses the same doors as the phone app.")
                 assertFalse(text.contains(card.joinKey), "The page itself never carries the join key.")
                 assertEquals(text, client.get("http://127.0.0.1:$port/").bodyAsText(), "The plain address leads to the page.")
+                assertEquals("image/png", client.get("http://127.0.0.1:$port/icon.png").headers["Content-Type"], "The page's icon is the d20.")
             }
         } finally {
             server.stop()
