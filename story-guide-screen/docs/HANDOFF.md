@@ -10,7 +10,7 @@
 - **Milestone 2 (combat):** built: `shared/.../game/Combat.kt`, the host's `CombatPanel.kt`, the phone's battle card and a basic Table screen, plus the Eggs Over Sunburn test pack in `sample-game/`. 54 automatic checks.
 - **Milestone 3 (wiki game data):** in progress. Done: `shared/.../game/Bestiary.kt` reads wiki Bestiary pages, `hostApp/.../WikiLibrary.kt` finds the wiki, the combat panel has a creature picker, and stories open as zips (`StoryMarkdown.kt`, `StoryZip.kt`, format in `docs/story-pack.md`). 79 automatic checks.
 - **Milestone 3:** done and merged (PRs 8 to 14).
-- **Milestone 4 (AI helper):** built: context maps from a big online AI (`shared/.../ai/ContextMap.kt`), the layered live context (`LiveContext.kt`), prompts and packets (`Prompts.kt`), Accept / Edit / Decline cards (`Suggestion.kt`), travel encounter rolls (`Travel.kt`); on the host `AiDesk.kt`, `LocalAi.kt` (Ollama and Whisper), `Listener.kt` (microphone), `AiHelper.kt` and the third-column `AiPanel.kt`. The test story ships with a test map (`sample-game/eggs-over-sunburn/context-map.md`). `:hostApp:aiCheck` checks it against the real Ollama without the window. Full guide: `ai-helper.md`. 109 automatic checks.
+- **Milestone 4 (AI helper):** built: context maps from a big online AI (`shared/.../ai/ContextMap.kt`), the layered live context (`LiveContext.kt`), prompts and packets (`Prompts.kt`), Accept / Edit / Decline cards (`Suggestion.kt`), travel encounter rolls (`Travel.kt`); on the host `AiDesk.kt`, `LocalAi.kt` (Ollama and Whisper), `Listener.kt` (microphone), `AiHelper.kt` and the third-column `AiPanel.kt`. The test story ships with a test map (`sample-game/eggs-over-sunburn/context-map.md`). `:hostApp:aiCheck` checks it against the real Ollama without the window. Full guide: `ai-helper.md`. 113 automatic checks.
 - The app lives in the public Teller's Forge project on GitHub, in the folder `story-guide-screen/`.
 
 ## What works (checked 2026-12-05)
@@ -40,7 +40,7 @@ Milestones are checkpoints only. The first test version is everything in the con
 
 - Cloud sessions can't download from Google's Android site (dl.google.com is blocked), so the full Gradle build only runs on the Windows PC. The shared game logic can be checked in the cloud with a small stand-alone Kotlin build that points at `shared/src/*/kotlin/org/tellersforge/screen/game`.
 
-- The build prints a deprecation warning for `compose.desktop.currentOs` in `hostApp/build.gradle.kts`. It still works. Replace it when the Compose plugin offers the new form.
+- `compose.desktop.currentOs` was replaced by plain Compose dependencies (2026-12-05), as the Compose 1.13 plugin asks.
 - Windows path length: this repo needs `git config core.longpaths true`, because some source paths are long.
 - Debian builds and the installers are untested.
 

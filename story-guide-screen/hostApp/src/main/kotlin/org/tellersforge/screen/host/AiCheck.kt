@@ -38,13 +38,14 @@ fun main() {
 
     step("Scene and travel")
     desk.setScene("sunburn-springs")
-    println("OK: scene is ${map.scene(desk.notes.value.sceneId)?.name}")
+    println("OK: the party starts at ${map.scene(desk.notes.value.sceneId)?.name}")
     val travel = desk.travelTo("geyser-basins")
-    println("OK: ${travel.describe("Geyser Basins")}")
+    println("OK: ${travel.describe("Geyser Basins")}; the party is now at ${map.scene(desk.notes.value.sceneId)?.name}")
     desk.notes.value.cards.forEach { println("   Card waiting: ${it.text} -> ${it.effect.describe(table.view.value, story.pack)}") }
 
     step("Layered context")
     desk.setScene("sunburn-springs")
+    println("OK: party moved back to Sunburn Springs (no roll) for the rest of the check")
     listOf(
         "Okay, you're all at the springs, the cook is frying eggs.",
         "I want to ask the cook if anyone has come up the road today.",

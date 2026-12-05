@@ -38,4 +38,19 @@ class TextBoxTest {
         waitForIdle()
         box.assertTextEquals("")
     }
+
+    @Test
+    fun fastTypingKeepsEveryLetterWhenThePanelLagsBehind() = runDesktopComposeUiTest {
+        // Seen on the PC test: "Marla Test" typed fast came out as "Mala Test".
+        var outside by mutableStateOf("")
+        val sent = mutableListOf<String>()
+        setContent { TextBox(outside, 200) { sent += it } } // the panel doesn't keep up yet
+        val box = onNode(hasSetTextAction())
+        "Marla Test".forEach { box.performTextInput(it.toString()) }
+        waitForIdle()
+        // Now the panel catches up late, replaying old values: the field must keep everything.
+        sent.toList().forEach { outside = it; waitForIdle() }
+        box.assertTextEquals("Marla Test")
+        assertEquals("Marla Test", sent.last())
+    }
 }

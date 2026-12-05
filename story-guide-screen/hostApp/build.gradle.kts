@@ -14,7 +14,11 @@ kotlin {
 
 dependencies {
     implementation(project(":shared"))
-    implementation(compose.desktop.currentOs)
+    // Compose for the desktop window. These hold the screen libraries for every desktop system;
+    // packaging drops the ones the target doesn't need (replaces the deprecated compose.desktop.currentOs).
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.server.core)  // the host listens on the home Wi-Fi
     implementation(libs.ktor.server.cio)

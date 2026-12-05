@@ -86,3 +86,6 @@ Every decision about the app, with its date. Newest at the bottom.
 - **Name check, round 3:** possessives ("Wren's", "Sniper’s", "Universalists'") and plain plurals ("Roaches") of known names count as known; round 2 dropped nearly every tip over them.
 - **Where the party is:** every live and summary prompt starts with "THE PARTY IS AT: …" and the AI is told never to place the party, a tip or an event anywhere else ("Can go on to" places are only where they might go next).
 - **Text box check:** `TextBoxTest` types into the new text box in a Compose UI test (no clicks), so it runs with `:hostApp:test`.
+- **Same event, any target:** two AI ideas that share two or more key words count as the same event even when aimed at different heroes ("a geyser erupts and scalds…" twice).
+- **Warnings cleared:** `compose.desktop.currentOs` replaced by plain Compose dependencies (the plugin's own advice); the phone's text boxes moved to the newer text field too.
+- **Text boxes keep every letter:** the newer text field keeps its own text and the screen's copy lags behind fast typing, so late echoes reset the field ("Marla" became "Mala" on the phone). `rememberSyncedTextState` (shared) remembers each value the field sent until it comes back and only takes the screen's value when it is a real change, such as clearing after "Add". Host and phone use it.
