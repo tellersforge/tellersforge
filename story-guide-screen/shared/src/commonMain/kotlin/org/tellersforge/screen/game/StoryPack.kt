@@ -27,6 +27,20 @@ data class StoryPack(
 ) {
     fun creature(id: String) = creatures.firstOrNull { it.id == id }
 
+    /**
+     * The story's heroes that a game doesn't have yet. A hero counts as already
+     * there when the id or the name matches (ignoring case and a leading "The"),
+     * so a save made before ids changed never gets a second copy.
+     */
+    fun heroesMissingFrom(existing: List<Hero>): List<Hero> = heroes.filter { h ->
+        existing.none { e -> e.id == h.id || sameName(e.name, h.name) || sameName(e.id, h.id) }
+    }
+
+    private fun sameName(a: String, b: String): Boolean {
+        fun key(x: String) = x.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim().removePrefix("the ").trim()
+        return key(a) == key(b)
+    }
+
     /** The creatures of one encounter, numbered when there is more than one of a kind ("Pit Dog 2"). */
     fun creaturesFor(encounterId: String): List<Creature> {
         val encounter = encounters.firstOrNull { it.id == encounterId } ?: error("No encounter $encounterId.")

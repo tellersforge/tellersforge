@@ -88,4 +88,18 @@ class StoryPackTest {
         assertTrue(store.storyFile(card).isFile)
         z.delete()
     }
+
+    @Test
+    fun anOlderSaveWithOldHeroIdsGetsNoDuplicates() {
+        val store = GameStore(Files.createTempDirectory("tf-games").toFile())
+        val table = store.table(store.openOrCreate("Old save"), pack)
+        // Heroes as the older JSON test pack named them.
+        listOf("scout-drifter" to "The Scout Drifter", "universalist" to "The Universalist").forEach { (id, name) ->
+            table.addHero(pack.heroes.first { it.name == name }.copy(id = id))
+        }
+        assertEquals(listOf("The Scout Sniper"), pack.heroesMissingFrom(table.view.value.heroes).map { it.name })
+        assertEquals(1, table.addStoryHeroes())
+        assertEquals(0, table.addStoryHeroes())
+        assertEquals(3, table.view.value.heroes.size)
+    }
 }
