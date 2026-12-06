@@ -1,6 +1,6 @@
-# Teller's Forge
+# Teller's Forge 100
 
-*This is the d100 edition (Teller's Forge 100): the same pages with every rolled-against number and modifier multiplied by 5. How it was converted: [About the d100 edition](Rules/00-about-the-d100-edition.md). The d20 edition starts at the main [Home](../Home.md) page.*
+*This is Teller's Forge 100, the d100 edition: the same pages with every rolled-against number and modifier multiplied by 5. How it was converted: [About Teller's Forge 100](Rules/00-about-the-d100-edition.md). The d20 edition, Teller's Forge 20, starts at the main [Home](../Home.md) page.*
 
 
 Teller's Forge is an open tabletop roleplaying game for every era, from the stone age to the far future: a 3d100 roll-under system where you play a person, not a pile of numbers. This wiki is its complete home. Every rule, skill, power, weapon, piece of gear, species and creature has its own page, and every page's numbers come from the same data the Rules' stat tables are built from.

@@ -1,8 +1,8 @@
-# About the d100 edition (Teller's Forge 100)
+# About Teller's Forge 100 (the d100 edition)
 
 *Set: Core*
 
-This folder is the Teller's Forge Core rulebook for percentile dice (d100). The words are the d20 rulebook's words, chapter for chapter. Only the numbers change. The d20 rulebook is in [Rules](../../Rules/01-before-you-begin.md) and is not changed by this folder.
+This folder is the Teller's Forge Core rulebook for percentile dice: Teller's Forge 100. The d20 edition is Teller's Forge 20. The words are the d20 rulebook's words, chapter for chapter. Only the numbers change. The d20 rulebook is in [Rules](../../Rules/01-before-you-begin.md) and is not changed by this folder.
 
 ### The one conversion rule
 
