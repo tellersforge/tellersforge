@@ -92,7 +92,7 @@ bash /mnt/remaster/build/dev/status.sh            # progress
 5. **Backlog milestones M0 to M8.** These cover the Plasma layouts (Classic, Parchment, Typewriter, Archive, Noir, Cartographer), setup wizards, sync and publishing tools.
 6. **Open decisions for the owner** (ask one at a time):
    - palette numbers
-   - a trademark check on the name CLAROS
+   - a trademark check on the name CLAROS (if it fails, the fallback name is "Teller's Forge OS", decided 2026-12-05)
    - a licence for the CLAROS code
    - when and how to release
 
