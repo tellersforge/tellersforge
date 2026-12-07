@@ -8,7 +8,7 @@ Every texture is painted in code at load time from noise. No picture files.
 |---|---|---|---|
 | [Tavern Table](tavern-table/) | Fantasy | oak plank table, parchment, tooled leather with saddle stitching, aged brass | Approved by Danny 2026-12-07 |
 | [Wildlands](wildlands/) | Post-apocalyptic | barn boards, manila card with masking tape, ripped notebook page, rusted corrugated steel, chipped porcelain enamel, stains | Approved by Danny 2026-12-07 |
-| [Deep Hauler](hauler/) | Far-future sci-fi | rubber deck mat, brushed aluminium, worn hazard paint, frosted backlit acrylic | First preview 2026-12-07 |
+| [Deep Hauler](hauler/) | Far-future sci-fi | rubber deck mat, brushed aluminium, worn hazard paint, frosted backlit acrylic keys, black screen | Approved by Danny 2026-12-07 |
 
 Shared code: `lib/textures.js` holds the helpers (seeded random, value noise, fBm, cellular noise) and the first painters (plank table, parchment, leather, brass).
 
@@ -30,3 +30,7 @@ Rules from Danny's reviews (apply to every skin):
 - Grain lines never cross or overlap; the fine fibres run along the year rings.
 - No moire: fine detail is sized in screen pixels and never goes below about one screen pixel.
 - Rust is speckles at screen-pixel size over a light tint, not a solid painted coat.
+- Status lights are real LEDs; an off LED still shows as a dark lens in its bezel.
+- Lit and unlit states must differ clearly (an unlit key is much darker than a lit one).
+- No visible repeating tiles; a surface that would show a repeat is painted at its own size.
+- Era-true hardware: on an old-style screen there are no buttons on the glass; its keys sit just off the screen, lined up with the rows they act on.
