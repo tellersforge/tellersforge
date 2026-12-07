@@ -72,7 +72,8 @@ h1,h2,h3{font-family:Rye,Georgia,serif;font-weight:400;margin:0;line-height:1.1}
 .enc span{color:var(--faded);font-size:14.5px}
 input.find{font:15px "Courier Prime",monospace;color:var(--ink);background:rgba(255,250,235,.3);border:0;border-bottom:1.5px solid rgba(42,37,32,.6);padding:6px 4px;width:min(320px,100%)}
 input.find:focus{outline:none;border-bottom-color:var(--rust)}
-.card{margin-top:16px}.card .paper{padding:16px 18px;background-color:#e2d3ad}
+.card{margin-top:16px}.card .paper{padding:14px 18px 18px 30px;background:#efe4c2 var(--nb) 0 0/100% 100% no-repeat}
+.card .stats{grid-auto-rows:32px}.card h3{line-height:32px;margin:0!important}
 .stats{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center}
 .stats b{font-weight:400;font-variant-numeric:tabular-nums;font-size:16px;white-space:nowrap}
 .pm{display:flex;gap:6px}.pm .btn{width:34px;min-height:30px;padding:0;font-size:18px}
@@ -228,11 +229,27 @@ function dressButtons(seed){
     b.style.backgroundSize='auto,auto,100% 100%';
   });
 }
+// lifted sections (the hero card) are a page ripped from a notebook,
+// painted to the card's size with a blue rule under each row of text
+function dressNotebook(seed){
+  const dpr=window.devicePixelRatio||1;
+  document.querySelectorAll('.card').forEach((sh,i)=>{
+    const p=sh.querySelector('.paper'), pr=p.getBoundingClientRect();
+    const rows=[...p.querySelectorAll('h3, .stats > span:first-child, .stats > span:nth-child(3n+1)')];
+    const ys=[...new Set(rows.map(e=>Math.round(e.getBoundingClientRect().bottom-pr.top)-4))];
+    ys.sort((a,b)=>a-b); const step=ys.length>2?ys[2]-ys[1]:32; let first=ys[0], last=ys[ys.length-1];
+    while(first-step>8){first-=step;ys.push(first);} while(last+step<pr.height-4){last+=step;ys.push(last);}
+    const c=X.notebook(Math.round(pr.width*dpr),Math.round(pr.height*dpr),seed*3+i,{scale:dpr,lines:ys,margin:22});
+    p.style.setProperty('--nb',`url(${c.toDataURL('image/jpeg',0.92)})`);
+    p.style.clipPath=X.rippedEdge(seed*5+i);
+    sh.style.transform=`rotate(${(((T.mulberry32(seed+i)()-.5))*1.2).toFixed(2)}deg)`;
+  });
+}
 let busy=false, seed=1207;
 async function paint(s){
   if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
   const t0=performance.now();
-  drawQR(s); dressCards(s); dressButtons(s); await wait();
+  drawQR(s); dressCards(s); dressButtons(s); dressNotebook(s); await wait();
   const card=X.manila(512,s+11); root.setProperty('--tx-card',`url(${url(card,true)})`); fit(card,'sw-card',1); await wait();
   const dp=window.devicePixelRatio||1, steel=X.corrugated(Math.round(512*dp),Math.round(192*dp),s+91,{scale:dp}); root.setProperty('--tx-steel',`url(${url(steel,true)})`); {const c=document.getElementById('sw-steel');c.width=Math.round(c.clientWidth*dp);c.height=Math.round(170*dp);fit(steel,'sw-steel',1);} await wait();
   const en=X.enamel(512,256,s+47); root.setProperty('--tx-enamel',`url(${url(en,true)})`); fit(en,'sw-enamel',1); await wait();

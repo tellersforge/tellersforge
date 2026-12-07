@@ -141,6 +141,67 @@
     g.putImageData(im, 0, 0); return c;
   }
 
+  // =====================================================================
+  // 5. NOTEBOOK PAGE (painted for one card at its own size)
+  //    Yellowed ruled paper: a pale base that ages to a deeper yellow-brown
+  //    toward the edges and in soft blotches, a few foxing spots, faint
+  //    fibres, faded blue rules placed exactly under each row of text, and a
+  //    faded red margin line. Painted at screen resolution (opt.scale).
+  // =====================================================================
+  function notebook(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, lines: [], margin: 0, base: '#efe4c2', aged: '#c9ab6e', rule: 'rgba(92,128,168,', red: 'rgba(176,84,72,' }, opt || {});
+    const S = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const blot = Fbm(3, 2, 5, r), fine = Fbm(30, 12, 2, r), B = hex(opt.base), A = hex(opt.aged);
+    const fox = []; for (let k = 0; k < 6; k++) fox.push([r() * W, r() * H, lerp(1.5, 5, r()) * S]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / W, v = y / H, i = (y * W + x) * 4;
+      const de = Math.min(x, y, W - x, H - y) / S;                 // distance to edge, page px
+      let age = (1 - sstep(0, 26, de)) * 0.55 + sstep(0.45, 0.8, blot(u, v)) * 0.35 + 0.12;
+      for (const [fx, fy, fr] of fox) { const q = Math.hypot(x - fx, y - fy) / fr; if (q < 1) age += (1 - q) * 0.5; }
+      const col = mix3(B, A, clamp01(age)), k = 1 + (fine(u, v) - 0.5) * 0.05 + (r() - 0.5) * 0.03;
+      d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    g.save(); g.scale(S, S);
+    const w = W / S, h = H / S;
+    // rules: faded, and fainter where the ink has worn
+    for (const ly of opt.lines) {
+      for (let x = 0; x < w; x += 6) {
+        g.strokeStyle = opt.rule + lerp(0.28, 0.5, fine(x / w, ly / h)) + ')'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x, ly + 0.5); g.lineTo(x + 6.2, ly + 0.5); g.stroke();
+      }
+    }
+    if (opt.margin) { g.strokeStyle = opt.red + '0.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(opt.margin + 0.5, 0); g.lineTo(opt.margin + 0.5, h); g.stroke(); }
+    // a few fibres
+    g.lineCap = 'round';
+    for (let n = 0; n < w * h / 60; n++) {
+      const x = r() * w, y = r() * h, a = r() * Math.PI, L = lerp(2, 6, r());
+      g.strokeStyle = `rgba(120,90,45,${lerp(0.04, 0.1, r())})`; g.lineWidth = 0.5;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
+    }
+    g.restore();
+    return c;
+  }
+
+  // Ripped-out edge: the side torn from the spiral is ragged and frayed
+  // (deep uneven bites plus little hanging tabs where the paper tore around
+  // the wire holes); the other three sides are clean cuts with tiny wear.
+  function rippedEdge(seed) {
+    const r = mulberry32(seed), pts = [], n = 60, small = () => (r() * 1.2).toFixed(1);
+    pts.push(`14px ${small()}px`);
+    for (let i = 1; i <= 30; i++) pts.push(`${(i / 30 * 100).toFixed(1)}% ${small()}px`);
+    for (let i = 1; i <= 20; i++) pts.push(`calc(100% - ${small()}px) ${(i / 20 * 100).toFixed(1)}%`);
+    for (let i = 29; i >= 1; i--) pts.push(`${(i / 30 * 100).toFixed(1)}% calc(100% - ${small()}px)`);
+    for (let i = n; i >= 0; i--) {
+      const y = (i / n * 100).toFixed(2);
+      let b = lerp(3, 10, r());                              // ragged tear
+      if (i % 6 === 3) b = lerp(0, 2, r());                 // a tab left by a wire hole
+      if (r() < 0.12) b += lerp(2, 5, r());                 // a deeper rip
+      pts.push(`${b.toFixed(1)}px ${y}%`);
+    }
+    return `polygon(${pts.join(',')})`;
+  }
+
   // Masking tape strip as a CSS clip-path: torn, ragged short ends.
   function tapeEdge(seed) {
     const r = mulberry32(seed), L = [], R = [], n = 9;
@@ -148,5 +209,5 @@
     return `polygon(${L.join(',')},${R.join(',')})`;
   }
 
-  global.TFWild = { barnBoards, manila, corrugated, enamel, tapeEdge };
+  global.TFWild = { barnBoards, manila, corrugated, enamel, tapeEdge, notebook, rippedEdge };
 })(window);
