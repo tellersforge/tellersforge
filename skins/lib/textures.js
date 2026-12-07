@@ -166,9 +166,11 @@
     W = PW / sc; H = PH / sc;
     // rows of planks
     const rows = []; let y = -r() * 120;
-    while (y < H) { const h = lerp(150, 240, r()); rows.push({ top: y, h }); y += h; }
+    if (opt.oneBoard) rows.push({ top: -1, h: H + 2 });                    // one solid board filling the canvas (a signboard)
+    else while (y < H) { const h = lerp(150, 240, r()); rows.push({ top: y, h }); y += h; }
     for (const row of rows) {
-      row.boards = []; let x = -r() * 900;
+      row.boards = []; let x = opt.oneBoard ? -2 : -r() * 900;
+      if (opt.oneBoard) { row.boards.push(mkBoard(x, W + 4, row)); continue; }
       while (x < W) { const L = lerp(700, 2300, r()); row.boards.push(mkBoard(x, L, row)); x += L; }
     }
     function mkBoard(x0, L, row) {
@@ -181,6 +183,7 @@
         // fibre sizes are set in SCREEN pixels: the finest fibre is about 1 screen
         // pixels across, never thinner, or the lines beat against the pixel grid (moire)
         fib: Grid(6, Math.max(8, Math.min(70, Math.round(row.h * sc / 2))), rr), fib2: Grid(30, Math.max(16, Math.min(300, Math.round(row.h * sc / 0.9))), rr),
+        tarS: opt.pitch ? Fbm(10, 3, 4, rr) : null, tarD: opt.pitch ? Cells(14, 3, 1, rr) : null,
         crack: opt.cracks ? Grid(3, 26, rr) : null, crackMask: opt.cracks ? Fbm(4, 2, 3, rr) : null,
         knots: []
       };
@@ -206,6 +209,24 @@
     }
     const L = opt.light, D = opt.dark;
     const GAP = [13, 6, 2];
+    // opt.pitch: ship deck seams caulked with oakum (opt.gap = half width in page px)
+    // The seam is packed with oakum: hemp fibre soaked in tar, twisted into a
+    // strand and driven in. It shows as a near-black glossy filling, the twist
+    // and fibres faint under the tar, sunk a little below the boards
+    // (shadowed next to each board edge), with small hard gloss on each twist.
+    const GW = opt.gap || 1.25, OAK = [30, 22, 15], TARHI = [150, 135, 112], hseed = (seed * 2654435761) | 0;
+    const fibre = (a, b) => { let n = Math.imul(a, 0x27d4eb2d) ^ Math.imul(b + 0x9e37, 0x165667b1) ^ hseed; n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b); n ^= n >>> 13; return (n >>> 0) / 4294967296 - 0.5; };
+    const seamCol = (e, along, across, side) => {
+      const t = clamp01(e / GW);                                   // 0 = middle of the seam, 1 = board edge
+      const tw = ((along + side * t * GW * 0.9) / (GW * 1.6) + 8) % 1;  // twist of the strand: one slant across the whole seam, about one seam width per turn
+      // soaked in tar: nearly black, the twist and fibres only faintly showing,
+      // and glossy, so the round top of each twist catches a small hard highlight
+      const sw = Math.sin(tw * Math.PI);
+      let k = 0.8 + 0.3 * sw + fibre(Math.floor(along * sc / 4), Math.floor(across * sc)) * 0.18;
+      k *= 1 - sstep(0.55, 1, t) * 0.6;                            // sunk below the board edge
+      const gloss = sstep(0.82, 0.97, sw) * (1 - sstep(0.1, 0.6, t)) * 0.55 + (1 - sstep(0, 0.15, t)) * 0.12;
+      return [lerp(OAK[0] * k, TARHI[0], gloss), lerp(OAK[1] * k, TARHI[1], gloss), lerp(OAK[2] * k, TARHI[2], gloss)];
+    };
     // the grain at any point of a board (page pixels: px across the page, gl down from the row top)
     function grainAt(b, row, px, gl) {
       const u = (px - b.x0) / 2400, v = gl / row.h;
@@ -278,10 +299,10 @@
         }
         // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
         const edY = Math.min(eT, eB);
-        if (edY < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
+        if (edY < GW - aa) { const q = opt.pitch ? seamCol(edY, px, py, eT < eB ? 1 : -1) : GAP; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255; continue; }
         const edX = Math.min(lx, len - lx) - fx;
-        if (edX < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
-        const gapMix = 1 - Math.min(sstep(1.25 - aa, 1.25 + aa, edY), sstep(1.25 - aa, 1.25 + aa, edX));
+        if (edX < GW - aa) { const q = opt.pitch ? seamCol(edX, py, px, lx < len / 2 ? 1 : -1) : GAP; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255; continue; }
+        const gapMix = 1 - Math.min(sstep(GW - aa, GW + aa, edY), sstep(GW - aa, GW + aa, edX));
         // gl = height in the board, ignoring the edge shapes: an edge is
         // just where the saw cut, so it cuts across the grain; the grain must
         // not copy the edge's shape (each board's grain is its own)
@@ -305,6 +326,17 @@
         const endD = Math.min(lx, len - lx); t -= (1 - sstep(0, 40, endD)) * 0.3;
         t = clamp01(t);
         let R = lerp(D[0], L[0], t) * b.hue, G = lerp(D[1], L[1], t) * b.hue, B = lerp(D[2], L[2], t);
+        // tar stains beside the seams (opt.pitch): hot pitch spilled and smeared
+        // when the seams were payed, then scraped off, leaving a dark, warm stain
+        // soaked into the wood: patchy along the seam, fading away from it, with
+        // the odd drop a little further out
+        if (b.tarS) {
+          const sd = Math.min(eT, eB) - GW, su = lx / len, sv = ly / row.h;
+          const smear = sstep(0.38, 0.6, b.tarS(su, sv)) * (1 - sstep(0, 10 + 12 * b.tarS(su * 3, 0.5), sd));
+          const dr = b.tarD(su, sv), drop = (1 - sstep(0.06, 0.09, dr.f1)) * (dr.id > 0.72 ? 1 : 0) * (1 - sstep(6, 26, sd));
+          const ta = Math.min(0.8, smear * 0.7 + drop * 0.7);
+          if (ta > 0) { R = lerp(R, 34, ta); G = lerp(G, 24, ta); B = lerp(B, 14, ta); }
+        }
         // bevel: lit top edge, shaded bottom edge
         if (eT < 3.2) { R += 26; G += 17; B += 10; }
         if (eB < 3.2) { R *= 0.5; G *= 0.5; B *= 0.5; }
@@ -342,7 +374,7 @@
   //    larger cell layer, colour "spottyness" from fBm, lit from a height map.
   // =====================================================================
   function leather(size, seed, opt) {
-    opt = Object.assign({ base: '#4a2516', crease: '#1c0c06', cells: 46, randomness: 0.85, spotty: 0.35, emboss: 0.45, saturation: 0.7, brightness: 1.1, feather: 1 }, opt || {});
+    opt = Object.assign({ base: '#4a2516', crease: '#1c0c06', cells: 46, randomness: 0.85, spotty: 0.35, emboss: 0.45, saturation: 0.7, brightness: 1.1, feather: 1, bigCrease: 1 }, opt || {});
     const r = mulberry32(seed), c = canvas(size, size), g = c.getContext('2d'), im = g.createImageData(size, size), d = im.data;
     const small = Cells(opt.cells, opt.cells, opt.randomness, r), big = Cells(7, 7, 1, r);
     const tone = Fbm(4, 4, 5, r), warp = Fbm(3, 3, 3, r), wrinkle = Fbm(2, 16, 3, r);
@@ -352,7 +384,7 @@
       // domain warp (Quilez): bend the cell grid a little so it isn't regular
       u += (warp(u, w) - 0.5) * 0.04; w += (warp(w + 0.37, u + 0.11) - 0.5) * 0.04;
       const s = small(u, w), ss = sstep(0.0, 0.24, s.f2 - s.f1), sid = s.id;
-      const bg = big(u, w), bc = 1 - sstep(0.0, 0.05, bg.f2 - bg.f1);
+      const bg = big(u, w), bc = (1 - sstep(0.0, 0.05, bg.f2 - bg.f1)) * opt.bigCrease; // opt.bigCrease fades the large creases
       const wr = wrinkle(u, w);
       const k = y * size + x;
       h[k] = ss * 0.55 + Math.sqrt(Math.max(0, 1 - s.f1)) * 0.25 - bc * 0.6 - Math.abs(wr - 0.5) * 0.25;
