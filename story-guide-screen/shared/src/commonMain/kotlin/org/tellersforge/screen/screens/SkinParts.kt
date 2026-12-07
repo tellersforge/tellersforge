@@ -623,7 +623,8 @@ fun SkinButton(
                     val p = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
                     clipPath(p) {
                         drawRect(Color(0xFFB8973F))
-                        tiled(brass, off = Offset(keyOf(text) % 300f, keyOf(text) % 120f))
+                        // the brass grain a little calmer than the preview, so it never breaks up the letters
+                        tiled(brass, off = Offset(keyOf(text) % 300f, keyOf(text) % 120f), alpha = 0.7f)
                         // polished metal mirrors the room: a bright band, a hard drop to dark, a soft rise
                         // (sheen kept softer than the preview: on small buttons the bright band washed out the letters)
                         drawRect(Brush.verticalGradient(0f to Color(0x59FFFAE1), 0.38f to Color(0x33FFF6CD), 0.47f to Color(0x08FFF0BE),
@@ -641,8 +642,8 @@ fun SkinButton(
                 }
                 .defaultMinSize(minHeight = minH)
                 .padding(horizontal = padH, vertical = padV),
-                Look.style(Color(0xFF1A0F04), if (small) 14.sp else 14.5.sp, FontWeight.SemiBold).copy(fontFamily = SkinFonts.alegreya,
-                    shadow = androidx.compose.ui.graphics.Shadow(Color(0x40FFEBB4), Offset(0f, dpr), 0f)),
+                // no light under-shadow here: on the desktop it smeared parts of the letters (PC test 2026-12-07)
+                Look.style(Color(0xFF1A0F04), if (small) 14.5.sp else 15.sp, FontWeight.SemiBold).copy(fontFamily = SkinFonts.alegreya),
                 focused,
             )
         }

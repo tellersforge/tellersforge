@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import org.tellersforge.screen.AppInfo
 import org.tellersforge.screen.connect.GameCard
@@ -126,32 +127,43 @@ fun HostScreen(
                 // Columns that fit the window: the side columns give up width first, and the middle
                 // never gets narrower than MIN_MAIN (below that, the whole row scrolls sideways).
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                val room = maxWidth - gap * (if (aiPanel != null) 4 else 3)
-                val joinW = (room * 0.26f).coerceIn(250.dp, 320.dp)
-                val aiW = if (aiPanel != null) (room * 0.28f).coerceIn(300.dp, 360.dp) else 0.dp
-                val narrow = room - joinW - aiW < MIN_MAIN
-                val rowWidth = if (narrow) joinW + aiW + MIN_MAIN + gap * (if (aiPanel != null) 4 else 3) else maxWidth
-                Row(
-                    Modifier.then(if (narrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
-                        .width(rowWidth).fillMaxHeight().padding(gap),
-                    horizontalArrangement = Arrangement.spacedBy(gap),
-                ) {
-                    Panel("join", Modifier.width(joinW).fillMaxHeight()) {
-                        JoinPanel(status, card, paused, actions)
-                        Divider()
-                        SeatPanel(seats, game.heroes, actions)
-                        Divider()
-                        StoryPanel(story, storyMessage, game.heroes, skin, game.skin != null, actions)
+                    // Three columns when they fit. On a smaller window the AI helper moves under the join
+                    // column; only if even two columns don't fit does the row scroll sideways.
+                    val joinW = ((maxWidth - gap * 4) * 0.26f).coerceIn(250.dp, 320.dp)
+                    val aiW = ((maxWidth - gap * 4) * 0.28f).coerceIn(300.dp, 360.dp)
+                    val three = aiPanel != null && maxWidth - gap * 4 - joinW - aiW >= MIN_MAIN
+                    val leftW = if (aiPanel != null && !three) max(joinW, 300.dp) else joinW
+                    val narrow = maxWidth - gap * 3 - leftW < MIN_MAIN && !three
+                    val rowWidth = if (narrow) leftW + MIN_MAIN + gap * 3 else maxWidth
+                    val join: @Composable (Modifier) -> Unit = { m ->
+                        Panel("join", m) {
+                            JoinPanel(status, card, paused, actions)
+                            Divider()
+                            SeatPanel(seats, game.heroes, actions)
+                            Divider()
+                            StoryPanel(story, storyMessage, game.heroes, skin, game.skin != null, actions)
+                        }
                     }
-                    Panel("main", Modifier.weight(1f).fillMaxHeight()) {
-                        RequestPanel(game, actions)
-                        CombatPanel(game, encounters, reminders, combatActions)
-                        Divider()
-                        game.heroes.forEach { HeroCard(it, actions) }
-                        Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
+                    Row(
+                        Modifier.then(if (narrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
+                            .width(rowWidth).fillMaxHeight().padding(gap),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                    ) {
+                        if (aiPanel != null && !three) {
+                            Column(Modifier.width(leftW).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                                join(Modifier.fillMaxWidth().weight(1f))
+                                Panel("ai", Modifier.fillMaxWidth().weight(1f)) { aiPanel() }
+                            }
+                        } else join(Modifier.width(joinW).fillMaxHeight())
+                        Panel("main", Modifier.weight(1f).fillMaxHeight()) {
+                            RequestPanel(game, actions)
+                            CombatPanel(game, encounters, reminders, combatActions)
+                            Divider()
+                            game.heroes.forEach { HeroCard(it, actions) }
+                            Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
+                        }
+                        if (aiPanel != null && three) Panel("ai", Modifier.width(aiW).fillMaxHeight()) { aiPanel() }
                     }
-                    if (aiPanel != null) Panel("ai", Modifier.width(aiW).fillMaxHeight()) { aiPanel() }
-                }
                 }
             }
         }
