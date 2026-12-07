@@ -372,7 +372,7 @@
   //    larger cell layer, colour "spottyness" from fBm, lit from a height map.
   // =====================================================================
   function leather(size, seed, opt) {
-    opt = Object.assign({ base: '#4a2516', crease: '#1c0c06', cells: 46, randomness: 0.85, spotty: 0.35, emboss: 0.45, saturation: 0.7, brightness: 1.1, feather: 1 }, opt || {});
+    opt = Object.assign({ base: '#4a2516', crease: '#1c0c06', cells: 46, randomness: 0.85, spotty: 0.35, emboss: 0.45, saturation: 0.7, brightness: 1.1, feather: 1, bigCrease: 1 }, opt || {});
     const r = mulberry32(seed), c = canvas(size, size), g = c.getContext('2d'), im = g.createImageData(size, size), d = im.data;
     const small = Cells(opt.cells, opt.cells, opt.randomness, r), big = Cells(7, 7, 1, r);
     const tone = Fbm(4, 4, 5, r), warp = Fbm(3, 3, 3, r), wrinkle = Fbm(2, 16, 3, r);
@@ -382,7 +382,7 @@
       // domain warp (Quilez): bend the cell grid a little so it isn't regular
       u += (warp(u, w) - 0.5) * 0.04; w += (warp(w + 0.37, u + 0.11) - 0.5) * 0.04;
       const s = small(u, w), ss = sstep(0.0, 0.24, s.f2 - s.f1), sid = s.id;
-      const bg = big(u, w), bc = 1 - sstep(0.0, 0.05, bg.f2 - bg.f1);
+      const bg = big(u, w), bc = (1 - sstep(0.0, 0.05, bg.f2 - bg.f1)) * opt.bigCrease; // opt.bigCrease fades the large creases
       const wr = wrinkle(u, w);
       const k = y * size + x;
       h[k] = ss * 0.55 + Math.sqrt(Math.max(0, 1 - s.f1)) * 0.25 - bc * 0.6 - Math.abs(wr - 0.5) * 0.25;

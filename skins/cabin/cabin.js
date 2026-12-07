@@ -113,7 +113,7 @@
   function logCover(W, H, seed, opt) {
     opt = Object.assign({ scale: 1, base: '#4a3020', crease: '#36231a', gold: '#c7a04c' }, opt || {});
     const sc = opt.scale, S = Math.max(W, H), r = mulberry32(seed);
-    const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(20, Math.round(S / sc / 9)), emboss: 0.12, spotty: 0.15, saturation: 0.75, brightness: 1.1, feather: 1.5 });
+    const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(20, Math.round(S / sc / 9)), emboss: 0.12, spotty: 0.15, bigCrease: 0.1, saturation: 0.75, brightness: 1.1, feather: 1.5 });
     const c = canvas(W, H), g = c.getContext('2d'); g.drawImage(lt, 0, 0);
     const im = g.getImageData(0, 0, W, H), d = im.data, tide = Fbm(3, 3, 4, r), cw = W / sc, ch = H / sc;
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
