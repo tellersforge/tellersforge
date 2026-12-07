@@ -53,11 +53,16 @@ h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;
 /* red morocco spine-label buttons, gold tooled, gold-leaf lettering, each painted at its own size */
 .btn{font:700 14px/1 "Libre Caslon Text",Georgia,serif;letter-spacing:.03em;color:#e8cd8a;min-height:40px;padding:10px 26px;border:0;border-radius:1px;cursor:pointer;
   background:linear-gradient(180deg,rgba(255,220,190,.10),rgba(0,0,0,0) 45%,rgba(0,0,0,.12)),var(--tx-btn,none) 0 0/100% 100% no-repeat,#7c2219;
-  text-shadow:0 1px 0 rgba(30,5,2,.6);
   box-shadow:0 0 0 1px rgba(40,8,4,.5),0 1px 2px rgba(20,6,0,.45)}
 .btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px);box-shadow:0 0 0 1px rgba(40,8,4,.5),0 0 1px rgba(20,6,0,.45)}
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .btn.sm{min-height:34px;padding:7px 20px;font-size:13px}
+/* gold leaf lettering: a metal gradient clipped to the letters (bright band high, dark band low, a second glint), pressed into the leather */
+.gilt{background:linear-gradient(180deg,#fff6cf 0%,#f1d27a 22%,#c99a3b 45%,#7d5718 56%,#d9b25a 70%,#fbe7a6 82%,#a87a2a 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(30,5,2,.75)) drop-shadow(0 -0.5px 0 rgba(255,235,190,.18))}
+.btn>span.gilt{font:inherit;letter-spacing:inherit}
+.btn:hover .gilt{filter:drop-shadow(0 1px 0 rgba(30,5,2,.75)) drop-shadow(0 0 2px rgba(255,220,140,.35))}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
 .enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
 .enc span{color:var(--faded);font-size:14.5px;font-style:italic}
@@ -71,9 +76,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
   box-shadow:inset 0 1px 3px rgba(0,0,0,.55),0 0 0 3px #5a2414,0 0 0 4px #2a0d06,0 1px 0 4px rgba(255,210,170,.25)}
 .console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 26px;color:#e3c98a}
 .console>.cell.hd{align-self:end;padding-bottom:4px}
-.console h3{margin:0;font-family:"Cinzel",Georgia,serif;font-style:normal;font-weight:700;font-size:15px;letter-spacing:.1em;color:#e3c98a;text-shadow:0 1px 0 rgba(0,0,0,.6)}
-.console span{text-shadow:0 1px 0 rgba(0,0,0,.6)}
-.console b{font:700 16px "Libre Caslon Text",Georgia,serif;white-space:nowrap;color:#e3c98a;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.console h3{margin:0;font-family:"Cinzel",Georgia,serif;font-style:normal;font-weight:700;font-size:15px;letter-spacing:.1em}
+.console b{font:700 16px "Libre Caslon Text",Georgia,serif;white-space:nowrap}
 .pm{display:flex;gap:6px}.pm .btn{width:34px;min-height:30px;padding:0;font-size:17px}
 .turn{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(80,50,30,.2);font-size:16px}
 .turn.now{color:var(--red);font-weight:700;box-shadow:inset 3px 0 0 var(--red)}
@@ -180,7 +184,7 @@ const SW = [
    src:[['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'paper', name:'Laid paper', how:'Hand-made rag paper of the 1700s. The paper mould\'s wires leave close laid lines across and wider chain lines down, seen as faint bands. Soft tone, age foxing, darker aged edges, and a soft deckled edge. No printed lines.',
    src:[['Wikipedia, Laid paper (laid and chain lines from the mould)','https://en.wikipedia.org/wiki/Laid_paper'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
-  {id:'label', name:'Red morocco label buttons', how:'Each button is a small red leather label like the title labels on a Georgian book spine: fine grain, soft emboss, pared edges a touch darker, a gold double line pressed in, a gold dot at each end clear of the words, and gold-leaf lettering.',
+  {id:'label', name:'Red morocco label buttons', how:'Each button is a small red leather label like the title labels on a Georgian book spine: fine grain, soft emboss, pared edges a touch darker, a gold double line pressed in, a gold dot at each end clear of the words, and gold-leaf lettering with a metal shine.',
    src:[['Autodesk Maya, Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]},
   {id:'morocco', name:'Tooled morocco inlay', how:'The hero card is a writing inlay of green goatskin leather set into the desk, painted at its own size so nothing repeats, with a soft emboss, tooled with a gold double line and corner dots. Its keys sit on the desk beside it.',
    src:[['Autodesk Maya, Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]}
@@ -191,6 +195,8 @@ const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge',
 document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
   stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
 
+document.querySelectorAll('.btn').forEach(b=>{b.innerHTML=`<span class="gilt">${b.innerHTML}</span>`;});
+document.querySelectorAll('.console h3,.console .cell>span,.console b').forEach(e=>{e.classList.add('gilt');});
 function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#f4ecd6';g.fillRect(0,0,29,29);g.fillStyle='#2a1f17';
   for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
   for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#2a1f17';g.fillRect(x,y,7,7);g.fillStyle='#f4ecd6';g.fillRect(x+1,y+1,5,5);g.fillStyle='#2a1f17';g.fillRect(x+2,y+2,3,3);}}
@@ -236,7 +242,10 @@ async function paint(s){
     const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
     g.font=`700 ${Math.round(18*dpr)}px "Libre Caslon Text",serif`; g.textAlign='center'; g.textBaseline='middle';
     g.drawImage(X.spineLabel(bw2,bh2,s+64,{scale:dpr,textW:g.measureText('Accept').width/dpr}),bx,by);
-    g.fillStyle='rgba(30,5,2,.6)'; g.fillText('Accept',bx+bw2/2,by+bh2/2+dpr); g.fillStyle='#e8cd8a'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
+    g.fillStyle='rgba(30,5,2,.75)'; g.fillText('Accept',bx+bw2/2,by+bh2/2+dpr);
+    const fs=18*dpr, ty=by+bh2/2, gg=g.createLinearGradient(0,ty-fs*0.5,0,ty+fs*0.5);
+    [[0,'#fff6cf'],[.22,'#f1d27a'],[.45,'#c99a3b'],[.56,'#7d5718'],[.7,'#d9b25a'],[.82,'#fbe7a6'],[1,'#a87a2a']].forEach(([o,c])=>gg.addColorStop(o,c));
+    g.fillStyle=gg; g.fillText('Accept',bx+bw2/2,ty); }
   { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr}),0,0); }
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
