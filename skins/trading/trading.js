@@ -24,7 +24,7 @@
   //    and in a few places the wash has flaked right off. A one-pixel tooth,
   //    a few hairline cracks (Worley cell borders, masked to patches).
   function limewash(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, wash: '#eee9dc', plaster: '#c9ab84' }, opt || {});
+    opt = Object.assign({ scale: 1, wash: '#eee9dc', plaster: '#c9ab84', flakes: 1, cracks: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc, S = Math.max(cw, ch);
     const thin = Fbm(Math.max(3, Math.round(cw / 260)), Math.max(3, Math.round(ch / 260)), 5, r);
@@ -37,12 +37,12 @@
       // trowel sweeps: soft ridges along one slant
       const sweep = Math.sin(((X + Y * 0.6) / sc) / 38 + trowel(u, v) * 9) * 0.025;
       let show = sstep(0.55, 0.85, thin(u, v)) * 0.35;                      // plaster showing through thin wash
-      const fl = flake(u, v), off = sstep(0.74, 0.76, fl);                  // wash flaked off: crisp edge
+      const fl = flake(u, v), off = sstep(0.74, 0.76, fl) * opt.flakes;                  // wash flaked off: crisp edge
       show = Math.max(show, off);
       const lip = off > 0 && off < 1 ? 0.06 : 0;
       const k = 1 + sweep + pxNoise(X, Y, seed) * 0.05 - lip;
       let R = lerp(Wa[0], Pl[0], show) * k, G = lerp(Wa[1], Pl[1], show) * k, B = lerp(Wa[2], Pl[2], show) * k;
-      const q = crack(u, v), cl = (1 - sstep(0.004, 0.012, q.f2 - q.f1)) * sstep(0.6, 0.7, crackMask(u, v));
+      const q = crack(u, v), cl = (1 - sstep(0.004, 0.012, q.f2 - q.f1)) * sstep(0.6, 0.7, crackMask(u, v)) * opt.cracks;
       R *= 1 - cl * 0.35; G *= 1 - cl * 0.36; B *= 1 - cl * 0.38;
       d[i] = R; d[i + 1] = G; d[i + 2] = B; d[i + 3] = 255;
     }
@@ -112,6 +112,41 @@
       const cover = (1 - off) * (0.9 - sstep(0.5, 0.85, thin(u, v)) * 0.32);
       const k = 0.86 + 0.14 * Math.min(1.4, lum) + pxNoise(X, Y, seed + 4) * 0.04 - (off > 0 && off < 1 ? 0.08 : 0);
       for (let q = 0; q < 3; q++) d[i + q] = lerp(d[i + q], Wa[q] * k, cover);
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // 1d. OLD PLASTER WITH FALLEN PATCHES (whole screen), Danny's idea: a lime
+  //    plaster wall where a few patches have fallen away and the red brick
+  //    shows through. The patches come from a slow fBm threshold with a
+  //    crumbly edge (fine noise). The plaster is a thick layer, so it casts a
+  //    shadow onto the brick along the patch edges that face away from the
+  //    light (top left), and its broken edge catches a thin light lip on the
+  //    lit side. Crumbs of plaster and mortar cling to the brick near the edge.
+  function fallenPlaster(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, amount: 0.25 }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed + 21), cw = W / sc, ch = H / sc;
+    const P = limewash(W, H, seed + 1, { scale: sc, wash: '#e2d8c4', plaster: '#c8b293', flakes: 0, cracks: 0.35 }), Bk = brick(W, H, seed, { scale: sc, size: 2, glazed: 0, vary: 0.5 });
+    const pd = P.getContext('2d').getImageData(0, 0, W, H).data, c = Bk, g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data;
+    const big = Fbm(Math.max(3, Math.round(cw / 220)), Math.max(3, Math.round(ch / 220)), 5, r), crumbly = Fbm(Math.max(8, Math.round(cw / 9)), Math.max(8, Math.round(ch / 9)), 2, r);
+    const th = 1 - opt.amount * 1.6 + 0.12;                                  // higher = fewer patches
+    const fallen = (px, py) => big(px / cw, py / ch) + (crumbly(px / cw, py / ch) - 0.5) * 0.05 > th ? 1 : 0;
+    const L = 3.2;                                                           // plaster thickness in page px (shadow length)
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = X / sc, py = Y / sc;
+      const f = fallen(px, py);
+      if (!f) {
+        // plaster: a thin light lip where the broken edge faces the light
+        const lip = fallen(px + 1.2, py + 1.2) ? 1.12 : fallen(px - 1.2, py - 1.2) ? 0.8 : 1;
+        d[i] = pd[i] * lip; d[i + 1] = pd[i + 1] * lip; d[i + 2] = pd[i + 2] * lip; continue;
+      }
+      // brick: in the plaster's shadow just below-right of an edge, crumbs near any edge
+      let sh = 1;
+      for (let s2 = 1; s2 <= 3; s2++) if (!fallen(px - L * s2 / 3, py - L * s2 / 3)) { sh = 0.55 + 0.12 * s2; break; }
+      let near = 0; for (const [ox, oy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) if (!fallen(px + ox, py + oy)) near = 1;
+      const crumb = near && crumbly(px / cw * 1.7 + 0.3, py / ch * 1.7) > 0.62 ? 0.75 : 0;
+      for (let q = 0; q < 3; q++) d[i + q] = lerp(d[i + q] * sh, pd[i + q] * 0.92, crumb);
     }
     g.putImageData(im, 0, 0);
     return c;
@@ -248,5 +283,5 @@
     return c;
   }
 
-  global.TFTrade = { limewash, brick, washedBrick, teaChest, stencilMask, cane, milkPaint, pewter, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
+  global.TFTrade = { limewash, brick, washedBrick, fallenPlaster, teaChest, stencilMask, cane, milkPaint, pewter, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
 })(window);
