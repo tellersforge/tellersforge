@@ -266,9 +266,10 @@
     }
     g.restore();
     // vignette: warm light in the middle, dark at the edges
-    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.72);
+    // vignette over the whole canvas in real pixels (PW x PH), so no hard-edged box shows on zoomed screens
+    const vg = g.createRadialGradient(PW / 2, PH / 2, Math.min(PW, PH) * 0.15, PW / 2, PH / 2, Math.max(PW, PH) * 0.72);
     vg.addColorStop(0, 'rgba(255,200,140,0.06)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
-    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    g.fillStyle = vg; g.fillRect(0, 0, PW, PH);
     return c;
   }
 
@@ -397,7 +398,8 @@
     const N = Math.round(size * scale), r = mulberry32(seed), c = canvas(N, N), g = c.getContext('2d'), im = g.createImageData(N, N), d = im.data;
     const warp = Fbm(4, 4, 4, r), fib = Fbm(40, 40, 2, r), tone = Fbm(6, 6, 3, r);
     const blobs = [];
-    const R0 = N * lerp(0.26, 0.36, r());
+    // splashes and smears reach about 2x the main drop, so ink and blood use a smaller drop to stay inside the canvas
+    const R0 = N * lerp(0.26, 0.36, r()) * (type === 'water' ? 1 : 0.58);
     blobs.push([N / 2, N / 2, R0]);
     if (type === 'ink') for (let k = 0; k < 6 + (r() * 10 | 0); k++) { const a = r() * 6.28, q = R0 * lerp(1.15, 1.9, r()); blobs.push([N / 2 + Math.cos(a) * q, N / 2 + Math.sin(a) * q, R0 * lerp(0.03, 0.12, r())]); }
     if (type === 'blood') {
@@ -428,6 +430,9 @@
         a = (1 - sstep(0.95, 1.02, dmin)) * (0.42 + sstep(0.7, 0.98, dmin) * 0.3) * lerp(0.8, 1, tone(u, v));
         col = mix3(hex('#6a2414'), hex('#3f160c'), sstep(0.7, 0.98, dmin));
       }
+      // safety fade near the canvas edge: a stain must never end in a straight cut
+      const ed = Math.min(x, y, N - 1 - x, N - 1 - y) / N;
+      a *= sstep(0, 0.06, ed);
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = Math.round(clamp01(a) * 255);
     }
     g.putImageData(im, 0, 0); return c;

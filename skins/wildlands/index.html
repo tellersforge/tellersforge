@@ -258,7 +258,7 @@ function dressStains(seed){
   document.querySelectorAll('.paper').forEach((p,i)=>{
     p.querySelectorAll(':scope>.stain').forEach(e=>e.remove());
     const r=T.mulberry32(seed*41+i*977); if(r()>=pc) return;
-    const type=['water','ink','blood'][r()*3|0], size=Math.round(130+r()*120);
+    const type=['water','ink','blood'][r()*3|0], size=Math.round((130+r()*120)*(type==='water'?1:1.6)); // ink/blood canvases carry room for splashes
     const c=T.stain(type,size,seed*13+i,dpr); c.className='stain';
     c.style.width=c.style.height=size+'px';
     c.style.left=Math.round(r()*(p.offsetWidth-size*0.6)-size*0.2)+'px';
