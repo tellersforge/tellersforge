@@ -70,10 +70,10 @@ h1,h2,h3{font-family:"Cormorant SC",Georgia,serif;font-weight:700;margin:0;line-
 input.find{font:17px "Cormorant Garamond",serif;color:var(--ink);background:transparent;border:0;border-bottom:1px solid rgba(42,31,23,.6);padding:6px 4px;width:min(320px,100%)}
 input.find:focus{outline:none;border-bottom-color:var(--red)}
 
-/* hero card: a soft deep plum leather panel tooled with a silver fillet; its keys sit beside it */
+/* hero card: a soft maroon leather panel tooled with a silver fillet; its keys sit beside it */
 .console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:48px repeat(7,36px) 14px;column-gap:14px;align-items:center}
 .display{grid-column:1;grid-row:1/-1;align-self:stretch;border-radius:2px;
-  background:var(--tx-scr,none) 0 0/100% 100% no-repeat,#3e2340;
+  background:var(--tx-scr,none) 0 0/100% 100% no-repeat,#4e1c1e;
   box-shadow:0 1px 2px rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.28)}
 .console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 26px;color:#d9dadd}
 .console>.cell.hd{align-self:end;padding-bottom:4px}
@@ -188,7 +188,7 @@ const SW = [
    src:[['Wikipedia, Mourning','https://en.wikipedia.org/wiki/Mourning'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'label', name:'Garnet buttons', how:'A polished garnet cabochon in a silver bezel, stretched into a pill. A cabochon is a dome: light goes in, bounces off the back and comes out on the side away from the light, so the lower right glows red while the upper left holds a small white window reflection.',
    src:[['Wikipedia, Cabochon','https://en.wikipedia.org/wiki/Cabochon'],['Wikipedia, Garnet','https://en.wikipedia.org/wiki/Garnet']]},
-  {id:'morocco', name:'Plum leather panel', how:'Soft deep plum goatskin from the Georgian Study\'s leather painter (soft as always: low emboss, faded crease pattern), tooled with a silver fillet.',
+  {id:'morocco', name:'Maroon leather panel', how:'Soft maroon goatskin from the Georgian Study\'s leather painter (soft as always: low emboss, faded crease pattern), tooled with a silver fillet.',
    src:[['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/'],['Wikipedia, Morocco leather','https://en.wikipedia.org/wiki/Morocco_leather']]}
 ];
 document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div class="face sw-face"><canvas id="sw-${s.id}" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:12.5px">Sources: ${s.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
@@ -225,7 +225,7 @@ function dressAll(seed){
   });
   document.querySelectorAll('.display').forEach((el,i)=>{
     const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
-    el.style.setProperty('--tx-scr',`url(${url(X.morocco(w,h,seed*7+i,{scale:dpr,base:'#4a2a4c',crease:'#3a2039',gold:'#b8bbc0',leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.8,feather:1.5}}),true)})`);
+    el.style.setProperty('--tx-scr',`url(${url(X.morocco(w,h,seed*7+i,{scale:dpr,base:'#4e1c1e',crease:'#3a1416',gold:'#b8bbc0',leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.8,feather:1.5}}),true)})`);
   });
 }
 let busy=false, seed=1207;
@@ -247,7 +247,7 @@ async function paint(s){
     const bw2=Math.round(c.width*0.6), bh2=Math.round(48*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
     g.drawImage(G.garnet(bw2,bh2,s+64,{scale:dpr}),bx,by);
     g.font=`700 ${Math.round(19*dpr)}px "Cormorant Garamond",serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#f6ecec'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
-  { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr,base:'#4a2a4c',crease:'#3a2039',gold:'#b8bbc0',leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.8,feather:1.5}}),0,0); }
+  { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr,base:'#4e1c1e',crease:'#3a1416',gold:'#b8bbc0',leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.8,feather:1.5}}),0,0); }
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});

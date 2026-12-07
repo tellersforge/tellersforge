@@ -44,7 +44,17 @@
     const band = Fbm(Math.max(4, Math.round(span / 500)), Math.max(4, Math.round(span / 500)), 4, r), width = Fbm(Math.max(6, Math.round(span / 120)), Math.max(6, Math.round(span / 120)), 3, r);
     const rx = Fbm(Math.max(8, Math.round(span / 50)), Math.max(8, Math.round(span / 50)), 3, r), ry = Fbm(Math.max(8, Math.round(span / 50)), Math.max(8, Math.round(span / 50)), 3, r);   // small wander: no straight cell edges
     const cloud = Fbm(Math.max(4, Math.round(cw / 200)), Math.max(4, Math.round(ch / 200)), 5, r);
-    const slabs = new Map(), slab = (ix, iy) => { const k = ix * 1000 + iy; if (!slabs.has(k)) { const q = mulberry32(seed * 31 + k * 7 + 3); slabs.set(k, { a: 0.5 + (q() - 0.5) * 0.9, ox: q() * span * 0.3, oy: q() * span * 0.3, tone: (q() - 0.5) * 0.08 }); } return slabs.get(k); };
+    const slabs = new Map(), slab = (ix, iy) => { const k = ix * 1000 + iy; if (!slabs.has(k)) { const q = mulberry32(seed * 31 + k * 7 + 3); slabs.set(k, { a: 0.5 + (q() - 0.5) * 0.9, ox: q() * span * 0.3, oy: q() * span * 0.3, tone: (q() - 0.5) * 0.08, rx: (q() - 0.5) * 26, ry: (q() - 0.5) * 18, rk: 0.8 + q() * 0.4 }); } return slabs.get(k); };
+    // polished: the room is mirrored softly in the stone (Danny). One window, blurred, and a broad glare; each slab sits at a hair's
+    // different tilt, so the reflection jumps a little at every joint, as on real laid stone. Veins stay on top: the reflection is in the polish.
+    const win = { x: cw * (0.22 + r() * 0.2), y: ch * (0.12 + r() * 0.12), w: 240 + r() * 80, h: 330 + r() * 90 }, soft = 26;
+    const windowRefl = (x, y) => {
+      const ex = Math.min(x - (win.x - win.w / 2), win.x + win.w / 2 - x), ey = Math.min(y - (win.y - win.h / 2), win.y + win.h / 2 - y);
+      let a = sstep(-soft, soft, Math.min(ex, ey));
+      const bar = Math.min(Math.abs(x - win.x), Math.abs(y - (win.y - win.h * 0.12)));            // the window's cross bars
+      a *= 0.55 + 0.45 * sstep(4, 20, bar);
+      return a;
+    };
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
       const row = Math.floor(py / opt.slabH), off = (row % 2) * opt.slabW * 0.5, ix = Math.floor((px + off) / opt.slabW);
@@ -66,6 +76,10 @@
       const vc = 168 + 40 * width(u * 5 + 1, v * 5) + pxNoise(X, Y, seed + 2) * 14;   // calcite: not one flat white
       col = mix(col, [vc * 0.62, vc * 0.62, vc * 0.6], aFine);
       col = mix(col, [vc, vc * 0.985, vc * 0.95], aMain);
+      const rpx = px + sl.rx, rpy = py + sl.ry;
+      const glare = Math.exp(-Math.pow((rpx / cw * 0.6 + rpy / ch * 0.4 - 0.35) / 0.28, 2));      // broad soft glare across the room
+      const refl = (windowRefl(rpx, rpy) * 34 + glare * 12) * sl.rk;
+      col = [col[0] + refl * 0.92 * (1 - aMain * 0.7), col[1] + refl * 0.95 * (1 - aMain * 0.7), col[2] + refl * (1 - aMain * 0.7)];
       let k = 1 + sl.tone;
       if (Math.min(lx, ly) < 0.7 || Math.min(opt.slabW - lx, opt.slabH - ly) < 0.5) k *= 0.45;   // hairline joint
       else if (Math.min(lx, ly) < 1.6) k *= 1.12;                                                // polished arris
