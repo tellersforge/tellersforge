@@ -1,0 +1,179 @@
+/* Teller's Forge skin textures: "Trading Post" (18th century, colonial).
+ * Derived from the Georgian Study (../imperial/imperial.js): same laid paper,
+ * deckled edges, wax seals and gold tooling, moved to a colonial trading
+ * company's office in a hot country. New here: whitewashed lime plaster walls,
+ * a pine tea-chest header with stencilled shipping marks, woven cane buttons
+ * and a red lacquer hero panel, all a little faded by the sun.
+ * Uses ../lib/textures.js (TFTex) and ../imperial/imperial.js (TFImp). See SOURCES.md.
+ * Every painter takes real screen pixels (W, H) plus opt.scale (devicePixelRatio).
+ */
+(function (global) {
+  'use strict';
+  const T = global.TFTex, I = global.TFImp;
+  const { mulberry32, Fbm, Cells } = T;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const sstep = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const pxNoise = (X, Y, s) => { let n = Math.imul(X, 0x27d4eb2d) ^ Math.imul(Y + 0x9e37, 0x165667b1) ^ s; n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296 - 0.5; };
+  function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+  // 1. WHITEWASHED LIME PLASTER (whole screen). Lime plaster is laid on by
+  //    trowel in broad overlapping sweeps, then limewashed: the wash is
+  //    thin and uneven, so the warm plaster shows through in soft clouds,
+  //    and in a few places the wash has flaked right off. A one-pixel tooth,
+  //    a few hairline cracks (Worley cell borders, masked to patches).
+  function limewash(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, wash: '#eee9dc', plaster: '#c9ab84' }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, S = Math.max(cw, ch);
+    const thin = Fbm(Math.max(3, Math.round(cw / 260)), Math.max(3, Math.round(ch / 260)), 5, r);
+    const trowel = Fbm(Math.max(4, Math.round(cw / 120)), Math.max(4, Math.round(ch / 120)), 3, r);
+    const flake = Fbm(Math.max(4, Math.round(cw / 90)), Math.max(4, Math.round(ch / 90)), 5, r);
+    const crack = Cells(Math.max(4, Math.round(cw / 140)), Math.max(4, Math.round(ch / 140)), 1, r), crackMask = Fbm(4, 4, 3, r);
+    const Wa = hex(opt.wash), Pl = hex(opt.plaster);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, u = X / W, v = Y / H;
+      // trowel sweeps: soft ridges along one slant
+      const sweep = Math.sin(((X + Y * 0.6) / sc) / 38 + trowel(u, v) * 9) * 0.025;
+      let show = sstep(0.55, 0.85, thin(u, v)) * 0.35;                      // plaster showing through thin wash
+      const fl = flake(u, v), off = sstep(0.74, 0.76, fl);                  // wash flaked off: crisp edge
+      show = Math.max(show, off);
+      const lip = off > 0 && off < 1 ? 0.06 : 0;
+      const k = 1 + sweep + pxNoise(X, Y, seed) * 0.05 - lip;
+      let R = lerp(Wa[0], Pl[0], show) * k, G = lerp(Wa[1], Pl[1], show) * k, B = lerp(Wa[2], Pl[2], show) * k;
+      const q = crack(u, v), cl = (1 - sstep(0.004, 0.012, q.f2 - q.f1)) * sstep(0.6, 0.7, crackMask(u, v));
+      R *= 1 - cl * 0.35; G *= 1 - cl * 0.36; B *= 1 - cl * 0.38;
+      d[i] = R; d[i + 1] = G; d[i + 2] = B; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // 1b. COLONIAL RED BRICK, FLEMISH BOND (whole screen), as in colonial Boston.
+  //    Flemish bond: every course alternates a long brick (stretcher) and a
+  //    brick end (header); the next course shifts so each header sits over
+  //    the middle of a stretcher. Colonial builders often used darker,
+  //    glazed headers (burnt in the hottest part of the kiln), which make the
+  //    checkered look. Each brick gets its own colour, a soft fBm tone, a
+  //    one-pixel tooth, a few pits, and softened, slightly chipped edges.
+  //    The lime mortar is pale and sits a little back, so the top of each
+  //    joint is in shadow (light from the top left).
+  function brick(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, size: 1.3 }, opt || {});
+    const sc = opt.scale * opt.size, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const BL = 44, BH = 13, J = 2.4, HD = (BL - J) / 2;                     // stretcher, height, joint, header length
+    const unit = BL + J + HD + J;                                            // one stretcher + one header
+    const tone = Fbm(Math.max(4, Math.round(W / sc / 30)), Math.max(4, Math.round(H / sc / 30)), 4, r), mortarN = Fbm(Math.max(4, Math.round(W / sc / 20)), Math.max(4, Math.round(H / sc / 20)), 3, r);
+    const pal = [[150, 62, 40], [164, 74, 46], [138, 56, 38], [172, 86, 56], [128, 50, 34], [158, 70, 50]], glaze = [[78, 62, 64], [92, 70, 68], [70, 56, 60]];
+    const hash = (a, b) => { let n = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ seed; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = X / sc, py = Y / sc, u = X / W, v = Y / H;
+      const row = Math.floor(py / (BH + J)), ly = py - row * (BH + J);
+      const off = row % 2 ? BL / 2 + J + HD / 2 : 0;                        // each header sits over the middle of a stretcher
+      const xx = px + off, cell = Math.floor(xx / unit), lu = xx - cell * unit;
+      let isHeader, lx, len, id;
+      if (lu < BL + J) { isHeader = false; lx = lu; len = BL; id = cell * 2; } else { isHeader = true; lx = lu - BL - J; len = HD; id = cell * 2 + 1; }
+      const inX = lx < len, inY = ly < BH;
+      if (!inX || !inY) {                                                     // mortar joint
+        const m = 0.88 + (mortarN(u, v) - 0.5) * 0.18 + hash(X, Y) * 0.08 - 0.04;
+        const sh = (!inY && ly - BH < J * 0.55) || (!inX && lx - len < J * 0.45) ? 0.72 : 1;   // shadow under the brick above / beside
+        d[i] = 205 * m * sh; d[i + 1] = 196 * m * sh; d[i + 2] = 178 * m * sh; d[i + 3] = 255; continue;
+      }
+      const h1 = hash(id, row), h2 = hash(id + 7, row + 3);
+      let col = isHeader && h1 < 0.5 ? glaze[(h2 * glaze.length) | 0] : pal[(h1 * pal.length) | 0];
+      const e = Math.min(lx, len - lx, ly, BH - ly);                          // distance to the brick's edge
+      let k = 0.92 + (tone(u * 1.0, v) - 0.5) * 0.3 + hash(X, Y) * 0.12 - 0.06 + (h2 - 0.5) * 0.1;
+      k *= 0.82 + 0.18 * sstep(0, 1.4, e);                                     // softened edges
+      if (ly < 1.2) k *= 1.08; if (lx < 1.2) k *= 1.04;                        // lit top-left arris
+      if (hash(X >> 1, Y >> 1) > 0.992) k *= 0.6;                              // small pits
+      if (isHeader && h1 < 0.5) k *= 1 + Math.max(0, 0.18 - Math.abs(ly / BH - 0.3)) * 0.8;   // glaze sheen
+      d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // 2. TEA-CHEST HEADER (its own size): the side of a pine tea chest, pale
+  //    deal boards (the shared plank wood in light pine), dusty. The shipping
+  //    marks are stencilled in CSS and worn with a noise mask (stencilMask).
+  function teaChest(W, H, seed, opt) {
+    return T.oakTable(W, H, seed, Object.assign({ light: [200, 174, 136], dark: [138, 110, 76], ringDepth: 0.38, fibre: 0.4, size: 0.8 }, opt || {}));
+  }
+  // a worn-stencil mask: mostly opaque, with patchy dry-brush gaps and specks
+  function stencilMask(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1 }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const n = Fbm(Math.max(4, Math.round(W / sc / 40)), Math.max(2, Math.round(H / sc / 40)), 4, r);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, a = sstep(0.3, 0.42, n(X / W, Y / H) + pxNoise(X, Y, seed) * 0.25);
+      d[i] = d[i + 1] = d[i + 2] = 0; d[i + 3] = 255 * (0.35 + 0.65 * a);
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // 3. WOVEN CANE BUTTON (each button, its own size): chair cane, the flat
+  //    glossy strips of rattan bark woven over and under. Drawn as two sets
+  //    of flat strips (across and down) in a plain weave; each strip is lit
+  //    where it comes up over its neighbour and shaded where it dives under
+  //    (the Modo weave procedural idea), with a fine gloss streak along it
+  //    and dark gaps between. A plain band behind the lettering keeps the
+  //    words readable (opt.textW): the weave fades to a smooth sanded patch.
+  function cane(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, cane: '#d2ad6c', gap: '#4a3218', textW: null }, opt || {});
+    const sc = opt.scale, c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, P = 5.6, Cn = hex(opt.cane), Gp = hex(opt.gap);
+    const tx0 = opt.textW == null ? cw / 2 : (cw - opt.textW) / 2 - 3, tx1 = cw - tx0;
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = X / sc, py = Y / sc;
+      const ix = Math.floor(px / P), iy = Math.floor(py / P), fx = px / P - ix, fy = py / P - iy;
+      const overH = (ix + iy) % 2 === 0;                                   // which strip is on top here
+      const inH = fy > 0.14 && fy < 0.86, inV = fx > 0.14 && fx < 0.86;   // inside a strip (gaps between)
+      let k, col = Cn;
+      if (inH && (overH || !inV)) {         // across strip on top
+        const dive = Math.sin(((px / P) % 2) / 2 * Math.PI);              // rises and dives along its length
+        k = 0.8 + 0.22 * (overH ? dive : 0.4) + (1 - Math.abs(fy - 0.4) * 4) * 0.08;
+      } else if (inV) {                     // down strip on top
+        const dive = Math.sin(((py / P) % 2) / 2 * Math.PI);
+        k = 0.76 + 0.2 * (!overH ? dive : 0.4) + (1 - Math.abs(fx - 0.4) * 4) * 0.08;
+      } else { k = 1; col = Gp; }
+      k += pxNoise(X, Y, seed) * 0.06;
+      // smooth band behind the words
+      const band = opt.textW == null ? 0 : sstep(0, 3, Math.min(px - tx0, tx1 - px)) * sstep(0, 3, Math.min(py - ch * 0.2, ch * 0.8 - py));
+      const R = lerp(col[0] * k, Cn[0] * 1.02, band), G2 = lerp(col[1] * k, Cn[1] * 1.02, band), B = lerp(col[2] * k, Cn[2] * 1.02, band);
+      d[i] = R; d[i + 1] = G2; d[i + 2] = B; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // 4. RED LACQUER PANEL (hero card, its own size): the lacquered lid of a
+  //    tea or document box from the East India trade. Deep red, glossy but
+  //    sun-faded toward one corner, with fine age crazing (hairlines along
+  //    Worley cell borders, faint) and one worn gilt line round the edge.
+  function lacquer(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, red: '#4e140e', faded: '#6e3324', gold: '#c7a04c' }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc;
+    const craze = Cells(Math.max(6, Math.round(cw / 26)), Math.max(4, Math.round(ch / 26)), 1, r), tone = Fbm(3, 3, 4, r);
+    const Rd = hex(opt.red), Fd = hex(opt.faded), fa = r() * 6.283, fx = Math.cos(fa), fy = Math.sin(fa);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, u = X / W, v = Y / H;
+      const sun = clamp01(((u - 0.5) * fx + (v - 0.5) * fy) * 1.2 + 0.3) * 0.55 + (tone(u, v) - 0.5) * 0.2;
+      const q = craze(u, v), cr = (1 - sstep(0.006, 0.02, q.f2 - q.f1)) * 0.22;
+      const k = 1 + pxNoise(X, Y, seed) * 0.03 - cr;
+      for (let ch2 = 0; ch2 < 3; ch2++) d[i + ch2] = lerp(Rd[ch2], Fd[ch2], clamp01(sun)) * k;
+      d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    g.save(); g.scale(sc, sc);
+    g.setLineDash([]); g.lineWidth = 1;
+    g.strokeStyle = 'rgba(25,4,1,.5)'; g.strokeRect(9.6, 9.5, cw - 19, ch - 19);
+    g.strokeStyle = opt.gold; g.globalAlpha = 0.85; g.strokeRect(10, 10, cw - 19, ch - 19);
+    g.restore();
+    return c;
+  }
+
+  global.TFTrade = { limewash, brick, teaChest, stencilMask, cane, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
+})(window);
