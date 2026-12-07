@@ -381,12 +381,12 @@ function useSkin(id) {
   if (!SKIN_FILES[id]) id = "plain";
   if (id === wanted) return;
   wanted = id;
-  if (id === "plain") { skin = id; painted.clear(); delete document.body.dataset.skin; render(); return; }
+  if (id === "plain") { skin = id; delete document.body.dataset.skin; render(); return; }
   Promise.all([loadFonts(id), SKIN_FILES[id].reduce((p, f) => p.then(() => loadScript(f)), Promise.resolve()).then(() => paintSkin(id))])
     .then(([, vars]) => {
       if (wanted !== id || !vars) return;
       for (const [k, v] of Object.entries(vars)) rootStyle.setProperty(k, v);
-      skin = id; painted.clear(); document.body.dataset.skin = id; render();
+      skin = id; document.body.dataset.skin = id; render();
     })
     .catch(() => {});
 }

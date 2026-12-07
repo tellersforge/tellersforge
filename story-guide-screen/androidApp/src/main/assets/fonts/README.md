@@ -11,6 +11,6 @@ SIL Open Font License 1.1 (`OFL-*.txt`) or Apache 2.0 (`LICENSE-*.txt`).
 | Deep Hauler | Saira Stencil One, Chakra Petch, Barlow, Share Tech Mono |
 
 Alegreya and Roboto Slab are published as one variable font each; the Regular and SemiBold files here are fixed
-instances cut from them with fontTools (`varLib.instancer`), which the licences allow.
+instances cut from them with fontTools (`varLib.instancer --remove-overlaps`), which the licences allow. Keep `--remove-overlaps`: without it the letters keep overlapping outline pieces, which the desktop app draws as pale patches.
 
 The Android app carries a copy in `androidApp/src/main/assets/fonts/`.
