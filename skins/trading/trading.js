@@ -60,7 +60,7 @@
   //    The lime mortar is pale and sits a little back, so the top of each
   //    joint is in shadow (light from the top left).
   function brick(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, size: 1.3 }, opt || {});
+    opt = Object.assign({ scale: 1, size: 1.3, glazed: 0.5, vary: 1 }, opt || {});
     const sc = opt.scale * opt.size, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const BL = 44, BH = 13, J = 2.4, HD = (BL - J) / 2;                     // stretcher, height, joint, header length
     const unit = BL + J + HD + J;                                            // one stretcher + one header
@@ -81,13 +81,14 @@
         d[i] = 205 * m * sh; d[i + 1] = 196 * m * sh; d[i + 2] = 178 * m * sh; d[i + 3] = 255; continue;
       }
       const h1 = hash(id, row), h2 = hash(id + 7, row + 3);
-      let col = isHeader && h1 < 0.5 ? glaze[(h2 * glaze.length) | 0] : pal[(h1 * pal.length) | 0];
+      let col = isHeader && h1 < opt.glazed ? glaze[(h2 * glaze.length) | 0] : pal[(h1 * pal.length) | 0];
+      if (opt.vary < 1) col = col.map((x, q) => lerp([152, 66, 44][q], x, opt.vary));
       const e = Math.min(lx, len - lx, ly, BH - ly);                          // distance to the brick's edge
-      let k = 0.92 + (tone(u * 1.0, v) - 0.5) * 0.3 + hash(X, Y) * 0.12 - 0.06 + (h2 - 0.5) * 0.1;
+      let k = 0.92 + (tone(u * 1.0, v) - 0.5) * 0.3 * opt.vary + (hash(X, Y) * 0.12 - 0.06) * opt.vary + (h2 - 0.5) * 0.1 * opt.vary;
       k *= 0.82 + 0.18 * sstep(0, 1.4, e);                                     // softened edges
       if (ly < 1.2) k *= 1.08; if (lx < 1.2) k *= 1.04;                        // lit top-left arris
       if (hash(X >> 1, Y >> 1) > 0.992) k *= 0.6;                              // small pits
-      if (isHeader && h1 < 0.5) k *= 1 + Math.max(0, 0.18 - Math.abs(ly / BH - 0.3)) * 0.8;   // glaze sheen
+      if (isHeader && h1 < opt.glazed) k *= 1 + Math.max(0, 0.18 - Math.abs(ly / BH - 0.3)) * 0.8;   // glaze sheen
       d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);

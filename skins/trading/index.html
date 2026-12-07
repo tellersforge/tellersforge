@@ -13,7 +13,7 @@
    COLOUR and TYPE: brick red with glazed headers, lime mortar, pale pine, stencil red-brown, cane gold, lacquer red, sun-faded everything. Stardos Stencil (shipping marks), Libre Caslon Text (everything else).
    LAYOUT: tea-chest header, three ledger columns like the real app, then texture swatches with sources. */
 :root{color-scheme:light;--sheen:linear-gradient(180deg,rgba(255,250,225,.42) 0%,rgba(255,246,205,.28) 38%,rgba(255,240,190,.04) 47%,rgba(0,0,0,.16) 52%,rgba(0,0,0,.04) 80%,rgba(255,240,200,.12) 100%);
-  --desk:#d6ccb8;--paper:#ece2c8;--ink:#3b2414;--faded:#6b5843;--red:#8e2a1c;--gold:#c7a04c;
+  --desk:#8e3e28;--paper:#ece2c8;--ink:#3b2414;--faded:#6b5843;--red:#8e2a1c;--gold:#c7a04c;
   --tx-desk:none}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:16px/1.5 "Libre Caslon Text",Georgia,serif;overflow-x:clip;
@@ -240,7 +240,7 @@ async function paint(s){
   root.setProperty('--tx-board',`url(${url(X.teaChest(bw,bh,s+61,{scale:dpr}),true)})`);
   const h1=bar.querySelector('h1'); h1.style.setProperty('--tx-mask',`url(${url(X.stencilMask(Math.round(h1.offsetWidth*dpr),Math.round(h1.offsetHeight*dpr),s+66,{scale:dpr}),false)})`); await wait();
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
-  const wall=X.washedBrick(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(wall,true)})`);
+  const wall=X.brick(W,H,s+3,{scale:dpr,size:2,glazed:0,vary:0.5}); root.setProperty('--tx-desk',`url(${url(wall,true)})`);
   fit(wall,'sw-wall');
   { const c=swc('sw-chest'), g=c.getContext('2d'); g.drawImage(X.teaChest(c.width,c.height,s+62,{scale:dpr}),0,0);
     const m=X.stencilMask(c.width,c.height,s+67,{scale:dpr}), t=document.createElement('canvas'); t.width=c.width; t.height=c.height; const tg=t.getContext('2d');
