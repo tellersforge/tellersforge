@@ -174,6 +174,30 @@
     return c;
   }
 
+  // 3c. PEWTER PLATE (each button, its own size). Pewter is a soft tin alloy:
+  //    dull grey, its polish soft rather than mirror-bright, faintly mottled,
+  //    and it darkens with age where hands do not rub it, so the rim is
+  //    darker than the middle. The shared brass painter (speckle and a short
+  //    motion blur) in grey, very gentle, then the rim darkening and a few
+  //    soft dents near the edge, never under the lettering (opt.textW).
+  function pewter(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, textW: null }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = T.brass(W, H, seed, { stroke: Math.max(1, Math.round(5 * sc)), strength: 0.07, hi: '#cfcfc9', lo: '#77786f', tarnish: '#56574f', tarnishAmt: 0.18 });
+    const g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data, cw = W / sc, ch = H / sc;
+    const mott = Fbm(Math.max(3, Math.round(cw / 25)), 2, 4, r), dents = Cells(Math.max(3, Math.round(cw / 14)), 2, 1, r);
+    const tx0 = opt.textW == null ? cw : (cw - opt.textW) / 2 - 4, tx1 = cw - tx0;
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = X / sc, py = Y / sc, u = X / W, v = Y / H;
+      const rim = Math.min(px, py, cw - px, ch - py), underText = px > tx0 && px < tx1 && py > ch * 0.2 && py < ch * 0.8;
+      let k = 1 + (mott(u, v) - 0.5) * 0.1 - (1 - sstep(0, 6, rim)) * 0.22;   // aged, darker rim
+      const q = dents(u, v);
+      if (!underText && q.id > 0.8) k -= (1 - sstep(0.04, 0.11, q.f1)) * 0.1;  // a soft dent here and there
+      d[i] *= k; d[i + 1] *= k; d[i + 2] *= k;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
   // 4. RED LACQUER PANEL (hero card, its own size): the lacquered lid of a
   //    tea or document box from the East India trade. Deep red, glossy but
   //    sun-faded toward one corner, with fine age crazing (hairlines along
@@ -201,5 +225,5 @@
     return c;
   }
 
-  global.TFTrade = { limewash, brick, teaChest, stencilMask, cane, milkPaint, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
+  global.TFTrade = { limewash, brick, teaChest, stencilMask, cane, milkPaint, pewter, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
 })(window);

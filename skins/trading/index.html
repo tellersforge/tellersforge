@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trading Post skin preview</title>
-<meta name="claude:search" content="A preview of the Trading Post skin for the Teller's Forge Story Guide app: an 18th-century colonial trading company office in colonial Boston. A sample host screen on red Flemish-bond brick, under a pine tea-chest header with stencilled shipping marks, with ledger paper, milk-painted buttons, wax seals and a sun-faded red lacquer panel. Every texture is painted in code from noise, with no picture files.">
+<meta name="claude:search" content="A preview of the Trading Post skin for the Teller's Forge Story Guide app: an 18th-century colonial trading company office in colonial Boston. A sample host screen on red Flemish-bond brick, under a pine tea-chest header with stencilled shipping marks, with ledger paper, pewter buttons, wax seals and a sun-faded red lacquer panel. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Stardos+Stencil:wght@700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: an 18th-century colonial trading office in colonial Boston; red brick, tea chests, goods from the East India trade.
-   IDEA: the app pinned to the office's red brick wall: ledger sheets, a tea-chest header stencilled with shipping marks, milk-painted buttons, wax seals, a red lacquer box lid.
+   IDEA: the app pinned to the office's red brick wall: ledger sheets, a tea-chest header stencilled with shipping marks, pewter buttons, wax seals, a red lacquer box lid.
    COLOUR and TYPE: brick red with glazed headers, lime mortar, pale pine, stencil red-brown, cane gold, lacquer red, sun-faded everything. Stardos Stencil (shipping marks), Libre Caslon Text (everything else).
    LAYOUT: tea-chest header, three ledger columns like the real app, then texture swatches with sources. */
 :root{color-scheme:light;--sheen:linear-gradient(180deg,rgba(255,250,225,.42) 0%,rgba(255,246,205,.28) 38%,rgba(255,240,190,.04) 47%,rgba(0,0,0,.16) 52%,rgba(0,0,0,.04) 80%,rgba(255,240,200,.12) 100%);
@@ -46,11 +46,12 @@ h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;
 
 /* status marks: a red wax seal for On; for Off, the stain where a seal had been. Each painted at its own size */
 .led{display:inline-block;width:30px;height:32px;margin-right:2px;vertical-align:-12px;background:var(--tx-seal,none) 0 0/100% 100% no-repeat}
-/* milk-painted pine buttons in colonial blue, worn to the wood near the rim only, each painted at its own size; lettering painted in cream */
-.btn{font:700 14px/1 "Libre Caslon Text",Georgia,serif;letter-spacing:.03em;color:#efe3c4;min-height:40px;padding:10px 24px;border:0;border-radius:3px;cursor:pointer;
-  background:var(--tx-btn,none) 0 0/100% 100% no-repeat,#2f4a6b;
-  text-shadow:none;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.2),0 0 0 1px rgba(30,25,20,.45),0 2px 3px rgba(40,25,10,.4)}
+/* pewter plates: dull grey, soft sheen, darker aged rim, each painted at its own size; lettering stamped in */
+:root{--psheen:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.12) 40%,rgba(0,0,0,.06) 55%,rgba(0,0,0,.1) 80%,rgba(255,255,255,.06) 100%)}
+.btn{font:700 14px/1 "Libre Caslon Text",Georgia,serif;letter-spacing:.03em;color:#2e2f2c;min-height:40px;padding:10px 24px;border:0;border-radius:3px;cursor:pointer;
+  background:var(--psheen),var(--tx-btn,none) 0 0/100% 100% no-repeat,#a3a49c;
+  text-shadow:0 1px 0 rgba(255,255,255,.4),0 -1px 0 rgba(0,0,0,.25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,0,.25),0 0 0 1px rgba(40,40,36,.5),0 2px 3px rgba(40,25,10,.4)}
 button.btn>span{font:inherit;letter-spacing:inherit;color:inherit}
 .btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px rgba(30,25,20,.45),0 1px 1px rgba(40,25,10,.4)}
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -181,8 +182,8 @@ const SW = [
    src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'ledger', name:'Ledger paper', how:'The laid paper from the Georgian Study, sun-faded paler, with soft deckled edges. Any sheet may carry a water, ink or blood stain (33% chance each), fading out before its edge.',
    src:[['Wikipedia, Laid paper','https://en.wikipedia.org/wiki/Laid_paper']]},
-  {id:'cane', name:'Milk-painted buttons', how:'Pine buttons in colonial blue milk paint: flat and chalky, a little uneven, with faint brush marks along the board. Worn through to the wood only near the rim where hands rub it, never under the words, with a chalky lip where the paint ends. Lettering painted in cream.',
-   src:[['Inigo Quilez, fBm (wear and paint clouds)','https://iquilezles.org/articles/fbm'],['Lode V., Texture Generation using Random Noise (the pine beneath)','https://lodev.org/cgtutor/randomnoise.html']]},
+  {id:'cane', name:'Pewter buttons', how:'Plates of pewter, the soft tin alloy of colonial tableware: dull grey, a soft sheen rather than a mirror shine, faintly mottled, darker at the rim where hands do not rub it, with a soft dent here and there but never under the words. Lettering stamped in.',
+   src:[['Lode V., Random Noise (motion blur of speckle)','https://lodev.org/cgtutor/randomnoise.html'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'lacquer', name:'Red lacquer panel', how:'The hero card is the lacquered lid of a box from the East India trade: deep red, faded by the sun toward one side, with faint age crazing and a worn gilt line. Its keys sit beside it. Status marks are the wax seals from the Georgian Study.',
    src:[['POV-Ray, Crackle pattern (cell borders)','https://www.povray.org/documentation/view/3.6.1/372/'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]}
 ];
@@ -220,7 +221,7 @@ function dressAll(seed){
   document.querySelectorAll('.btn').forEach((b,i)=>{
     const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
     const rg=document.createRange(); rg.selectNodeContents(b); const textW=rg.getBoundingClientRect().width;
-    b.style.setProperty('--tx-btn',`url(${url(X.milkPaint(w,h,seed*17+i*101,{scale:dpr,textW}),true)})`);
+    b.style.setProperty('--tx-btn',`url(${url(X.pewter(w,h,seed*17+i*101,{scale:dpr,textW}),true)})`);
   });
   document.querySelectorAll('.led').forEach((el,i)=>{
     el.style.setProperty('--tx-seal',`url(${url(X.waxSeal(30,32,seed*41+i*7,{scale:dpr,on:el.classList.contains('on')}),false)})`);
@@ -250,8 +251,9 @@ async function paint(s){
   { const c=swc('sw-cane'), g=c.getContext('2d'); g.drawImage(wall,0,0);
     const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
     g.font=`700 ${Math.round(18*dpr)}px "Libre Caslon Text",serif`; g.textAlign='center'; g.textBaseline='middle';
-    g.drawImage(X.milkPaint(bw2,bh2,s+64,{scale:dpr,textW:g.measureText('Accept').width/dpr}),bx,by);
-    g.fillStyle='#efe3c4'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
+    g.drawImage(X.pewter(bw2,bh2,s+64,{scale:dpr,textW:g.measureText('Accept').width/dpr}),bx,by);
+    const gl=g.createLinearGradient(0,by,0,by+bh2); [[0,'rgba(255,255,255,.22)'],[.4,'rgba(255,255,255,.12)'],[.55,'rgba(0,0,0,.06)'],[.8,'rgba(0,0,0,.1)'],[1,'rgba(255,255,255,.06)']].forEach(([o,c2])=>gl.addColorStop(o,c2)); g.fillStyle=gl; g.fillRect(bx,by,bw2,bh2);
+    g.fillStyle='rgba(255,255,255,.4)'; g.fillText('Accept',bx+bw2/2,by+bh2/2+dpr); g.fillStyle='#2e2f2c'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
   { const c=swc('sw-lacquer'); c.getContext('2d').drawImage(X.lacquer(c.width,c.height,s+65,{scale:dpr}),0,0); }
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
