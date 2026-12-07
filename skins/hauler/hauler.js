@@ -1,0 +1,161 @@
+/* Teller's Forge skin textures: "Deep Hauler" (far-future era, working cargo ship).
+ * A tired, well-used freighter: rubber deck mat, brushed aluminium plates,
+ * worn hazard-stripe paint, and frosted backlit acrylic keys.
+ * Uses the shared helpers in ../lib/textures.js. See SOURCES.md.
+ * Every painter takes real screen pixels (W, H) plus opt.scale
+ * (devicePixelRatio), so fine detail stays one screen pixel in size.
+ */
+(function (global) {
+  'use strict';
+  const T = global.TFTex;
+  const { mulberry32, Grid, Fbm, brushedField } = T;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const sstep = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+  // =====================================================================
+  // 1. RUBBER DECK MAT (whole screen)
+  //    Book of Shaders "Patterns": tile the plane (fract), draw one shape per
+  //    tile. Here the shape is a raised round stud, offset every other row.
+  //    The studs are a height map lit from the top left (as the leather).
+  //    Dust collects in the low ground between studs; stud tops are rubbed
+  //    smooth and a touch shinier where feet pass most.
+  // =====================================================================
+  function deckMat(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, pitch: 17, radius: 5.2, base: '#2a2c2d', dust: '#77726a' }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc;
+    const dustN = Fbm(5, 4, 5, r), traffic = Fbm(2, 2, 3, r), scuff = Fbm(40, 30, 3, r);
+    const B = hex(opt.base), D = hex(opt.dust), P = opt.pitch, R = opt.radius;
+    const prof = dd => 1 - sstep(R - 1.3, R + 0.5, dd); // flat top, rounded shoulder
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
+      const row = Math.floor(py / P), ox = (row & 1) ? P / 2 : 0;
+      const fx = ((px + ox) % P) - P / 2, fy = (py % P) - P / 2, dd = Math.hypot(fx, fy);
+      const h = prof(dd);
+      // slope of the stud shoulder, lit from the top left
+      const dh = prof(dd - 0.4) - prof(dd + 0.4), lit = dd > 0.01 ? dh * (-(fx + fy) / dd) * 0.7071 : 0;
+      const u = px / cw, v = py / ch;
+      let k = 1 + lit * 0.9 + h * 0.06;
+      const t = traffic(u, v);
+      k += h * sstep(0.45, 0.8, t) * 0.08;                    // rubbed stud tops
+      k += (scuff(u, v) - 0.5) * 0.08;                         // faint scuffs
+      k += ((Math.imul(X * 73856093 ^ Y * 19349663, 1) >>> 0) / 4294967296 - 0.5) * 0.07; // matte grain, one screen pixel
+      let col = [B[0] * k, B[1] * k, B[2] * k];
+      const dust = sstep(0.42, 0.85, dustN(u, v)) * (1 - h) * 0.35 + (1 - h) * 0.05;
+      col = [lerp(col[0], D[0], dust), lerp(col[1], D[1], dust), lerp(col[2], D[2], dust)];
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    // soft vignette
+    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    return c;
+  }
+
+  // =====================================================================
+  // 2. BRUSHED ALUMINIUM PLATE (painted at each panel's own size)
+  //    The classic recipe (Purdy, "Brushed aluminum"): grey gradient, add
+  //    monochrome noise, then motion-blur it along one direction. Our
+  //    brushedField does the noise + blur at screen pixels, so the grain
+  //    stays one pixel fine. Then: a few long fine scratches, a bevelled
+  //    edge, and a socket-head screw in each corner.
+  // =====================================================================
+  function aluminium(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, base: '#b4babd', dark: '#8e9599', stroke: 40, strength: 0.055, screws: true, bevel: true }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const field = brushedField(W, H, Math.round(opt.stroke * sc), r), tone = Fbm(3, 2, 4, r), smudge = Fbm(6, 4, 4, r);
+    const A = hex(opt.base), Dk = hex(opt.dark);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, u = X / W, v = Y / H;
+      const t = clamp01(0.55 + (tone(u, v) - 0.5) * 0.5 - v * 0.15);   // soft light falloff, top to bottom
+      let k = 1 + field[Y * W + X] * opt.strength + (smudge(u, v) - 0.5) * 0.05;
+      d[i] = lerp(Dk[0], A[0], t) * k; d[i + 1] = lerp(Dk[1], A[1], t) * k; d[i + 2] = lerp(Dk[2], A[2], t) * k * 1.01; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    g.save(); g.scale(sc, sc);
+    const w = W / sc, h = H / sc;
+    // long fine scratches, almost along the brushing, very faint
+    g.lineCap = 'round';
+    for (let n = 0; n < Math.round(w * h / 16000); n++) {
+      const x = r() * w, y = r() * h, L = lerp(20, 140, r()), a = (r() - 0.5) * 0.5, lite = r() < 0.6;
+      g.strokeStyle = lite ? `rgba(255,255,255,${lerp(0.10, 0.22, r())})` : `rgba(30,35,40,${lerp(0.06, 0.14, r())})`;
+      g.lineWidth = 1 / sc;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + L / 2, y + Math.sin(a) * L / 2 + (r() - 0.5) * 3, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
+    }
+    if (opt.bevel) { // 1 px lit top-left edge, dark bottom-right edge
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, w, 1); g.fillRect(0, 0, 1, h);
+      g.fillStyle = 'rgba(20,24,28,.55)'; g.fillRect(0, h - 1, w, 1); g.fillRect(w - 1, 0, 1, h);
+    }
+    if (opt.screws) for (const [x, y] of [[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]]) screw(g, x, y, r);
+    g.restore();
+    return c;
+  }
+  // a socket-head screw: domed head lit top-left, hex socket, thin shadow ring
+  function screw(g, x, y, r) {
+    const R = 4.2;
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x + 0.5, y + 0.7, R + 0.6, 0, 7); g.fill();
+    const hg = g.createRadialGradient(x - 1.5, y - 1.5, 0.3, x, y, R);
+    hg.addColorStop(0, '#e6eaec'); hg.addColorStop(0.6, '#9aa1a5'); hg.addColorStop(1, '#5d6468');
+    g.fillStyle = hg; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+    const a0 = r() * Math.PI / 3; g.fillStyle = '#25292c'; g.beginPath();
+    for (let k = 0; k < 6; k++) { const a = a0 + k * Math.PI / 3; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 1.7, y + Math.sin(a) * 1.7); }
+    g.closePath(); g.fill();
+  }
+
+  // =====================================================================
+  // 3. WORN HAZARD-STRIPE PAINT (header band)
+  //    Stripes from the Book of Shaders "Patterns" chapter: fract() of a
+  //    diagonal coordinate. Wear follows the procedural-wear guide: one
+  //    shared wear noise, cut by a threshold; where the paint is gone the
+  //    dark steel underneath shows, with a thin darker paint edge round each
+  //    worn patch (paint has thickness). Wear is heavier near the band's
+  //    edges, where it gets knocked (as the Substance "metal edge wear").
+  // =====================================================================
+  function hazard(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, period: 30, yellow: '#c99a2a', black: '#1c1d1e', steel: '#5d6266', wear: 0.71 }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc;
+    const wearN = Fbm(Math.max(4, Math.round(cw / 40)), 2, 5, r, 0.6), fade = Fbm(6, 1, 3, r), steelF = brushedField(W, H, Math.round(30 * sc), r);
+    const Y1 = hex(opt.yellow), K = hex(opt.black), S = hex(opt.steel);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
+      const s = ((px + py) / opt.period) % 1, aa = 0.7 / (opt.period * sc);
+      const yel = sstep(0.5 - aa, 0.5 + aa, s) * (1 - sstep(1 - aa, 1, s)) + (1 - sstep(0, aa, s)) * 0; // soft stripe edges (no stair-steps)
+      const f = 1 + (fade(u, v) - 0.5) * 0.25;
+      let col = [lerp(K[0], Y1[0] * f, yel), lerp(K[1], Y1[1] * f, yel), lerp(K[2], Y1[2] * f * 0.95, yel)];
+      const edge = Math.min(py, ch - py) / ch;                   // knocks along the band's edges
+      const w = wearN(u, v) + (1 - sstep(0, 0.35, edge)) * 0.22;
+      const t0 = opt.wear, t1 = t0 + 0.02;
+      const gone = sstep(t0, t1, w), rim = sstep(t0 - 0.05, t0, w) * (1 - gone);
+      const sk = 1 + steelF[Y * W + X] * 0.12;
+      col = [lerp(col[0], S[0] * sk, gone), lerp(col[1], S[1] * sk, gone), lerp(col[2], S[2] * sk, gone)];
+      const rk = 1 - rim * 0.35; col = [col[0] * rk, col[1] * rk, col[2] * rk];
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // =====================================================================
+  // 4. FROSTED ACRYLIC (tile, for backlit keys and the display panel)
+  //    A frosted face scatters light into a fine, even grain. Painted as
+  //    single-screen-pixel speckles of light and dark over transparency;
+  //    the blur, glow and glassy edge come from CSS (backdrop-filter,
+  //    as in Josh Comeau's "Next-level frosted glass").
+  // =====================================================================
+  function frost(W, H, seed) {
+    const r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    for (let k = 0; k < W * H; k++) {
+      const i = k * 4, v = r(), lite = v > 0.5;
+      d[i] = d[i + 1] = d[i + 2] = lite ? 255 : 0; d[i + 3] = Math.round(Math.abs(v - 0.5) * 2 * (lite ? 26 : 20));
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  global.TFHaul = { deckMat, aluminium, hazard, frost };
+})(window);
