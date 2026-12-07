@@ -198,7 +198,7 @@
       // subtract a noise; Slope Blur / directional warp stretches the damage, here
       // along the grain, so the bites are long thin splinters, not round chips.
       // Each long edge and each end gets its own noise
-      if (opt.fray) b.fr = { T: new Map(), B: new Map(), L: new Map(), R: new Map(), wear: Grid(Math.max(3, Math.round(L / 120)), 1, rr) };
+      if (opt.fray) b.fr = { T: new Map(), B: new Map(), L: Grid(1, Math.max(4, Math.round(row.h / 9)), rr), R: Grid(1, Math.max(4, Math.round(row.h / 9)), rr), seed: (rr() * 1e6) | 0, wear: Grid(Math.max(3, Math.round(L / 120)), 1, rr) };
       return b;
     }
     const L = opt.light, D = opt.dark;
@@ -261,8 +261,12 @@
           const F = opt.fray, w = lerp(0.45, 1, b.fr.wear(lx / len, 0)); // wear comes and goes along a board
           if (ly < 10) { const y0 = ef(b.eT) + 1.25; eT -= wornDepth(b, row, 'T', X, px, y0, 0, 1, 3.5 * F * w); }
           if (row.h - ly < 10) { const y0 = row.h - ef(b.eB) - 1.25; eB -= wornDepth(b, row, 'B', X, px, y0, 0, -1, 3.5 * F * w); }
-          if (lx < 8) fx = wornDepth(b, row, 'L', Y, b.x0 + 1.25, ly, 1, 0, 1.4 * F); // ends: shallow, so the cut stays clean (Danny)
-          else if (len - lx < 8) fx = wornDepth(b, row, 'R', Y, b.x1 - 1.25, ly, -1, 0, 1.4 * F);
+          // board ends: the earlier ragged end (Danny liked it): a slow wobble down
+          // the end plus a fixed one-pixel nudge per screen row
+          if (lx < 8 || len - lx < 8) {
+            const hy = hash(Math.floor(py * sc) * 13 + b.fr.seed);
+            fx = F * (1.8 * Math.pow((lx < len / 2 ? b.fr.L : b.fr.R)(0, ly / row.h), 3) + 0.6 * hy);
+          }
         }
         // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
         const edY = Math.min(eT, eB);
