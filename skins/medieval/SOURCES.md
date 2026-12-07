@@ -10,3 +10,10 @@ A great hall or scriptorium of the high and late Middle Ages. Uses ../lib/textur
 | Forged iron buttons | Blackened iron plate per button: hammer dents (Worley f1), soft tone, lit upper-left and dark lower-right edges, domed rivets at each end clear of the text (opt.textW). Pale tinned lettering in CSS. | Wikipedia, Wrought iron, https://en.wikipedia.org/wiki/Wrought_iron |
 | Wool tapestry panel | Weft-faced weave: vertical warp ribs about 2 px apart (sine), wool speckle, hatching where two woad blues blend (fBm threshold plus a 2-colour hatch), madder red border with an ochre stripe. | Wikipedia, Tapestry, https://en.wikipedia.org/wiki/Tapestry |
 | Wax seals | The Georgian Study's waxSeal. | (see ../imperial/SOURCES.md) |
+
+## Round 2 (Danny's notes, 2026-12-07)
+
+- Stone read as generic CG: rebuilt as coursed rubble with irregular stone sizes, a rounded-rectangle outline wobbled at two scales, a small tilt per stone, a greyer palette and gritty mortar with shading in the joints.
+- Iron texture on the beam straps was wrong, and the buttons did not read as forged iron: both now share one iron colour (faint hammer facets from Cells, mill-scale blotches, tiny pits, sparse rust specks) and round domed rivet heads lit from the top left.
+- Tapestry looked computer generated: the darker blended patches are gone; only the fine woven rib and thread speckle remain on an even field.
+- Vellum unchanged (approved).

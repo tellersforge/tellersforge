@@ -16,41 +16,87 @@
   const pxNoise = (X, Y, s) => { let n = Math.imul(X, 0x27d4eb2d) ^ Math.imul(Y + 0x9e37, 0x165667b1) ^ s; n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296 - 0.5; };
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
+  // Shared: FORGED IRON colour at a point. Hand-forged iron is beaten into
+  //    small flat facets, each tilted a little differently, so each catches
+  //    the light its own way (a Worley cell with its own brightness), with a
+  //    faint ridge where two facets meet. Over that: patchy blue-black mill
+  //    scale, fine pitting, a few rust specks, and the odd facet rubbed bright.
+  function ironColour(px, py, X, Y, seed, facets, scale, rust, u, v) {
+    const q = facets(u, v);
+    let k = 0.92 + (q.id - 0.5) * 0.16;                                        // facet tilt, subtle
+    if (q.f2 - q.f1 < 0.05) k *= 0.94;                                         // faint ridge between facets
+    const m = scale(u, v);
+    k *= 0.82 + m * 0.36 + pxNoise(X, Y, seed + 11) * 0.09;
+    if (pxNoise(X, Y, seed + 12) > 0.485) k *= 0.6;                            // pits
+    let c = [58 * k, 58 * k, 60 * k * (1.04 - m * 0.06)];
+    if (q.id > 0.93) c = c.map(x => x * 1.18);                                 // a facet rubbed bright
+    const rs = sstep(0.72, 0.9, rust(u, v)) * 0.55;
+    return [lerp(c[0], 92 * k, rs), lerp(c[1], 50 * k, rs), lerp(c[2], 28 * k, rs)];
+  }
+  // a rose-head nail or rivet: hammered to four facets, the two toward the light lit
+  function roseHead(dx, dy, rad) {                                          // a domed hand-set rivet head
+    const rr = Math.sqrt(dx * dx + dy * dy);
+    if (rr > rad + 1.2) return 1;
+    if (rr > rad) return dx + dy > 0 ? 0.55 : 0.85;                           // shadow falls lower right
+    const nx = dx / rad, ny = dy / rad;
+    return 1.05 - (nx + ny) * 0.42 + (nx * nx + ny * ny < 0.12 && nx < 0 && ny < 0 ? 0.35 : 0);
+  }
+
   // 1. COURSED RUBBLE WALL (whole screen): roughly squared field stones laid
   //    in rough courses with thick lime mortar, as in castle and church walls.
-  //    Each stone is a Worley cell, wider than tall; a height map makes it
-  //    dome up from the mortar with a rough, split face, lit from the top
-  //    left. Per-stone tone (limestone greys and buffs, the odd darker one).
+  //    Each course has its own height and each stone its own length; a stone
+  //    is a rounded block whose edge wanders (low noise), set in a little and
+  //    nudged up or down so the mortar beds vary. Height map: the stone domes
+  //    up from the mortar, its face split and pitted at several scales, and
+  //    each stone sits at its own slight tilt so no two catch the light alike.
+  //    Lime mortar: pale, gritty, recessed, darker where it meets the stone.
   function rubble(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, stones: ['#a39a88', '#8f8572', '#b0a58c', '#7d776c'], mortar: '#b9ad94' }, opt || {});
+    opt = Object.assign({ scale: 1, stones: ['#9d968a', '#948e83', '#a39c8f', '#8d8880', '#98917f'], mortar: '#c7bda6' }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc, ST = opt.stones.map(hex), MO = hex(opt.mortar);
-    const nx = Math.max(4, Math.round(cw / 95)), ny = Math.max(3, Math.round(ch / 48));
-    const cells = Cells(nx, ny, 0.7, r), rough = Fbm(Math.max(8, Math.round(cw / 22)), Math.max(8, Math.round(ch / 22)), 5, r), tone = Fbm(Math.max(3, Math.round(cw / 150)), Math.max(3, Math.round(ch / 150)), 4, r);
-    const Hm = new Float32Array(W * H), Id = new Float32Array(W * H);
-    const cellW = cw / nx;
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = Y * W + X, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      const q = cells(u, v), edge = (q.f2 - q.f1) * cellW;                    // distance to the stone's edge, roughly in page px
-      const rr = rough(u, v);
-      const e = edge - 2.5 + (rr - 0.5) * 3;
-      if (e < 0) { Hm[i] = -2 + rr * 1.5; Id[i] = -1; continue; }
-      const dome = sstep(0, 10, e);
-      Hm[i] = dome * 6 + (rr - 0.5) * 12 * dome; Id[i] = q.id;
+    const wob = Fbm(Math.max(6, Math.round(cw / 30)), Math.max(6, Math.round(ch / 30)), 3, r);
+    const face = Fbm(Math.max(6, Math.round(cw / 45)), Math.max(6, Math.round(ch / 45)), 4, r), fine = Fbm(Math.max(16, Math.round(cw / 7)), Math.max(16, Math.round(ch / 7)), 2, r);
+    const mott = Fbm(Math.max(6, Math.round(cw / 28)), Math.max(6, Math.round(ch / 28)), 4, r), grit = Fbm(Math.max(16, Math.round(cw / 4)), Math.max(16, Math.round(ch / 4)), 1, r);
+    // courses and stones
+    const rows = []; for (let y = -r() * 30; y < ch + 60; ) { const h = 28 + r() * 38; const stones = []; for (let x = -r() * 120; x < cw + 140; ) { const L = Math.max(36, Math.min(140, h * (0.9 + r() * 1.9))); stones.push({ x, L, dy: (r() - 0.5) * 5, sh: r() * 6, id: r(), tx: (r() - 0.5) * 0.12, ty: (r() - 0.5) * 0.12, rad: 3 + r() * 12 }); x += L; } rows.push({ y, h, stones }); y += h; }
+    const Hm = new Float32Array(W * H), Sid = new Float32Array(W * H), E = new Float32Array(W * H);
+    let ri = 0;
+    for (let Y = 0; Y < H; Y++) {
+      const py = (Y + 0.5) / sc; while (ri < rows.length - 1 && rows[ri + 1].y <= py) ri++;
+      const row = rows[ri]; let si = 0;
+      for (let X = 0; X < W; X++) {
+        const i = Y * W + X, px = (X + 0.5) / sc, u = px / cw, v = py / ch;
+        while (si < row.stones.length - 1 && row.stones[si + 1].x <= px) si++;
+        const st = row.stones[si];
+        // rounded-rectangle distance, stone set in by the mortar and nudged
+        const hx = st.L / 2, hy = (row.h - st.sh) / 2, cx = st.x + hx, cy = row.y + row.h / 2 + st.dy;
+        const qx = Math.abs(px - cx) - (hx - st.rad), qy = Math.abs(py - cy) - (hy - st.rad);
+        const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - st.rad;
+        const e = -sd - 2.6 + (wob(u, v) - 0.5) * 13 + (wob(u * 3.1 + 0.3, v * 3.1) - 0.5) * 4;   // edges wander at two scales: no neat outlines
+        E[i] = e;
+        if (e < 0) { Hm[i] = -3 + (grit(u, v) - 0.5) * 1.2; Sid[i] = -1; continue; }
+        const dome = sstep(0, 9, e);
+        Hm[i] = dome * (4 + (face(u, v) - 0.5) * 10 + (fine(u, v) - 0.5) * 2.2) + (px - cx) * st.tx + (py - cy) * st.ty;
+        Sid[i] = st.id;
+      }
     }
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = Y * W + X, o = i * 4, id = Id[i];
+      const i = Y * W + X, o = i * 4, id = Sid[i], u = (X + 0.5) / sc / cw, v = (Y + 0.5) / sc / ch;
       const hx = (Hm[i] - Hm[Y * W + Math.max(0, X - 1)]) * sc, hy = (Hm[i] - Hm[Math.max(0, Y - 1) * W + X]) * sc;
-      const lit = clamp01(0.75 + (hx + hy) * 0.5);                            // slopes rising right or down face the top-left light
-      let col;
-      if (id < 0) col = MO.map(x => x * (0.72 + pxNoise(X, Y, seed) * 0.1));
-      else {
-        const a = ST[Math.floor(id * ST.length) % ST.length], b = ST[Math.floor(id * 7 * ST.length) % ST.length];
-        const t = clamp01(tone((X / sc) / cw, (Y / sc) / ch) * 1.2 - 0.1);
-        col = [lerp(a[0], b[0], t * 0.4), lerp(a[1], b[1], t * 0.4), lerp(a[2], b[2], t * 0.4)];
-        const k0 = 1 + pxNoise(X, Y, seed + 1) * 0.1; col = col.map(x => x * k0);
+      const lit = clamp01(0.72 + (hx + hy) * 0.32);
+      let col, k;
+      if (id < 0) {                                                            // gritty lime mortar, shaded into the joint
+        const ao = 0.7 + 0.3 * sstep(-4, -0.5, -Math.abs(E[i] + 2));
+        k = (0.86 + (grit(u, v) - 0.5) * 0.25 + pxNoise(X, Y, seed) * 0.12) * (0.8 + 0.25 * lit) * (0.78 + 0.22 * sstep(-6, 0, E[i]) * 0 + 0.22 * sstep(0, -5, E[i]));
+        col = MO; k *= ao;
+      } else {
+        const a = ST[Math.floor(id * ST.length) % ST.length];
+        const m = mott(u + id * 3.1, v + id * 1.7);
+        col = [a[0] * (0.9 + m * 0.2), a[1] * (0.9 + m * 0.2), a[2] * (0.88 + m * 0.2)];
+        if (id > 0.9) col = [col[0] * 1.02, col[1] * 0.98, col[2] * 0.93];          // a warmer, iron-stained stone
+        k = (0.5 + 0.62 * lit) * (1 + pxNoise(X, Y, seed + 1) * 0.11);
+        if (pxNoise(X, Y, seed + 2) > 0.488) k *= 0.72;                            // pits in the face
       }
-      const k = 0.5 + 0.7 * lit;
       d[o] = col[0] * k; d[o + 1] = col[1] * k; d[o + 2] = col[2] * k; d[o + 3] = 255;
     }
     g.putImageData(im, 0, 0);
@@ -58,76 +104,76 @@
   }
 
   // 2. OAK BEAM WITH IRON STRAPS (header, its own size): one adzed oak beam
-  //    (oakTable opt.oneBoard, dark aged oak) bound every so often by forged
-  //    iron straps: blackened bands with hammer marks, a lit top edge and two
-  //    domed nail heads each.
+  //    (oakTable opt.oneBoard, dark aged oak) bound every so often by hand-
+  //    forged iron straps: each strap's width wanders, its face is beaten
+  //    iron (ironColour), its left edge catches the light, and two rose-head
+  //    nails hold it. It casts a shadow onto the wood to the right.
   function beam(W, H, seed, opt) {
     opt = Object.assign({ scale: 1, gap: 340 }, opt || {});
     const sc = opt.scale, cw = W / sc, ch = H / sc, r = mulberry32(seed + 5);
     const c = T.oakTable(W, H, seed, { scale: sc, oneBoard: true, light: [112, 82, 54], dark: [52, 36, 22], ringDepth: 0.5, fibre: 0.55, size: 0.8 });
-    const g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data, dent = Cells(Math.max(4, Math.round(cw / 6)), Math.max(2, Math.round(ch / 6)), 1, r);
-    const straps = []; for (let x = opt.gap * (0.6 + r() * 0.3); x < cw - 30; x += opt.gap * (0.85 + r() * 0.3)) straps.push(x);
-    const SW = 22;
+    const g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data;
+    const facets = Cells(Math.max(4, Math.round(cw / 5)), Math.max(2, Math.round(ch / 5)), 1, r), scl = Fbm(Math.max(4, Math.round(cw / 14)), Math.max(2, Math.round(ch / 14)), 4, r), rust = Fbm(Math.max(4, Math.round(cw / 10)), Math.max(2, Math.round(ch / 10)), 3, r), wob = Fbm(4, Math.max(3, Math.round(ch / 8)), 3, r);
+    const straps = []; for (let x = opt.gap * (0.6 + r() * 0.3); x < cw - 30; x += opt.gap * (0.85 + r() * 0.3)) straps.push({ x, w: 20 + r() * 5, n: [ch * (0.24 + r() * 0.08), ch * (0.68 + r() * 0.08)] });
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
-      // the beam's own arrises
-      const e = Math.min(py, ch - py); let k = 1;
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
+      const e = Math.min(py, ch - py); let k = 1, done = false;
       if (e < 3) k *= py < ch / 2 ? 1.2 : 0.6;
-      for (const sx of straps) {
-        const lx = px - (sx - SW / 2);
-        if (lx >= 0 && lx < SW) {
-          const q = dent(px / cw, py / ch); let ik = 0.9 + (q.f1 - 0.35) * 0.35 + pxNoise(X, Y, seed) * 0.08;
-          if (lx < 1.5) ik *= 1.5; else if (lx > SW - 1.5) ik *= 0.55;
-          for (const ny of [ch * 0.28, ch * 0.72]) { const dx = px - sx, dy = py - ny, rr = Math.sqrt(dx * dx + dy * dy); if (rr < 3.6) ik *= 1.25 - (dx + dy) / 3.6 * 0.45; }
-          d[i] = 46 * ik; d[i + 1] = 44 * ik; d[i + 2] = 42 * ik; k = -1; break;
+      for (const st of straps) {
+        const l0 = st.x - st.w / 2 + (wob(st.x / cw, v) - 0.5) * 3, l1 = st.x + st.w / 2 + (wob(st.x / cw + 0.5, v) - 0.5) * 3;
+        if (px >= l0 && px < l1) {
+          let col = ironColour(px, py, X, Y, seed, facets, scl, rust, u, v);
+          let ik = 1; if (px - l0 < 1.4) ik *= 1.45; else if (l1 - px < 1.4) ik *= 0.55;
+          if (e < 2) ik *= py < ch / 2 ? 1.25 : 0.6;
+          for (const ny of st.n) ik *= roseHead(px - st.x, py - ny, 3.4);
+          d[i] = col[0] * ik; d[i + 1] = col[1] * ik; d[i + 2] = col[2] * ik; done = true; break;
         }
-        if (lx >= SW && lx < SW + 3) k *= 0.6;                                // shadow cast to the right
+        if (px >= l1 && px < l1 + 3) k *= 0.6 + 0.13 * (px - l1);               // shadow cast to the right
       }
-      if (k > 0) { d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
+      if (!done) { d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
     }
     g.putImageData(im, 0, 0);
     return c;
   }
 
-  // 3. FORGED IRON BUTTON (each button, its own size): a blackened iron plate
-  //    beaten flat, with a scatter of hammer dents (Worley cells), a darker
-  //    rolled rim, a lit top-left edge and a domed rivet at each end clear of
-  //    the words (opt.textW). Lettering is pale tinned iron, in CSS.
+  // 3. FORGED IRON BUTTON (each button, its own size): a hand-forged iron
+  //    plate: beaten facets (ironColour), mill scale, pits, a few rust specks,
+  //    a hammered edge that wanders a pixel and catches the light on the top
+  //    and left, and a rose-head rivet at each end clear of the words.
   function ironPlate(W, H, seed, opt) {
     opt = Object.assign({ scale: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, dent = Cells(Math.max(3, Math.round(cw / 7)), Math.max(2, Math.round(ch / 7)), 1, r), tone = Fbm(3, 2, 3, r);
+    const cw = W / sc, ch = H / sc;
+    const facets = Cells(Math.max(3, Math.round(cw / 6)), Math.max(2, Math.round(ch / 6)), 1, r), scl = Fbm(Math.max(3, Math.round(cw / 16)), Math.max(2, Math.round(ch / 16)), 4, r), rust = Fbm(Math.max(3, Math.round(cw / 9)), Math.max(2, Math.round(ch / 9)), 3, r), wob = Fbm(Math.max(4, Math.round(cw / 8)), Math.max(3, Math.round(ch / 8)), 2, r);
     const free = opt.textW == null ? 0 : (cw - opt.textW) / 2 - 4, rivets = free >= 10 ? [4 + free * 0.5, cw - 4 - free * 0.5] : [];
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      const q = dent(u, v);
-      let k = 0.95 + (q.f1 - 0.35) * 0.3 + (tone(u, v) - 0.5) * 0.25 + pxNoise(X, Y, seed) * 0.08;
-      const e = Math.min(px, py, cw - px, ch - py);
-      if (e < 2.2) { const lit = (py === e && py < ch / 2) || (px === e && px < cw / 2); k *= lit ? 1.45 : 0.55; }
-      for (const rx of rivets) { const dx = px - rx, dy = py - ch / 2, rr = Math.sqrt(dx * dx + dy * dy); if (rr < 3.4) k *= 1.3 - (dx + dy) / 3.4 * 0.5; else if (rr < 4.4) k *= 0.6; }
-      d[i] = 52 * k; d[i + 1] = 50 * k; d[i + 2] = 48 * k; d[i + 3] = 255;
+      const col = ironColour(px, py, X, Y, seed, facets, scl, rust, u, v);
+      const w = (wob(u, v) - 0.5) * 2.4, eT = py + w, eL = px + w, eB = ch - py - w, eR = cw - px - w;
+      let k = 1;
+      if (Math.min(eT, eL) < 2 && Math.min(eT, eL) <= Math.min(eB, eR)) k *= 1.4; else if (Math.min(eB, eR) < 2) k *= 0.55;
+      for (const rx of rivets) k *= roseHead(px - rx, py - ch / 2, 3.2);
+      d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
     return c;
   }
 
   // 4. WOOL TAPESTRY PANEL (hero card, its own size): a woven wool hanging.
-  //    Tapestry is weft-faced, so the packed weft shows as fine ribs running
-  //    along the warp (here vertical), with a fuzzy wool speckle and soft
-  //    hatching where the weaver blended two colours. A deep woad blue field
-  //    inside a madder red border with an ochre stripe.
+  //    Tapestry is weft-faced: the packed weft shows as fine ribs along the
+  //    warp (vertical here), each weft pass a hair different, with a fuzzy
+  //    wool speckle. One even woad blue field (Danny: only the light, fine
+  //    texture; no blotches), a madder red border with an ochre stripe.
   function tapestry(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, field: '#26365a', field2: '#1c2846', border: '#7a2a20', stripe: '#b08a3e' }, opt || {});
-    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, F = hex(opt.field), F2 = hex(opt.field2), B = hex(opt.border), S = hex(opt.stripe);
-    const blend = Fbm(Math.max(3, Math.round(cw / 60)), Math.max(3, Math.round(ch / 60)), 4, r);
+    opt = Object.assign({ scale: 1, field: '#2a3b60', border: '#7a2a20', stripe: '#b08a3e' }, opt || {});
+    const sc = opt.scale, c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, F = hex(opt.field), B = hex(opt.border), S = hex(opt.stripe);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, e = Math.min(px, py, cw - px, ch - py);
-      let col;
-      if (e < 10) col = (e > 3.5 && e < 5.5) ? S : B;
-      else { const b = blend(px / cw, py / ch), hatch = ((Math.floor(py / 1.6) + Math.floor(px / 3)) % 2) ? 0.08 : -0.08; col = (b + hatch > 0.55) ? F2 : F; }
+      const col = e < 10 ? ((e > 3.5 && e < 5.5) ? S : B) : F;
       const rib = Math.sin(px * Math.PI * 2 / 2.2) * 0.07;                       // warp ribs, about 2 px apart
-      const k = 1 + rib + pxNoise(X, Y, seed) * 0.12 + pxNoise(X >> 1, Y >> 2, seed + 9) * 0.06;
+      const pass = pxNoise(0, Math.floor(py * 1.6), seed + 4) * 0.05;               // each weft pass a hair different
+      const k = 1 + rib + pass + pxNoise(X, Y, seed) * 0.1;
       d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
