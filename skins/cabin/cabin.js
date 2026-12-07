@@ -23,7 +23,7 @@
   //    silver-gold of teak left in the sun and salt, with drying cracks; the
   //    gaps between boards read as black pitch caulking.
   function deck(W, H, seed, opt) {
-    return T.oakTable(W, H, seed, Object.assign({ light: [178, 156, 120], dark: [96, 80, 58], ringDepth: 0.32, fibre: 0.42, cracks: 0.8, size: 0.7 }, opt || {}));
+    return T.oakTable(W, H, seed, Object.assign({ light: [178, 156, 120], dark: [96, 80, 58], ringDepth: 0.32, fibre: 0.42, cracks: 0.8, size: 0.7, pitch: 1, gap: 2.6 }, opt || {}));
   }
 
   // 2. PAINTED NAME BOARD (header, its own size): teak with sea-green paint
@@ -67,10 +67,14 @@
       const bulge = Math.sin(f * Math.PI);                                       // strand is round
       const fib = pxNoise(Math.round((px * 0.6 - py * 0.5) * sc), Math.round((px + py * slant) * sc * 0.35), seed) * 0.22;
       let k = 0.25 + bulge * 0.75 * (0.55 + 0.45 * (1 - yy)) + fib;
+      k *= 0.5 + 0.5 * bulge;
       k *= 0.35 + round * 0.75;
       const tar = sstep(0.45, 0.7, tarN(px / (W / sc), 0.5)) * 0.6 + 0.15;
       for (let q = 0; q < 3; q++) d[i + q] = lerp(Hm[q], Tr[q], tar) * k;
-      d[i + 3] = 255 * sstep(0, 0.8, Math.min(py, ch - py) * sc);
+      // each twist stands out as its own round bump on both edges of the rope
+      const fT = (px / (pitch / 3)) % 1, fB = ((px + ch * slant) / (pitch / 3)) % 1, dip = ch * 0.16;
+      const top = dip * (1 - Math.sin(fT * Math.PI)), bot = ch - dip * (1 - Math.sin(fB * Math.PI));
+      d[i + 3] = 255 * clamp01(Math.min(py - top, bot - py) * sc + 0.5);
     }
     g.putImageData(im, 0, 0);
     return c;
@@ -81,7 +85,7 @@
   //    sea air grows on it, gathered near the rim and in small blooms
   //    (cellular noise), sparse, never under the lettering (opt.textW).
   function seaBrass(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, green: '#5d9c86', pale: '#9cc7b2', textW: null }, opt || {});
+    opt = Object.assign({ scale: 1, green: '#3f9a7e', pale: '#7cc4a6', textW: null }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = T.brass(W, H, seed, { stroke: Math.max(1, Math.round(6 * sc)), strength: 0.1, hi: '#e4c46e', lo: '#7d5e22', tarnishAmt: 0.25 });
     const g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data, cw = W / sc, ch = H / sc;
     const bloom = Cells(Math.max(4, Math.round(cw / 9)), Math.max(2, Math.round(ch / 9)), 1, r), patch = Fbm(5, 3, 4, r);
@@ -91,10 +95,9 @@
       const i = (Y * W + X) * 4, px = X / sc, py = Y / sc, u = X / W, v = Y / H;
       const rim = Math.min(px, py, cw - px, ch - py);
       const underText = px > tx0 && px < tx1 && py > ch * 0.22 && py < ch * 0.78;
-      let a = (1 - sstep(1, 6, rim)) * sstep(0.35, 0.6, patch(u, v));          // along the rim
-      const b = bloom(u, v); a = Math.max(a, (1 - sstep(0.05, 0.16, b.f1)) * (b.id > 0.82 ? 1 : 0) * 0.85);
+      let a = (1 - sstep(2, 7, rim)) * sstep(0.32, 0.45, patch(u, v));          // along the rim
+      const b = bloom(u, v); a = Math.max(a, (1 - sstep(0.07, 0.12, b.f1)) * (b.id > 0.78 ? 1 : 0));
       if (underText) a = 0;
-      a *= 0.9;
       if (a <= 0.01) continue;
       const tone = 0.85 + pxNoise(X, Y, seed) * 0.3, col = (b.id * 7) % 1 > 0.5 ? Pl : Gn;
       for (let q = 0; q < 3; q++) d[i + q] = lerp(d[i + q], col[q] * tone, a);
@@ -117,7 +120,7 @@
       const i = (Y * W + X) * 4, u = X / W * cw / 520, v = Y / H * ch / 520, t = tide(u, v);
       let a = 0;
       a = 1 - sstep(0, 0.005, Math.abs(t - 0.6));
-      a = a * 0.22 + sstep(0.6, 0.72, t) * 0.06;                   // tide line, and a faint salt bloom inside
+      a = (a * 0.22 + sstep(0.6, 0.72, t) * 0.06) / 3;                   // tide line, and a faint salt bloom inside
       for (let q = 0; q < 3; q++) d[i + q] = lerp(d[i + q], 225, a);
     }
     g.putImageData(im, 0, 0);
