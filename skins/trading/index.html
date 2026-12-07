@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trading Post skin preview</title>
-<meta name="claude:search" content="A preview of the Trading Post skin for the Teller's Forge Story Guide app: colonial Boston in the 18th century. A sample host screen on a half-timbered wall of oak and plastered brick, under a solid oak signboard with carved gilt capitals, with laid paper sheets, red morocco label buttons and a tooled green morocco hero card. Every texture is painted in code from noise, with no picture files.">
+<meta name="claude:search" content="A preview of the Trading Post skin for the Teller's Forge Story Guide app: colonial Boston in the 18th century. A sample host screen on a half-timbered wall of oak and plastered brick, under a solid oak signboard with white painted capitals, with laid paper sheets, red morocco label buttons and a tooled green morocco hero card. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -20,11 +20,11 @@ body{margin:0;color:var(--ink);font:16px/1.5 "Libre Caslon Text",Georgia,serif;o
   background:linear-gradient(165deg,rgba(255,215,175,.12),rgba(0,0,0,0) 30%,rgba(255,225,190,.07) 52%,rgba(0,0,0,.28)),var(--desk) var(--tx-desk) center/cover fixed}
 h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;line-height:1.2}
 
-/* solid oak signboard, the title carved in and gilded (pressed-in rim: dark upper-left, lit lower-right) */
+/* solid oak signboard, the title carved in and painted white lead (worn with a dry-brush mask) */
 .bar{display:flex;align-items:center;gap:14px;padding:20px max(3vw,14px);position:relative;
   background:#6e5034 var(--tx-stone,none) 0 0/100% 100%;box-shadow:0 6px 14px rgba(0,0,0,.5)}
 .bar h1{font-family:"Cinzel",Georgia,serif;font-weight:700;font-size:clamp(19px,2.3vw,27px);letter-spacing:.12em;
-  text-shadow:none}
+  color:#efe8d6;text-shadow:0.5px 1px 0 rgba(30,18,8,.45);-webkit-mask:var(--tx-mask,none) 0 0/100% 100%;mask:var(--tx-mask,none) 0 0/100% 100%}
 .bar small{color:#f0dcb0;text-shadow:0 1px 1px rgba(0,0,0,.6);font-size:14px;font-style:italic}
 .bar .sp{flex:1}
 .bar .status{color:#f0dcb0;text-shadow:0 1px 1px rgba(0,0,0,.6)}
@@ -96,7 +96,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 </head>
 <body>
 <header class="bar">
-  <h1 class="gilt">Teller's Forge Story Guide</h1><small>Trading Post skin, colonial Boston</small>
+  <h1>Teller's Forge Story Guide</h1><small>Trading Post skin, colonial Boston</small>
   <span class="sp"></span>
   <button class="btn sm" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
 </header>
@@ -177,7 +177,7 @@ const root = document.documentElement.style;
 const SW = [
   {id:'desk', name:'Timber frame wall', how:'A colonial half-timbered wall: hewn oak posts, a rail and a few diagonal braces, each panel filled with brick and plastered over. A few patches of plaster have fallen away and the red brick shows through, the broken edge dark on the side away from the light and lit on the side facing it. The timbers stand proud of the plaster, cast a short shadow onto it, and the plaster has shrunk back from the wood in a thin crack.',
    src:[['Wikipedia, Timber framing','https://en.wikipedia.org/wiki/Timber_framing'],['Wikipedia, Nogging','https://en.wikipedia.org/wiki/Nogging'],['Wikipedia, Brickwork (Flemish bond)','https://en.wikipedia.org/wiki/Brickwork#Flemish_bond'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
-  {id:'stone', name:'Solid oak signboard', how:'The shop\'s name board: one solid board of oiled oak, not crate planks, from the shared plank wood with all your wood rules. A moulded edge, lit along the top and left and dark along the bottom and right, and a routed groove set in from the edge. The title is carved in and gilded, pressed in like the gold on the labels.',
+  {id:'stone', name:'Solid oak signboard', how:'The shop\'s name board: one solid board of oiled oak, not crate planks, from the shared plank wood with all your wood rules. A moulded edge, lit along the top and left and dark along the bottom and right, and a routed groove set in from the edge. The title is lettered in white lead paint, a little worn where the dry brush skipped, the way plainer Boston shops painted their names.',
    src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'paper', name:'Laid paper', how:'Hand-made rag paper of the 1700s. The paper mould\'s wires leave close laid lines across and wider chain lines down, seen as faint bands. Soft tone, age foxing, darker aged edges, and a soft deckled edge. No printed lines.',
    src:[['Wikipedia, Laid paper (laid and chain lines from the mould)','https://en.wikipedia.org/wiki/Laid_paper'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
@@ -231,14 +231,14 @@ async function paint(s){
   drawQR(s); dressAll(s); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-stone',`url(${url(TR.signboard(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
+  const h1=bar.querySelector('h1'); h1.style.setProperty('--tx-mask',`url(${url(TR.stencilMask(Math.round(h1.offsetWidth*dpr),Math.round(h1.offsetHeight*dpr),s+66,{scale:dpr}),false)})`); await wait();
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
   const desk=TR.timberFrame(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`);
   fit(desk,'sw-desk');
   { const c=swc('sw-stone'); const p=TR.signboard(c.width,c.height,s+62,{scale:dpr}); const g=c.getContext('2d'); g.drawImage(p,0,0);
     const fs=30*dpr; g.font=`700 ${Math.round(fs)}px Cinzel,serif`; g.textAlign='center'; g.textBaseline='middle'; const x=c.width/2,y=c.height/2;
-    g.fillStyle='rgba(25,4,1,.85)'; g.fillText('BOSTON',x-0.5*dpr,y-0.8*dpr); g.fillStyle='rgba(255,215,185,.28)'; g.fillText('BOSTON',x+0.5*dpr,y+0.8*dpr);
-    const gg=g.createLinearGradient(0,y-fs*0.5,0,y+fs*0.5); [[0,'#fdeaa0'],[.16,'#f9d878'],[.3,'#c29037'],[.46,'#8b6424'],[.6,'#9f722b'],[.72,'#ca983d'],[.84,'#f7da7e'],[1,'#f8c661']].forEach(([o,c])=>gg.addColorStop(o,c));
-    g.fillStyle=gg; g.fillText('BOSTON',x,y); }
+    g.fillStyle='rgba(30,18,8,.45)'; g.fillText('BOSTON',x+0.5*dpr,y+dpr);
+    g.fillStyle='#efe8d6'; g.fillText('BOSTON',x,y); }
   { const c=swc('sw-paper'); c.getContext('2d').drawImage(X.laidPaper(c.width,c.height,s+63,{scale:dpr}),0,0); }
   { const c=swc('sw-label'), g=c.getContext('2d'); g.drawImage(desk,0,0);
     const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
