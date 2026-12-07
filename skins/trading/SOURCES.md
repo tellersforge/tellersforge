@@ -18,3 +18,4 @@ trading.js also keeps the earlier wall painters (bare brick, whitewashed brick, 
 
 
 Round 6 (Danny): keep the timber-frame wall; every other element is now the Georgian Study's own (Portland stone frieze, laid paper with deckle, red morocco label buttons with gold lettering, tooled green morocco hero card, wax seal status marks), from ../imperial/imperial.js. The tea chest, pewter, lacquer and stencil painters stay in trading.js, unused.
+Round 7 (Danny): the hero card is brown leather instead of the green morocco: the Captain's Cabin's soft brown calf (base #4a3020, crease #36231a, emboss 0.12, bigCrease 0.1, feather 1.5), without the salt stains, through morocco()'s new opt.leather (default unchanged, so the Georgian Study looks the same).

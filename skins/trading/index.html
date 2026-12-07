@@ -10,7 +10,7 @@
 <style>
 /* VOICE: a colonial Boston trading office, 1700s; the Georgian Study's furnishings in a plainer building.
    IDEA: the Georgian Study's laid paper, Portland stone frieze, red morocco label buttons and tooled morocco inlay, on a half-timbered wall of oak and plastered brick with fallen patches.
-   COLOUR and TYPE: cream plaster, oak brown, Boston red brick, cream laid paper, iron-gall brown ink, pale limestone, morocco red, green and gold. Cinzel (cut capitals), Libre Caslon Text (everything else).
+   COLOUR and TYPE: cream plaster, oak brown, Boston red brick, cream laid paper, iron-gall brown ink, pale limestone, morocco red, brown leather and gold. Cinzel (cut capitals), Libre Caslon Text (everything else).
    LAYOUT: stone frieze header, three paper columns like the real app, then texture swatches with sources. */
 :root{color-scheme:light;
   --desk:#d9ceb8;--paper:#ece2c8;--ink:#3b2414;--faded:#6b5843;--red:#8e2a1c;--gold:#c7a04c;
@@ -182,7 +182,7 @@ const SW = [
    src:[['Wikipedia, Laid paper (laid and chain lines from the mould)','https://en.wikipedia.org/wiki/Laid_paper'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'label', name:'Red morocco label buttons', how:'Each button is a small red leather label like the title labels on a Georgian book spine: fine grain, soft emboss, pared edges a touch darker, a gold double line pressed in, a gold dot at each end clear of the words, and gold-leaf lettering with a metal shine.',
    src:[['Autodesk Maya, Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]},
-  {id:'morocco', name:'Tooled morocco inlay', how:'The hero card is a writing inlay of green goatskin leather laid on the clerk\'s table, painted at its own size so nothing repeats, with a soft emboss, tooled with a gold double line and corner dots. Its keys sit beside it.',
+  {id:'morocco', name:'Tooled brown leather pad', how:'The hero card is a writing pad of soft brown calf leather (the Captain\'s Cabin leather, without the salt) laid on the clerk\'s table, painted at its own size so nothing repeats, with a soft emboss, tooled with a gold double line and corner dots. Its keys sit beside it.',
    src:[['Autodesk Maya, Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]}
 ];
 document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div class="face sw-face"><canvas id="sw-${s.id}" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:12.5px">Sources: ${s.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
@@ -220,7 +220,7 @@ function dressAll(seed){
   });
   document.querySelectorAll('.display').forEach((el,i)=>{
     const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
-    el.style.setProperty('--tx-scr',`url(${url(X.morocco(w,h,seed*7+i,{scale:dpr}),true)})`);
+    el.style.setProperty('--tx-scr',`url(${url(X.morocco(w,h,seed*7+i,{scale:dpr,base:'#4a3020',crease:'#36231a',leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.75,feather:1.5}}),true)})`);
   });
 }
 let busy=false, seed=1207;
@@ -245,7 +245,7 @@ async function paint(s){
     const fs=18*dpr, ty=by+bh2/2, gg=g.createLinearGradient(0,ty-fs*0.5,0,ty+fs*0.5);
     [[0,'#fdeaa0'],[.16,'#f9d878'],[.3,'#c29037'],[.46,'#8b6424'],[.6,'#9f722b'],[.72,'#ca983d'],[.84,'#f7da7e'],[1,'#f8c661']].forEach(([o,c])=>gg.addColorStop(o,c));
     g.fillStyle=gg; g.fillText('Accept',bx+bw2/2,ty); }
-  { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr}),0,0); }
+  { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr,base:'#4a3020',crease:'#36231a',leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.75,feather:1.5}}),0,0); }
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});

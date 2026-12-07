@@ -166,7 +166,7 @@
   function morocco(W, H, seed, opt) {
     opt = Object.assign({ scale: 1, base: '#21402f', crease: '#0b1a12', gold: '#c7a04c' }, opt || {});
     const sc = opt.scale, S = Math.max(W, H);
-    const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(20, Math.round(S / sc / 9)), emboss: 0.245, saturation: 0.85, brightness: 1.1, feather: 1 });
+    const lt = T.leather(S, seed, Object.assign({ base: opt.base, crease: opt.crease, cells: Math.max(20, Math.round(S / sc / 9)), emboss: 0.245, saturation: 0.85, brightness: 1.1, feather: 1 }, opt.leather || {}));
     const c = canvas(W, H), g = c.getContext('2d');
     g.drawImage(lt, 0, 0);
     g.save(); g.scale(sc, sc);
