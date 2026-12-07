@@ -171,7 +171,7 @@ fun main() {
 /** Opens the door on the Wi-Fi, announces the game by name, and builds the QR code text. */
 private fun startHosting(card: GameCard, server: HostServer, announcer: Announcer): HostStatus {
     val address = Network.homeAddresses().firstOrNull()
-        ?: return HostStatus.Problem(card.name, "This computer doesn't seem to be on a home network. Check the Wi-Fi or cable.")
+        ?: return HostStatus.Problem(card.name, "This computer doesn't seem to be on a home network. Check the WiFi or cable.")
     return try {
         val port = server.start()
         announcer.start(card, address, port)

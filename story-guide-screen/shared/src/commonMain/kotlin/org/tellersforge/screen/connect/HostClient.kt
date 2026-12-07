@@ -106,7 +106,7 @@ class HostClient(private val http: HttpClient) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return Answer.NoHost("Can't reach the Story Guide's computer at $host. Check that it's on, hosting, and on the same Wi-Fi.")
+            return Answer.NoHost("Can't reach the Story Guide's computer at $host. Check that it's on, hosting, and on the same WiFi.")
         }
         val text = response.bodyAsText()
         if (response.status == HttpStatusCode.ServiceUnavailable) return Answer.Paused

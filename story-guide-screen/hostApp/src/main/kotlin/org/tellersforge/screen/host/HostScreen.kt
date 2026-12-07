@@ -177,7 +177,7 @@ private fun JoinPanel(status: HostStatus, card: GameCard, paused: Boolean, actio
         is HostStatus.Hosting -> {
             val joinText = JoinLink.of(card, status.address, status.port).toWebText()
             Title(status.gameName)
-            if (paused) StatusLine(Look.Accent, "Hosting paused", on = false) else StatusLine(Look.Live, "Hosting on your Wi-Fi")
+            if (paused) StatusLine(Look.Accent, "Hosting paused", on = false) else StatusLine(Look.Live, "Hosting on your WiFi")
             Button(if (paused) "Resume hosting" else "Pause hosting") { actions.setPaused(!paused) }
             QrPicture(joinText)
             Small("Players: scan this with the phone's camera (opens the browser) or the Teller's Forge app.", Look.Text)
