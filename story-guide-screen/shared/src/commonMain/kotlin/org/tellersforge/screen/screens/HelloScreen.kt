@@ -38,15 +38,15 @@ fun HelloScreen(platform: String) {
         ) {
             BasicText(
                 AppInfo.NAME,
-                style = TextStyle(color = Look.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold),
+                style = Look.style(color = Look.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold),
             )
             BasicText(
                 AppInfo.helloLine(platform),
-                style = TextStyle(color = Look.Accent, fontSize = 16.sp),
+                style = Look.style(color = Look.Accent, fontSize = 16.sp),
             )
             BasicText(
                 "Version ${AppInfo.VERSION} · Milestone 1 skeleton",
-                style = TextStyle(color = Look.Muted, fontSize = 12.sp),
+                style = Look.style(color = Look.Muted, fontSize = 12.sp),
             )
         }
     }

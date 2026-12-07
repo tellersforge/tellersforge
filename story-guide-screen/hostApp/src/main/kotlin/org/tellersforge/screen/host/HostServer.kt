@@ -93,6 +93,17 @@ class HostServer(
                     val icon = iconPng ?: return@get call.respond(HttpStatusCode.NotFound)
                     call.respondBytes(icon, ContentType.Image.PNG)
                 }
+                // The skins for the browser page: their painters (skins/ in the Teller's Forge project,
+                // copied in by the build) and fonts. Only plain file names, so nothing else can be read.
+                get("/skin/{file}") {
+                    val name = call.parameters["file"].orEmpty()
+                    if (!Regex("[A-Za-z0-9._-]+\\.(js|ttf)").matches(name)) return@get call.respond(HttpStatusCode.NotFound)
+                    val folder = if (name.endsWith(".js")) "/web/skin/" else "/web/fonts/"
+                    val bytes = HostServer::class.java.getResourceAsStream(folder + name)?.use { it.readBytes() }
+                        ?: return@get call.respond(HttpStatusCode.NotFound)
+                    call.response.header(HttpHeaders.CacheControl, "max-age=86400")
+                    call.respondBytes(bytes, if (name.endsWith(".js")) ContentType.Application.JavaScript else ContentType("font", "ttf"))
+                }
                 get("/tf/hello") {
                     val game = card()
                     call.respondJson(Hello.serializer(), Hello(AppInfo.NAME, AppInfo.VERSION, game.gameId, game.name))

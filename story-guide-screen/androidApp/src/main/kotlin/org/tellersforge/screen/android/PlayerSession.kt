@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.update
 import org.tellersforge.screen.connect.Answer
 import org.tellersforge.screen.connect.HostClient
 import org.tellersforge.screen.connect.SeatTicket
+import org.tellersforge.screen.game.SkinId
 import org.tellersforge.screen.game.BattleView
 import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.Hero
@@ -45,6 +46,8 @@ data class SheetView(
     val startingHero: String? = null,
     /** The seat was removed or the game changed: the phone must join again. */
     val seatLost: String? = null,
+    /** The game's look, sent by the Story Guide's computer. */
+    val skin: SkinId = SkinId.Plain,
 )
 
 /** The stats every Teller's Forge hero has (rules, chapter 6). Life and Courage are needed; the rest may be "none", such as Parry with only a gun. */
@@ -98,6 +101,7 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
                             waiting = reply.waiting,
                             battle = reply.battle,
                             table = reply.table,
+                            skin = reply.skin,
                             whileAway = if (away) old.whileAway + reply.notices else old.whileAway,
                             recent = if (away) old.recent else (old.recent + reply.notices).takeLast(3),
                         )

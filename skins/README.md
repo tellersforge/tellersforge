@@ -10,6 +10,8 @@ Every texture is painted in code at load time from noise. No picture files.
 | [Wildlands](wildlands/) | Post-apocalyptic | barn boards, manila card with masking tape, ripped notebook page, rusted corrugated steel, chipped porcelain enamel, stains | Approved by Danny 2026-12-07 |
 | [Deep Hauler](hauler/) | Far-future sci-fi | rubber deck mat, brushed aluminium, worn hazard paint, frosted backlit acrylic keys, black screen | Approved by Danny 2026-12-07 |
 
+In the Story Guide app (2026-12-07): all three skins are built in. The app uses Kotlin copies of these painters (`story-guide-screen/shared/src/commonMain/kotlin/org/tellersforge/screen/skin/`), checked pixel by pixel against the JavaScript; its browser page uses the JavaScript files here as they are. **Keep the two in step:** when a painter here changes, change its Kotlin copy too.
+
 Shared code: `lib/textures.js` holds the helpers (seeded random, value noise, fBm, cellular noise) and the first painters (plank table, parchment, leather, brass).
 
 Each skin folder holds:

@@ -57,6 +57,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import org.tellersforge.screen.game.Item
 import org.tellersforge.screen.game.Stat
 import org.tellersforge.screen.screens.Look
+import org.tellersforge.screen.game.SkinId
+import org.tellersforge.screen.screens.LocalSkin
+import org.tellersforge.screen.screens.SheetRow
+import org.tellersforge.screen.screens.SkinButton
+import org.tellersforge.screen.screens.SkinSheet
+import org.tellersforge.screen.screens.SkinStatus
+import org.tellersforge.screen.screens.SkinWall
+import org.tellersforge.screen.screens.skinPanel
+import org.tellersforge.screen.screens.skinPanelPadding
 
 /** First page: join a game by scanning the host's QR code, or by pasting its join link. */
 @Composable
@@ -109,8 +118,12 @@ fun SheetPage(
             Link.RECONNECTING -> Look.Accent to "Reconnecting…"
             Link.PAUSED -> Look.Accent to "Waiting"
         }
-        Box(Modifier.size(10.dp).background(dot, CircleShape))
-        Line("$label · ${view.ticket.gameName} · Seat ${view.ticket.seatNumber}", dot, small = true)
+        if (LocalSkin.current == SkinId.Plain) {
+            Box(Modifier.size(10.dp).background(dot, CircleShape))
+            Line("$label · ${view.ticket.gameName} · Seat ${view.ticket.seatNumber}", dot, small = true)
+        } else {
+            SkinStatus(dot, "$label · ${view.ticket.gameName} · Seat ${view.ticket.seatNumber}", on = view.link == Link.LIVE)
+        }
     }
     if (view.link == Link.PAUSED) Line("Waiting for the Story Guide to resume ${view.ticket.gameName}… Showing your last known sheet.", Look.Muted, small = true)
 
@@ -138,29 +151,44 @@ fun SheetPage(
             NewHeroForm(view.draft, onDraft, onSendHero)
         }
     } else {
-        Title(hero.name)
-        hero.stats.forEach { stat ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Line(stat.name, Look.Text, modifier = Modifier.weight(1f))
-                Line(
-                    "${stat.current} / ${stat.full}",
-                    if (stat.current < stat.full) Look.Accent else Look.Text,
-                    modifier = Modifier.combinedClickable(onClick = {}, onDoubleClick = { onAsk(Change.RestoreStat(stat.name)) }).padding(horizontal = 8.dp),
-                )
-                SmallButton("\u2212") { onAsk(Change.AdjustStat(stat.name, -1)) }
-                SmallButton("+") { onAsk(Change.AdjustStat(stat.name, +1)) }
-            }
-        }
-        Line("Double-tap a stat to ask for it to be restored to its full total.", Look.Muted, small = true)
-        if (hero.items.isNotEmpty()) Line("Inventory", Look.Muted)
-        hero.items.forEach { item ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Line("${item.name} \u00d7${item.count}", Look.Text)
-                    if (item.note.isNotBlank()) Line(item.note, Look.Muted, small = true)
+        if (LocalSkin.current == SkinId.Plain) {
+            Title(hero.name)
+            hero.stats.forEach { stat ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Line(stat.name, Look.Text, modifier = Modifier.weight(1f))
+                    Line(
+                        "${stat.current} / ${stat.full}",
+                        if (stat.current < stat.full) Look.Accent else Look.Text,
+                        modifier = Modifier.combinedClickable(onClick = {}, onDoubleClick = { onAsk(Change.RestoreStat(stat.name)) }).padding(horizontal = 8.dp),
+                    )
+                    SmallButton("\u2212") { onAsk(Change.AdjustStat(stat.name, -1)) }
+                    SmallButton("+") { onAsk(Change.AdjustStat(stat.name, +1)) }
                 }
-                SmallButton("Use") { onAsk(Change.AdjustItem(item.name, -1)) }
             }
+            Line("Double-tap a stat to ask for it to be restored to its full total.", Look.Muted, small = true)
+            if (hero.items.isNotEmpty()) Line("Inventory", Look.Muted)
+            hero.items.forEach { item ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Line("${item.name} \u00d7${item.count}", Look.Text)
+                        if (item.note.isNotBlank()) Line(item.note, Look.Muted, small = true)
+                    }
+                    SmallButton("Use") { onAsk(Change.AdjustItem(item.name, -1)) }
+                }
+            }
+        } else {
+            // The skin's hero sheet (a parchment sheet, a notebook page, or the freighter's screen with its keys beside it).
+            val rows = hero.stats.map { stat ->
+                SheetRow(
+                    stat.name, "${stat.current} / ${stat.full}", highlight = stat.current < stat.full,
+                    onDoubleClick = { onAsk(Change.RestoreStat(stat.name)) },
+                    keys = listOf("\u2212" to { onAsk(Change.AdjustStat(stat.name, -1)) }, "+" to { onAsk(Change.AdjustStat(stat.name, +1)) }),
+                )
+            } + (if (hero.items.isNotEmpty()) listOf(SheetRow("Inventory", header = true)) else emptyList()) + hero.items.map { item ->
+                SheetRow("${item.name} \u00d7${item.count}", note = item.note, keys = listOf("Use" to { onAsk(Change.AdjustItem(item.name, -1)) }))
+            }
+            SkinSheet(hero.id, hero.name, rows, titleSize = 22.sp)
+            Line("Double-tap a stat to ask for it to be restored to its full total.", Look.Muted, small = true)
         }
     }
     Button(if (keepScreenOn) "Keep screen on: On" else "Keep screen on: Off") { onKeepScreenOn(!keepScreenOn) }
@@ -214,10 +242,11 @@ private fun FighterBox(f: FighterView?, modifier: Modifier) {
  * what it shows. In a fight: whose turn it is and who stands where. Heroes' health never shows.
  */
 @Composable
-fun TablePage(view: TableView, link: Link, picture: ByteArray? = null) {
-    Box(Modifier.fillMaxSize().background(Look.Background).safeDrawingPadding().padding(24.dp)) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(view.gameName, style = TextStyle(color = Look.Text, fontSize = 34.sp, fontWeight = FontWeight.SemiBold))
+fun TablePage(view: TableView, link: Link, picture: ByteArray? = null) = SkinWall(Modifier.fillMaxSize()) {
+    val plain = LocalSkin.current == SkinId.Plain
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
+        Column(Modifier.fillMaxSize().then(if (plain) Modifier else Modifier.skinPanel("table").padding(skinPanelPadding())), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            BasicText(view.gameName, style = Look.style(color = Look.Text, fontSize = 34.sp, fontWeight = FontWeight.SemiBold))
             if (link != Link.LIVE) Line(if (link == Link.PAUSED) "Waiting for the Story Guide…" else "Reconnecting…", Look.Accent, small = true)
             if (view.round == null) {
                 Line("Table screen", Look.Muted)
@@ -248,7 +277,7 @@ fun TablePage(view: TableView, link: Link, picture: ByteArray? = null) {
                             // so the two sides read apart without greying anyone out.
                             (if (f.isTurn) "\u25b6 " else "   ") + (if (f.side == Side.ENEMIES) "      " else "") + f.name,
                             modifier = Modifier.weight(1f),
-                            style = TextStyle(
+                            style = Look.style(
                                 color = if (f.isTurn) Look.Accent else Look.Text,
                                 fontSize = 24.sp,
                                 fontWeight = if (f.isTurn) FontWeight.SemiBold else FontWeight.Normal,
@@ -348,7 +377,7 @@ private fun Input(
     BasicTextField(
         state = state,
         lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
-        textStyle = TextStyle(color = Look.Text, fontSize = 16.sp),
+        textStyle = Look.style(color = Look.Text, fontSize = 16.sp),
         cursorBrush = SolidColor(Look.Accent),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
         modifier = Modifier.fillMaxWidth(),
@@ -356,15 +385,21 @@ private fun Input(
 }
 
 @Composable
-private fun Frame(scroll: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(Look.Background).safeDrawingPadding().padding(20.dp), contentAlignment = Alignment.Center) {
+private fun Frame(scroll: Boolean = false, content: @Composable ColumnScope.() -> Unit) = SkinWall(Modifier.fillMaxSize()) {
+    val plain = LocalSkin.current == SkinId.Plain
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), contentAlignment = Alignment.Center) {
         Column(
-            modifier = Modifier
+            modifier = if (plain) Modifier
                 .fillMaxWidth()
                 .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .border(1.dp, Look.Frame, RoundedCornerShape(4.dp))
                 .background(Look.Panel, RoundedCornerShape(4.dp))
-                .padding(24.dp),
+                .padding(24.dp)
+            else Modifier
+                .fillMaxWidth()
+                .skinPanel("phone")
+                .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(skinPanelPadding() + 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { content() }
@@ -374,33 +409,35 @@ private fun Frame(scroll: Boolean = false, content: @Composable ColumnScope.() -
 @Composable
 private fun Title(text: String) = BasicText(
     text,
-    style = TextStyle(color = Look.Text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+    style = Look.style(color = Look.Text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
 )
 
 @Composable
 private fun Line(text: String, color: Color, small: Boolean = false, modifier: Modifier = Modifier) = BasicText(
     text,
     modifier = modifier,
-    style = TextStyle(color = color, fontSize = if (small) 12.sp else 16.sp, textAlign = TextAlign.Center),
+    style = Look.style(color = color, fontSize = if (small) 12.sp else 16.sp, textAlign = TextAlign.Center),
 )
 
 @Composable
-private fun Button(text: String, onClick: () -> Unit) = BasicText(
+private fun Button(text: String, onClick: () -> Unit) =
+    if (LocalSkin.current != SkinId.Plain) SkinButton(text, modifier = Modifier.fillMaxWidth(), onClick = onClick) else BasicText(
     text,
     modifier = Modifier
         .fillMaxWidth()
         .border(1.dp, Look.Frame, RoundedCornerShape(4.dp))
         .clickable(onClick = onClick)
         .padding(vertical = 14.dp),
-    style = TextStyle(color = Look.Text, fontSize = 17.sp, textAlign = TextAlign.Center),
+    style = Look.style(color = Look.Text, fontSize = 17.sp, textAlign = TextAlign.Center),
 )
 
 @Composable
-private fun SmallButton(text: String, onClick: () -> Unit) = BasicText(
+private fun SmallButton(text: String, onClick: () -> Unit) =
+    if (LocalSkin.current != SkinId.Plain) SkinButton(text, small = true, onClick = onClick) else BasicText(
     text,
     modifier = Modifier
         .border(1.dp, Look.Frame, RoundedCornerShape(4.dp))
         .clickable(onClick = onClick)
         .padding(horizontal = 14.dp, vertical = 8.dp),
-    style = TextStyle(color = Look.Text, fontSize = 16.sp, textAlign = TextAlign.Center),
+    style = Look.style(color = Look.Text, fontSize = 16.sp, textAlign = TextAlign.Center),
 )

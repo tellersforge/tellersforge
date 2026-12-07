@@ -6,7 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import org.tellersforge.screen.AppInfo
 import org.tellersforge.screen.connect.GameCard
@@ -45,7 +50,19 @@ import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.DiceSystem
 import org.tellersforge.screen.game.StoryPack
+import org.tellersforge.screen.game.SkinId
+import org.tellersforge.screen.screens.LocalSkin
 import org.tellersforge.screen.screens.Look
+import org.tellersforge.screen.screens.SkinButton
+import org.tellersforge.screen.screens.SkinDivider
+import org.tellersforge.screen.screens.SkinHeader
+import org.tellersforge.screen.screens.SheetRow
+import org.tellersforge.screen.screens.SkinSheet
+import org.tellersforge.screen.screens.SkinProvider
+import org.tellersforge.screen.screens.SkinStatus
+import org.tellersforge.screen.screens.SkinWall
+import org.tellersforge.screen.screens.skinPanel
+import org.tellersforge.screen.screens.skinPanelPadding
 
 /** What the host window shows about the connection. */
 sealed interface HostStatus {
@@ -76,6 +93,8 @@ interface HostActions {
     fun openStory()
     /** Adds the story's heroes that aren't in the game yet. */
     fun addStoryHeroes()
+    /** Picks the game's look (skin); null goes back to the story's own Skin line. */
+    fun setSkin(skin: SkinId?)
 }
 
 /**
@@ -98,22 +117,56 @@ fun HostScreen(
     /** The AI helper panel, shown as a third column. */
     aiPanel: (@Composable () -> Unit)? = null,
 ) {
-    Row(Modifier.fillMaxSize().background(Look.Background).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Panel(Modifier.width(320.dp).fillMaxHeight()) {
-            JoinPanel(status, card, paused, actions)
-            Divider()
-            SeatPanel(seats, game.heroes, actions)
-            Divider()
-            StoryPanel(story, storyMessage, game.heroes, actions)
+    // The look: the Story Guide's pick for this game, else the story's Skin line.
+    val skin = game.skin ?: story?.skin ?: SkinId.Plain
+    SkinProvider(skin) {
+        SkinWall(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                SkinHeader("Teller's Forge Story Guide", when (status) { is HostStatus.Hosting -> status.gameName; is HostStatus.Problem -> status.gameName })
+                val gap = if (skin == SkinId.Plain) 16.dp else 22.dp
+                // Columns that fit the window: the side columns give up width first, and the middle
+                // never gets narrower than MIN_MAIN (below that, the whole row scrolls sideways).
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // Three columns when they fit. On a smaller window the AI helper moves under the join
+                    // column; only if even two columns don't fit does the row scroll sideways.
+                    val joinW = ((maxWidth - gap * 4) * 0.26f).coerceIn(250.dp, 320.dp)
+                    val aiW = ((maxWidth - gap * 4) * 0.28f).coerceIn(300.dp, 360.dp)
+                    val three = aiPanel != null && maxWidth - gap * 4 - joinW - aiW >= MIN_MAIN
+                    val leftW = if (aiPanel != null && !three) max(joinW, 300.dp) else joinW
+                    val narrow = maxWidth - gap * 3 - leftW < MIN_MAIN && !three
+                    val rowWidth = if (narrow) leftW + MIN_MAIN + gap * 3 else maxWidth
+                    val join: @Composable (Modifier) -> Unit = { m ->
+                        Panel("join", m) {
+                            JoinPanel(status, card, paused, actions)
+                            Divider()
+                            SeatPanel(seats, game.heroes, actions)
+                            Divider()
+                            StoryPanel(story, storyMessage, game.heroes, skin, game.skin != null, actions)
+                        }
+                    }
+                    Row(
+                        Modifier.then(if (narrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
+                            .width(rowWidth).fillMaxHeight().padding(gap),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                    ) {
+                        if (aiPanel != null && !three) {
+                            Column(Modifier.width(leftW).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                                join(Modifier.fillMaxWidth().weight(1f))
+                                Panel("ai", Modifier.fillMaxWidth().weight(1f)) { aiPanel() }
+                            }
+                        } else join(Modifier.width(joinW).fillMaxHeight())
+                        Panel("main", Modifier.weight(1f).fillMaxHeight()) {
+                            RequestPanel(game, actions)
+                            CombatPanel(game, encounters, reminders, combatActions)
+                            Divider()
+                            game.heroes.forEach { HeroCard(it, actions) }
+                            Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
+                        }
+                        if (aiPanel != null && three) Panel("ai", Modifier.width(aiW).fillMaxHeight()) { aiPanel() }
+                    }
+                }
+            }
         }
-        Panel(Modifier.weight(1f).fillMaxHeight()) {
-            RequestPanel(game, actions)
-            CombatPanel(game, encounters, reminders, combatActions)
-            Divider()
-            game.heroes.forEach { HeroCard(it, actions) }
-            Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
-        }
-        if (aiPanel != null) Panel(Modifier.width(360.dp).fillMaxHeight()) { aiPanel() }
     }
 }
 
@@ -124,7 +177,7 @@ private fun JoinPanel(status: HostStatus, card: GameCard, paused: Boolean, actio
         is HostStatus.Hosting -> {
             val joinText = JoinLink.of(card, status.address, status.port).toWebText()
             Title(status.gameName)
-            if (paused) StatusLine(Look.Accent, "Hosting paused") else StatusLine(Look.Live, "Hosting on your Wi-Fi")
+            if (paused) StatusLine(Look.Accent, "Hosting paused", on = false) else StatusLine(Look.Live, "Hosting on your Wi-Fi")
             Button(if (paused) "Resume hosting" else "Pause hosting") { actions.setPaused(!paused) }
             QrPicture(joinText)
             Small("Players: scan this with the phone's camera (opens the browser) or the Teller's Forge app.", Look.Text)
@@ -138,7 +191,7 @@ private fun JoinPanel(status: HostStatus, card: GameCard, paused: Boolean, actio
         }
         is HostStatus.Problem -> {
             Title(status.gameName)
-            StatusLine(Look.Accent, "Not hosting")
+            StatusLine(Look.Accent, "Not hosting", on = false)
             Small(status.message, Look.Text)
             Small("The Story Guide screen still works on its own.", Look.Muted)
         }
@@ -147,8 +200,9 @@ private fun JoinPanel(status: HostStatus, card: GameCard, paused: Boolean, actio
 
 /** Every phone with a seat. Click "Hero:" to give that seat the next hero (or none). */
 /** Which story is open, its licence and credits, and a button to open another story zip. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, actions: HostActions) {
+private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, skin: SkinId, picked: Boolean, actions: HostActions) {
     Title("Story")
     if (story == null) {
         Small("No story open.", Look.Muted)
@@ -163,8 +217,15 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
     }
     Button("Open story zip…") { actions.openStory() }
     message?.let { Small(it, Look.Accent) }
+    // The look: set by the story's Skin line; the Story Guide can switch it for this game.
+    Small("Look: ${skin.label} (${skin.era})" + if (picked) ", picked here" else if (story != null) ", from the story" else "", Look.Muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Button("Next look  ›") { actions.setSkin(skin.next()) }
+        if (picked) Button("Use the story's look") { actions.setSkin(null) }
+    }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, actions: HostActions) {
     Heading("Seats")
@@ -172,7 +233,7 @@ private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, actions: HostAction
     seats.sortedBy { it.number }.forEach { seat ->
         val hero = heroes.firstOrNull { it.id == seat.heroId }
         Small("Seat ${seat.number}: ${seat.deviceName}${if (seat.table) " · Table screen" else ""}", Look.Text)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!seat.table) {
                 Button("Hero: ${hero?.name ?: "none"}  ›") {
                     // Cycle: none → first hero → second hero → … → none.
@@ -218,34 +279,27 @@ private fun RequestPanel(game: GameSave, actions: HostActions) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HeroCard(hero: Hero, actions: HostActions) {
-    Column(
-        Modifier.fillMaxWidth().border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Heading(hero.name)
-        hero.stats.forEach { stat ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Small(stat.name, Look.Text, Modifier.width(90.dp))
-                BasicText(
-                    "${stat.current} / ${stat.full}",
-                    modifier = Modifier.width(70.dp).combinedClickable(
-                        onClick = {},
-                        onDoubleClick = { actions.change(hero.id, Change.RestoreStat(stat.name)) },
-                    ),
-                    style = TextStyle(color = if (stat.current < stat.full) Look.Accent else Look.Text, fontSize = 15.sp),
-                )
-                SmallButton("−") { actions.change(hero.id, Change.AdjustStat(stat.name, -1)) }
-                SmallButton("+") { actions.change(hero.id, Change.AdjustStat(stat.name, +1)) }
-            }
-        }
-        if (hero.items.isNotEmpty()) Small("Inventory", Look.Muted)
-        hero.items.forEach { item ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Small("${item.name} ×${item.count}", Look.Text, Modifier.width(168.dp))
-                SmallButton("−") { actions.change(hero.id, Change.AdjustItem(item.name, -1)) }
-                SmallButton("+") { actions.change(hero.id, Change.AdjustItem(item.name, +1)) }
-            }
-        }
+    val rows = hero.stats.map { stat ->
+        SheetRow(
+            stat.name, "${stat.current} / ${stat.full}", highlight = stat.current < stat.full,
+            onDoubleClick = { actions.change(hero.id, Change.RestoreStat(stat.name)) },
+            keys = listOf("−" to { actions.change(hero.id, Change.AdjustStat(stat.name, -1)) }, "+" to { actions.change(hero.id, Change.AdjustStat(stat.name, +1)) }),
+        )
+    } + (if (hero.items.isNotEmpty()) listOf(SheetRow("Inventory", header = true)) else emptyList()) + hero.items.map { item ->
+        SheetRow(
+            item.name, "×${item.count}",
+            keys = listOf("−" to { actions.change(hero.id, Change.AdjustItem(item.name, -1)) }, "+" to { actions.change(hero.id, Change.AdjustItem(item.name, +1)) }),
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SkinSheet(hero.id, hero.name, rows, labelWidth = 110.dp, valueWidth = 76.dp)
+        HeroCardFoot(hero, actions)
+    }
+}
+
+@Composable
+private fun HeroCardFoot(hero: Hero, actions: HostActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Small("Double-click a number to restore it to its full total.", Look.Muted)
         var confirm by remember(hero.id) { mutableStateOf(false) }
         if (!confirm) {
@@ -260,62 +314,42 @@ private fun HeroCard(hero: Hero, actions: HostActions) {
     }
 }
 
-// Building blocks: black background, thin grey frames, one amber highlight.
+// Building blocks: they wear the game's skin (shared screens/SkinParts.kt).
 
 @Composable
-private fun Panel(modifier: Modifier, content: @Composable () -> Unit) {
+private fun Panel(key: String, modifier: Modifier, content: @Composable () -> Unit) {
     Column(
         modifier
-            .border(1.dp, Look.Frame, RoundedCornerShape(4.dp))
-            .background(Look.Panel, RoundedCornerShape(4.dp))
+            .skinPanel(key)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(skinPanelPadding()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) { content() }
 }
 
 @Composable
-private fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(Look.Frame))
+private fun Divider() = SkinDivider()
 
 @Composable
 private fun Title(text: String) =
-    BasicText(text, style = TextStyle(color = Look.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold))
+    BasicText(text, style = Look.style(Look.Text, 22.sp, FontWeight.SemiBold))
 
 @Composable
 private fun Heading(text: String) =
-    BasicText(text, style = TextStyle(color = Look.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
+    BasicText(text, style = Look.style(Look.Text, 16.sp, FontWeight.SemiBold))
 
 @Composable
 private fun Small(text: String, color: Color, modifier: Modifier = Modifier) =
-    BasicText(text, modifier = modifier, style = TextStyle(color = color, fontSize = 13.sp))
+    BasicText(text, modifier = modifier, style = Look.style(color, 13.sp))
 
 @Composable
-private fun Button(text: String, onClick: () -> Unit) = BasicText(
-    text,
-    modifier = Modifier
-        .border(1.dp, Look.Frame, RoundedCornerShape(4.dp))
-        .clickable(onClick = onClick)
-        .padding(horizontal = 12.dp, vertical = 6.dp),
-    style = TextStyle(color = Look.Text, fontSize = 13.sp),
-)
+private fun Button(text: String, onClick: () -> Unit) = SkinButton(text, small = false, onClick = onClick)
 
 @Composable
-private fun SmallButton(text: String, onClick: () -> Unit) = BasicText(
-    text,
-    modifier = Modifier
-        .border(1.dp, Look.Frame, RoundedCornerShape(4.dp))
-        .clickable(onClick = onClick)
-        .padding(horizontal = 10.dp, vertical = 2.dp),
-    style = TextStyle(color = Look.Text, fontSize = 14.sp),
-)
+private fun SmallButton(text: String, onClick: () -> Unit) = SkinButton(text, small = true, onClick = onClick)
 
 @Composable
-private fun StatusLine(dot: Color, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(10.dp).background(dot, CircleShape))
-        BasicText(text, style = TextStyle(color = dot, fontSize = 15.sp))
-    }
-}
+private fun StatusLine(dot: Color, text: String, on: Boolean = true) = SkinStatus(dot, text, on)
 
 /** Draws the QR code: black dots on white, so phone cameras read it easily even in a dark room. */
 @Composable
@@ -330,3 +364,6 @@ private fun QrPicture(text: String) {
         }
     }
 }
+
+/** The middle column (requests, combat, hero cards) is never squeezed below this. */
+private val MIN_MAIN = 460.dp

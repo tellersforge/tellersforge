@@ -11,6 +11,7 @@ import org.tellersforge.screen.game.Combat
 import org.tellersforge.screen.game.Condition
 import org.tellersforge.screen.game.Creature
 import org.tellersforge.screen.game.Encounter
+import org.tellersforge.screen.game.SkinId
 import org.tellersforge.screen.game.StoryPack
 import org.tellersforge.screen.game.Game
 import org.tellersforge.screen.game.GameSave
@@ -69,7 +70,15 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     fun picturesInPlay(): Set<String> = game.picturesInPlay()
 
     @Synchronized
-    fun tableFor(seatNumber: Int, gameName: String) = SheetReply(seatNumber = seatNumber, table = game.tableView(gameName))
+    fun tableFor(seatNumber: Int, gameName: String) = SheetReply(seatNumber = seatNumber, table = game.tableView(gameName), skin = skin())
+
+    /** The game's look: the Story Guide's pick, else the story's Skin line, else plain black. */
+    @Synchronized
+    fun skin(): SkinId = game.skin ?: pack?.skin ?: SkinId.Plain
+
+    /** The Story Guide picks a skin for this game (null goes back to the story's own). Saved with the game. */
+    @Synchronized
+    fun setSkin(id: SkinId?) = changed { game.skin = id }
 
     @Synchronized
     fun sheetFor(seatNumber: Int, heroId: String?, afterNotice: Long, seatId: String = "") = SheetReply(
@@ -79,6 +88,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         waiting = heroId?.let(game::requestsFor).orEmpty(),
         battle = heroId?.let(game::battleViewFor),
         startingHero = if (heroId == null && seatId.isNotEmpty()) game.startingHeroFor(seatId)?.hero?.name else null,
+        skin = skin(),
     )
 
     // New heroes typed in on a phone: they wait for the Story Guide.
