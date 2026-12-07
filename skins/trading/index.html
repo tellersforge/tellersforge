@@ -59,7 +59,7 @@ h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;
   filter:drop-shadow(-0.5px -0.8px 0 rgba(25,4,1,.85)) drop-shadow(0.5px 0.8px 0 rgba(255,215,185,.28)) drop-shadow(0 0 1.2px rgba(30,5,2,.45))}
 .btn>span.gilt{font:inherit;letter-spacing:inherit}
 /* blind-tooled letters: pressed into the calf with no gold, so they are darker, burnished leather with a lit lower-right rim */
-.btn>span.blind{font:inherit;letter-spacing:inherit;color:#2a0a06;text-shadow:0.5px 0.8px 0 rgba(255,200,180,.2),-0.4px -0.6px 0 rgba(10,4,1,.5)}
+.btn>span.blind{font:inherit;letter-spacing:inherit;color:#26140a;text-shadow:0.5px 0.8px 0 rgba(255,220,180,.22),-0.4px -0.6px 0 rgba(10,4,1,.5)}
 .btn:hover{filter:brightness(1.12)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
 .enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
@@ -183,7 +183,7 @@ const SW = [
    src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'paper', name:'Laid paper', how:'Hand-made rag paper of the 1700s. The mould\'s close laid lines show as very faint bands across; the wider chain lines down are left out here (Danny saw them as stray vertical lines). Soft tone, age foxing, darker aged edges, and a soft deckled edge. No printed lines.',
    src:[['Wikipedia, Laid paper (laid and chain lines from the mould)','https://en.wikipedia.org/wiki/Laid_paper'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
-  {id:'label', name:'Blind-tooled red morocco buttons', how:'Each button is a plain red leather label with no gold: soft grain, pared darker edges, one line pressed in blind (darker leather, no gold), and the letters pressed in the same way, darker with a lit lower-right rim. Blind tooling was the everyday finish on plain bindings.',
+  {id:'label', name:'Blind-tooled calf buttons', how:'Each button is a plain brown calf label with no gold: soft grain, pared darker edges, one line pressed in blind (darker leather, no gold), and the letters pressed in the same way, darker with a lit lower-right rim. Blind tooling was the everyday finish on plain bindings.',
    src:[['Autodesk Maya, Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]},
   {id:'morocco', name:'Tooled brown leather pad', how:'The hero card is a writing pad of soft brown calf leather (the Captain\'s Cabin leather, without the salt) laid on the clerk\'s table, painted at its own size so nothing repeats, with a soft emboss, tooled with a gold double line and corner dots. Its keys sit beside it.',
    src:[['Autodesk Maya, Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]}
@@ -216,7 +216,7 @@ function dressAll(seed){
   document.querySelectorAll('.btn').forEach((b,i)=>{
     const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
     const rg=document.createRange(); rg.selectNodeContents(b); const textW=rg.getBoundingClientRect().width;
-    b.style.setProperty('--tx-btn',`url(${url(X.spineLabel(w,h,seed*17+i*101,{scale:dpr,textW,base:'#6a1c14',crease:'#3a0d08',blind:true,leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.85,feather:1.5}}),true)})`);
+    b.style.setProperty('--tx-btn',`url(${url(X.spineLabel(w,h,seed*17+i*101,{scale:dpr,textW,base:'#8a6040',crease:'#5e3e26',blind:true,leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.75,feather:1.5}}),true)})`);
   });
   document.querySelectorAll('.led').forEach((el,i)=>{
     el.style.setProperty('--tx-seal',`url(${url(X.waxSeal(30,32,seed*41+i*7,{scale:dpr,on:el.classList.contains('on')}),false)})`);
@@ -245,7 +245,7 @@ async function paint(s){
   { const c=swc('sw-label'), g=c.getContext('2d'); g.drawImage(desk,0,0);
     const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
     g.font=`700 ${Math.round(18*dpr)}px "Libre Caslon Text",serif`; g.textAlign='center'; g.textBaseline='middle';
-    g.drawImage(X.spineLabel(bw2,bh2,s+64,{scale:dpr,textW:g.measureText('Accept').width/dpr,base:'#6a1c14',crease:'#3a0d08',blind:true,leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.85,feather:1.5}}),bx,by);
+    g.drawImage(X.spineLabel(bw2,bh2,s+64,{scale:dpr,textW:g.measureText('Accept').width/dpr,base:'#8a6040',crease:'#5e3e26',blind:true,leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.75,feather:1.5}}),bx,by);
     g.fillStyle='rgba(255,215,185,.28)'; g.fillText('Accept',bx+bw2/2+0.5*dpr,by+bh2/2+0.8*dpr); g.fillStyle='rgba(25,4,1,.85)'; g.fillText('Accept',bx+bw2/2-0.5*dpr,by+bh2/2-0.8*dpr);
     const fs=18*dpr, ty=by+bh2/2, gg=g.createLinearGradient(0,ty-fs*0.5,0,ty+fs*0.5);
     [[0,'#fdeaa0'],[.16,'#f9d878'],[.3,'#c29037'],[.46,'#8b6424'],[.6,'#9f722b'],[.72,'#ca983d'],[.84,'#f7da7e'],[1,'#f8c661']].forEach(([o,c])=>gg.addColorStop(o,c));

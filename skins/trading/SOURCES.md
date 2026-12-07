@@ -23,3 +23,4 @@ Round 8 (Danny): the Portland stone header is replaced by a solid oak signboard 
 Round 9 (Danny): the sign's title is white lead paint instead of gilt (plainer shops painted their names), worn with the stencilMask dry-brush mask. Buttons keep their gold lettering.
 Round 10 (Danny): wall approved. Laid paper chain lines removed here (laidPaper opt.chain, default 1 so the Georgian Study is unchanged); Danny saw them as vertical lines.
 Round 11 (Danny): buttons are blind-tooled red morocco (spineLabel opt.blind + opt.leather; no gold line, no dots, letters pressed in dark). Plain calf (base #8a6040, crease #5e3e26) is the next option to try.
+Round 12 (Danny): option A, blind-tooled plain calf buttons (base #8a6040, crease #5e3e26); red morocco blind (base #6a1c14) was option B.
