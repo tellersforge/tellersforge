@@ -96,9 +96,9 @@
         const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - st.rad;
         const e = -sd - 2.6 + (wob(u, v) - 0.5) * 13 + (wob(u * 3.1 + 0.3, v * 3.1) - 0.5) * 4;   // edges wander at two scales: no neat outlines
         E[i] = e;
-        if (e < 0) { Hm[i] = -3 + (grit(u, v) - 0.5) * 1.2 + sandH(X, Y, px, py); Sid[i] = -1; continue; }
-        const dome = sstep(0, 9, e);
-        Hm[i] = dome * (4 + (face(u, v) - 0.5) * 10 + (fine(u, v) - 0.5) * 2.2) + (px - cx) * st.tx + (py - cy) * st.ty;
+        if (e < 0) { const sink = sstep(0, 2, -e); Hm[i] = -3 * sink + ((grit(u, v) - 0.5) * 1.2 + sandH(X, Y, px, py)) * (0.35 + 0.65 * sink); Sid[i] = -1; continue; }   // mortar packed up against the stone: no step, so no drawn outline
+        const dome = sstep(-0.5, 7, e);
+        Hm[i] = dome * (4 + (face(u, v) - 0.5) * 10 + (fine(u, v) - 0.5) * 2.2) + ((px - cx) * st.tx + (py - cy) * st.ty) * dome;   // tilt fades to nothing at the edge, so the mortar meets the stone with no step
         Sid[i] = st.id;
       }
     }
@@ -106,18 +106,28 @@
       const i = Y * W + X, o = i * 4, id = Sid[i], u = (X + 0.5) / sc / cw, v = (Y + 0.5) / sc / ch;
       const hx = (Hm[i] - Hm[Y * W + Math.max(0, X - 1)]) * sc, hy = (Hm[i] - Hm[Math.max(0, Y - 1) * W + X]) * sc;
       const lit = clamp01(0.72 + (hx + hy) * 0.32);
-      let col, k;
-      if (id < 0) {                                                            // gritty lime mortar, shaded into the joint
-        const ao = 0.7 + 0.3 * sstep(-4, -0.5, -Math.abs(E[i] + 2));
-        k = (0.86 + (grit(u, v) - 0.5) * 0.25 + pxNoise(X, Y, seed) * 0.06) * (0.62 + 0.5 * lit) * (0.78 + 0.22 * sstep(-6, 0, E[i]) * 0 + 0.22 * sstep(0, -5, E[i]));
-        const st = sandTint(X, Y); col = [MO[0] * st[0], MO[1] * st[1], MO[2] * st[2]]; k *= ao;
-      } else {
-        const a = ST[Math.floor(id * ST.length) % ST.length];
-        const m = mott(u + id * 3.1, v + id * 1.7);
-        col = [a[0] * (0.9 + m * 0.2), a[1] * (0.9 + m * 0.2), a[2] * (0.88 + m * 0.2)];
-        if (id > 0.9) col = [col[0] * 1.02, col[1] * 0.98, col[2] * 0.93];          // a warmer, iron-stained stone
-        k = (0.5 + 0.62 * lit) * (1 + pxNoise(X, Y, seed + 1) * 0.11);
-        if (pxNoise(X, Y, seed + 2) > 0.488) k *= 0.72;                            // pits in the face
+      // mortar and stone colours; edges show only by the change in colour, grain and
+      // light (Danny: no cartoon outline), blended over about one screen pixel
+      const mortarCol = () => {
+        const ao = 0.94;
+        const mk = (0.86 + (grit(u, v) - 0.5) * 0.25 + pxNoise(X, Y, seed) * 0.06) * (0.62 + 0.5 * lit) * ao;
+        const t = sandTint(X, Y); return [MO[0] * t[0] * mk, MO[1] * t[1] * mk, MO[2] * t[2] * mk];
+      };
+      const stoneCol = sid => {
+        const a = ST[Math.floor(sid * ST.length) % ST.length];
+        const m = mott(u + sid * 3.1, v + sid * 1.7);
+        let cc = [a[0] * (0.9 + m * 0.2), a[1] * (0.9 + m * 0.2), a[2] * (0.88 + m * 0.2)];
+        if (sid > 0.9) cc = [cc[0] * 1.02, cc[1] * 0.98, cc[2] * 0.93];          // a warmer, iron-stained stone
+        let sk = (0.5 + 0.62 * lit) * (1 + pxNoise(X, Y, seed + 1) * 0.11);
+        if (pxNoise(X, Y, seed + 2) > 0.488) sk *= 0.72;                         // pits in the face
+        return [cc[0] * sk, cc[1] * sk, cc[2] * sk];
+      };
+      let col, k = 1;
+      if (id < 0) col = mortarCol();
+      else {
+        col = stoneCol(id);
+        const t = clamp01(E[i] * sc + 0.5);                                      // partly covered edge pixel
+        if (t < 1) { const mc = mortarCol(); col = [lerp(mc[0], col[0], t), lerp(mc[1], col[1], t), lerp(mc[2], col[2], t)]; }
       }
       d[o] = col[0] * k; d[o + 1] = col[1] * k; d[o + 2] = col[2] * k; d[o + 3] = 255;
     }
