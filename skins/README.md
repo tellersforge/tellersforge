@@ -9,6 +9,7 @@ Every texture is painted in code at load time from noise. No picture files.
 | [Tavern Table](tavern-table/) | Fantasy | oak plank table, parchment, tooled leather with saddle stitching, aged brass | Approved by Danny 2026-12-07 |
 | [Wildlands](wildlands/) | Post-apocalyptic | barn boards, manila card with masking tape, ripped notebook page, rusted corrugated steel, chipped porcelain enamel, stains | Approved by Danny 2026-12-07 |
 | [Deep Hauler](hauler/) | Far-future sci-fi | rubber deck mat, brushed aluminium, worn hazard paint, frosted backlit acrylic keys, black screen | Approved by Danny 2026-12-07 |
+| [Georgian Study](imperial/) | 18th century (1700s England, Roman touches) | mahogany writing desk, Portland stone frieze with Roman capitals, laid paper, red morocco book-label buttons, tooled morocco inlay | Approved by Danny 2026-12-07 (18th century, not Mireth-specific) |
 
 In the Story Guide app (2026-12-07): all three skins are built in. The app uses Kotlin copies of these painters (`story-guide-screen/shared/src/commonMain/kotlin/org/tellersforge/screen/skin/`), checked pixel by pixel against the JavaScript; its browser page uses the JavaScript files here as they are. **Keep the two in step:** when a painter here changes, change its Kotlin copy too.
 
@@ -36,3 +37,4 @@ Rules from Danny's reviews (apply to every skin):
 - Lit and unlit states must differ clearly (an unlit key is much darker than a lit one).
 - No visible repeating tiles; a surface that would show a repeat is painted at its own size.
 - Era-true hardware: on an old-style screen there are no buttons on the glass; its keys sit just off the screen, lined up with the rows they act on.
+- Imperial era look (Danny): think 1700s English with Roman touches. Roman concrete must never look like modern concrete. No modern notebook ruling on period paper. Status marks are wax seals (on) and seal stains (off), not lights. Gold lettering: the dark reflection band takes most of each letter, at full brightness, pressed into the leather.
