@@ -30,6 +30,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = t => t * t * (3 - 2 * t);
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const hash = (n) => { n = (n ^ 61) ^ (n >>> 16); n = Math.imul(n, 9); n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return (n >>> 0) / 4294967296; };
   const sstep = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
   const logUniform = (r, lo, hi) => Math.exp(lerp(Math.log(lo), Math.log(hi), r()));
 
@@ -192,6 +193,18 @@
         const warped = rr() < 0.55;
         b[side] = { w: Grid(lerp(2, 6, rr()) | 0 || 2, 1, rr), amp: warped ? lerp(1.2, 3.5, rr()) : lerp(0, 0.4, rr()), tilt: (rr() - 0.5) * (warped ? 2.4 : 1.2) };
       }
+      // frayed edges (opt.fray): adapted from Substance Designer's edge damage
+      // (Adobe "Create edge damage"): take the distance to the board's edge and
+      // subtract a noise; Slope Blur / directional warp stretches the damage, here
+      // along the grain, so the bites are long thin splinters, not round chips.
+      // Each long edge and each end gets its own noise
+      if (opt.fray) {
+        // splinters: a sliver split off along the grain is long, thin and pointed,
+        // sharp at the end where it broke and tapering out along the board
+        const spl = () => { const a = []; const n = Math.round(L / lerp(25, 60, rr())); for (let k = 0; k < n; k++) a.push({ a: rr() * L, len: lerp(10, 70, rr()), d: lerp(0.8, 3.6, rr()) * (rr() < 0.15 ? 1.8 : 1), p: rr() < 0.5 ? lerp(0.05, 0.25, rr()) : lerp(0.75, 0.95, rr()) }); return a; };
+        const ne = Math.max(4, Math.round(row.h / 9));
+        b.fr = { T: spl(), B: spl(), L: Grid(1, ne, rr), R: Grid(1, ne, rr), seed: (rr() * 1e6) | 0 };
+      }
       return b;
     }
     const L = opt.light, D = opt.dark;
@@ -205,11 +218,20 @@
         const lx = px - b.x0, len = b.x1 - b.x0;
         // this board's own top and bottom edge (see mkBoard): how far in each edge sits here
         const ef = (e) => { const t = lx / len; return e.amp * e.w(t, 0) + Math.max(0, e.tilt * (e.tilt > 0 ? t : t - 1)); };
-        const eT = ly - ef(b.eT), eB = row.h - ly - ef(b.eB);
+        let eT = ly - ef(b.eT), eB = row.h - ly - ef(b.eB), fx = 0;
+        if (b.fr && (ly < 9 || row.h - ly < 9 || lx < 6 || len - lx < 6)) {
+          const F = opt.fray, v = ly / row.h;
+          const bite = (list) => { let m = 0; for (const q of list) { const u2 = (lx - q.a) / q.len; if (u2 <= 0 || u2 >= 1) continue; const pr = u2 < q.p ? u2 / q.p : (1 - u2) / (1 - q.p); m = Math.max(m, q.d * pr * pr); } return m; };
+          // fine raggedness: a fixed random nudge per screen column / row (not per pixel)
+          const hx = hash(Math.floor(px * sc) * 7 + b.fr.seed), hy = hash(Math.floor(py * sc) * 13 + b.fr.seed);
+          if (ly < 9) eT -= F * (bite(b.fr.T) + 0.5 * hx);
+          if (row.h - ly < 9) eB -= F * (bite(b.fr.B) + 0.5 * hash(Math.floor(px * sc) * 11 + b.fr.seed));
+          fx = F * (1.8 * Math.pow((lx < len / 2 ? b.fr.L : b.fr.R)(0, v), 3) + 0.6 * hy);
+        }
         // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
         const edY = Math.min(eT, eB);
         if (edY < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
-        const edX = Math.min(lx, len - lx);
+        const edX = Math.min(lx, len - lx) - fx;
         if (edX < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
         const gapMix = 1 - Math.min(sstep(1.25 - aa, 1.25 + aa, edY), sstep(1.25 - aa, 1.25 + aa, edX));
         // gl = height in the board, ignoring the edge shapes: an edge is
