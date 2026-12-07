@@ -205,9 +205,13 @@
         const edX = Math.min(lx, len - lx);
         if (edX < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
         const gapMix = 1 - Math.min(sstep(1.25 - aa, 1.25 + aa, edY), sstep(1.25 - aa, 1.25 + aa, edX));
-        const u = lx / 2400, v = ly / row.h;
+        // gl = height in the board WITHOUT the edge wobble: the wobbly edge is
+        // just where the saw cut, so it cuts across the grain; the grain must
+        // not copy the edge's shape (each board's grain is its own)
+        const gl = py - row.top;
+        const u = lx / 2400, v = gl / row.h;
         // grain coordinate: y bent by one shared field (lines never cross)
-        let gy = ly + (b.bend(u, 0.3) - 0.5) * 40;
+        let gy = gl + (b.bend(u, 0.3) - 0.5) * 40;
         for (const k of b.knots) { // grain flows around a knot like water round a rock
           // read the grain from closer to the knot's centre line, so each line
           // shows up further out: lines part around the knot and crowd at its rim
@@ -228,7 +232,7 @@
         let t = 0.66 - late * opt.ringDepth + (fib - 0.5) * opt.fibre * 2 + (b.turb(u * 0.5, v) - 0.5) * 0.25;
         // knots: dark rings at the heart
         for (const k of b.knots) {
-          const dx = (px - k.x) / 1.35, dy = ly - k.y, kd = Math.sqrt(dx * dx + dy * dy) / k.R;
+          const dx = (px - k.x) / 1.35, dy = gl - k.y, kd = Math.sqrt(dx * dx + dy * dy) / k.R;
           if (kd < 2.2) { const kr = Math.sin(kd * 9) * 0.5 + 0.5; t -= (1 - sstep(0.2, 2.2, kd)) * (0.45 + kr * 0.25); }
         }
         // drying cracks (weathered wood): a thin dark line wherever a slow
