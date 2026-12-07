@@ -207,21 +207,22 @@
     const L = opt.light, D = opt.dark;
     const GAP = [13, 6, 2];
     // opt.pitch: ship deck seams caulked with oakum (opt.gap = half width in page px)
-    // The seam is packed with oakum: tarred hemp fibre twisted into a strand
-    // and driven in, so it shows as a dark brown rope-like filling, its
-    // fibres running along the seam with a slight twist, sunk a little below
-    // the boards (shadowed next to each board edge), with a thin glint of
-    // pitch along the middle.
-    const GW = opt.gap || 1.25, OAK = [64, 48, 31], hseed = (seed * 2654435761) | 0;
+    // The seam is packed with oakum: hemp fibre soaked in tar, twisted into a
+    // strand and driven in. It shows as a near-black glossy filling, the twist
+    // and fibres faint under the tar, sunk a little below the boards
+    // (shadowed next to each board edge), with small hard gloss on each twist.
+    const GW = opt.gap || 1.25, OAK = [30, 22, 15], TARHI = [150, 135, 112], hseed = (seed * 2654435761) | 0;
     const fibre = (a, b) => { let n = Math.imul(a, 0x27d4eb2d) ^ Math.imul(b + 0x9e37, 0x165667b1) ^ hseed; n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b); n ^= n >>> 13; return (n >>> 0) / 4294967296 - 0.5; };
     const seamCol = (e, along, across, side) => {
       const t = clamp01(e / GW);                                   // 0 = middle of the seam, 1 = board edge
       const tw = ((along + side * t * GW * 0.9) / (GW * 1.6) + 8) % 1;  // twist of the strand: one slant across the whole seam, about one seam width per turn
-      let k = 0.55 + 0.65 * Math.sin(tw * Math.PI);
-      k += fibre(Math.floor(along * sc / 4), Math.floor(across * sc)) * 0.45; // fibres along the seam
-      k *= 1 - sstep(0.55, 1, t) * 0.55;                           // sunk below the board edge
-      k += (1 - sstep(0, 0.18, t)) * 0.25;                         // pitch glint along the middle
-      return [OAK[0] * k, OAK[1] * k, OAK[2] * k];
+      // soaked in tar: nearly black, the twist and fibres only faintly showing,
+      // and glossy, so the round top of each twist catches a small hard highlight
+      const sw = Math.sin(tw * Math.PI);
+      let k = 0.8 + 0.3 * sw + fibre(Math.floor(along * sc / 4), Math.floor(across * sc)) * 0.18;
+      k *= 1 - sstep(0.55, 1, t) * 0.6;                            // sunk below the board edge
+      const gloss = sstep(0.82, 0.97, sw) * (1 - sstep(0.1, 0.6, t)) * 0.55 + (1 - sstep(0, 0.15, t)) * 0.12;
+      return [lerp(OAK[0] * k, TARHI[0], gloss), lerp(OAK[1] * k, TARHI[1], gloss), lerp(OAK[2] * k, TARHI[2], gloss)];
     };
     // the grain at any point of a board (page pixels: px across the page, gl down from the row top)
     function grainAt(b, row, px, gl) {
