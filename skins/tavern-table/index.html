@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tavern Table skin preview</title>
+<meta name="claude:search" content="A preview of the Tavern Table skin for the Teller's Forge Story Guide app: a sample host screen drawn on an oak plank table with parchment panels, a tooled leather header and aged brass buttons. Every texture is painted in code from noise, with no picture files. A New seed button repaints the textures, and swatches below show each texture with the tutorials it follows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English&family=Alegreya:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game master's table at a tavern, warm lamp light, calm and readable.
+   IDEA: the app screen as sheets of parchment laid on an oak table, under a leather-bound header, with brass fittings.
+   PICTURE: the sample Story Guide host screen itself, wearing the skin.
+   COLOUR and TYPE: oak brown, parchment, oxblood leather, brass; iron-gall ink, madder red and verdigris accents. IM Fell English + Alegreya.
+   LAYOUT: header bar, three parchment columns like the real app, then a strip of texture swatches with sources. */
+:root{color-scheme:dark;
+  --oak:#2a170b;--parch:#e7d9b4;--leather:#3a1d10;--brass:#b8973f;
+  --ink:#2b1d12;--sepia:#5a3a1e;--madder:#7a2a1a;--indigo:#2c3a5e;--verdi:#365e4e;
+  --tx-oak:none;--tx-sheet:none;--tx-grain:none;--tx-leather:none;--tx-brass:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Alegreya,Georgia,serif;overflow-x:clip;
+  background:var(--oak) var(--tx-oak) center/cover fixed}
+h1,h2,h3{font-family:"IM Fell English",Georgia,serif;font-weight:400;margin:0;line-height:1.1}
+
+/* leather header */
+.bar{display:flex;align-items:center;gap:14px;padding:12px max(3vw,14px);
+  background:var(--leather) var(--tx-leather);background-size:384px;
+  box-shadow:0 4px 12px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,220,160,.1);position:relative}
+/* stitching: drawn by script as straight stitches between punched holes */
+.stitch{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.bar h1{font-size:clamp(20px,2.4vw,28px);color:#e6c983;text-shadow:0 1px 0 rgba(0,0,0,.8),0 -1px 0 rgba(255,230,170,.15)}
+.bar small{color:#cfae73;font-size:14px;opacity:.85}
+.bar .sp{flex:1}
+
+/* the app's three columns */
+.app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(14px,2vw,26px);
+  padding:clamp(16px,2.4vw,30px) max(3vw,14px);max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.app>.col:nth-child(2){grid-column:1/-1;order:-1}}
+@media(max-width:640px){.app{grid-template-columns:minmax(0,1fr)}}
+
+/* parchment: shadow on a wrapper so it follows the torn outline */
+.sheet{filter:drop-shadow(0 1px 1.5px rgba(25,12,2,.6)) drop-shadow(0 7px 11px rgba(10,4,0,.52))}
+.paper{padding:22px 22px 24px;position:relative;
+  background:
+    radial-gradient(ellipse at center,transparent 58%,rgba(115,70,25,.30) 100%),
+    radial-gradient(circle at var(--s1x,30%) var(--s1y,70%),rgba(140,92,38,.17),transparent 24%),
+    radial-gradient(circle at var(--s2x,80%) var(--s2y,20%),rgba(120,78,28,.11),transparent 32%),
+    linear-gradient(160deg,var(--t1,hsla(42,55%,87%,.22)),var(--t2,hsla(38,63%,78%,.30))),
+    var(--tx-grain),
+    var(--tx-sheet),
+    var(--parch);
+  background-size:auto,auto,auto,auto,256px,2560px,auto;
+  background-position:0 0,0 0,0 0,0 0,var(--off,0 0),var(--off,0 0),0 0;
+  box-shadow:inset 0 0 14px rgba(105,62,18,.38)}
+.paper h2{font-size:26px;margin-bottom:6px}
+.paper h3{font-size:20px;margin:18px 0 6px}
+.col{display:grid;gap:clamp(14px,2vw,22px)}
+.note{color:var(--sepia);font-size:15px;margin:4px 0 10px}
+.rule{height:1px;background:linear-gradient(90deg,transparent,rgba(90,58,30,.45),transparent);margin:16px 0}
+.ok{color:var(--verdi);font-weight:600}
+.ok::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--verdi);margin-right:8px;box-shadow:0 0 0 2px rgba(54,94,78,.25)}
+
+/* brass buttons */
+.btn{font:600 15px/1 Alegreya,Georgia,serif;color:#2a1a08;min-height:40px;padding:10px 14px;border:0;border-radius:4px;cursor:pointer;
+  /* metal sheen: a bright band of light and a dark falloff, over the brushed texture */
+  background:linear-gradient(180deg,rgba(255,250,225,.5) 0%,rgba(255,246,205,.35) 38%,rgba(255,240,190,.05) 47%,rgba(35,22,0,.4) 53%,rgba(35,22,0,.15) 75%,rgba(255,235,170,.2) 100%),
+    linear-gradient(100deg,transparent 20%,rgba(255,252,235,.28) 42%,transparent 60%),
+    var(--tx-brass),var(--brass);background-size:auto,auto,var(--bs,512px 256px),auto;
+  text-shadow:0 1px 0 rgba(255,235,180,.45);
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.55),inset 0 -2px 0 rgba(60,35,5,.45),0 1px 2px rgba(30,15,0,.6),0 0 0 1px #4a3210}
+.btn:hover{filter:brightness(1.08)}.btn:active{box-shadow:inset 0 2px 3px rgba(40,20,0,.6),0 0 0 1px #4a3210;transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--madder);outline-offset:2px}
+.btn.sm{min-height:32px;padding:6px 10px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
+.enc span{color:var(--sepia);font-size:15px}
+input.find{font:16px Alegreya,serif;color:var(--ink);background:rgba(255,250,235,.35);border:0;border-bottom:1.5px solid rgba(43,29,18,.55);padding:6px 4px;width:min(320px,100%)}
+input.find:focus{outline:none;border-bottom-color:var(--madder)}
+
+/* hero card: a second sheet laid on the first */
+.card{margin-top:14px}.card .paper{padding:16px 18px}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center}
+.stats b{font-weight:400;font-variant-numeric:tabular-nums;font-size:17px;white-space:nowrap}
+.pm{display:flex;gap:6px}.pm .btn{width:34px;min-height:30px;padding:0;font-size:18px}
+
+/* turn order */
+.turn{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid rgba(90,58,30,.25);font-size:17px}
+.turn.now{color:var(--madder);font-weight:600;background:rgba(122,42,26,.08);border-left:3px solid var(--madder)}
+.turn small{color:var(--sepia);font-weight:400}
+
+.qr{width:150px;height:150px;image-rendering:pixelated;background:#f6efd9;padding:8px;box-shadow:inset 0 0 0 1px rgba(43,29,18,.4)}
+.ai{color:var(--indigo)}
+.tip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin:8px 0;font-size:15px}
+.sugg .paper{background-color:#efe3c2}
+.sugg h3{color:var(--madder);margin:0 0 4px;font-size:18px}
+
+/* swatches */
+.band{padding:clamp(20px,3vw,40px) max(3vw,14px) 48px;max-width:1500px;margin:0 auto}
+.band>h2{color:#ecd7a8;font-size:clamp(26px,3vw,36px);text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.band>p{color:#e0c99a;max-width:70ch;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:18px}
+.sw .paper{padding:0 0 16px}
+.sw canvas{display:block;width:100%;height:170px;object-fit:cover;border-bottom:1px solid rgba(43,29,18,.4)}
+.sw h3{margin:12px 16px 4px}.sw p{margin:0 16px 8px;font-size:15px}
+.sw a{color:var(--indigo)}
+.sl{display:flex;align-items:center;gap:10px;margin:4px 16px 8px;font-size:15px}.sl input{flex:1;accent-color:#7a2a1a;min-height:32px}.sl output{width:3.5em;text-align:right;font-variant-numeric:tabular-nums}
+.status{color:#e0c99a;font-size:14px;margin-left:10px}
+@media(prefers-reduced-motion:no-preference){.paper{transition:background-color .3s}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <svg class="stitch" id="stitch" aria-hidden="true"></svg>
+  <h1>Teller's Forge Story Guide</h1><small>Tavern Table skin, fantasy era</small>
+  <span class="sp"></span>
+  <button class="btn sm" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
+</header>
+
+<main class="app">
+  <div class="col">
+    <div class="sheet"><div class="paper">
+      <h2>Eggs Over Sunburn</h2>
+      <div class="ok">Hosting on your Wi-Fi</div>
+      <div class="row"><button class="btn">Pause hosting</button></div>
+      <canvas class="qr" id="qr" width="29" height="29" aria-label="Sample join code"></canvas>
+      <p class="note">Players: scan this with the Teller's Forge app to join.<br>Address: 192.168.0.195:47820</p>
+      <div class="row"><button class="btn">Copy join link</button><button class="btn">Make a new join code</button></div>
+      <div class="rule"></div>
+      <h3>Seats</h3>
+      <p style="margin:0 0 6px">Seat 1: Table screen</p>
+      <div class="row"><button class="btn sm">Make player screen</button><button class="btn sm">Remove</button></div>
+      <div class="rule"></div>
+      <h3>Story</h3>
+      <p class="note" style="margin:0">3 heroes · 11 creatures · 7 encounters · Dice: d20</p>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="sheet"><div class="paper">
+      <h2>Combat</h2>
+      <p class="note">Round 1. Brown bear's turn.</p>
+      <div class="turn now"><span>▸ Brown bear</span><small>healthy</small></div>
+      <div class="turn"><span>Wren</span><small>hurt</small></div>
+      <div class="turn"><span>The Scout Drifter</span><small>healthy</small></div>
+      <div class="turn"><span>The Scout Sniper</span><small>healthy</small></div>
+      <h3>Start a fight</h3>
+      <div class="enc">
+        <button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span>
+        <button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span>
+        <button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span>
+      </div>
+      <h3>Wiki Bestiary</h3>
+      <label class="note" for="find">Find a creature:</label>
+      <input class="find" id="find" placeholder="a name, a kind, or BE-085">
+      <div class="card sheet"><div class="paper">
+        <h3 style="margin-top:0">The Scout Drifter</h3>
+        <div class="stats" id="stats"></div>
+      </div></div>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="sheet"><div class="paper">
+      <h2>AI helper</h2>
+      <p class="note">○ Not listening</p>
+      <div class="row"><button class="btn">Start listening…</button></div>
+      <p class="ai" style="font-size:15px">Loaded the story's context map: 5 scenes, 3 drawers, 5 roads, 4 encounter cards.</p>
+      <div class="rule"></div>
+      <h3 style="margin-top:0">Scene: Geyser Basins</h3>
+      <p class="note">Open ground of steaming vents and mud pools. Loud hisses every few minutes.</p>
+      <div class="row"><button class="btn sm">Get tips now</button><button class="btn sm">Summarise now</button></div>
+      <div class="tip"><span>Unstable footing near vents could affect movement rolls.</span><button class="btn sm">Done</button></div>
+      <div class="tip"><span>Drakes from the scrub might still be nearby.</span><button class="btn sm">Done</button></div>
+    </div></div>
+    <div class="sheet sugg"><div class="paper">
+      <h3>AI suggests</h3>
+      <p style="margin:0 0 8px;font-size:15px">Bi-son stampede erupts, forcing a fight or escape through steaming vents.</p>
+      <div class="row"><button class="btn sm">Accept</button><button class="btn sm">Edit</button><button class="btn sm">Decline</button></div>
+    </div></div>
+  </div>
+</main>
+
+<section class="band">
+  <h2>The four textures</h2>
+  <p>Each one is painted in code when the app opens, from noise and a seed number. Nothing is a photo. Press New seed at the top to repaint them all.</p>
+  <div class="sw" id="sw"></div>
+</section>
+
+<script src="textures.js"></script>
+<script>
+{
+const T = window.TFTex;
+const root = document.documentElement.style;
+const SW = [
+  {id:'oak', name:'Oak plank table', how:'Wood rings from a far-off tree centre, squeezed sideways so they arch like real plank figure, bent with turbulence. Long fibres are noise stretched along the board. Knots push the grain aside.',
+   src:[['Lode V., Texture Generation using Random Noise','https://lodev.org/cgtutor/randomnoise.html'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
+  {id:'parch', name:'Parchment', how:'Hundreds of faint, squashed, clustered blobs on a cream base, a fine grain layer, stains, a tint and torn edges. Ported from your own parchment.js recipe.',
+   src:[['parchment.js recipe (project thread)','#']]},
+  {id:'leather', name:'Tooled leather', how:'Cellular noise makes the small pebbled cells and the creases between them; a larger cell layer adds deep creases; soft noise makes the colour blotchy. A height map lights it from the top left.',
+   src:[['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/'],['Maya Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Quilez, Domain warping','https://iquilezles.org/articles/warp']]},
+  {id:'brass', name:'Aged brass', how:'Brushed metal: random speckle, then a sideways motion blur. It is painted at your screen\'s real pixel size, so each stroke is always one screen pixel wide, just big enough to see, at any zoom. The blur length sets the stroke: short for sanded, long for brushed. On the buttons, a bright sheen band of light sells the metal. Small dull tarnish spots come from cellular noise.', extra:`<label class="sl">Stroke length <input type="range" id="stroke" min="2" max="160" value="14"> <output id="strokeV">14 px</output></label><label class="sl">Scratch strength <input type="range" id="str" min="5" max="60" value="22"> <output id="strV">22</output></label>`,
+   src:[['Scratched and brushed surfaces (noise + motion blur), JediKnight.net tutorial mirrored on ModDB','https://www.moddb.com/tutorials/scratched-and-brushed-surfaces-embossed-effects'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]}
+];
+document.getElementById('sw').innerHTML = SW.map(s=>`<div class="sheet"><div class="paper"><canvas id="sw-${s.id}" width="600" height="340" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p>${s.extra||''}<p style="font-size:14px">Sources: ${s.src.map(([t,u])=>u==='#'?t:`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
+
+const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge','8 / 8'],['Armour','1 / 1'],['Courage','11 / 11'],['Luck','10 / 10']];
+document.getElementById('stats').innerHTML = stats.map(([n,v])=>`<span>${n}</span><b>${v}</b><span class="pm"><button class="btn">−</button><button class="btn">+</button></span>`).join('');
+
+// sample join code (a made-up pattern, not a real code)
+function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#f6efd9';g.fillRect(0,0,29,29);g.fillStyle='#2b1d12';
+  for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
+  for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#f6efd9';g.fillRect(x,y,7,7);g.fillStyle='#2b1d12';g.fillRect(x,y,7,7);g.fillStyle='#f6efd9';g.fillRect(x+1,y+1,5,5);g.fillStyle='#2b1d12';g.fillRect(x+2,y+2,3,3);}}
+
+const wait = () => new Promise(res => setTimeout(res, 16));
+const url = (c, jpg) => c.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.9);
+// swatches show the texture at true size: a centre crop, or tiled if it repeats
+function fit(src, id, tile){const c=document.getElementById(id),g=c.getContext('2d');
+  if(tile){g.fillStyle=g.createPattern(src,'repeat');g.fillRect(0,0,c.width,c.height);return;}
+  g.drawImage(src,(src.width-c.width)/2,(src.height-c.height)/2,c.width,c.height,0,0,c.width,c.height);}
+
+// per-piece look: offset, stains, tint, torn edge, tiny tilt (from the recipe)
+function dressPapers(seed){
+  document.querySelectorAll('.paper').forEach((p,i)=>{
+    const r=T.mulberry32(seed*31+i*7919), big=p.offsetWidth>420;
+    p.style.setProperty('--off',`${-(r()*1400|0)}px ${-(r()*1100|0)}px`);
+    p.style.setProperty('--s1x',`${10+r()*80}%`);p.style.setProperty('--s1y',`${10+r()*80}%`);
+    p.style.setProperty('--s2x',`${10+r()*80}%`);p.style.setProperty('--s2y',`${10+r()*80}%`);
+    const h=38+r()*8,s=45+r()*20,l=84+r()*6;
+    p.style.setProperty('--t1',`hsla(${h},${s}%,${l}%,.22)`);p.style.setProperty('--t2',`hsla(${h-4},${s+8}%,${l-9}%,.30)`);
+    p.style.clipPath=T.tornEdge(seed*13+i,big);
+    const w=p.parentElement; if(!big && !p.closest('.sw')) w.style.transform=`rotate(${((r()-.5)*.7).toFixed(2)}deg) translateX(${((r()-.5)*6).toFixed(1)}px)`; else w.style.transform='';
+  });
+}
+
+// Fine detail is painted at the screen's real pixel size (devicePixelRatio),
+// so a brush stroke is always one physical pixel wide, the smallest thing the
+// screen can show, at any zoom or on any display. Zooming repaints it.
+let DPR = Math.round((window.devicePixelRatio||1)*100)/100;
+function paintBrass(seed){
+  const len=+document.getElementById('stroke').value, str=+document.getElementById('str').value/100;
+  document.getElementById('strokeV').textContent=len+' px'; document.getElementById('strV').textContent=Math.round(str*100);
+  const W=Math.round(512*DPR), H=Math.round(256*DPR);
+  const br=T.brass(W,H,seed+47,{stroke:Math.max(1,Math.round(len*DPR)),strength:str});
+  root.setProperty('--tx-brass',`url(${url(br,true)})`); root.setProperty('--bs',`${W/DPR}px ${H/DPR}px`);
+  const c=document.getElementById('sw-brass'); c.width=Math.round(c.clientWidth*DPR); c.height=Math.round(170*DPR);
+  fit(br,'sw-brass',1); T.sheenOn(c);
+}
+function paintGrain(seed){ root.setProperty('--tx-grain',`url(${url(T.grain(Math.round(256*DPR),seed+5))})`); }
+function watchZoom(){
+  const mq=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`);
+  mq.addEventListener('change',()=>{ DPR=Math.round((window.devicePixelRatio||1)*100)/100; paintBrass(seed); paintGrain(seed); watchZoom(); },{once:true});
+}
+watchZoom();
+let bt=0; for(const id of ['stroke','str']) document.getElementById(id).addEventListener('input',()=>{clearTimeout(bt);bt=setTimeout(()=>paintBrass(seed),120);});
+// Saddle stitching. Holes sit evenly along each side, corners included. A
+// stitch runs straight from one hole to the next, then a gap to the next hole,
+// so no stitch ever bends. Each hole is a shaded dot barely wider than the
+// thread: dark inside, with a faint lit lower rim (light from the top left).
+const STITCH={inset:6, pitch:6, thread:2, hole:1.35, col:'#47361f', lit:'#655b44', dark:'#211508'};
+function drawStitch(){
+  const svg=document.getElementById('stitch'), bar=svg.parentElement, W=bar.clientWidth, H=bar.clientHeight, o=STITCH.inset;
+  const corners=[[o,o],[W-o,o],[W-o,H-o],[o,H-o]];
+  let holes='', threads='';
+  for(let c=0;c<4;c++){
+    const [x0,y0]=corners[c],[x1,y1]=corners[(c+1)%4], L=Math.hypot(x1-x0,y1-y0), m=Math.max(2,Math.round(L/STITCH.pitch));
+    const pt=k=>[x0+(x1-x0)*k/m, y0+(y1-y0)*k/m];
+    for(let k=0;k<m;k++){
+      const [hx,hy]=pt(k);
+      holes+=`<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${STITCH.hole}" fill="url(#hole)"/>`;
+      if(k%2===0){ // a stitch from hole k to hole k+1, stopping just short of each hole's centre
+        const [ax,ay]=pt(k),[bx,by]=pt(k+1), ux=(bx-ax)/(L/m), uy=(by-ay)/(L/m), e=1.1;
+        // round thread: a mid-tone body, a thin highlight on the side facing
+        // the light (top left) and a thin shadow on the far side
+        let nx=-uy, ny=ux; if(nx+ny>0){nx=-nx;ny=-ny;}
+        const seg=(off,w,col)=>`<line x1="${(ax+ux*e+nx*off).toFixed(2)}" y1="${(ay+uy*e+ny*off).toFixed(2)}" x2="${(bx-ux*e+nx*off).toFixed(2)}" y2="${(by-uy*e+ny*off).toFixed(2)}" stroke="${col}" stroke-width="${w}"/>`;
+        threads+=seg(0,STITCH.thread,STITCH.col)+seg(-0.65,0.7,STITCH.dark)+seg(0.4,0.7,STITCH.lit);
+      }
+    }
+  }
+  svg.innerHTML=`<defs><radialGradient id="hole" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#000" stop-opacity=".85"/><stop offset=".65" stop-color="#0d0603" stop-opacity=".7"/><stop offset="1" stop-color="#c8925a" stop-opacity=".35"/></radialGradient>
+    <filter id="thsh" x="-5%" y="-50%" width="110%" height="200%"><feDropShadow dx="0" dy="0.8" stdDeviation="0.4" flood-color="#000" flood-opacity=".6"/></filter></defs>
+    ${holes}<g stroke-linecap="butt" opacity=".85" filter="url(#thsh)">${threads}</g>`;
+}
+const stitchRO=new ResizeObserver(drawStitch); stitchRO.observe(document.querySelector('.bar'));
+let busy=false;
+async function paint(seed){
+  if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
+  const t0=performance.now();
+  drawQR(seed); dressPapers(seed); await wait();
+  const sheet=T.parchmentSheet(1280,seed+11); root.setProperty('--tx-sheet',`url(${url(sheet,true)})`);
+  paintGrain(seed); fit(sheet,'sw-parch'); await wait();
+  const lea=T.leather(384,seed+91); root.setProperty('--tx-leather',`url(${url(lea,true)})`); fit(lea,'sw-leather',1); await wait();
+  paintBrass(seed); await wait();
+  const W=Math.min(1800,Math.max(1200,innerWidth)), H=Math.round(W*0.62);
+  const oak=T.oakTable(W,H,seed+3); root.setProperty('--tx-oak',`url(${url(oak,true)})`); fit(oak,'sw-oak');
+  st.textContent=`Seed ${seed} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
+}
+let seed=1207;
+document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
+paint(seed);
+}
+</script>
+</body>
+</html>
