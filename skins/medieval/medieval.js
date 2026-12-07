@@ -57,6 +57,28 @@
     const wob = Fbm(Math.max(6, Math.round(cw / 30)), Math.max(6, Math.round(ch / 30)), 3, r);
     const face = Fbm(Math.max(6, Math.round(cw / 45)), Math.max(6, Math.round(ch / 45)), 4, r), fine = Fbm(Math.max(16, Math.round(cw / 7)), Math.max(16, Math.round(ch / 7)), 2, r);
     const mott = Fbm(Math.max(6, Math.round(cw / 28)), Math.max(6, Math.round(ch / 28)), 4, r), grit = Fbm(Math.max(16, Math.round(cw / 4)), Math.max(16, Math.round(ch / 4)), 1, r);
+    // SAND in the lime mortar (Danny): lime mortar is about three parts sharp sand
+    // to one of lime, so its face is a field of grains, each about one screen
+    // pixel, with the odd small pebble. Grains are bumps in the height map, so
+    // they catch the top-left light; each grain also gets its own tint.
+    const pebCell = 7;
+    const sandH = (X, Y, px, py) => {
+      let h = (pxNoise(X, Y, seed + 21) + 0.5) * 0.9;                           // grain per physical pixel
+      const gx = Math.floor(px / pebCell), gy = Math.floor(py / pebCell);
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {       // small pebbles
+        const cx = gx + ox, cy = gy + oy;
+        if (pxNoise(cx, cy, seed + 22) < 0.15) continue;                        // about 1 cell in 3 holds one
+        const pr = 0.8 + (pxNoise(cx, cy, seed + 23) + 0.5) * 1.3;
+        const ppx = (cx + 0.5 + pxNoise(cx, cy, seed + 24) * 0.8) * pebCell, ppy = (cy + 0.5 + pxNoise(cx, cy, seed + 25) * 0.8) * pebCell;
+        const q = Math.hypot(px - ppx, py - ppy) / pr;
+        if (q < 1) h = Math.max(h, 1.6 * Math.sqrt(1 - q * q));
+      }
+      return h;
+    };
+    const sandTint = (X, Y) => {                                                 // each grain its own shade: quartz, ochre, dark flint
+      const t = pxNoise(X, Y, seed + 26);
+      return t > 0.38 ? [1.12, 1.1, 1.06] : t < -0.4 ? [0.72, 0.72, 0.74] : t < -0.3 ? [1.02, 0.94, 0.8] : [1, 1, 1];
+    };
     // courses and stones
     const rows = []; for (let y = -r() * 30; y < ch + 60; ) { const h = 28 + r() * 38; const stones = []; for (let x = -r() * 120; x < cw + 140; ) { const L = Math.max(36, Math.min(140, h * (0.9 + r() * 1.9))); stones.push({ x, L, dy: (r() - 0.5) * 5, sh: r() * 6, id: r(), tx: (r() - 0.5) * 0.12, ty: (r() - 0.5) * 0.12, rad: 3 + r() * 12 }); x += L; } rows.push({ y, h, stones }); y += h; }
     const Hm = new Float32Array(W * H), Sid = new Float32Array(W * H), E = new Float32Array(W * H);
@@ -74,7 +96,7 @@
         const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - st.rad;
         const e = -sd - 2.6 + (wob(u, v) - 0.5) * 13 + (wob(u * 3.1 + 0.3, v * 3.1) - 0.5) * 4;   // edges wander at two scales: no neat outlines
         E[i] = e;
-        if (e < 0) { Hm[i] = -3 + (grit(u, v) - 0.5) * 1.2; Sid[i] = -1; continue; }
+        if (e < 0) { Hm[i] = -3 + (grit(u, v) - 0.5) * 1.2 + sandH(X, Y, px, py); Sid[i] = -1; continue; }
         const dome = sstep(0, 9, e);
         Hm[i] = dome * (4 + (face(u, v) - 0.5) * 10 + (fine(u, v) - 0.5) * 2.2) + (px - cx) * st.tx + (py - cy) * st.ty;
         Sid[i] = st.id;
@@ -87,8 +109,8 @@
       let col, k;
       if (id < 0) {                                                            // gritty lime mortar, shaded into the joint
         const ao = 0.7 + 0.3 * sstep(-4, -0.5, -Math.abs(E[i] + 2));
-        k = (0.86 + (grit(u, v) - 0.5) * 0.25 + pxNoise(X, Y, seed) * 0.12) * (0.8 + 0.25 * lit) * (0.78 + 0.22 * sstep(-6, 0, E[i]) * 0 + 0.22 * sstep(0, -5, E[i]));
-        col = MO; k *= ao;
+        k = (0.86 + (grit(u, v) - 0.5) * 0.25 + pxNoise(X, Y, seed) * 0.06) * (0.62 + 0.5 * lit) * (0.78 + 0.22 * sstep(-6, 0, E[i]) * 0 + 0.22 * sstep(0, -5, E[i]));
+        const st = sandTint(X, Y); col = [MO[0] * st[0], MO[1] * st[1], MO[2] * st[2]]; k *= ao;
       } else {
         const a = ST[Math.floor(id * ST.length) % ST.length];
         const m = mott(u + id * 3.1, v + id * 1.7);
