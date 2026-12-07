@@ -164,7 +164,7 @@
   //    bookbinder or desk-maker would tool it.
   // =====================================================================
   function morocco(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: '#21402f', crease: '#0b1a12', gold: '#a8823a' }, opt || {});
+    opt = Object.assign({ scale: 1, base: '#21402f', crease: '#0b1a12', gold: '#c7a04c' }, opt || {});
     const sc = opt.scale, S = Math.max(W, H);
     const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(20, Math.round(S / sc / 9)), emboss: 0.245, saturation: 0.85, brightness: 1.1, feather: 1 });
     const c = canvas(W, H), g = c.getContext('2d');
@@ -188,7 +188,7 @@
   //    lettering is gold leaf, set in CSS.
   // =====================================================================
   function spineLabel(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: '#7c2219', crease: '#2a0805', gold: '#a8823a' }, opt || {});
+    opt = Object.assign({ scale: 1, base: '#7c2219', crease: '#2a0805', gold: '#c9a24e' }, opt || {});
     const sc = opt.scale, S = Math.max(W, H), cw = W / sc, ch = H / sc;
     const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(12, Math.round(S / sc / 3.2)), emboss: 0.2, saturation: 0.9, brightness: 1.1, feather: 1 });
     const c = canvas(W, H), g = c.getContext('2d');
@@ -203,7 +203,8 @@
     // gold tooling: a light upper edge and dark lower edge make it read as pressed in
     const fillet = (x, y, w, h, lw) => {
       g.lineWidth = lw;
-      g.strokeStyle = 'rgba(30,5,2,.55)'; g.strokeRect(x, y + 0.5, w, h);
+      g.strokeStyle = 'rgba(25,4,1,.6)'; g.strokeRect(x - 0.4, y - 0.5, w, h);   // pressed in: shadow on the upper-left rim
+      g.strokeStyle = 'rgba(255,215,185,.22)'; g.strokeRect(x + 0.4, y + 0.5, w, h); // lit lower-right rim
       g.strokeStyle = opt.gold; g.strokeRect(x, y, w, h);
     };
     const small = ch < 36 || cw < 44;
