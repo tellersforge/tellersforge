@@ -228,7 +228,10 @@
       const glint = Math.pow(sstep(0.72, 1, lit), 2);
       const sh = Math.min(0.75, high * band * 0.42 + glint * 0.55 + high * sstep(0.55, 0.85, lit) * 0.15);
       for (const rx of rivets) k *= roseHead(px - rx, py - ch / 2, 3.2);
-      col[0] = lerp(col[0] * k, 168, sh) / k; col[1] = lerp(col[1] * k, 171, sh) / k; col[2] = lerp(col[2] * k, 178, sh) / k;
+      // Danny: halfway between the earlier faint sheen (shA, grey 150) and the stronger one (sh, grey-silver 168)
+      const shA = sstep(1.55, 2.2, Hm[j]) * (0.55 + 0.45 * scl(px / cw * 1.7, py / ch * 1.3)) * sstep(0.55, 0.85, lit) * 0.3;
+      const mix = (cv, a, b) => (lerp(cv * k, a, shA) + lerp(cv * k, b, sh)) / 2 / k;
+      col[0] = mix(col[0], 150, 168); col[1] = mix(col[1], 152, 171); col[2] = mix(col[2], 158, 178);
       const oa = a + sA * (1 - a), f = a / oa;                                 // plate over its shadow
       d[i] = lerp(12, col[0] * k, f); d[i + 1] = lerp(8, col[1] * k, f); d[i + 2] = lerp(4, col[2] * k, f); d[i + 3] = 255 * oa;
     }

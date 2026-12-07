@@ -24,3 +24,4 @@ A great hall or scriptorium of the high and late Middle Ages. Uses ../lib/textur
 - Mortar sand softened halfway (Danny): grain and pebble relief halved, grain tints pulled halfway back toward the mortar colour.
 - Iron sheen made readable (Danny couldn't see it): a soft diagonal satin band across the upper-left of each plate on high ground, plus small sharp glints on slopes facing the light (dent rims, edges); sheen colour a brighter grey-silver.
 - Button dents and pits at half depth (Danny).
+- Iron sheen set halfway between the faint first try and the stronger second (Danny).
