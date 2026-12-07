@@ -34,24 +34,38 @@
   //    the mason's chisel, now and then soft iron bands (Liesegang rings) in a
   //    rust-ochre, and a lit top-left arris with a shadowed lower-right one.
   function ashlar(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, stone: '#a99878', dark: '#857359', iron: '#8e6338', joint: '#c4b89e' }, opt || {});
+    opt = Object.assign({ scale: 1, stone: '#a99878', dark: '#857359', iron: '#8e6338', joint: '#c4b89e', relief: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc, S = hex(opt.stone), D = hex(opt.dark), Fe = hex(opt.iron), J = hex(opt.joint);
-    const BH = 92, BL = 230, JW = 2.4, tone = Fbm(Math.max(3, Math.round(cw / 160)), Math.max(3, Math.round(ch / 160)), 5, r), band = Fbm(Math.max(3, Math.round(cw / 90)), Math.max(3, Math.round(ch / 90)), 3, r);
+    const BH = 92, BL = 230, JW = 3, BEV = 7;
+    const tone = Fbm(Math.max(3, Math.round(cw / 160)), Math.max(3, Math.round(ch / 160)), 5, r), band = Fbm(Math.max(3, Math.round(cw / 90)), Math.max(3, Math.round(ch / 90)), 3, r);
+    const rough = Fbm(Math.max(8, Math.round(cw / 26)), Math.max(8, Math.round(ch / 26)), 5, r);   // the tooled, rock-like face
     const rowOff = [], rowLen = []; for (let k = 0; k < Math.ceil(ch / BH) + 2; k++) { rowOff.push(r() * BL); rowLen.push(BL * (0.85 + r() * 0.35)); }
+    // pass 1: height map (page px of relief) and block id per pixel
+    const Hm = new Float32Array(W * H), Bid = new Float32Array(W * H);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, row = Math.floor(py / BH), L = rowLen[row];
+      const i = Y * W + X, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, row = Math.floor(py / BH), L = rowLen[row];
       const bx = px + rowOff[row], col = Math.floor(bx / L), lx = bx - col * L, ly = py - row * BH;
-      const ex = Math.min(lx, L - lx), ey = Math.min(ly, BH - ly);
-      if (ex < JW / 2 || ey < JW / 2) { const k = 0.92 + pxNoise(X, Y, seed) * 0.06; d[i] = J[0] * k; d[i + 1] = J[1] * k; d[i + 2] = J[2] * k; d[i + 3] = 255; continue; }
-      const bid = mulberry32((row * 7919 + col * 104729 + seed) | 0)(), u = px / cw, v = py / ch;
+      const e = Math.min(lx, L - lx, ly, BH - ly) - JW / 2;
+      if (e < 0) { Hm[i] = -1.5; Bid[i] = -1; continue; }
+      const bid = mulberry32((row * 7919 + col * 104729 + seed) | 0)();
+      const bevel = sstep(0, BEV, e + (rough(px / cw, py / ch) - 0.5) * 4);      // edges worked back, a little ragged
+      Hm[i] = (bevel * 4 + (rough(px / cw, py / ch) - 0.5) * 14 * bevel) * opt.relief; Bid[i] = bid;
+    }
+    // pass 2: colour, lit by the height map's slope (light from the top left)
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = Y * W + X, o = i * 4, bid = Bid[i];
+      const hx = (Hm[i] - Hm[Y * W + Math.max(0, X - 1)]) * sc, hy = (Hm[i] - Hm[Math.max(0, Y - 1) * W + X]) * sc;
+      const lit = clamp01(0.75 - (hx + hy) * 0.55);
+      if (bid < 0) {                                                        // recessed lime joint, in shadow
+        const k = 0.62 + pxNoise(X, Y, seed) * 0.06; d[o] = J[0] * k; d[o + 1] = J[1] * k; d[o + 2] = J[2] * k; d[o + 3] = 255; continue;
+      }
+      const px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
       const t = clamp01((tone(u, v) - 0.3) * 1.1 + (bid - 0.5) * 0.5);
       let col3 = [lerp(S[0], D[0], t), lerp(S[1], D[1], t), lerp(S[2], D[2], t)];
       if (bid > 0.8) { const b = Math.sin((band(u, v) * 9 + bid * 6) * Math.PI); const fe = sstep(0.8, 0.99, b) * 0.18; col3 = [lerp(col3[0], Fe[0], fe), lerp(col3[1], Fe[1], fe), lerp(col3[2], Fe[2], fe)]; }
-      let k = 1 + pxNoise(X, Y, seed + 1) * 0.08 + Math.sin((px + py) * 1.7 + bid * 9) * 0.012;   // sand grain, chisel tooling
-      const ax = lx - JW / 2, ay = ly - JW / 2, bx2 = L - lx - JW / 2, by2 = BH - ly - JW / 2;
-      if (ay < 1.4 || ax < 1.4) k *= 1.1; else if (by2 < 1.6 || bx2 < 1.6) k *= 0.82;          // lit and shadowed arrises
-      d[i] = col3[0] * k; d[i + 1] = col3[1] * k; d[i + 2] = col3[2] * k; d[i + 3] = 255;
+      const k = (0.5 + 0.7 * lit) * (1 + pxNoise(X, Y, seed + 1) * 0.08);
+      d[o] = col3[0] * k; d[o + 1] = col3[1] * k; d[o + 2] = col3[2] * k; d[o + 3] = 255;
     }
     g.putImageData(im, 0, 0);
     return c;
