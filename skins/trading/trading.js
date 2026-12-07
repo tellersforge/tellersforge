@@ -137,8 +137,8 @@
       const i = (Y * W + X) * 4, px = X / sc, py = Y / sc;
       const f = fallen(px, py);
       if (!f) {
-        // plaster: a thin light lip where the broken edge faces the light
-        const lip = fallen(px + 1.2, py + 1.2) ? 1.12 : fallen(px - 1.2, py - 1.2) ? 0.8 : 1;
+        // plaster: the broken edge is dark where it faces away from the light (top-left rim of a hole) and lit where it faces the light (bottom-right rim)
+        const lip = fallen(px + 1.2, py + 1.2) ? 0.8 : fallen(px - 1.2, py - 1.2) ? 1.12 : 1;
         d[i] = pd[i] * lip; d[i + 1] = pd[i + 1] * lip; d[i + 2] = pd[i + 2] * lip; continue;
       }
       // brick: in the plaster's shadow just below-right of an edge, crumbs near any edge
