@@ -87,6 +87,7 @@
     };
   }
 
+  const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
@@ -380,5 +381,57 @@
     for (const [o, col] of SHEEN) gr.addColorStop(o, col);
     g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height);
   }
-  global.TFTex = { sheenOn, SHEEN, brushedField, mulberry32, Grid, Fbm, Cells, parchmentSheet, grain, tornEdge, oakTable, leather, brass };
+  // =====================================================================
+  // STAINS on paper: water, ink or aged blood. Painted on a transparent
+  // canvas laid over a page (under its text). Shapes are circles bent by
+  // fBm (domain warping) so no two match.
+  //   water: a faint wash with a darker "tide line" where the drying edge
+  //          left its dirt (the coffee-ring effect)
+  //   ink:   a dense blue-black blot whose edge feathers into the paper
+  //          fibres, plus splatter drops
+  //   blood: old blood turns brown; drops dry darker at the rim, with
+  //          smaller drops and one short smear
+  // =====================================================================
+  function stain(type, size, seed, scale) {
+    scale = scale || 1;
+    const N = Math.round(size * scale), r = mulberry32(seed), c = canvas(N, N), g = c.getContext('2d'), im = g.createImageData(N, N), d = im.data;
+    const warp = Fbm(4, 4, 4, r), fib = Fbm(40, 40, 2, r), tone = Fbm(6, 6, 3, r);
+    const blobs = [];
+    const R0 = N * lerp(0.26, 0.36, r());
+    blobs.push([N / 2, N / 2, R0]);
+    if (type === 'ink') for (let k = 0; k < 6 + (r() * 10 | 0); k++) { const a = r() * 6.28, q = R0 * lerp(1.15, 1.9, r()); blobs.push([N / 2 + Math.cos(a) * q, N / 2 + Math.sin(a) * q, R0 * lerp(0.03, 0.12, r())]); }
+    if (type === 'blood') {
+      for (let k = 0; k < 3 + (r() * 4 | 0); k++) { const a = r() * 6.28, q = R0 * lerp(0.9, 1.6, r()); blobs.push([N / 2 + Math.cos(a) * q, N / 2 + Math.sin(a) * q, R0 * lerp(0.08, 0.3, r())]); }
+    }
+    const sa = r() * 6.28; // smear direction (blood)
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x / N, v = y / N, i = (y * N + x) * 4;
+      let dmin = 9;
+      for (const [bx, by, br] of blobs) {
+        let dx = x - bx, dy = y - by;
+        if (type === 'blood' && br === R0) { // stretch the main drop into a short smear
+          const al = dx * Math.cos(sa) + dy * Math.sin(sa), pe = -dx * Math.sin(sa) + dy * Math.cos(sa);
+          dx = al / (al > 0 ? 1.8 : 1); dy = pe;
+        }
+        const dd = Math.sqrt(dx * dx + dy * dy) / br + (warp(u, v) - 0.5) * (br === R0 ? 0.5 : 0.25);
+        if (dd < dmin) dmin = dd;
+      }
+      let a = 0, col;
+      if (type === 'water') {
+        a = (1 - sstep(0.96, 1.0, dmin)) * 0.07 + sstep(0.8, 0.97, dmin) * (1 - sstep(0.97, 1.03, dmin)) * 0.32;
+        col = [112, 82, 42];
+      } else if (type === 'ink') {
+        const e = dmin + (fib(u, v) - 0.5) * 0.22;
+        a = (1 - sstep(0.82, 1.04, e)) * lerp(0.45, 0.65, tone(u, v)); // kept see-through so text on top stays readable
+        col = [22, 28, 52];
+      } else {
+        a = (1 - sstep(0.95, 1.02, dmin)) * (0.42 + sstep(0.7, 0.98, dmin) * 0.3) * lerp(0.8, 1, tone(u, v));
+        col = mix3(hex('#6a2414'), hex('#3f160c'), sstep(0.7, 0.98, dmin));
+      }
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = Math.round(clamp01(a) * 255);
+    }
+    g.putImageData(im, 0, 0); return c;
+  }
+
+  global.TFTex = { stain, sheenOn, SHEEN, brushedField, mulberry32, Grid, Fbm, Cells, parchmentSheet, grain, tornEdge, oakTable, leather, brass };
 })(window);
