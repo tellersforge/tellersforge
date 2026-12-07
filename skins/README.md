@@ -7,7 +7,7 @@ Every texture is painted in code at load time from noise. No picture files.
 | Skin | Era | Textures | Status |
 |---|---|---|---|
 | [Tavern Table](tavern-table/) | Fantasy | oak plank table, parchment, tooled leather with saddle stitching, aged brass | Approved by Danny 2026-12-07 |
-| [Wildlands](wildlands/) | Post-apocalyptic | barn boards, manila card with masking tape, rusted corrugated steel, chipped enamel | First preview 2026-12-07 |
+| [Wildlands](wildlands/) | Post-apocalyptic | barn boards, manila card with masking tape, ripped notebook page, rusted corrugated steel, chipped porcelain enamel, stains | Approved by Danny 2026-12-07 |
 
 Shared code: `lib/textures.js` holds the helpers (seeded random, value noise, fBm, cellular noise) and the first painters (plank table, parchment, leather, brass).
 
@@ -21,3 +21,11 @@ Rules from Danny's reviews (apply to every skin):
 - Wood grain parts around a knot, centred on it in both directions.
 - Emboss light comes from the top left. Keep emboss soft (feathered about 1 px).
 - A stitch is one straight line between two holes and never bends; stitches may share a corner hole. Holes are barely bigger than the thread. Threads are round in profile.
+- Button wear and chips stay near the rim, sparse, and never under the text. Each button is painted at its own size.
+- Fonts fit the world: no typewriters after the apocalypse; use handwriting.
+- Any page may carry a water, ink or aged blood stain, rolled separately for each surface (Wildlands default 33%). A stain never spills onto another surface and never ends in a hard cut.
+- Separate boards never share a shape: each long edge is cut straight or warped on its own, so gaps vary. The grain never follows the edge's wobble.
+- Weathered edges wear back between the grain lines (soft early wood goes first, hard grain lines stay). Board ends keep a light ragged cut.
+- Grain lines never cross or overlap; the fine fibres run along the year rings.
+- No moire: fine detail is sized in screen pixels and never goes below about one screen pixel.
+- Rust is speckles at screen-pixel size over a light tint, not a solid painted coat.
