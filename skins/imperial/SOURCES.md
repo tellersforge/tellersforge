@@ -1,12 +1,15 @@
-# Imperial Chartroom skin: sources
+# Imperial skin: sources
 
-Mireth, Imperial industrial age: the chartroom of an Imperial sky-ship. Mahogany chart table, riveted iron beam, ledger pages bound in bookcloth, japanned (black lacquer) buttons with gilt lines, white vitreous enamel dial plate, signal jewels in brass bezels (lit or dark).
+Mireth's Empire, drawn as a Georgian study (Danny: "think more along the lines of 1700s English, with some Roman touches"). The Georgians borrowed from Rome themselves, which gives the Roman touches: Portland stone cut with Roman capitals and Wedgwood's classical bead borders. Mahogany writing desk, laid paper with deckled edges, jasper buttons, a tooled green morocco writing inlay for the hero card, signal jewels in brass bezels (lit or dark).
 
-Fonts (Google Fonts, open licence): Playfair Display SC (beam), Playfair Display (headings), EB Garamond (text), Old Standard TT (dial figures).
+Fonts (Google Fonts, open licence): Cinzel (Roman capitals, cut into the stone), Libre Caslon Text (everything else; Caslon was the type of 1700s England).
 
 | Texture | How it is made | Sources |
 |---|---|---|
-| Mahogany chart table | The shared plank table (wood rings, all of Danny's wood rules) in deep red-brown, close fine grain, no nails; varnish sheen in CSS. Painted at full screen resolution. | Lode V., https://lodev.org/cgtutor/randomnoise.html ; Adobe, Creating old wood planks in Substance 3D Designer |
-| Riveted iron beam | Dark iron, blue and brown mill scale from fBm, one-pixel grain, rows of domed rivets lit top-left with faint rust halos. Painted at the header's own size. | Book of Shaders, Patterns, https://thebookofshaders.com/09/ ; 80 Level, Procedural Mechanical Details in Substance Designer, https://80.lv/articles/procedural-mechanical-details-in-substance-designer/ |
-| Ledger page in bookcloth | Cream paper, soft tone, faint foxing, printed blue rules and red double rules; green bookcloth strip in a plain weave of round yarn (over and under). Painted at each page's own size. | Foundry Modo, Weave procedural, https://learn.foundry.com/modo/content/help/pages/shading_lighting/shader_items/weave.html ; Inigo Quilez, fBm, https://iquilezles.org/articles/fbm |
-| Japanned lacquer and enamel | Buttons: black-brown lacquer, gloss band, gilt line inset, crazing along cellular-noise cell borders (F2 - F1 small). Hero card: white vitreous enamel dial plate in a brass bezel, tiny iron specks. Each painted at its own size. | POV-Ray, Crackle patterns, https://www.povray.org/documentation/view/3.6.1/372/ ; Book of Shaders, Cellular noise, https://thebookofshaders.com/12/ |
+| Mahogany writing desk | The shared plank table (wood rings, all of Danny's wood rules) in deep red-brown, close grain, no nails; French-polish sheen in CSS. Painted at full screen resolution. | Lode V., https://lodev.org/cgtutor/randomnoise.html |
+| Portland stone frieze | Cream-grey limestone: fBm tone, one-pixel grain, small Worley cells as the round ooid grains, rare bright shell flecks, lit and shadowed mouldings. Lettering cut in CSS (dark upper edge, lit lower edge). Painted at the header's own size. | Book of Shaders, Cellular noise, https://thebookofshaders.com/12/ ; Inigo Quilez, fBm, https://iquilezles.org/articles/fbm |
+| Laid paper | Close laid lines across and wider chain lines down (from the paper mould's wires), soft tone, foxing, darker aged rim, one-pixel tooth, deckled edge as a clip-path. No printed ruling. Painted at each sheet's own size. | Wikipedia, Laid paper, https://en.wikipedia.org/wiki/Laid_paper ; Inigo Quilez, fBm |
+| Jasper buttons | Matte blue stoneware body (very soft tone, one-pixel grain), a border of white relief beads lit from the top left, white relief lettering in CSS. Each button painted at its own size. | Book of Shaders, Shapes, https://thebookofshaders.com/07/ |
+| Tooled morocco inlay | The shared leather (Worley cells) in deep green, painted at the panel's own size so nothing repeats, with a gold double fillet and corner dots. | Autodesk Maya, Leather node, https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm ; Book of Shaders, Cellular noise |
+
+Roman concrete, if it is ever used, must show period aggregate (tuff, brick bits, white lime clasts in warm lime mortar), never modern grey concrete (Danny's rule). Background: MIT, Roman concrete lime clasts, https://news.mit.edu/2023/roman-concrete-durability-lime-casts-0106

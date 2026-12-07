@@ -1,7 +1,10 @@
-/* Teller's Forge skin textures: "Imperial Chartroom" (Mireth, Imperial industrial era).
- * The chartroom of an Imperial sky-ship: a varnished mahogany chart table,
- * a riveted iron bulkhead beam, ledger pages bound in bookcloth, japanned
- * (black lacquered) buttons with gilt lines, and a vitreous enamel dial plate.
+/* Teller's Forge skin textures: "Imperial" (Mireth, the Empire).
+ * Danny: think 1700s English, with some Roman touches. So: a Georgian study.
+ * The Georgians themselves borrowed from Rome, which gives the touches:
+ * a mahogany writing desk, laid paper with deckled edges, a Portland stone
+ * frieze cut with Roman capitals, Wedgwood-style jasper buttons with a white
+ * classical bead border, and a green morocco leather writing inlay tooled
+ * in gold for the hero card.
  * Uses the shared helpers in ../lib/textures.js. See SOURCES.md.
  * Every painter takes real screen pixels (W, H) plus opt.scale
  * (devicePixelRatio), so fine detail stays one screen pixel in size, and
@@ -15,152 +18,140 @@
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
   const sstep = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   // a proper integer hash per screen pixel (mixes the bits, so no blocky pattern), -0.5..0.5
   const pxNoise = (X, Y, s) => { let n = Math.imul(X, 0x27d4eb2d) ^ Math.imul(Y + 0x9e37, 0x165667b1) ^ s; n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296 - 0.5; };
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
   // =====================================================================
-  // 1. MAHOGANY CHART TABLE
-  //    The shared plank table (lodev wood rings, Danny's rules for knots,
-  //    edges and grain) in a deep red-brown, close fine grain, no nails.
-  //    Varnish sheen is laid on top in CSS.
+  // 1. MAHOGANY WRITING DESK (whole screen)
+  //    The shared plank table (lodev wood rings, all of Danny's wood rules)
+  //    in Cuban mahogany's deep red-brown, close grain, no nails. French
+  //    polish sheen is laid on in CSS.
   // =====================================================================
   function mahogany(W, H, seed, opt) {
-    return T.oakTable(W, H, seed, Object.assign({ light: [140, 60, 36], dark: [50, 18, 10], ringDepth: 0.32, fibre: 0.4, size: 0.8 }, opt || {}));
+    return T.oakTable(W, H, seed, Object.assign({ light: [132, 54, 30], dark: [46, 16, 9], ringDepth: 0.3, fibre: 0.38, size: 0.8 }, opt || {}));
   }
 
   // =====================================================================
-  // 2. RIVETED IRON PLATE (header beam, painted at its own size)
-  //    Dark iron with blue-brown mill scale: fBm blotches tinted toward
-  //    blue or brown, a one-pixel grain, then rows of domed rivets along the
-  //    top and bottom, lit from the top left, each with a faint rust halo.
-  //    Rivet rows follow the Book of Shaders "Patterns" idea (one shape per
-  //    tile); the dome is a lit height profile.
+  // 2. PORTLAND STONE FRIEZE (header, painted at its own size)
+  //    The pale limestone of Georgian London. It is oolitic: made of tiny
+  //    round grains, with scattered bits of fossil shell. Painted as a soft
+  //    cream-grey tone (fBm), a one-pixel grain, small cells read as ooids,
+  //    and a few brighter shell flecks; a lit fillet and a shadowed groove
+  //    along the top and bottom mouldings. Lettering is cut in CSS.
   // =====================================================================
-  function ironPlate(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: '#3a3d41', blue: '#343a42', brown: '#44392f', pitch: 24, inset: 8 }, opt || {});
+  function portland(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, base: '#d9d3c4', dark: '#b4ab98' }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc;
-    const scale1 = Fbm(Math.max(3, Math.round(cw / 120)), 2, 5, r), scale2 = Fbm(Math.max(4, Math.round(cw / 60)), 3, 3, r);
-    const B = hex(opt.base), BL = hex(opt.blue), BR = hex(opt.brown);
+    const tone = Fbm(Math.max(3, Math.round(cw / 200)), 2, 5, r), ooid = Cells(Math.max(8, Math.round(cw / 1.6)), Math.max(4, Math.round(ch / 1.6)), 1, r);
+    const B = hex(opt.base), D = hex(opt.dark);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, u = X / W, v = Y / H;
-      const s1 = scale1(u, v), s2 = scale2(u, v);
-      let col = [lerp(B[0], BL[0], sstep(0.45, 0.7, s1)), lerp(B[1], BL[1], sstep(0.45, 0.7, s1)), lerp(B[2], BL[2], sstep(0.45, 0.7, s1))];
-      const bt = sstep(0.55, 0.75, s2) * 0.6; col = [lerp(col[0], BR[0], bt), lerp(col[1], BR[1], bt), lerp(col[2], BR[2], bt)];
-      const k = 1 + (s1 - 0.5) * 0.18 + pxNoise(X, Y, seed) * 0.06 - v * 0.12;
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
+      let col = mix(B, D, clamp01((tone(u, v) - 0.35) * 1.3));
+      const q = ooid(u, v);
+      let k = 1 + (0.25 - q.f1) * 0.08 + pxNoise(X, Y, seed) * 0.05;
+      if (q.id > 0.985) k += 0.1 * (1 - sstep(0.2, 0.5, q.f1));     // a shell fleck
+      const e = Math.min(py, ch - py);
+      if (e < 2) k *= py < ch / 2 ? 1.1 : 0.72; else if (e < 4) k *= 0.84;
       d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
-    g.save(); g.scale(sc, sc);
-    for (const y of [opt.inset, ch - opt.inset]) for (let x = opt.pitch / 2; x < cw; x += opt.pitch) rivet(g, x, y, r);
-    g.restore();
     return c;
-  }
-  function rivet(g, x, y, r) {
-    const R = 3.4;
-    const halo = g.createRadialGradient(x, y + 2, R, x, y + 3, R * 3.2);
-    halo.addColorStop(0, `rgba(110,55,25,${lerp(0.10, 0.28, r())})`); halo.addColorStop(1, 'rgba(110,55,25,0)');
-    g.fillStyle = halo; g.fillRect(x - R * 4, y - R * 3, R * 8, R * 8);
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(x + 0.6, y + 0.9, R + 0.5, 0, 7); g.fill();
-    const hg = g.createRadialGradient(x - 1.2, y - 1.3, 0.2, x, y, R);
-    hg.addColorStop(0, '#9aa0a6'); hg.addColorStop(0.45, '#50565c'); hg.addColorStop(1, '#22262a');
-    g.fillStyle = hg; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
   }
 
   // =====================================================================
-  // 3. LEDGER PAGE BOUND IN BOOKCLOTH (painted at each panel's own size)
-  //    Cream laid paper (soft fBm tone, one-pixel tooth), printed ledger
-  //    ruling: faint blue lines across, a red double rule at the left margin
-  //    and before the money column. Down the left edge, a strip of bookcloth:
-  //    a plain weave after the Modo "Weave" procedural (rows and columns of
-  //    round yarn going over and under, small gaps between).
+  // 3. LAID PAPER (painted at each sheet's own size)
+  //    Hand-made rag paper of the 1700s: the mould's wires leave close
+  //    "laid lines" across and wider-spaced "chain lines" down, seen as
+  //    faint bands in the sheet. Soft fBm tone, age foxing, a one-pixel
+  //    tooth. No printed ruling. The deckled edge is a clip-path.
   // =====================================================================
-  function ledger(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, paper: '#eee4cb', cloth: '#2e4637', bind: 18, top: 58, rule: 28, money: 0.78 }, opt || {});
+  function laidPaper(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, paper: '#ece2c8' }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc;
-    const tone = Fbm(3, 3, 4, r), fox = Fbm(8, 8, 3, r);
-    const P = hex(opt.paper), CL = hex(opt.cloth), yarn = 1.6; // yarn pitch in page px
+    const tone = Fbm(3, 3, 4, r), fox = Fbm(8, 8, 3, r), edge = Fbm(6, 6, 3, r);
+    const P = hex(opt.paper), chainGap = lerp(88, 104, r()), chain0 = r() * chainGap;
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      let col;
-      if (px < opt.bind) {
-        // plain weave: in each yarn cell either the warp (running down) or the
-        // weft (running across) is on top, alternating like a checkerboard
-        const cx = Math.floor(px / yarn), cy = Math.floor(py / yarn), fx = px / yarn - cx, fy = py / yarn - cy;
-        const warpUp = ((cx + cy) & 1) === 0, t = warpUp ? fx : fy;
-        const round = Math.sin(t * Math.PI);                // round yarn: bright in the middle
-        const gap = warpUp ? sstep(0, 0.12, fx) * sstep(1, 0.88, fx) : sstep(0, 0.12, fy) * sstep(1, 0.88, fy);
-        const k = (0.62 + round * 0.45) * (0.75 + gap * 0.25) * (1 + (tone(u, v) - 0.5) * 0.25) * (px > opt.bind - 1.5 ? 0.6 : 1);
-        col = [CL[0] * k, CL[1] * k, CL[2] * k];
-      } else {
-        const k = 1 + (tone(u, v) - 0.5) * 0.08 + pxNoise(X, Y, seed) * 0.05 - (1 - sstep(0, 0.5, v)) * 0;
-        const fx = sstep(0.62, 0.8, fox(u, v)) * 0.12; // faint age foxing
-        col = [P[0] * k - fx * 30, P[1] * k - fx * 45, P[2] * k - fx * 70];
-        // printed ruling, softened over about one screen pixel
-        const line = (dist, w) => 1 - sstep(w * 0.5, w * 0.5 + 0.9 / sc, Math.abs(dist));
-        if (py > opt.top) { const m = (py - opt.top) % opt.rule; const a = line(Math.min(m, opt.rule - m), 0.7) * 0.42; col = [lerp(col[0], 120, a), lerp(col[1], 150, a), lerp(col[2], 195, a)]; }
-        const mx = opt.bind + 14, my = cw * opt.money;
-        const red = Math.max(line(px - mx, 0.7), line(px - mx - 3, 0.7), py > opt.top - 8 ? Math.max(line(px - my, 0.7), line(px - my - 3, 0.7)) : 0) * 0.5;
-        col = [lerp(col[0], 190, red), lerp(col[1], 80, red), lerp(col[2], 70, red)];
-      }
-      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+      const laid = Math.sin(py * Math.PI * 2 / 3.2) * 0.005;
+      const cd = (((px - chain0) % chainGap) + chainGap) % chainGap, chain = (1 - sstep(0.5, 2.5, Math.min(cd, chainGap - cd))) * 0.012;
+      const k = 1 + (tone(u, v) - 0.5) * 0.1 + pxNoise(X, Y, seed) * 0.045 + laid - chain;
+      const fx = sstep(0.62, 0.8, fox(u, v)) * 0.14;
+      const rim = (1 - sstep(0, 14, Math.min(px, py, cw - px, ch - py))) * (0.06 + edge(u, v) * 0.06); // edges a touch darker with age
+      d[i] = P[0] * (k - rim) - fx * 30; d[i + 1] = P[1] * (k - rim * 1.2) - fx * 48; d[i + 2] = P[2] * (k - rim * 1.6) - fx * 75; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
     return c;
   }
+  // a deckled edge: the soft, uneven edge of a hand-made sheet (small, frequent, shallow bites)
+  function deckle(seed) {
+    const r = mulberry32(seed), pts = [], nH = 90, nV = 70, bite = () => (r() * 1.6 + (r() < 0.15 ? r() * 1.4 : 0)).toFixed(1);
+    for (let i = 0; i <= nH; i++) pts.push(`${(i / nH * 100).toFixed(2)}% ${bite()}px`);
+    for (let i = 1; i <= nV; i++) pts.push(`calc(100% - ${bite()}px) ${(i / nV * 100).toFixed(2)}%`);
+    for (let i = nH - 1; i >= 0; i--) pts.push(`${(i / nH * 100).toFixed(2)}% calc(100% - ${bite()}px)`);
+    for (let i = nV - 1; i >= 1; i--) pts.push(`${bite()}px ${(i / nV * 100).toFixed(2)}%`);
+    return `polygon(${pts.join(',')})`;
+  }
 
   // =====================================================================
-  // 4. JAPANNED BUTTON (painted at each button's own size)
-  //    Japanning: layers of black-brown lacquer baked onto iron, glossy, with
-  //    a gilt line inset round the edge. Old lacquer crazes into a fine
-  //    network of hairline cracks: drawn from cellular noise where F2 - F1 is
-  //    small (the cell borders), as in POV-Ray's "crackle" pattern.
+  // 4. JASPER BUTTON (each button, painted at its own size)
+  //    Unglazed coloured stoneware, as Wedgwood made from the 1770s: a
+  //    matte, fine, even body (one-pixel grain, very soft tone) in pale
+  //    blue, with a border of small white relief beads all round, each bead
+  //    lit from the top left (Book of Shaders "Shapes": one circle per tile).
+  //    The lettering is white relief, set in CSS.
   // =====================================================================
-  function japanned(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: '#1d1410', gilt: '#c9a24a', craze: 0.5 }, opt || {});
+  function jasper(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, body: '#7d97b8', relief: '#f4f1ea', bead: 4.2 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, tone = Fbm(3, 2, 3, r), Bd = hex(opt.body);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, u = X / W, v = Y / H;
+      const k = 1 + (tone(u, v) - 0.5) * 0.05 + pxNoise(X, Y, seed) * 0.05;
+      d[i] = Bd[0] * k; d[i + 1] = Bd[1] * k; d[i + 2] = Bd[2] * k; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    g.save(); g.scale(sc, sc);
+    const R = opt.bead / 2, m = 4.5;
+    const beads = [];
+    const nx = Math.max(2, Math.round((cw - 2 * m) / opt.bead)), ny = Math.max(1, Math.round((ch - 2 * m) / opt.bead));
+    for (let k = 0; k <= nx; k++) { const x = m + k * (cw - 2 * m) / nx; beads.push([x, m], [x, ch - m]); }
+    for (let k = 1; k < ny; k++) { const y = m + k * (ch - 2 * m) / ny; beads.push([m, y], [cw - m, y]); }
+    for (const [x, y] of beads) {
+      g.fillStyle = 'rgba(30,45,70,.35)'; g.beginPath(); g.arc(x + 0.4, y + 0.6, R * 0.85, 0, 7); g.fill();
+      const bg = g.createRadialGradient(x - R * 0.35, y - R * 0.35, 0.1, x, y, R * 0.85);
+      bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.7, opt.relief); bg.addColorStop(1, '#cfd3d8');
+      g.fillStyle = bg; g.beginPath(); g.arc(x, y, R * 0.8, 0, 7); g.fill();
+    }
+    g.restore();
+    return c;
+  }
+
+  // =====================================================================
+  // 5. TOOLED MOROCCO WRITING INLAY (hero card, painted at its own size)
+  //    The shared leather (Worley cells, Maya Leather node) in a deep green,
+  //    painted for this panel's size so nothing repeats, with a gold-tooled
+  //    double fillet round the edge and a small dot at each corner, as a
+  //    bookbinder or desk-maker would tool it.
+  // =====================================================================
+  function morocco(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, base: '#21402f', crease: '#0b1a12', gold: '#c7a04c' }, opt || {});
+    const sc = opt.scale, S = Math.max(W, H);
+    const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(20, Math.round(S / sc / 9)), emboss: 0.35, saturation: 0.85, brightness: 1 });
+    const c = canvas(W, H), g = c.getContext('2d');
+    g.drawImage(lt, 0, 0);
+    g.save(); g.scale(sc, sc);
     const cw = W / sc, ch = H / sc;
-    const cells = Cells(Math.max(2, Math.round(cw / 14)), Math.max(1, Math.round(ch / 14)), 0.9, r), tone = Fbm(3, 2, 3, r);
-    const B = hex(opt.base);
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, u = X / W, v = Y / H, q = cells(u, v);
-      const edge = q.f2 - q.f1, crack = (1 - sstep(0, 0.05, edge)) * opt.craze; // hairline along each cell border
-      const k = 1 + (tone(u, v) - 0.5) * 0.25 + (0.35 - v) * 0.4;
-      d[i] = B[0] * k + crack * 38; d[i + 1] = B[1] * k + crack * 30; d[i + 2] = B[2] * k + crack * 22; d[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
-    g.save(); g.scale(sc, sc);
-    g.strokeStyle = opt.gilt; g.globalAlpha = 0.85; g.lineWidth = 1;
-    g.strokeRect(3.5, 3.5, cw - 7, ch - 7);
+    g.strokeStyle = opt.gold; g.globalAlpha = 0.9;
+    g.lineWidth = 1.2; g.strokeRect(8, 8, cw - 16, ch - 16);
+    g.lineWidth = 0.7; g.strokeRect(11.5, 11.5, cw - 23, ch - 23);
+    g.fillStyle = opt.gold; for (const [x, y] of [[8, 8], [cw - 8, 8], [8, ch - 8], [cw - 8, ch - 8]]) { g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); }
     g.restore();
     return c;
   }
 
-  // =====================================================================
-  // 5. VITREOUS ENAMEL DIAL PLATE (hero card, painted at its own size)
-  //    White glass fused on iron, as on gauge faces: an even, very slightly
-  //    warm white, faintly darker toward the bezel, a one-pixel grain, and
-  //    a few tiny dark specks (iron showing through bubbles in the glass).
-  // =====================================================================
-  function dial(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, face: '#f2ede1' }, opt || {});
-    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const F = hex(opt.face), tone = Fbm(3, 2, 3, r);
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, u = X / W - 0.5, v = Y / H - 0.5;
-      const k = 1 - Math.min(1, (u * u + v * v) * 1.6) * 0.1 + (tone(X / W, Y / H) - 0.5) * 0.03 + pxNoise(X, Y, seed) * 0.025;
-      d[i] = F[0] * k; d[i + 1] = F[1] * k; d[i + 2] = F[2] * k; d[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
-    g.save(); g.scale(sc, sc);
-    for (let n = 0; n < Math.round(W * H / sc / sc / 25000) + 2; n++) {
-      g.fillStyle = `rgba(40,30,25,${lerp(0.25, 0.6, r())})`; g.beginPath(); g.arc(r() * W / sc, r() * H / sc, lerp(0.4, 0.9, r()), 0, 7); g.fill();
-    }
-    g.restore();
-    return c;
-  }
-
-  global.TFImp = { mahogany, ironPlate, ledger, japanned, dial };
+  global.TFImp = { mahogany, portland, laidPaper, deckle, jasper, morocco };
 })(window);
