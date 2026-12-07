@@ -224,9 +224,12 @@
       const ring = dist / b.spacing; const fr = ring - Math.floor(ring);
       // late wood: a sharp dark band at the end of each year ring
       const late = sstep(0.55, 0.92, fr) * (1 - sstep(0.92, 1.0, fr));
-      // fibres: noise stretched along the board, following the same bend
-      const fib = b.fib(u, gy / row.h) * 0.6 + b.fib2(u, gy / row.h) * 0.4;
-      return { u, v, gy, late, fib };
+      // (old note: fibres followed only the bend, so they crossed the arched ring lines)
+      // fibres run along the year rings themselves (read from the ring distance),
+      // so fine lines and ring lines are one family and never cross each other
+      const fv = dist / row.h;
+      const fib = b.fib(u, fv) * 0.6 + b.fib2(u, fv) * 0.4;
+      return { u, v, gy, late, fib, fv };
     }
     // Weathered edges (opt.fray). Weather wears soft early wood away faster than
     // the hard, dense late wood (the dark ring lines), so a worn edge is eaten
@@ -279,7 +282,7 @@
         // just where the saw cut, so it cuts across the grain; the grain must
         // not copy the edge's shape (each board's grain is its own)
         const gl = py - row.top;
-        const { u, v, gy, late, fib } = grainAt(b, row, px, gl);
+        const { u, v, gy, late, fib, fv } = grainAt(b, row, px, gl);
         let t = 0.66 - late * opt.ringDepth + (fib - 0.5) * opt.fibre * 2 + (b.turb(u * 0.5, v) - 0.5) * 0.25;
         // knots: dark rings at the heart
         for (const k of b.knots) {
@@ -289,7 +292,7 @@
         // drying cracks (weathered wood): a thin dark line wherever a slow
         // noise along the grain crosses its middle value, only in patches
         if (b.crack) {
-          const cv = Math.abs(b.crack(u, gy / row.h) - 0.5), line = 1 - sstep(0, 0.012 * opt.cracks, cv);
+          const cv = Math.abs(b.crack(u, fv) - 0.5), line = 1 - sstep(0, 0.012 * opt.cracks, cv);
           t -= line * sstep(0.5, 0.68, b.crackMask(u, v)) * 0.55;
         }
         // board is slightly rounded: darker near its long edges
