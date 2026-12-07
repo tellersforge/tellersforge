@@ -94,6 +94,28 @@
     return c;
   }
 
+  // 1c. WHITEWASHED BRICK (whole screen): the Flemish-bond brick under a coat
+  //    of limewash, as on many colonial interior walls. The wash is thick in
+  //    most places, so the bricks only show as a faint relief (their light
+  //    and shade carried through the wash) and as a warm tint where the wash
+  //    is thin; in a few patches it has flaked off and the red brick shows.
+  function washedBrick(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, wash: '#dbd2c0' }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed + 9), c = brick(W, H, seed, { scale: sc }), g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, Wa = hex(opt.wash);
+    const thin = Fbm(Math.max(3, Math.round(cw / 220)), Math.max(3, Math.round(ch / 220)), 5, r), flake = Fbm(Math.max(4, Math.round(cw / 110)), Math.max(4, Math.round(ch / 110)), 5, r);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, u = X / W, v = Y / H;
+      const lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 110;           // brick light and shade
+      const fl = flake(u, v), off = sstep(0.75, 0.77, fl);
+      const cover = (1 - off) * (0.9 - sstep(0.5, 0.85, thin(u, v)) * 0.32);
+      const k = 0.86 + 0.14 * Math.min(1.4, lum) + pxNoise(X, Y, seed + 4) * 0.04 - (off > 0 && off < 1 ? 0.08 : 0);
+      for (let q = 0; q < 3; q++) d[i + q] = lerp(d[i + q], Wa[q] * k, cover);
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
   // 2. TEA-CHEST HEADER (its own size): the side of a pine tea chest, pale
   //    deal boards (the shared plank wood in light pine), dusty. The shipping
   //    marks are stencilled in CSS and worn with a noise mask (stencilMask).
@@ -225,5 +247,5 @@
     return c;
   }
 
-  global.TFTrade = { limewash, brick, teaChest, stencilMask, cane, milkPaint, pewter, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
+  global.TFTrade = { limewash, brick, washedBrick, teaChest, stencilMask, cane, milkPaint, pewter, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
 })(window);
