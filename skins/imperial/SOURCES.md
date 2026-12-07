@@ -1,6 +1,6 @@
-# Imperial skin: sources
+# Georgian Study skin (18th century): sources
 
-Mireth's Empire, drawn as a Georgian study (Danny: "think more along the lines of 1700s English, with some Roman touches"). The Georgians borrowed from Rome themselves, which gives the Roman touches: Portland stone cut with Roman capitals and Roman capitals. Mahogany writing desk, laid paper with deckled edges, red morocco book-label buttons, a tooled green morocco writing inlay for the hero card, signal jewels in brass bezels (lit or dark).
+18th-century England (first drawn for Mireth's Empire; Danny moved it to the 18th century in general) (Danny: "think more along the lines of 1700s English, with some Roman touches"). The Georgians borrowed from Rome themselves, which gives the Roman touches: Portland stone cut with Roman capitals. Mahogany writing desk, laid paper with deckled edges, red morocco book-label buttons, a tooled green morocco writing inlay for the hero card, wax seals for status marks.
 
 Fonts (Google Fonts, open licence): Cinzel (Roman capitals, cut into the stone), Libre Caslon Text (everything else; Caslon was the type of 1700s England).
 

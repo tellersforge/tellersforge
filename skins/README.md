@@ -9,7 +9,7 @@ Every texture is painted in code at load time from noise. No picture files.
 | [Tavern Table](tavern-table/) | Fantasy | oak plank table, parchment, tooled leather with saddle stitching, aged brass | Approved by Danny 2026-12-07 |
 | [Wildlands](wildlands/) | Post-apocalyptic | barn boards, manila card with masking tape, ripped notebook page, rusted corrugated steel, chipped porcelain enamel, stains | Approved by Danny 2026-12-07 |
 | [Deep Hauler](hauler/) | Far-future sci-fi | rubber deck mat, brushed aluminium, worn hazard paint, frosted backlit acrylic keys, black screen | Approved by Danny 2026-12-07 |
-| [Imperial](imperial/) | Mireth Empire: 1700s English with Roman touches | mahogany writing desk, Portland stone frieze with Roman capitals, laid paper, red morocco book-label buttons, tooled morocco inlay | Approved by Danny 2026-12-07 (for Mireth's Empire) |
+| [Georgian Study](imperial/) | 18th century (1700s England, Roman touches) | mahogany writing desk, Portland stone frieze with Roman capitals, laid paper, red morocco book-label buttons, tooled morocco inlay | Approved by Danny 2026-12-07 (18th century, not Mireth-specific) |
 
 Shared code: `lib/textures.js` holds the helpers (seeded random, value noise, fBm, cellular noise) and the first painters (plank table, parchment, leather, brass).
 

@@ -1,4 +1,4 @@
-/* Teller's Forge skin textures: "Imperial" (Mireth, the Empire).
+/* Teller's Forge skin textures: "Georgian Study" (18th century; first drawn for Mireth's Empire).
  * Danny: think 1700s English, with some Roman touches. So: a Georgian study.
  * The Georgians themselves borrowed from Rome, which gives the touches:
  * a mahogany writing desk, laid paper with deckled edges, a Portland stone
