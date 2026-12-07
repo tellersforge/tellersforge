@@ -261,8 +261,8 @@
           const F = opt.fray, w = lerp(0.45, 1, b.fr.wear(lx / len, 0)); // wear comes and goes along a board
           if (ly < 10) { const y0 = ef(b.eT) + 1.25; eT -= wornDepth(b, row, 'T', X, px, y0, 0, 1, 3.5 * F * w); }
           if (row.h - ly < 10) { const y0 = row.h - ef(b.eB) - 1.25; eB -= wornDepth(b, row, 'B', X, px, y0, 0, -1, 3.5 * F * w); }
-          if (lx < 8) fx = wornDepth(b, row, 'L', Y, b.x0 + 1.25, ly, 1, 0, 4 * F);
-          else if (len - lx < 8) fx = wornDepth(b, row, 'R', Y, b.x1 - 1.25, ly, -1, 0, 4 * F);
+          if (lx < 8) fx = wornDepth(b, row, 'L', Y, b.x0 + 1.25, ly, 1, 0, 1.4 * F); // ends: shallow, so the cut stays clean (Danny)
+          else if (len - lx < 8) fx = wornDepth(b, row, 'R', Y, b.x1 - 1.25, ly, -1, 0, 1.4 * F);
         }
         // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
         const edY = Math.min(eT, eB);
