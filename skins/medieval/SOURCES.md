@@ -26,3 +26,5 @@ A great hall or scriptorium of the high and late Middle Ages. Uses ../lib/textur
 - Button dents and pits at half depth (Danny).
 - Iron sheen set halfway between the faint first try and the stronger second (Danny).
 - Beam straps (Danny): now painted by the same beaten-iron painter as the buttons (ragged edges, shallow dents and pits, satin sheen and glints, own cast shadow), stood on end and run past the beam's top and bottom; ironPlate takes opt.rivets [[x,y],...] and opt.rivetR.
+
+Approved by Danny 2026-12-07 ("lock the theme").
