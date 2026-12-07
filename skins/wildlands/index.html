@@ -6,28 +6,30 @@
 <title>Wildlands skin preview</title>
 <meta name="claude:search" content="A preview of the Wildlands skin for the Teller's Forge Story Guide app: a sample host screen on sun-bleached barn boards, with manila card panels held by masking tape, a rusted corrugated steel header and chipped enamel buttons. Every texture is painted in code from noise, with no picture files. Swatches below show each texture with the tutorials it follows.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rye&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Kalam:wght@400;700&family=Permanent+Marker&family=Roboto+Slab:wght@600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a frontier salvage post after the fall; dry, sunlit, practical, a little wry.
    IDEA: the app screen as manila cards taped to a barn-board wall under a rusted tin awning, with old enamel sign plates for buttons.
    PICTURE: the sample Story Guide host screen itself, wearing the skin.
-   COLOUR and TYPE: weathered grey wood, manila, galvanised steel and rust, bone enamel; typewriter ink, rust red, sage. Rye (wood type) + Courier Prime.
+   COLOUR and TYPE: weathered grey wood, manila, galvanised steel and rust, bone enamel; pencil and marker, rust red, sage. Rye (painted sign), Permanent Marker (headings), Kalam (handwritten notes), Roboto Slab (enamel plates). No typewriters after the fall.
    LAYOUT: header bar, three card columns like the real app, then texture swatches with sources. */
 :root{color-scheme:dark;
   --wall:#5a5248;--card:#d5c196;--steel:#8e918c;--enamel:#e8dfc6;
   --ink:#2a2520;--faded:#5b5040;--rust:#9b3b1c;--sage:#4d6b4a;--denim:#3d4f63;
   --tx-wall:none;--tx-card:none;--tx-steel:none;--tx-enamel:none}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;color:var(--ink);font:15.5px/1.5 "Courier Prime","Courier New",monospace;overflow-x:clip;
+body{margin:0;color:var(--ink);font:17px/1.45 Kalam,"Comic Neue","Segoe Print",cursive;overflow-x:clip;
   background:var(--wall) var(--tx-wall) center/cover fixed}
-h1,h2,h3{font-family:Rye,Georgia,serif;font-weight:400;margin:0;line-height:1.1}
+h1,h2,h3{font-family:"Permanent Marker",Kalam,cursive;font-weight:400;margin:0;line-height:1.1}
+.bar h1{font-family:Rye,Georgia,serif}
+.band>h2{font-family:Rye,Georgia,serif}
 
 /* rusted tin awning */
 .bar{display:flex;align-items:center;gap:14px;padding:14px max(3vw,14px);
   background:var(--steel) var(--tx-steel);background-size:512px 192px;
   box-shadow:0 6px 14px rgba(0,0,0,.55),inset 0 -2px 0 rgba(0,0,0,.35);position:relative}
 .bar h1{font-size:clamp(20px,2.4vw,28px);color:#f1e9d4;text-shadow:0 1px 0 rgba(0,0,0,.7),0 0 6px rgba(0,0,0,.55)}
-.bar small{color:#f1e9d4;font-size:14px;text-shadow:0 1px 0 rgba(0,0,0,.8),0 0 5px rgba(0,0,0,.7)}
+.bar small{color:#f1e9d4;font-size:15px;text-shadow:0 1px 0 rgba(0,0,0,.8),0 0 5px rgba(0,0,0,.7)}
 .bar .sp{flex:1}
 
 .app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);
@@ -57,7 +59,7 @@ h1,h2,h3{font-family:Rye,Georgia,serif;font-weight:400;margin:0;line-height:1.1}
 
 /* porcelain enamel plates: rounded, thick and glossy, with a sharp window
    reflection across the top half and a rolled dark rim */
-.btn{font:700 14.5px/1 "Courier Prime",monospace;color:#1f2a33;min-height:40px;padding:10px 14px;border:0;border-radius:7px;cursor:pointer;
+.btn{font:600 14.5px/1 "Roboto Slab",Georgia,serif;color:#1f2a33;letter-spacing:.02em;min-height:40px;padding:10px 14px;border:0;border-radius:7px;cursor:pointer;
   background:
     linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,.28) 38%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 82%,rgba(255,255,255,.18) 100%),
     radial-gradient(120% 90% at 50% 120%,rgba(0,0,0,.14),transparent 60%),
@@ -70,7 +72,7 @@ h1,h2,h3{font-family:Rye,Georgia,serif;font-weight:400;margin:0;line-height:1.1}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
 .enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
 .enc span{color:var(--faded);font-size:14.5px}
-input.find{font:15px "Courier Prime",monospace;color:var(--ink);background:rgba(255,250,235,.3);border:0;border-bottom:1.5px solid rgba(42,37,32,.6);padding:6px 4px;width:min(320px,100%)}
+input.find{font:17px Kalam,cursive;color:var(--ink);background:rgba(255,250,235,.3);border:0;border-bottom:1.5px solid rgba(42,37,32,.6);padding:6px 4px;width:min(320px,100%)}
 input.find:focus{outline:none;border-bottom-color:var(--rust)}
 .card{margin-top:16px}.card .paper{padding:14px 18px 18px 30px;background:#efe4c2 var(--nb) 0 0/100% 100% no-repeat}
 .card .stats{grid-auto-rows:32px}.card h3{line-height:32px;margin:0!important}
