@@ -126,6 +126,32 @@
       bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.7, opt.relief); bg.addColorStop(1, '#cfd3d8');
       g.fillStyle = bg; g.beginPath(); g.arc(x, y, R * 0.8, 0, 7); g.fill();
     }
+    // small white relief flourishes (Wedgwood's classical sprigs) in the free
+    // space at each end, never under the lettering: opt.textW is the text width
+    const free = opt.textW == null ? 0 : (cw - opt.textW) / 2 - m - R - 3;
+    if (free >= 7) {
+      const relief = (x, y, rx, ry, a) => {
+        g.fillStyle = 'rgba(30,45,70,.3)'; g.beginPath(); g.ellipse(x + 0.35, y + 0.5, rx, ry, a, 0, 7); g.fill();
+        const lg = g.createLinearGradient(x - rx, y - rx, x + rx, y + rx);
+        lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.6, opt.relief); lg.addColorStop(1, '#c9ced5');
+        g.fillStyle = lg; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill();
+      };
+      const cy = ch / 2, rr = Math.min(3.6, (ch - 2 * m) / 2 - 4);
+      for (const side of [-1, 1]) {
+        const x0 = side < 0 ? m + R + 2 : cw - m - R - 2;       // outer edge of the free space
+        const rx = x0 - side * (rr + 1);                          // rosette next to the bead border
+        for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; relief(rx + Math.cos(a) * rr * 0.55, cy + Math.sin(a) * rr * 0.55, rr * 0.45, rr * 0.25, a); }
+        relief(rx, cy, rr * 0.3, rr * 0.3, 0);
+        if (free >= 22) {                                         // a short laurel sprig reaching toward the text
+          const sx = rx - side * (rr + 1.5), len = Math.min(free - (2 * rr + 2.5) - 6, 13);
+          g.strokeStyle = '#eef0f2'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(sx, cy); g.lineTo(sx - side * len, cy); g.stroke();
+          for (let t = 0.25; t <= 0.8; t += 0.5) {
+            const lx = sx - side * len * t;
+            relief(lx - side * 1.1, cy - 1.5, 2.3, 0.9, side * 0.55); relief(lx - side * 1.1, cy + 1.5, 2.3, 0.9, -side * 0.55);
+          }
+        }
+      }
+    }
     g.restore();
     return c;
   }
@@ -140,7 +166,7 @@
   function morocco(W, H, seed, opt) {
     opt = Object.assign({ scale: 1, base: '#21402f', crease: '#0b1a12', gold: '#c7a04c' }, opt || {});
     const sc = opt.scale, S = Math.max(W, H);
-    const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(20, Math.round(S / sc / 9)), emboss: 0.35, saturation: 0.85, brightness: 1 });
+    const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(20, Math.round(S / sc / 9)), emboss: 0.245, saturation: 0.85, brightness: 1.1, feather: 1 });
     const c = canvas(W, H), g = c.getContext('2d');
     g.drawImage(lt, 0, 0);
     g.save(); g.scale(sc, sc);
