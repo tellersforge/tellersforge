@@ -16,3 +16,4 @@ Round 3 (Danny asked which country; Dresden, Saxony): wall moved from walnut to 
 Round 4 (Danny: stone in the Lake Constance region carried far more relief than American brick): ashlar now has relief from a height map: ragged bevelled edges (7 px), a rough tooled face (fBm, about 14 px of depth), recessed shadowed joints, lit from the top left by the height map's slope (opt.relief to scale it).
 Round 5: relief lighting was inverted (Danny); slope sign fixed so block faces rise toward the light (lit upper-left bevels, shadowed lower-right).
 Round 6 (Danny: more stone mass than mortar): joints cut to a 1 px hairline, bevel 5 px; ashlar was fitted tight with joints of a few millimetres.
+Round 7: wall darkened like the Trading Post (CSS 50% black overlay plus the soft radial shade). Danny may do the same for all backgrounds.
