@@ -34,6 +34,8 @@ import org.tellersforge.screen.ai.describe
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.StoryPack
 import org.tellersforge.screen.screens.Look
+import org.tellersforge.screen.screens.SkinButton
+import org.tellersforge.screen.screens.SkinDivider
 
 /**
  * The AI helper, for the Story Guide only: listening, where the party is,
@@ -109,7 +111,7 @@ private fun Listen(listening: Listening, actions: AiActions) {
         Listening.On -> {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(12.dp).background(Color(0xFFE5484D), CircleShape))
-                BasicText("Listening to the table", style = TextStyle(color = Color(0xFFE5484D), fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+                BasicText("Listening to the table", style = Look.style(color = Color(0xFFE5484D), fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
             }
             Btn("Stop listening") { actions.stopListening() }
         }
@@ -230,28 +232,20 @@ private fun Settings(settings: AiSettings, actions: AiActions) {
 }
 
 @Composable
-private fun Line() = Box(Modifier.fillMaxWidth().height(1.dp).background(Look.Frame))
+private fun Line() = SkinDivider()
 
 @Composable
-private fun Head(text: String) = BasicText(text, style = TextStyle(color = Look.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
+private fun Head(text: String) = BasicText(text, style = Look.style(color = Look.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
 
 @Composable
 private fun Small(text: String, color: Color, modifier: Modifier = Modifier) =
-    BasicText(text, modifier = modifier, style = TextStyle(color = color, fontSize = 13.sp))
+    BasicText(text, modifier = modifier, style = Look.style(color = color, fontSize = 13.sp))
 
 @Composable
-private fun Btn(text: String, onClick: () -> Unit) = BasicText(
-    text,
-    modifier = Modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
-    style = TextStyle(color = Look.Text, fontSize = 13.sp),
-)
+private fun Btn(text: String, onClick: () -> Unit) = SkinButton(text, small = false, onClick = onClick)
 
 @Composable
-private fun SmallBtn(text: String, onClick: () -> Unit) = BasicText(
-    text,
-    modifier = Modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 2.dp),
-    style = TextStyle(color = Look.Text, fontSize = 13.sp),
-)
+private fun SmallBtn(text: String, onClick: () -> Unit) = SkinButton(text, small = true, plainFont = 13.sp, onClick = onClick)
 
 @Composable
 private fun Field(value: String, widthDp: Int, onChange: (String) -> Unit) = TextBox(value, widthDp, onChange)

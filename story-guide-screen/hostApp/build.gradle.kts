@@ -39,6 +39,16 @@ sourceSets.main {
     resources.include("**/story.md", "**/context-map.md", "**/pictures/**", "web/**")
 }
 
+// The skins' texture painters for the browser page come straight from the skins/ folder of the
+// Teller's Forge project, so the page and the approved previews always paint the same textures.
+tasks.processResources {
+    from("../../skins") {
+        include("lib/textures.js", "wildlands/wildlands.js", "hauler/hauler.js")
+        eachFile { path = "web/skin/$name" }
+        includeEmptyDirs = false
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
 }

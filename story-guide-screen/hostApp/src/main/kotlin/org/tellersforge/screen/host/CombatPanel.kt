@@ -34,6 +34,8 @@ import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Side
 import org.tellersforge.screen.game.roundsText
 import org.tellersforge.screen.screens.Look
+import org.tellersforge.screen.screens.SkinButton
+import org.tellersforge.screen.screens.SkinDivider
 
 /** Everything the Story Guide can do in a fight. */
 interface CombatActions {
@@ -130,7 +132,7 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
                 BasicText(
                     label,
                     modifier = Modifier.width(190.dp).clickable { openBlock = if (openBlock == f.id) null else f.id },
-                    style = TextStyle(color = color, fontSize = 14.sp, fontWeight = if (isTurn) FontWeight.SemiBold else FontWeight.Normal),
+                    style = Look.style(color = color, fontSize = 14.sp, fontWeight = if (isTurn) FontWeight.SemiBold else FontWeight.Normal),
                 )
                 Small("Courage ${f.courage}", Look.Muted, Modifier.width(80.dp))
                 LifeCell(game, f, actions)
@@ -236,7 +238,7 @@ private fun LifeCell(game: GameSave, f: Fighter, actions: CombatActions) {
         modifier = Modifier.width(100.dp).combinedClickable(onClick = {}, onDoubleClick = {
             if (f.creature != null) actions.creatureRestore(f.id, "Life") else f.heroId?.let { actions.heroChange(it, Change.RestoreStat("Life")) }
         }),
-        style = TextStyle(color = if (life.current < life.full) Look.Accent else Look.Text, fontSize = 14.sp),
+        style = Look.style(color = if (life.current < life.full) Look.Accent else Look.Text, fontSize = 14.sp),
     )
     Mini("−") { if (f.creature != null) actions.creatureLife(f.id, -1) else f.heroId?.let { actions.heroChange(it, Change.AdjustStat("Life", -1)) } }
     Mini("+") { if (f.creature != null) actions.creatureLife(f.id, +1) else f.heroId?.let { actions.heroChange(it, Change.AdjustStat("Life", +1)) } }
@@ -257,22 +259,14 @@ private fun StatBlock(game: GameSave, f: Fighter, actions: CombatActions) {
 private fun Field(value: String, widthDp: Int, onChange: (String) -> Unit) = TextBox(value, widthDp, onChange)
 
 @Composable
-private fun Head(text: String) = BasicText(text, style = TextStyle(color = Look.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
+private fun Head(text: String) = BasicText(text, style = Look.style(color = Look.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
 
 @Composable
 private fun Small(text: String, color: Color, modifier: Modifier = Modifier) =
-    BasicText(text, modifier = modifier, style = TextStyle(color = color, fontSize = 13.sp))
+    BasicText(text, modifier = modifier, style = Look.style(color = color, fontSize = 13.sp))
 
 @Composable
-private fun Btn(text: String, onClick: () -> Unit) = BasicText(
-    text,
-    modifier = Modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
-    style = TextStyle(color = Look.Text, fontSize = 13.sp),
-)
+private fun Btn(text: String, onClick: () -> Unit) = SkinButton(text, small = false, onClick = onClick)
 
 @Composable
-private fun Mini(text: String, onClick: () -> Unit) = BasicText(
-    text,
-    modifier = Modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 2.dp),
-    style = TextStyle(color = Look.Text, fontSize = 13.sp),
-)
+private fun Mini(text: String, onClick: () -> Unit) = SkinButton(text, small = true, plainFont = 13.sp, plainPadH = 8.dp, onClick = onClick)

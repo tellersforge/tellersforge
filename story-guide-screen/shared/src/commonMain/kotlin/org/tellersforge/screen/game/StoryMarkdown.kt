@@ -8,6 +8,7 @@ package org.tellersforge.screen.game
  *     - **Licence:** CC BY 4.0
  *     - **Credits:** Written by …
  *     - **Dice:** d20               (or d100; d20 when left out)
+ *     - **Skin:** Tavern Table      (or Wildlands, Deep Hauler, Plain; Plain when left out)
  *
  *     ## Heroes
  *     ### The Scout Drifter
@@ -58,6 +59,9 @@ object StoryMarkdown {
 
         val dice = field(top, "Dice")?.let { DiceSystem.parse(it) ?: throw StoryProblem("$title: the Dice line must say d20 or d100, not \"$it\".") }
             ?: DiceSystem.D20
+        val skin = field(top, "Skin")?.let {
+            SkinId.parse(it) ?: throw StoryProblem("$title: the Skin line must name a skin (${SkinId.entries.joinToString(", ") { s -> s.label }}), not \"$it\".")
+        } ?: SkinId.Plain
         val sections = sections(lines, "## ")
         val pictures = mutableMapOf<String, String>()
 
@@ -75,7 +79,7 @@ object StoryMarkdown {
         dupes(heroes.map { it.id }, "heroes", title)
         dupes(creatures.map { it.id }, "creatures", title)
         dupes(encounters.map { it.id }, "encounters", title)
-        return Result(StoryPack(title, licence, credits, heroes, creatures, encounters, dice), pictures)
+        return Result(StoryPack(title, licence, credits, heroes, creatures, encounters, dice, skin), pictures)
     }
 
     /** "The Scout Drifter" → "the-scout-drifter". */

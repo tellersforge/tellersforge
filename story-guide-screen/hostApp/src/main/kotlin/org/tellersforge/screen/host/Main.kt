@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.tellersforge.screen.AppInfo
 import org.tellersforge.screen.connect.GameCard
 import org.tellersforge.screen.game.Change
+import org.tellersforge.screen.game.SkinId
+import org.tellersforge.screen.screens.SkinPlatform
 import org.tellersforge.screen.game.adjust
 import org.tellersforge.screen.game.changeCreature
 import org.tellersforge.screen.game.move
@@ -33,6 +35,7 @@ private const val SAMPLE_STORY = "eggs-over-sunburn"
 
 /** Starts the Story Guide host app on Windows or Debian. */
 fun main() {
+    useSkinsOnDesktop()
     val store = GameStore()
     val cardState = MutableStateFlow(store.openOrCreate(SAMPLE_GAME))
     val card = cardState.value
@@ -106,6 +109,7 @@ fun main() {
                 }
                 override fun declineHero(startingId: Long) { runCatching { table.declineStartingHero(startingId) } }
                 override fun addStoryHeroes() { runCatching { table.addStoryHeroes() } }
+                override fun setSkin(skin: SkinId?) { runCatching { table.setSkin(skin) } }
             }
         }
         val combatActions = remember {
@@ -174,6 +178,19 @@ private fun startHosting(card: GameCard, server: HostServer, announcer: Announce
         HostStatus.Hosting(card.name, address, port)
     } catch (e: Exception) {
         HostStatus.Problem(card.name, "Couldn't open the connection: ${e.message}")
+    }
+}
+
+/**
+ * Lets the skins draw on the computer: painted textures become pictures, and the
+ * skins' fonts come from the app's own files (web/fonts, also served to browsers).
+ */
+private fun useSkinsOnDesktop() {
+    SkinPlatform.toImage = { r ->
+        java.awt.image.BufferedImage(r.w, r.h, java.awt.image.BufferedImage.TYPE_INT_ARGB).apply { setRGB(0, 0, r.w, r.h, r.px, 0, r.w) }.toComposeImageBitmap()
+    }
+    SkinPlatform.loadFont = { file, weight ->
+        HostServer::class.java.getResourceAsStream("/web/fonts/$file")?.use { androidx.compose.ui.text.platform.Font(file, it.readBytes(), weight) }
     }
 }
 

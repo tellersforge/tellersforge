@@ -25,6 +25,31 @@ enum class DiceSystem(val label: String) {
 }
 
 /**
+ * The app's look (skin), chosen per story on two axes: era x style. Every skin's
+ * textures are painted in code (skins/ in the Teller's Forge project). [Plain] is
+ * the original black screen with thin grey frames.
+ */
+@Serializable
+enum class SkinId(val label: String, val era: String) {
+    @SerialName("plain") Plain("Plain black", "any"),
+    @SerialName("tavern-table") TavernTable("Tavern Table", "fantasy"),
+    @SerialName("wildlands") Wildlands("Wildlands", "post-apocalyptic"),
+    @SerialName("deep-hauler") DeepHauler("Deep Hauler", "far-future sci-fi");
+
+    /** The next skin, for the Story Guide's "Skin ›" button. */
+    fun next(): SkinId = entries[(ordinal + 1) % entries.size]
+
+    companion object {
+        /** "Tavern Table", "tavern-table", "wildlands", "Deep Hauler", "plain" → the skin; null for anything else. */
+        fun parse(text: String): SkinId? {
+            val k = text.lowercase().replace(Regex("[^a-z]+"), "")
+            return entries.firstOrNull { it.label.lowercase().replace(Regex("[^a-z]+"), "") == k || it.name.lowercase() == k }
+                ?: when (k) { "plain", "black", "none" -> Plain; "tavern" -> TavernTable; "hauler" -> DeepHauler; else -> null }
+        }
+    }
+}
+
+/**
  * A ready-made fight from a story: which creatures, how many, and where.
  * [creatures] maps a creature id from the pack to how many of them appear.
  */
@@ -47,6 +72,8 @@ data class StoryPack(
     val creatures: List<Creature> = emptyList(),
     val encounters: List<Encounter> = emptyList(),
     val dice: DiceSystem = DiceSystem.D20,
+    /** The look the story asks for (its brief's Skin line); the Story Guide can switch it in the app. */
+    val skin: SkinId = SkinId.Plain,
 ) {
     fun creature(id: String) = creatures.firstOrNull { it.id == id }
 

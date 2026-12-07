@@ -36,6 +36,8 @@ data class GameSave(
     val nextId: Long = 1,
     val nextNotice: Long = 1,
     val combat: Combat? = null,
+    /** The skin the Story Guide picked for this game; null means the story's own Skin line. */
+    val skin: SkinId? = null,
 )
 
 /** One fighter as a player sees them: an enemy's health only in words, a hero's Life only to its own player. */
@@ -87,8 +89,11 @@ class Game(save: GameSave = GameSave()) {
     var combat: Combat? = save.combat
         private set
 
+    /** The skin the Story Guide picked for this game (null: the story's own). */
+    var skin: SkinId? = save.skin
+
     /** A copy of everything, ready to save. */
-    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice, combat)
+    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice, combat, skin)
 
     /** The requests one hero's player is still waiting on. */
     fun requestsFor(heroId: String): List<Request> = requestsById.values.filter { it.heroId == heroId }

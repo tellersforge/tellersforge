@@ -12,6 +12,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.asImageBitmap
+import org.tellersforge.screen.screens.SkinPlatform
+import org.tellersforge.screen.screens.SkinProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,7 +42,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = SeatStore(this)
         val host = HostClient(http)
+        useSkinsOnAndroid()
         setContent { PhoneApp(this, store, host, onScreen.value) }
+    }
+
+    /** Lets the skins draw on Android: painted textures become pictures; the skins' fonts come from the app's assets. */
+    @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+    private fun useSkinsOnAndroid() {
+        SkinPlatform.toImage = { r -> android.graphics.Bitmap.createBitmap(r.px, r.w, r.h, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap() }
+        SkinPlatform.loadFont = { file, weight -> androidx.compose.ui.text.font.Font("fonts/$file", assets, weight) }
     }
 
     override fun onStart() {
@@ -155,6 +166,7 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
             val tableView = view.table
             // Table mode keeps the screen on by default; Player mode follows the switch (off by default).
             LaunchedEffect(keepOn, tableView != null) { activity.keepScreenOn(keepOn || tableView != null) }
+            SkinProvider(view.skin) {
             if (tableView != null && view.seatLost == null) TablePage(tableView, view.link, view.spotlightPicture) else SheetPage(
                 view = view,
                 keepScreenOn = keepOn,
@@ -167,6 +179,7 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
                 onRejoin = { store.clear(); page = Page.Start },
                 onLeave = { store.clear(); activity.keepScreenOn(false); page = Page.Start },
             )
+            }
         }
         is Page.Problem -> ProblemPage(
             message = current.message,

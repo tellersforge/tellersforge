@@ -27,8 +27,8 @@ fun TextBox(value: String, widthDp: Int, onChange: (String) -> Unit) {
     BasicTextField(
         state = state,
         lineLimits = TextFieldLineLimits.SingleLine,
-        textStyle = TextStyle(color = Look.Text, fontSize = 13.sp),
+        textStyle = Look.style(color = Look.Text, fontSize = 13.sp),
         cursorBrush = SolidColor(Look.Accent),
-        modifier = Modifier.width(widthDp.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Background).padding(4.dp),
+        modifier = Modifier.width(widthDp.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Field).padding(4.dp),
     )
 }

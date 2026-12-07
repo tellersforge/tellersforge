@@ -13,6 +13,7 @@
 - **Milestone 4 (AI helper):** built: context maps from a big online AI (`shared/.../ai/ContextMap.kt`), the layered live context (`LiveContext.kt`), prompts and packets (`Prompts.kt`), Accept / Edit / Decline cards (`Suggestion.kt`), travel encounter rolls (`Travel.kt`); on the host `AiDesk.kt`, `LocalAi.kt` (Ollama and Whisper), `Listener.kt` (microphone), `AiHelper.kt` and the third-column `AiPanel.kt`. The test story ships with a test map (`sample-game/eggs-over-sunburn/context-map.md`). `:hostApp:aiCheck` checks it against the real Ollama without the window. Full guide: `ai-helper.md`. 113 automatic checks.
 - **Milestone 4:** done and merged (PRs 15 to 17).
 - **Milestone 5 (installers, Debian, browser clients):** done and merged (PRs 18 to 21, plus the icon): the Windows installer and `.deb` settings with the bundled Bestiary and the Teller's Forge icon (`packaging/README.md`), and docking the online AI's window beside the screen (`WindowDock.kt`). Linux is tested in a VirtualBox Debian machine on the Windows PC (owner's choice, 2026-12-05). Browser clients: the host serves a player and Table page at `/play`, and the QR code now holds that web link (the app reads it too); see `connection.md`.
+- **Skins (2026-12-07):** the three approved skins from `skins/` (Tavern Table, Wildlands, Deep Hauler) are built into the host, the phone app and the browser page, beside Plain. Painters: `shared/.../skin/` (Kotlin copies of the JavaScript, checked pixel by pixel). Skinned parts: `shared/.../screens/SkinParts.kt`; colours and fonts: `Theme.kt` (`LocalSkin`, `Look`). Story `Skin:` line, "Next look" in the host's Story panel. Fonts in `hostApp/src/main/resources/web/fonts/` and `androidApp/src/main/assets/fonts/`.
 - The app lives in the public Teller's Forge project on GitHub, in the folder `story-guide-screen/`.
 
 ## What works (checked 2026-12-05)
@@ -40,7 +41,7 @@ Milestones are checkpoints only. The first test version is everything in the con
 
 ## Known problems
 
-- Cloud sessions can't download from Google's Android site (dl.google.com is blocked), so the full Gradle build only runs on the Windows PC. The shared game logic can be checked in the cloud with a small stand-alone Kotlin build that points at `shared/src/*/kotlin/org/tellersforge/screen/game`.
+- Cloud sessions can't download from Google's Android site (dl.google.com is blocked), so the full Gradle build only runs on the Windows PC. The shared game logic can be checked in the cloud with a small stand-alone Kotlin build that points at `shared/src/*/kotlin/org/tellersforge/screen/game` (or `.../skin` for the painters). If Maven Central refuses with 429, use the mirror `https://maven-central.storage-download.googleapis.com/maven2/`.
 
 - `compose.desktop.currentOs` was replaced by plain Compose dependencies (2026-12-05), as the Compose 1.13 plugin asks.
 - Windows path length: this repo needs `git config core.longpaths true`, because some source paths are long.

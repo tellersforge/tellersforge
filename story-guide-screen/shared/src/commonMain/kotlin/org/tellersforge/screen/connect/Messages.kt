@@ -1,6 +1,7 @@
 package org.tellersforge.screen.connect
 
 import kotlinx.serialization.Serializable
+import org.tellersforge.screen.game.SkinId
 import org.tellersforge.screen.game.Item
 import org.tellersforge.screen.game.Stat
 import org.tellersforge.screen.game.BattleView
@@ -62,6 +63,8 @@ data class SheetReply(
     val table: TableView? = null,
     /** The name of the new hero this seat sent up, while it waits for the Story Guide. */
     val startingHero: String? = null,
+    /** The game's look, so the phone and the Table screen wear the same skin as the Story Guide's screen. */
+    val skin: SkinId = SkinId.Plain,
 )
 
 /** The Table screen asks for a picture by its key (see Creature.picture). */
