@@ -231,8 +231,9 @@ async function paint(s){
   const card=X.manila(512,s+11); root.setProperty('--tx-card',`url(${url(card,true)})`); fit(card,'sw-card',1); await wait();
   const steel=X.corrugated(512,192,s+91); root.setProperty('--tx-steel',`url(${url(steel,true)})`); fit(steel,'sw-steel',1); await wait();
   const en=X.enamel(512,256,s+47); root.setProperty('--tx-enamel',`url(${url(en,true)})`); fit(en,'sw-enamel',1); await wait();
-  const W=Math.min(1800,Math.max(1200,innerWidth)), H=Math.round(W*0.62);
-  const wall=X.barnBoards(W,H,s+3); root.setProperty('--tx-wall',`url(${url(wall,true)})`); fit(wall,'sw-wall');
+  // paint the wall at the screen's real resolution (window size x pixel ratio), so it is never stretched
+  const dpr=window.devicePixelRatio||1, W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
+  const wall=X.barnBoards(W,H,s+3,{scale:dpr}); root.setProperty('--tx-wall',`url(${url(wall,true)})`); fit(wall,'sw-wall');
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});

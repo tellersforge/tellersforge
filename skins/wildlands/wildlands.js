@@ -18,8 +18,8 @@
   //    The shared plank table with a grey, dried-out palette, stronger
   //    fibres, drying cracks along the grain and nail heads at the ends.
   // =====================================================================
-  function barnBoards(W, H, seed) {
-    return T.oakTable(W, H, seed, { light: [146, 142, 134], dark: [56, 54, 50], ringDepth: 0.38, fibre: 0.85, cracks: 1, nails: 1 });
+  function barnBoards(W, H, seed, opt) {
+    return T.oakTable(W, H, seed, Object.assign({ light: [146, 142, 134], dark: [56, 54, 50], ringDepth: 0.38, fibre: 0.85, cracks: 1, nails: 1 }, opt || {}));
   }
 
   // =====================================================================

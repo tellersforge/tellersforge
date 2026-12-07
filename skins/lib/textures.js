@@ -155,7 +155,12 @@
   // =====================================================================
   function oakTable(W, H, seed, opt) {
     opt = Object.assign({ light: [74, 46, 25], dark: [26, 14, 6], ringDepth: 0.5, fibre: 0.55 }, opt || {});
-    const r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    // W, H are real screen pixels; all sizes below are in page (CSS) pixels.
+    // opt.scale = screen pixels per page pixel (devicePixelRatio), so the
+    // wood is painted at full screen resolution and never stretched.
+    const sc = opt.scale || 1, PW = W, PH = H;
+    const r = mulberry32(seed), c = canvas(PW, PH), g = c.getContext('2d'), im = g.createImageData(PW, PH), d = im.data;
+    W = PW / sc; H = PH / sc;
     const wobble = Grid(24, 1, r);
     // rows of planks
     const rows = []; let y = -r() * 120;
@@ -183,17 +188,22 @@
       return b;
     }
     const L = opt.light, D = opt.dark;
-    for (let py = 0; py < H; py++) {
-      for (let px = 0; px < W; px++) {
-        const i = (py * W + px) * 4;
+    const GAP = [13, 6, 2];
+    for (let Y = 0; Y < PH; Y++) {
+      for (let X = 0; X < PW; X++) {
+        const i = (Y * PW + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
         // which row? edges wobble a couple of pixels
         const wy = py + (wobble(px / W, 0) - 0.5) * 4.4;
         let row = rows[0]; for (const rw of rows) if (wy >= rw.top) row = rw;
         const ly = wy - row.top;
-        if (ly < 1.25 || ly > row.h - 1.25) { d[i] = 13; d[i + 1] = 6; d[i + 2] = 2; d[i + 3] = 255; continue; } // gap
+        // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
+        const edY = Math.min(ly, row.h - ly), aa = 0.5 / sc;
+        if (edY < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
         let b = row.boards[0]; for (const bb of row.boards) if (px >= bb.x0) b = bb;
         const lx = px - b.x0, len = b.x1 - b.x0;
-        if (lx < 1.25 || lx > len - 1.25) { d[i] = 13; d[i + 1] = 6; d[i + 2] = 2; d[i + 3] = 255; continue; }
+        const edX = Math.min(lx, len - lx);
+        if (edX < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
+        const gapMix = 1 - Math.min(sstep(1.25 - aa, 1.25 + aa, edY), sstep(1.25 - aa, 1.25 + aa, edX));
         const u = lx / 2400, v = ly / row.h;
         // grain coordinate: y bent by one shared field (lines never cross)
         let gy = ly + (b.bend(u, 0.3) - 0.5) * 40;
@@ -238,10 +248,11 @@
         if (lx < 3.2) { R += 14; G += 9; B += 5; }
         if (lx > len - 3.2) { R *= 0.55; G *= 0.55; B *= 0.55; }
         const n = (r() - 0.5) * 8;
-        d[i] = R + n; d[i + 1] = G + n; d[i + 2] = B + n; d[i + 3] = 255;
+        d[i] = lerp(R + n, GAP[0], gapMix); d[i + 1] = lerp(G + n, GAP[1], gapMix); d[i + 2] = lerp(B + n, GAP[2], gapMix); d[i + 3] = 255;
       }
     }
     g.putImageData(im, 0, 0);
+    g.save(); g.scale(sc, sc);
     // nails: two heads near each board end, dark iron with a rust halo
     if (opt.nails) for (const row of rows) for (const b of row.boards) for (const nx of [b.x0 + 20, b.x1 - 20]) for (const f of [0.3, 0.7]) {
       const x = nx + (r() - 0.5) * 6, y = row.top + row.h * f + (r() - 0.5) * 8;
@@ -252,6 +263,7 @@
       hd.addColorStop(0, '#8a7a68'); hd.addColorStop(0.5, '#3b3129'); hd.addColorStop(1, '#14100c');
       g.fillStyle = hd; g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fill();
     }
+    g.restore();
     // vignette: warm light in the middle, dark at the edges
     const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.72);
     vg.addColorStop(0, 'rgba(255,200,140,0.06)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
