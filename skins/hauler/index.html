@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Hauler skin preview</title>
+<meta name="claude:search" content="A preview of the Deep Hauler skin for the Teller's Forge Story Guide app: a sample host screen on a rubber deck mat, with brushed aluminium panels held by corner screws, a worn hazard-stripe header and frosted backlit acrylic keys. Every texture is painted in code from noise, with no picture files.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Chakra+Petch:wght@500;600&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a long-haul cargo freighter, decades in service; practical, worn, quietly lit.
+   IDEA: the app as the ship's own control boards: aluminium plates screwed to a rubber-matted deck, hazard paint on the header beam, frosted keys lit from behind.
+   PICTURE: the sample Story Guide host screen itself, wearing the skin.
+   COLOUR and TYPE: charcoal rubber, cool aluminium, worn safety yellow, soft white key light, one amber for "now". Saira Stencil One (stencilled on the beam), Chakra Petch (panel labels), Barlow (text), Share Tech Mono (numbers).
+   Kept clear of known looks: no rounded colour bars, no green CRT text, no chrome bridge.
+   LAYOUT: header beam, three panel columns like the real app, then texture swatches with sources. */
+:root{color-scheme:dark;
+  --deck:#2a2c2d;--alu:#b4babd;--ink:#1c2125;--faded:#4a5359;--amber:#e0952f;--ok:#3f7d5c;--key:#e9f2f4;
+  --tx-deck:none;--tx-frost:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.45 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip;
+  background:var(--deck) var(--tx-deck) center/cover fixed}
+h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;font-weight:600;margin:0;line-height:1.15;letter-spacing:.03em;text-transform:uppercase}
+
+/* header beam: dark brushed plate with a worn hazard band along the bottom */
+.bar{display:flex;align-items:center;gap:14px;padding:14px max(3vw,14px) 34px;position:relative;
+  background:#3a3f43 var(--tx-beam) 0 0/100% 100%;box-shadow:0 6px 14px rgba(0,0,0,.6)}
+.bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:var(--tx-hazard) 0 0/100% 100%;
+  box-shadow:inset 0 1px 0 rgba(0,0,0,.6)}
+.bar h1{font-family:"Saira Stencil One",Barlow,sans-serif;font-weight:400;text-transform:none;letter-spacing:.04em;font-size:clamp(20px,2.4vw,28px);color:#e6e2d6;opacity:.92;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.bar small{color:#c9cdd0;font-size:14px}
+.bar .sp{flex:1}
+
+.app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);
+  padding:clamp(22px,3vw,36px) max(3vw,14px);max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.app>.col:nth-child(2){grid-column:1/-1;order:-1}}
+@media(max-width:640px){.app{grid-template-columns:minmax(0,1fr)}}
+
+/* aluminium panels, each painted for its own size, screwed down at the corners */
+.plate{position:relative;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 8px 12px rgba(0,0,0,.45))}
+.face{padding:26px 26px 26px;position:relative;background:var(--alu) var(--tx-plate,none) 0 0/100% 100% no-repeat}
+.face h2{font-size:20px;margin-bottom:6px}
+.face h3{font-size:14.5px;margin:18px 0 6px;color:#2c3338}
+.col{display:grid;gap:clamp(18px,2.2vw,26px)}
+.note{color:var(--faded);font-size:14.5px;margin:4px 0 10px}
+.rule{height:1px;background:rgba(30,36,40,.35);box-shadow:0 1px 0 rgba(255,255,255,.45);margin:16px 0}
+.ok{color:var(--ok);font-weight:600}
+/* indicator LEDs set in a small bezel: lit (glowing) or off (dark lens, same LED) */
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:-1px;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45) 0 12%,transparent 30%),radial-gradient(circle at 50% 55%,#2f4a3b,#16221b 75%);
+  box-shadow:0 0 0 1.5px #59636a,0 0 0 2.5px rgba(0,0,0,.45),inset 0 1px 1px rgba(0,0,0,.6)}
+.led.on{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85) 0 14%,transparent 32%),radial-gradient(circle at 50% 50%,#c9ffdc,#5fd08f 45%,#2f8a57 100%);
+  box-shadow:0 0 0 1.5px #59636a,0 0 0 2.5px rgba(0,0,0,.45),0 0 7px 2px rgba(95,208,143,.7)}
+
+/* frosted backlit acrylic keys. Unlit (resting): the lamp behind is off, so
+   the milky acrylic looks dull grey with no glow. Lit (pointer over it, focus,
+   pressed): the lamp comes on, brightest in the middle, the polished edge
+   catches a bright line and a little light spills round the key. */
+.btn{font:600 14px/1 "Chakra Petch",Barlow,sans-serif;letter-spacing:.04em;color:#1b2328;min-height:40px;padding:10px 14px;border:0;border-radius:3px;cursor:pointer;
+  background:var(--tx-frost),radial-gradient(90% 140% at 50% 50%,#8f9a9e 0%,#7b878c 55%,#5f6a6f 100%);
+  background-size:256px 256px,auto;
+  text-shadow:0 1px 0 rgba(255,255,255,.18);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 0 8px rgba(30,40,45,.45),0 0 0 1px #1a2023,0 2px 3px rgba(0,0,0,.5);
+  transition:background .12s,box-shadow .12s}
+.btn:hover,.btn:focus-visible,.btn:active{color:#1e2a31;text-shadow:0 1px 0 rgba(255,255,255,.5);
+  background:var(--tx-frost),radial-gradient(90% 140% at 50% 50%,#f4fbfc 0%,#d9ebf0 45%,#9fb8c1 100%);background-size:256px 256px,auto;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),inset 0 0 8px rgba(120,160,175,.55),0 0 0 1px #1a2023,0 0 9px 1px rgba(200,235,245,.38),0 2px 3px rgba(0,0,0,.5)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.btn.sm{min-height:32px;padding:6px 10px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
+.enc span{color:var(--faded);font-size:14.5px}
+input.find{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(255,255,255,.35);border:0;border-radius:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,.45);padding:7px 8px;width:min(320px,100%)}
+input.find:focus{outline:2px solid var(--amber)}
+
+/* lifted section: a black screen with gently rounded glass, set into the
+   panel. The glass is painted for the screen's own size (never a repeating
+   tile), near black. Because the glass bulges a little, it catches a faint
+   curved reflection of the room light up in the top-left, and the edges
+   fall darker where the glass curves away. */
+.display{grid-column:1;grid-row:1/-1;align-self:stretch;border-radius:12px/10px;color:#dfe8ea;position:relative;
+  background:
+    radial-gradient(70% 55% at 22% 8%,rgba(220,235,242,.10) 0%,rgba(220,235,242,.05) 45%,rgba(220,235,242,0) 70%),
+    linear-gradient(160deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.035) 38%,rgba(255,255,255,0) 46%),
+    var(--tx-scr,none) 0 0/100% 100% no-repeat,#0b0e10;
+  box-shadow:inset 0 0 22px 6px rgba(0,0,0,.7),inset 0 1px 0 rgba(200,225,235,.22),0 0 0 2px #15181a,0 0 0 5px #3d4549,0 1px 0 6px rgba(255,255,255,.3)}
+/* the screen shows only text; its -/+ keys sit just off the glass, on the
+   metal beside it, one pair lined up with each row (screens of that age had
+   no touch, so the keys are real hardware) */
+.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:46px repeat(7,36px) 12px;column-gap:14px;align-items:center}
+.console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 22px;color:#dfe8ea}
+.console>.cell.hd{align-self:end;padding-bottom:4px}
+.console h3{margin:0;color:#eef4f5;text-shadow:0 0 5px rgba(190,225,240,.4)}
+.console b{font:400 16px "Share Tech Mono",monospace;white-space:nowrap;color:#f3e3c4;text-shadow:0 0 6px rgba(240,180,90,.45)}
+.pm{display:flex;gap:6px}.pm .btn{width:34px;min-height:30px;padding:0;font-size:18px}
+.turn{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid rgba(30,36,40,.22);font-size:16px}
+.turn.now{color:#8a4c0a;font-weight:600;background:rgba(224,149,47,.16);box-shadow:inset 4px 0 0 var(--amber)}
+.turn small{color:var(--faded);font-weight:400}
+.qr{width:150px;height:150px;image-rendering:pixelated;background:#eef1f2;padding:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 0 1px 3px rgba(0,0,0,.4)}
+.ai{color:#2d4c63}
+.tip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin:8px 0;font-size:14.5px}
+.sugg h3{color:#8a4c0a;margin:0 0 4px;font-size:15px}
+
+.band{padding:clamp(20px,3vw,40px) max(3vw,14px) 48px;max-width:1500px;margin:0 auto}
+.band>h2{color:#e6e2d6;font-size:clamp(22px,2.6vw,30px);font-family:"Saira Stencil One",sans-serif;font-weight:400;text-transform:none}
+.band>p{color:#cfd3d5;max-width:70ch}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;margin-top:22px}
+.sw .face{padding:0 0 16px}
+.sw canvas{display:block;width:100%;height:170px;border-bottom:1px solid rgba(0,0,0,.4)}
+.sw h3{margin:12px 16px 4px}.sw p{margin:0 16px 8px;font-size:14px}
+.sw a{color:#2d4c63}
+.status{color:#c9cdd0;font-size:13px;margin-left:10px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Teller's Forge Story Guide</h1><small>Deep Hauler skin, far-future era</small>
+  <span class="sp"></span>
+  <button class="btn sm" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
+</header>
+<main class="app">
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>Eggs Over Sunburn</h2>
+      <div class="ok"><span class="led on"></span>Hosting on your Wi-Fi</div>
+      <div class="row"><button class="btn">Pause hosting</button></div>
+      <canvas class="qr" id="qr" width="29" height="29" aria-label="Sample join code"></canvas>
+      <p class="note">Players: scan this with the Teller's Forge app to join.<br>Address: 192.168.0.195:47820</p>
+      <div class="row"><button class="btn">Copy join link</button><button class="btn">Make a new join code</button></div>
+      <div class="rule"></div>
+      <h3>Seats</h3>
+      <p style="margin:0 0 6px">Seat 1: Table screen</p>
+      <div class="row"><button class="btn sm">Make player screen</button><button class="btn sm">Remove</button></div>
+      <div class="rule"></div>
+      <h3>Story</h3>
+      <p class="note" style="margin:0">3 heroes · 11 creatures · 7 encounters · Dice: d20</p>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>Combat</h2>
+      <p class="note">Round 1. Brown bear's turn.</p>
+      <div class="turn now"><span>▸ Brown bear</span><small>healthy</small></div>
+      <div class="turn"><span>Wren</span><small>hurt</small></div>
+      <div class="turn"><span>The Scout Drifter</span><small>healthy</small></div>
+      <div class="turn"><span>The Scout Sniper</span><small>healthy</small></div>
+      <h3>Start a fight</h3>
+      <div class="enc">
+        <button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span>
+        <button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span>
+        <button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span>
+      </div>
+      <h3>Wiki Bestiary</h3>
+      <label class="note" for="find">Find a creature:</label>
+      <input class="find" id="find" placeholder="a name, a kind, or BE-085">
+      <div class="console" id="console"></div>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>AI helper</h2>
+      <p class="note"><span class="led"></span>Not listening</p>
+      <div class="row"><button class="btn">Start listening…</button></div>
+      <p class="ai" style="font-size:15px">Loaded the story's context map: 5 scenes, 3 drawers, 5 roads, 4 encounter cards.</p>
+      <div class="rule"></div>
+      <h3 style="margin-top:0">Scene: Geyser Basins</h3>
+      <p class="note">Open ground of steaming vents and mud pools. Loud hisses every few minutes.</p>
+      <div class="row"><button class="btn sm">Get tips now</button><button class="btn sm">Summarise now</button></div>
+      <div class="tip"><span>Unstable footing near vents could affect movement rolls.</span><button class="btn sm">Done</button></div>
+      <div class="tip"><span>Drakes from the scrub might still be nearby.</span><button class="btn sm">Done</button></div>
+    </div></div>
+    <div class="plate sugg"><div class="face">
+      <h3>AI suggests</h3>
+      <p style="margin:0 0 8px;font-size:15px">Bi-son stampede erupts, forcing a fight or escape through steaming vents.</p>
+      <div class="row"><button class="btn sm">Accept</button><button class="btn sm">Edit</button><button class="btn sm">Decline</button></div>
+    </div></div>
+  </div>
+</main>
+
+<section class="band">
+  <h2>The four textures</h2>
+  <p>Each one is painted in code when the app opens, from noise and a seed number. Nothing is a photo. Press New seed at the top to repaint them all.</p>
+  <div class="sw" id="sw"></div>
+</section>
+
+<script src="../lib/textures.js"></script>
+<script src="hauler.js"></script>
+<script>
+{
+const T = window.TFTex, X = window.TFHaul;
+const root = document.documentElement.style;
+const SW = [
+  {id:'deck', name:'Rubber deck mat', how:'A raised round stud in every tile of a grid, every other row shifted half a tile. The studs are a height map lit from the top left. Dust settles in the low ground between them; the stud tops are rubbed smooth where feet pass most.',
+   src:[['Book of Shaders, Patterns (tiling with fract)','https://thebookofshaders.com/09/'],['Book of Shaders, Shapes (distance fields)','https://thebookofshaders.com/07/']]},
+  {id:'alu', name:'Brushed aluminium', how:'Grey gradient, then fine noise smeared along one direction (a motion blur), at screen-pixel size. A few long faint scratches, a one-pixel bevel lit from the top left, and a socket-head screw in each corner.',
+   src:[['Purdy, Brushed aluminum (gradient, noise, motion blur)','https://purdy.gatech.edu/wp-content/uploads/2012/07/brushed_aluminum.pdf'],['Scratched and brushed surfaces (JediKnight.net, ModDB mirror)','https://www.moddb.com/tutorials/scratched-and-brushed-surfaces-embossed-effects']]},
+  {id:'hazard', name:'Worn hazard paint', how:'Diagonal stripes from a repeating pattern, painted over dark brushed steel. One wear noise and a threshold take the paint off, more along the band edges where it gets knocked, with a thin dark rim where the paint layer ends.',
+   src:[['Book of Shaders, Patterns','https://thebookofshaders.com/09/'],['Procedural wear from A to Z in Blender (one shared wear mask)','https://docs.google.com/document/u/2/d/1fWaorEppgDpnP08XbTKipR7S0JdARZgoMI9ApmCmBa4/mobilebasic'],['Substance 3D Painter, Metal Edge Wear','https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/effects/generators/metal-edge-wear']]},
+  {id:'frost', name:'Frosted backlit acrylic', how:'Milky frosted acrylic keys with a lamp behind each one. Resting, the lamp is off and the key is dull grey; point at it and it lights: brightest in the middle, falling off to the edges, a bright line on the polished edge and a little light spilling round the key. The frosting is a soft cloud plus a faint one-pixel grain. The hero card is a black screen, painted for its own size so nothing repeats.',
+   src:[['Josh W. Comeau, Next-level frosted glass with backdrop-filter','https://www.joshwcomeau.com/css/backdrop-filter/'],['web.dev, backdrop-filter','https://web.dev/articles/backdrop-filter']]}
+];
+document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div class="face sw-face"><canvas id="sw-${s.id}" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:13px">Sources: ${s.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
+
+const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge','8 / 8'],['Armour','1 / 1'],['Courage','11 / 11'],['Luck','10 / 10']];
+document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
+  stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
+
+function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#eef1f2';g.fillRect(0,0,29,29);g.fillStyle='#1c2125';
+  for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
+  for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#1c2125';g.fillRect(x,y,7,7);g.fillStyle='#eef1f2';g.fillRect(x+1,y+1,5,5);g.fillStyle='#1c2125';g.fillRect(x+2,y+2,3,3);}}
+
+const wait = () => new Promise(res => setTimeout(res, 16));
+const url = (c, jpg) => c.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.92);
+// draw a painted canvas into a swatch at the swatch's real screen size
+function fit(src, id){const c=document.getElementById(id),dpr=window.devicePixelRatio||1;c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(170*dpr);
+  const g=c.getContext('2d');g.drawImage(src,0,0,Math.min(src.width,c.width),Math.min(src.height,c.height),0,0,Math.min(src.width,c.width),Math.min(src.height,c.height));}
+
+// every aluminium panel is painted for its own size, so screws sit in its corners
+function dressPlates(seed){
+  const dpr=window.devicePixelRatio||1;
+  document.querySelectorAll('.face').forEach((f,i)=>{
+    const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
+    const c=X.aluminium(w,h,seed*29+i*131,{scale:dpr});
+    f.style.setProperty('--tx-plate',`url(${url(c,true)})`);
+  });
+  document.querySelectorAll('.display').forEach((el,i)=>{
+    const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
+    el.style.setProperty('--tx-scr',`url(${url(X.screen(w,h,seed*7+i),true)})`);
+  });
+}
+let busy=false, seed=1207;
+async function paint(s){
+  if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
+  const t0=performance.now(), dpr=window.devicePixelRatio||1;
+  drawQR(s);
+  const fr=X.frost(Math.round(256*dpr),Math.round(256*dpr),s+5); root.setProperty('--tx-frost',`url(${url(fr)})`); await wait();
+  dressPlates(s); await wait();
+  // header beam and hazard band, painted at the header's real size
+  const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
+  const beam=X.aluminium(bw,bh,s+61,{scale:dpr,base:'#4a5054',dark:'#2c3135',strength:0.09,screws:false});
+  root.setProperty('--tx-beam',`url(${url(beam,true)})`);
+  const hz=X.hazard(bw,Math.round(18*dpr),s+77,{scale:dpr}); root.setProperty('--tx-hazard',`url(${url(hz,true)})`); await wait();
+  // the deck at the screen's real resolution, so it is never stretched
+  const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
+  const deck=X.deckMat(W,H,s+3,{scale:dpr}); root.setProperty('--tx-deck',`url(${url(deck,true)})`);
+  // swatches
+  fit(deck,'sw-deck');
+  { const c=document.getElementById('sw-alu'); fit(X.aluminium(Math.round(c.clientWidth*dpr),Math.round(170*dpr),s+9,{scale:dpr}),'sw-alu'); }
+  { const c=document.getElementById('sw-hazard'), w=Math.round(c.clientWidth*dpr), h=Math.round(170*dpr);
+    const hc=X.hazard(w,h,s+78,{scale:dpr,period:40,wear:0.66}); fit(hc,'sw-hazard'); }
+  { const c=document.getElementById('sw-frost'); c.width=Math.round(c.clientWidth*dpr); c.height=Math.round(170*dpr);
+    const g=c.getContext('2d'); g.fillStyle='#22282b'; g.fillRect(0,0,c.width,c.height);
+    const key=(kx,ky,kw,kh,lit,label)=>{
+      if(lit){g.shadowColor='rgba(200,235,245,.55)'; g.shadowBlur=14*dpr;}
+      const rg=g.createRadialGradient(kx+kw/2,ky+kh/2,4,kx+kw/2,ky+kh/2,kw*0.62);
+      if(lit){rg.addColorStop(0,'#f4fbfc');rg.addColorStop(0.45,'#d9ebf0');rg.addColorStop(1,'#9fb8c1');}else{rg.addColorStop(0,'#8f9a9e');rg.addColorStop(0.55,'#7b878c');rg.addColorStop(1,'#5f6a6f');}
+      g.fillStyle=rg; g.fillRect(kx,ky,kw,kh); g.shadowBlur=0;
+      g.fillStyle=g.createPattern(fr,'repeat'); g.fillRect(kx,ky,kw,kh);
+      g.strokeStyle=lit?'rgba(255,255,255,.9)':'rgba(255,255,255,.3)'; g.lineWidth=dpr; g.strokeRect(kx+dpr/2,ky+dpr/2,kw-dpr,kh-dpr);
+      g.font=`600 ${Math.round(17*dpr)}px "Chakra Petch",sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#1e2a31'; g.fillText(label,kx+kw/2,ky+kh/2); };
+    const kw=c.width*0.4, kh=c.height*0.36, ky=(c.height-kh)/2;
+    key(c.width*0.06,ky,kw,kh,false,'OFF'); key(c.width*0.54,ky,kw,kh,true,'LIT'); }
+  st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
+}
+document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
+let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>paint(seed),400);});
+document.fonts.ready.then(()=>paint(seed));
+}
+</script>
+</body>
+</html>
