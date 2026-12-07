@@ -56,7 +56,7 @@
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = Y * W + X, o = i * 4, bid = Bid[i];
       const hx = (Hm[i] - Hm[Y * W + Math.max(0, X - 1)]) * sc, hy = (Hm[i] - Hm[Math.max(0, Y - 1) * W + X]) * sc;
-      const lit = clamp01(0.75 - (hx + hy) * 0.55);
+      const lit = clamp01(0.75 + (hx + hy) * 0.55);          // a slope rising to the right or down faces the top-left light
       if (bid < 0) {                                                        // recessed lime joint, in shadow
         const k = 0.62 + pxNoise(X, Y, seed) * 0.06; d[o] = J[0] * k; d[o + 1] = J[1] * k; d[o + 2] = J[2] * k; d[o + 3] = 255; continue;
       }
