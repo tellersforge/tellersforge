@@ -69,7 +69,7 @@
   //    tooth. No printed ruling. The deckled edge is a clip-path.
   // =====================================================================
   function laidPaper(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, paper: '#ece2c8' }, opt || {});
+    opt = Object.assign({ scale: 1, paper: '#ece2c8', chain: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc;
     const tone = Fbm(3, 3, 4, r), fox = Fbm(8, 8, 3, r), edge = Fbm(6, 6, 3, r);
@@ -77,7 +77,7 @@
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
       const laid = Math.sin(py * Math.PI * 2 / 3.2) * 0.005;
-      const cd = (((px - chain0) % chainGap) + chainGap) % chainGap, chain = (1 - sstep(0.5, 2.5, Math.min(cd, chainGap - cd))) * 0.012;
+      const cd = (((px - chain0) % chainGap) + chainGap) % chainGap, chain = (1 - sstep(0.5, 2.5, Math.min(cd, chainGap - cd))) * 0.012 * opt.chain;
       const k = 1 + (tone(u, v) - 0.5) * 0.1 + pxNoise(X, Y, seed) * 0.045 + laid - chain;
       const fx = sstep(0.62, 0.8, fox(u, v)) * 0.14;
       const rim = (1 - sstep(0, 14, Math.min(px, py, cw - px, ch - py))) * (0.06 + edge(u, v) * 0.06); // edges a touch darker with age

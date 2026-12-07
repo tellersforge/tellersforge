@@ -179,7 +179,7 @@ const SW = [
    src:[['Wikipedia, Timber framing','https://en.wikipedia.org/wiki/Timber_framing'],['Wikipedia, Nogging','https://en.wikipedia.org/wiki/Nogging'],['Wikipedia, Brickwork (Flemish bond)','https://en.wikipedia.org/wiki/Brickwork#Flemish_bond'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'stone', name:'Solid oak signboard', how:'The shop\'s name board: one solid board of oiled oak, not crate planks, from the shared plank wood with all your wood rules. A moulded edge, lit along the top and left and dark along the bottom and right, and a routed groove set in from the edge. The title is lettered in white lead paint, a little worn where the dry brush skipped, the way plainer Boston shops painted their names.',
    src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
-  {id:'paper', name:'Laid paper', how:'Hand-made rag paper of the 1700s. The paper mould\'s wires leave close laid lines across and wider chain lines down, seen as faint bands. Soft tone, age foxing, darker aged edges, and a soft deckled edge. No printed lines.',
+  {id:'paper', name:'Laid paper', how:'Hand-made rag paper of the 1700s. The mould\'s close laid lines show as very faint bands across; the wider chain lines down are left out here (Danny saw them as stray vertical lines). Soft tone, age foxing, darker aged edges, and a soft deckled edge. No printed lines.',
    src:[['Wikipedia, Laid paper (laid and chain lines from the mould)','https://en.wikipedia.org/wiki/Laid_paper'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'label', name:'Red morocco label buttons', how:'Each button is a small red leather label like the title labels on a Georgian book spine: fine grain, soft emboss, pared edges a touch darker, a gold double line pressed in, a gold dot at each end clear of the words, and gold-leaf lettering with a metal shine.',
    src:[['Autodesk Maya, Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]},
@@ -208,7 +208,7 @@ function dressAll(seed){
   const dpr=window.devicePixelRatio||1;
   document.querySelectorAll('.face').forEach((f,i)=>{
     const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
-    f.style.setProperty('--tx-plate',`url(${url(X.laidPaper(w,h,seed*29+i*131,{scale:dpr}),true)})`);
+    f.style.setProperty('--tx-plate',`url(${url(X.laidPaper(w,h,seed*29+i*131,{scale:dpr,chain:0}),true)})`);
     f.style.clipPath=X.deckle(seed*13+i);
   });
   document.querySelectorAll('.btn').forEach((b,i)=>{
@@ -239,7 +239,7 @@ async function paint(s){
     const fs=30*dpr; g.font=`700 ${Math.round(fs)}px Cinzel,serif`; g.textAlign='center'; g.textBaseline='middle'; const x=c.width/2,y=c.height/2;
     g.fillStyle='rgba(30,18,8,.45)'; g.fillText('BOSTON',x+0.5*dpr,y+dpr);
     g.fillStyle='#efe8d6'; g.fillText('BOSTON',x,y); }
-  { const c=swc('sw-paper'); c.getContext('2d').drawImage(X.laidPaper(c.width,c.height,s+63,{scale:dpr}),0,0); }
+  { const c=swc('sw-paper'); c.getContext('2d').drawImage(X.laidPaper(c.width,c.height,s+63,{scale:dpr,chain:0}),0,0); }
   { const c=swc('sw-label'), g=c.getContext('2d'); g.drawImage(desk,0,0);
     const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
     g.font=`700 ${Math.round(18*dpr)}px "Libre Caslon Text",serif`; g.textAlign='center'; g.textBaseline='middle';
