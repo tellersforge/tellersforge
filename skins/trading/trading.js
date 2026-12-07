@@ -232,6 +232,64 @@
     return c;
   }
 
+  // 2b. SLATE LINTEL (header, its own size): New England slate, the stone
+  //    Boston's carvers cut their lettering into in the 1700s. Dark blue-grey,
+  //    split along its cleavage, so the face shows long, faint, wavy layers
+  //    running lengthwise and a few low ridges where a layer broke off; a fine
+  //    one-pixel tooth, a little rusty iron staining here and there, and a
+  //    rare bright mica speck. The edges are dressed: a lit bevel along the top
+  //    and a dark one along the bottom. The title is V-cut into it in CSS.
+  function slate(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, base: '#3f454c', dark: '#2b3036', rust: '#5a4636' }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc;
+    const tone = Fbm(Math.max(3, Math.round(cw / 240)), 2, 5, r), layer = Fbm(Math.max(4, Math.round(cw / 90)), 3, 4, r), warp = Fbm(Math.max(3, Math.round(cw / 300)), 2, 3, r), rust = Fbm(Math.max(3, Math.round(cw / 160)), 3, 4, r);
+    const B = hex(opt.base), D = hex(opt.dark), R = hex(opt.rust);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
+      const t = clamp01((tone(u, v) - 0.3) * 1.5);
+      let col = [lerp(B[0], D[0], t), lerp(B[1], D[1], t), lerp(B[2], D[2], t)];
+      // cleavage layers: thin lengthwise bands that wander
+      const lv = py + (warp(u, v) - 0.5) * 10, band = layer(u, ((lv / 5) % 3 + 3) % 3 / 3);
+      let k = 1 + (band - 0.5) * 0.14 + pxNoise(X, Y, seed) * 0.06;
+      const step = Math.sin(lv * 0.9 + band * 3);                           // a low ridge where a layer broke off
+      k *= 1 + sstep(0.92, 0.99, step) * 0.07 - sstep(0.92, 0.99, -step) * 0.05;
+      const rs = sstep(0.66, 0.85, rust(u, v)) * 0.35;
+      col = [lerp(col[0], R[0], rs), lerp(col[1], R[1], rs), lerp(col[2], R[2], rs)];
+      if (pxNoise(X, Y, seed + 7) > 0.4985) k *= 1.6;                        // mica
+      const e = Math.min(py, ch - py);
+      if (e < 2) k *= py < ch / 2 ? 1.35 : 0.6; else if (e < 4) k *= py < ch / 2 ? 1.12 : 0.82;
+      d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // 2c. SOLID OAK SIGNBOARD (header, its own size), Danny's idea: one solid
+  //    board of oak, the shop's name board, not crate planks. The shared plank
+  //    wood as a single board (oakTable opt.oneBoard) in a warm, oiled oak,
+  //    with a moulded edge: a rounded lit arris along the top and left, a dark
+  //    one along the bottom and right, and a routed groove set in from the
+  //    edge. The title is carved in and gilded in CSS (the .gilt gold).
+  function signboard(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1 }, opt || {});
+    const sc = opt.scale, cw = W / sc, ch = H / sc;
+    const c = T.oakTable(W, H, seed, { scale: sc, oneBoard: true, light: [150, 110, 70], dark: [84, 56, 33], ringDepth: 0.42, fibre: 0.45, size: 0.8 });
+    const g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data;
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
+      const top = py, bot = ch - py, lef = px, rig = cw - px, e = Math.min(top, bot, lef, rig);
+      let k = 1;
+      if (e < 3.5) { const lit = (e === top || e === lef) ? 1 : -1, t = 1 - e / 3.5; k *= lit > 0 ? 1 + t * 0.35 : 1 - t * 0.5; }
+      // routed groove 7 px in: dark on its upper-left wall, lit on its lower-right wall
+      const gIn = 7, gW = 1.6, gt = Math.min(top - gIn, bot - gIn, lef - gIn, rig - gIn);
+      if (Math.abs(gt) < gW) { const upperLeft = Math.min(top, lef) - gIn === gt; const s = gt / gW; k *= (s < 0) === upperLeft ? 0.6 : 1.18; }
+      d[i] *= k; d[i + 1] *= k; d[i + 2] *= k;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
   // 2. TEA-CHEST HEADER (its own size): the side of a pine tea chest, pale
   //    deal boards (the shared plank wood in light pine), dusty. The shipping
   //    marks are stencilled in CSS and worn with a noise mask (stencilMask).
@@ -363,5 +421,5 @@
     return c;
   }
 
-  global.TFTrade = { limewash, brick, washedBrick, fallenPlaster, timberFrame, teaChest, stencilMask, cane, milkPaint, pewter, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
+  global.TFTrade = { limewash, brick, washedBrick, fallenPlaster, timberFrame, slate, signboard, teaChest, stencilMask, cane, milkPaint, pewter, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
 })(window);

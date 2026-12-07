@@ -166,9 +166,11 @@
     W = PW / sc; H = PH / sc;
     // rows of planks
     const rows = []; let y = -r() * 120;
-    while (y < H) { const h = lerp(150, 240, r()); rows.push({ top: y, h }); y += h; }
+    if (opt.oneBoard) rows.push({ top: -1, h: H + 2 });                    // one solid board filling the canvas (a signboard)
+    else while (y < H) { const h = lerp(150, 240, r()); rows.push({ top: y, h }); y += h; }
     for (const row of rows) {
-      row.boards = []; let x = -r() * 900;
+      row.boards = []; let x = opt.oneBoard ? -2 : -r() * 900;
+      if (opt.oneBoard) { row.boards.push(mkBoard(x, W + 4, row)); continue; }
       while (x < W) { const L = lerp(700, 2300, r()); row.boards.push(mkBoard(x, L, row)); x += L; }
     }
     function mkBoard(x0, L, row) {

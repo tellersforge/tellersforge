@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trading Post skin preview</title>
-<meta name="claude:search" content="A preview of the Trading Post skin for the Teller's Forge Story Guide app: colonial Boston in the 18th century. A sample host screen on a half-timbered wall of oak and plastered brick, under a Portland stone frieze cut with Roman capitals, with laid paper sheets, red morocco label buttons and a tooled green morocco hero card. Every texture is painted in code from noise, with no picture files.">
+<meta name="claude:search" content="A preview of the Trading Post skin for the Teller's Forge Story Guide app: colonial Boston in the 18th century. A sample host screen on a half-timbered wall of oak and plastered brick, under a solid oak signboard with carved gilt capitals, with laid paper sheets, red morocco label buttons and a tooled green morocco hero card. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a colonial Boston trading office, 1700s; the Georgian Study's furnishings in a plainer building.
-   IDEA: the Georgian Study's laid paper, Portland stone frieze, red morocco label buttons and tooled morocco inlay, on a half-timbered wall of oak and plastered brick with fallen patches.
-   COLOUR and TYPE: cream plaster, oak brown, Boston red brick, cream laid paper, iron-gall brown ink, pale limestone, morocco red, brown leather and gold. Cinzel (cut capitals), Libre Caslon Text (everything else).
+   IDEA: the Georgian Study's laid paper, oak signboard, red morocco label buttons and tooled morocco inlay, on a half-timbered wall of oak and plastered brick with fallen patches.
+   COLOUR and TYPE: cream plaster, oak brown, Boston red brick, cream laid paper, iron-gall brown ink, oiled oak, morocco red, brown leather and gold. Cinzel (cut capitals), Libre Caslon Text (everything else).
    LAYOUT: stone frieze header, three paper columns like the real app, then texture swatches with sources. */
 :root{color-scheme:light;
   --desk:#d9ceb8;--paper:#ece2c8;--ink:#3b2414;--faded:#6b5843;--red:#8e2a1c;--gold:#c7a04c;
@@ -20,13 +20,14 @@ body{margin:0;color:var(--ink);font:16px/1.5 "Libre Caslon Text",Georgia,serif;o
   background:linear-gradient(165deg,rgba(255,215,175,.12),rgba(0,0,0,0) 30%,rgba(255,225,190,.07) 52%,rgba(0,0,0,.28)),var(--desk) var(--tx-desk) center/cover fixed}
 h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;line-height:1.2}
 
-/* Portland stone frieze, lettering cut into it (dark upper edge, lit lower edge) */
+/* solid oak signboard, the title carved in and gilded (pressed-in rim: dark upper-left, lit lower-right) */
 .bar{display:flex;align-items:center;gap:14px;padding:20px max(3vw,14px);position:relative;
-  background:#d9d3c4 var(--tx-stone,none) 0 0/100% 100%;box-shadow:0 6px 14px rgba(0,0,0,.5)}
+  background:#6e5034 var(--tx-stone,none) 0 0/100% 100%;box-shadow:0 6px 14px rgba(0,0,0,.5)}
 .bar h1{font-family:"Cinzel",Georgia,serif;font-weight:700;font-size:clamp(19px,2.3vw,27px);letter-spacing:.12em;
-  color:#8f8676;text-shadow:0 -1px 0 rgba(40,32,20,.7),0 1px 0 rgba(255,255,250,.85)}
-.bar small{color:#5e5648;font-size:14px;font-style:italic}
+  text-shadow:none}
+.bar small{color:#f0dcb0;text-shadow:0 1px 1px rgba(0,0,0,.6);font-size:14px;font-style:italic}
 .bar .sp{flex:1}
+.bar .status{color:#f0dcb0;text-shadow:0 1px 1px rgba(0,0,0,.6)}
 
 .app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);
   padding:clamp(22px,3vw,36px) max(3vw,14px);max-width:1500px;margin:0 auto;align-items:start}
@@ -95,7 +96,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 </head>
 <body>
 <header class="bar">
-  <h1>Teller's Forge Story Guide</h1><small>Trading Post skin, colonial Boston</small>
+  <h1 class="gilt">Teller's Forge Story Guide</h1><small>Trading Post skin, colonial Boston</small>
   <span class="sp"></span>
   <button class="btn sm" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
 </header>
@@ -176,8 +177,8 @@ const root = document.documentElement.style;
 const SW = [
   {id:'desk', name:'Timber frame wall', how:'A colonial half-timbered wall: hewn oak posts, a rail and a few diagonal braces, each panel filled with brick and plastered over. A few patches of plaster have fallen away and the red brick shows through, the broken edge dark on the side away from the light and lit on the side facing it. The timbers stand proud of the plaster, cast a short shadow onto it, and the plaster has shrunk back from the wood in a thin crack.',
    src:[['Wikipedia, Timber framing','https://en.wikipedia.org/wiki/Timber_framing'],['Wikipedia, Nogging','https://en.wikipedia.org/wiki/Nogging'],['Wikipedia, Brickwork (Flemish bond)','https://en.wikipedia.org/wiki/Brickwork#Flemish_bond'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
-  {id:'stone', name:'Portland stone frieze', how:'The pale limestone of Georgian London, made of tiny round grains with bits of shell. Soft cream-grey tone, a one-pixel grain, small cells for the grains, a few brighter shell flecks, and lit and shadowed mouldings top and bottom. The title is cut into it in Roman capitals.',
-   src:[['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
+  {id:'stone', name:'Solid oak signboard', how:'The shop\'s name board: one solid board of oiled oak, not crate planks, from the shared plank wood with all your wood rules. A moulded edge, lit along the top and left and dark along the bottom and right, and a routed groove set in from the edge. The title is carved in and gilded, pressed in like the gold on the labels.',
+   src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'paper', name:'Laid paper', how:'Hand-made rag paper of the 1700s. The paper mould\'s wires leave close laid lines across and wider chain lines down, seen as faint bands. Soft tone, age foxing, darker aged edges, and a soft deckled edge. No printed lines.',
    src:[['Wikipedia, Laid paper (laid and chain lines from the mould)','https://en.wikipedia.org/wiki/Laid_paper'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'label', name:'Red morocco label buttons', how:'Each button is a small red leather label like the title labels on a Georgian book spine: fine grain, soft emboss, pared edges a touch darker, a gold double line pressed in, a gold dot at each end clear of the words, and gold-leaf lettering with a metal shine.',
@@ -229,13 +230,15 @@ async function paint(s){
   const t0=performance.now(), dpr=window.devicePixelRatio||1;
   drawQR(s); dressAll(s); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
-  root.setProperty('--tx-stone',`url(${url(X.portland(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
+  root.setProperty('--tx-stone',`url(${url(TR.signboard(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
   const desk=TR.timberFrame(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`);
   fit(desk,'sw-desk');
-  { const c=swc('sw-stone'); const p=X.portland(c.width,c.height,s+62,{scale:dpr}); const g=c.getContext('2d'); g.drawImage(p,0,0);
-    g.font=`700 ${Math.round(30*dpr)}px Cinzel,serif`; g.textAlign='center'; g.textBaseline='middle'; const x=c.width/2,y=c.height/2;
-    g.fillStyle='rgba(40,32,20,.7)'; g.fillText('MIRETH',x,y-dpr); g.fillStyle='rgba(255,255,250,.85)'; g.fillText('MIRETH',x,y+dpr); g.fillStyle='#8f8676'; g.fillText('MIRETH',x,y); }
+  { const c=swc('sw-stone'); const p=TR.signboard(c.width,c.height,s+62,{scale:dpr}); const g=c.getContext('2d'); g.drawImage(p,0,0);
+    const fs=30*dpr; g.font=`700 ${Math.round(fs)}px Cinzel,serif`; g.textAlign='center'; g.textBaseline='middle'; const x=c.width/2,y=c.height/2;
+    g.fillStyle='rgba(25,4,1,.85)'; g.fillText('BOSTON',x-0.5*dpr,y-0.8*dpr); g.fillStyle='rgba(255,215,185,.28)'; g.fillText('BOSTON',x+0.5*dpr,y+0.8*dpr);
+    const gg=g.createLinearGradient(0,y-fs*0.5,0,y+fs*0.5); [[0,'#fdeaa0'],[.16,'#f9d878'],[.3,'#c29037'],[.46,'#8b6424'],[.6,'#9f722b'],[.72,'#ca983d'],[.84,'#f7da7e'],[1,'#f8c661']].forEach(([o,c])=>gg.addColorStop(o,c));
+    g.fillStyle=gg; g.fillText('BOSTON',x,y); }
   { const c=swc('sw-paper'); c.getContext('2d').drawImage(X.laidPaper(c.width,c.height,s+63,{scale:dpr}),0,0); }
   { const c=swc('sw-label'), g=c.getContext('2d'); g.drawImage(desk,0,0);
     const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
