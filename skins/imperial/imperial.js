@@ -234,17 +234,31 @@
     for (let i = 0; i < 64; i++) {
       const a = i / 64 * 6.283; let k = 1; for (const [f, p, amp] of lobes) k += amp * Math.sin(a * f + p);
       k += (r() - 0.5) * 0.05;
+      k = Math.min(k, 1.18);                                       // never past the canvas
       pts.push([cx + Math.cos(a) * R * k, cy + Math.sin(a) * R * k]);
     }
     return pts;
   }
   function path(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
-  function waxSeal(size, seed, opt) {
-    opt = Object.assign({ scale: 1, on: true, wax: '#9a1f16' }, opt || {});
-    const sc = opt.scale, r = mulberry32(seed), W = Math.round(size * sc), c = canvas(W, W), g = c.getContext('2d');
+  // a silk ribbon tail from under the seal, with a V-cut end and a soft fold shade
+  function ribbonTail(g, x0, y0, x1, y1, w, col, r) {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy * w / 2, ny = ux * w / 2, v = w * 0.55;
+    g.beginPath(); g.moveTo(x0 + nx, y0 + ny); g.lineTo(x1 + nx, y1 + ny); g.lineTo(x1 - ux * v, y1 - uy * v); g.lineTo(x1 - nx, y1 - ny); g.lineTo(x0 - nx, y0 - ny); g.closePath();
+    g.save(); g.shadowColor = 'rgba(30,15,5,.45)'; g.shadowOffsetY = 0.7; g.shadowBlur = 1; g.fillStyle = col; g.fill(); g.restore();
+    const sh = g.createLinearGradient(x0 + nx, y0 + ny, x0 - nx, y0 - ny);   // across the ribbon: silk catches light in the middle
+    sh.addColorStop(0, 'rgba(0,0,0,.28)'); sh.addColorStop(0.45, 'rgba(255,255,255,.16)'); sh.addColorStop(1, 'rgba(0,0,0,.22)');
+    g.fillStyle = sh; g.fill();
+    const t = 0.45 + r() * 0.2, fx = x0 + dx * t, fy = y0 + dy * t;          // a fold across it
+    g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(fx + nx, fy + ny); g.lineTo(fx - nx * 0.8 + ux, fy - ny * 0.8 + uy); g.stroke();
+  }
+  function waxSeal(w, h, seed, opt) {
+    opt = Object.assign({ scale: 1, on: true, wax: '#9a1f16', ribbon: '#2c4a3a' }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(Math.round(w * sc), Math.round(h * sc)), g = c.getContext('2d');
     g.scale(sc, sc);
-    const cx = size / 2, cy = size / 2, R = size * 0.42, pts = sealOutline(r, R, cx, cy);
+    const R = Math.min(w, h * 0.8) * 0.33, cx = w / 2, cy = R * 1.2 + 0.5, pts = sealOutline(r, R, cx, cy);
     if (opt.on) {
+      ribbonTail(g, cx - 1, cy, cx - R * 0.95, h - 1, R * 0.5, opt.ribbon, r);
+      ribbonTail(g, cx + 1, cy, cx + R * 0.75, h - 0.5, R * 0.5, opt.ribbon, r);
       g.save(); g.shadowColor = 'rgba(30,8,2,.5)'; g.shadowOffsetX = 0.4 * sc; g.shadowOffsetY = 0.8 * sc; g.shadowBlur = 1 * sc;
       path(g, pts); g.fillStyle = opt.wax; g.fill(); g.restore();
       const body = g.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.05);
