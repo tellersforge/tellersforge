@@ -1,0 +1,12 @@
+# Medieval Hall skin: sources
+
+A great hall or scriptorium of the high and late Middle Ages. Uses ../lib/textures.js and ../imperial/imperial.js (laidPaper as vellum, deckle, waxSeal); new painters in medieval.js (TFMed).
+
+| Texture | How it is made | Sources |
+|---|---|---|
+| Rubble-stone wall | Worley cells (wider than tall) as roughly squared stones; a height map domes each stone up from the lime mortar with a rough fBm face; lit from the top left by the height map's slope (same method as the Baroque ashlar); per-stone limestone tone. Wall darkened 50% in CSS like the other skins. | Book of Shaders, Cellular noise, https://thebookofshaders.com/12/ ; Wikipedia, Rubble masonry, https://en.wikipedia.org/wiki/Rubble_masonry ; Inigo Quilez, fBm, https://iquilezles.org/articles/fbm |
+| Oak beam with iron straps | oakTable opt.oneBoard in dark aged oak; forged iron straps every ~340 px: hammer dents (Worley), lit left edge, dark right edge, two domed nail heads, shadow cast to the right. Title in Grenze Gotisch (blackletter). | Lode V., Texture Generation using Random Noise, https://lodev.org/cgtutor/randomnoise.html ; Wikipedia, Blackletter, https://en.wikipedia.org/wiki/Blackletter |
+| Vellum | laidPaper in vellum cream (#e8d9b5), chain 0, deckle, stains at 33%. | Wikipedia, Vellum, https://en.wikipedia.org/wiki/Vellum |
+| Forged iron buttons | Blackened iron plate per button: hammer dents (Worley f1), soft tone, lit upper-left and dark lower-right edges, domed rivets at each end clear of the text (opt.textW). Pale tinned lettering in CSS. | Wikipedia, Wrought iron, https://en.wikipedia.org/wiki/Wrought_iron |
+| Wool tapestry panel | Weft-faced weave: vertical warp ribs about 2 px apart (sine), wool speckle, hatching where two woad blues blend (fBm threshold plus a 2-colour hatch), madder red border with an ochre stripe. | Wikipedia, Tapestry, https://en.wikipedia.org/wiki/Tapestry |
+| Wax seals | The Georgian Study's waxSeal. | (see ../imperial/SOURCES.md) |
