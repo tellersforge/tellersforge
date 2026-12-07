@@ -178,9 +178,9 @@
         cx: x0 + lerp(0.2, 0.8, rr()) * L, cy: row.h * lerp(0.35, 1.3, rr()) * (rr() < 0.5 ? -1 : 1) + row.h / 2,
         squeeze: lerp(9, 16, rr()), spacing: lerp(6, 11, rr()),
         bend: Fbm(3, 1, 3, rr), turb: Fbm(6, 2, 4, rr),
-        // fibre sizes are set in SCREEN pixels: the finest fibre is about 2.5 screen
+        // fibre sizes are set in SCREEN pixels: the finest fibre is about 2 screen
         // pixels across, never thinner, or the lines beat against the pixel grid (moire)
-        fib: Grid(6, Math.max(8, Math.min(70, Math.round(row.h * sc / 8))), rr), fib2: Grid(30, Math.max(16, Math.min(300, Math.round(row.h * sc / 2.5))), rr),
+        fib: Grid(6, Math.max(8, Math.min(70, Math.round(row.h * sc / 4))), rr), fib2: Grid(30, Math.max(16, Math.min(300, Math.round(row.h * sc / 1.8))), rr),
         crack: opt.cracks ? Grid(3, 26, rr) : null, crackMask: opt.cracks ? Fbm(4, 2, 3, rr) : null,
         knots: []
       };
@@ -226,7 +226,7 @@
       const ring = dist / b.spacing; const fr = ring - Math.floor(ring);
       // late wood: a sharp dark band at the end of each year ring
       // the band's sharp back edge is softened over at least one screen pixel (no moire)
-      const ew = Math.min(0.3, Math.max(0.08, 1.2 / (b.spacing * sc)));
+      const ew = Math.min(0.3, Math.max(0.08, 0.7 / (b.spacing * sc)));
       const late = sstep(0.55, 1 - ew, fr) * (1 - sstep(1 - ew, 1.0, fr));
       // (old note: fibres followed only the bend, so they crossed the arched ring lines)
       // fibres run along the year rings themselves (read from the ring distance),
