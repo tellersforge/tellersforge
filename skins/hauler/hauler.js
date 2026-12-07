@@ -13,6 +13,8 @@
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
   const sstep = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  // a proper integer hash per screen pixel (mixes the bits, so no blocky pattern), -0.5..0.5
+  const pxNoise = (X, Y) => { let n = Math.imul(X, 0x27d4eb2d) ^ Math.imul(Y + 0x9e37, 0x165667b1); n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296 - 0.5; };
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
   // =====================================================================
@@ -44,7 +46,7 @@
       // the flat mat between studs is matte (Danny): low contrast, a little darker
       const gc = lerp(0.45, 1, h);
       k += (scuff(u, v) - 0.5) * 0.08 * gc;                    // faint scuffs
-      k += ((Math.imul(X * 73856093 ^ Y * 19349663, 1) >>> 0) / 4294967296 - 0.5) * 0.07 * gc; // matte grain, one screen pixel
+      k += pxNoise(X, Y) * 0.07 * gc; // matte grain, one screen pixel
       k *= lerp(0.84, 1, h);
       let col = [B[0] * k, B[1] * k, B[2] * k];
       const dust = sstep(0.42, 0.85, dustN(u, v)) * (1 - h) * 0.22 + (1 - h) * 0.03;
