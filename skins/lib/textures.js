@@ -172,6 +172,7 @@
         squeeze: lerp(9, 16, rr()), spacing: lerp(6, 11, rr()),
         bend: Fbm(3, 1, 3, rr), turb: Fbm(6, 2, 4, rr),
         fib: Grid(6, 70, rr), fib2: Grid(30, 300, rr),
+        crack: opt.cracks ? Grid(3, 26, rr) : null, crackMask: opt.cracks ? Fbm(4, 2, 3, rr) : null,
         knots: []
       };
       if (rr() < 0.6) b.knots.push({ x: x0 + lerp(0.15, 0.85, rr()) * L, y: row.h * lerp(0.25, 0.75, rr()), R: lerp(5, 11, rr()) });
@@ -219,6 +220,12 @@
           const dx = (px - k.x) / 1.35, dy = ly - k.y, kd = Math.sqrt(dx * dx + dy * dy) / k.R;
           if (kd < 2.2) { const kr = Math.sin(kd * 9) * 0.5 + 0.5; t -= (1 - sstep(0.2, 2.2, kd)) * (0.45 + kr * 0.25); }
         }
+        // drying cracks (weathered wood): a thin dark line wherever a slow
+        // noise along the grain crosses its middle value, only in patches
+        if (b.crack) {
+          const cv = Math.abs(b.crack(u, gy / row.h) - 0.5), line = 1 - sstep(0, 0.012 * opt.cracks, cv);
+          t -= line * sstep(0.5, 0.68, b.crackMask(u, v)) * 0.55;
+        }
         // board is slightly rounded: darker near its long edges
         const edge = Math.min(ly, row.h - ly) / row.h; t -= (1 - sstep(0, 0.18, edge)) * 0.18;
         // dirt soaked into the rough ends
@@ -235,6 +242,16 @@
       }
     }
     g.putImageData(im, 0, 0);
+    // nails: two heads near each board end, dark iron with a rust halo
+    if (opt.nails) for (const row of rows) for (const b of row.boards) for (const nx of [b.x0 + 20, b.x1 - 20]) for (const f of [0.3, 0.7]) {
+      const x = nx + (r() - 0.5) * 6, y = row.top + row.h * f + (r() - 0.5) * 8;
+      const halo = g.createRadialGradient(x, y + 3, 1, x, y + 6, 22);
+      halo.addColorStop(0, 'rgba(110,52,18,.35)'); halo.addColorStop(1, 'rgba(110,52,18,0)');
+      g.fillStyle = halo; g.fillRect(x - 24, y - 20, 48, 52);
+      const hd = g.createRadialGradient(x - 1.2, y - 1.2, 0.3, x, y, 4.2);
+      hd.addColorStop(0, '#8a7a68'); hd.addColorStop(0.5, '#3b3129'); hd.addColorStop(1, '#14100c');
+      g.fillStyle = hd; g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fill();
+    }
     // vignette: warm light in the middle, dark at the edges
     const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.72);
     vg.addColorStop(0, 'rgba(255,200,140,0.06)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
