@@ -60,12 +60,12 @@
   //    from small cells. The ridges are lit from the left.
   // =====================================================================
   function corrugated(W, H, seed, opt) {
-    opt = Object.assign({ pitch: 22, rust: 0.52, metal: '#8e918c', rustLight: '#93603c', rustDark: '#523726' }, opt || {});
+    opt = Object.assign({ pitch: 22, rust: 0.52, scale: 1, metal: '#8e918c', rustLight: '#9c5a2e', rustDark: '#4e2f1d' }, opt || {});
     const r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const blotch = Fbm(4, 2, 5, r), streak = Grid(Math.round(W / 6), 3, r), spangle = Cells(Math.round(W / 34), Math.round(H / 34), 1, r);
-    const pits = Cells(Math.round(W / 7), Math.round(H / 7), 1, r), rtone = Fbm(8, 4, 4, r), dirt = Fbm(6, 3, 3, r), dens = Fbm(10, 5, 4, r);
+    const S = opt.scale, blotch = Fbm(4, 2, 5, r), streak = Grid(Math.round(W / 6 / S), 3, r), spangle = Cells(Math.round(W / 34 / S), Math.round(H / 34 / S), 1, r);
+    const pits = Cells(Math.round(W / 7 / S), Math.round(H / 7 / S), 1, r), rtone = Fbm(8, 4, 4, r), dirt = Fbm(6, 3, 3, r), dens = Fbm(10, 5, 4, r);
     const M = hex(opt.metal), RL = hex(opt.rustLight), RD = hex(opt.rustDark);
-    const per = W / Math.round(W / opt.pitch); // whole number of ridges per tile
+    const per = W / Math.round(W / (opt.pitch * S)); // whole number of ridges per tile
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const u = x / W, v = y / H, i = (y * W + x) * 4;
       const ph = 2 * Math.PI * x / per, valley = 0.5 - 0.5 * Math.sin(ph); // 1 in the valley
@@ -77,15 +77,19 @@
       const m = blotch(u, v) * 0.75 + (streak(u, v) - 0.5) * 0.5 + valley * 0.12 + sstep(0.7, 1, v) * 0.08;
       // rust is a stain, not paint: its strength varies patch to patch, so
       // the metal shows through, and its colour is kept dull
-      const rust = sstep(opt.rust, opt.rust + 0.1, m) * lerp(0.35, 0.85, dens(u, v));
+      const rust = sstep(opt.rust, opt.rust + 0.1, m) * lerp(0.675, 0.925, dens(u, v));
       if (rust > 0) {
-        let rc = mix3(RD, RL, clamp01(rtone(u, v) * 1.4 - 0.2));
+        // speckled, not painted: each screen pixel is either a grain of rust
+        // or (mostly) metal, chosen at random with the rust amount as the odds;
+        // a light even tint underneath ties the speckles together
+        const grain = r() < rust ? 1 : 0;
+        let rc = mix3(RD, RL, clamp01(rtone(u, v) * 1.4 - 0.2 + (r() - 0.5) * 0.5));
         const p = pits(u, v); if (p.f1 < 0.12) rc = mix3(rc, [40, 24, 14], (1 - p.f1 / 0.12) * 0.6);
-        col = mix3(col, rc, rust);
+        col = mix3(col, rc, rust * 0.35 + grain * 0.6);
       }
       // the rim of each rust patch is darker (wet edge)
       const rim = sstep(opt.rust - 0.03, opt.rust, m) * (1 - sstep(opt.rust, opt.rust + 0.03, m));
-      col = col.map(ch => ch * (1 - rim * 0.12));
+      col = col.map(ch => ch * (1 - rim * 0.18));
       const n = (r() - 0.5) * 6;
       d[i] = col[0] * light + n; d[i + 1] = col[1] * light + n; d[i + 2] = col[2] * light + n; d[i + 3] = 255;
     }

@@ -234,7 +234,7 @@ async function paint(s){
   const t0=performance.now();
   drawQR(s); dressCards(s); dressButtons(s); await wait();
   const card=X.manila(512,s+11); root.setProperty('--tx-card',`url(${url(card,true)})`); fit(card,'sw-card',1); await wait();
-  const steel=X.corrugated(512,192,s+91); root.setProperty('--tx-steel',`url(${url(steel,true)})`); fit(steel,'sw-steel',1); await wait();
+  const dp=window.devicePixelRatio||1, steel=X.corrugated(Math.round(512*dp),Math.round(192*dp),s+91,{scale:dp}); root.setProperty('--tx-steel',`url(${url(steel,true)})`); {const c=document.getElementById('sw-steel');c.width=Math.round(c.clientWidth*dp);c.height=Math.round(170*dp);fit(steel,'sw-steel',1);} await wait();
   const en=X.enamel(512,256,s+47); root.setProperty('--tx-enamel',`url(${url(en,true)})`); fit(en,'sw-enamel',1); await wait();
   // paint the wall at the screen's real resolution (window size x pixel ratio), so it is never stretched
   const dpr=window.devicePixelRatio||1, W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
