@@ -15,3 +15,4 @@ Round 2 (Danny): the velvet read as a CG render of red clouds; crush contrast cu
 Round 3 (Danny asked which country; Dresden, Saxony): wall moved from walnut to cut Elbe sandstone ashlar (TFBar.ashlar: 92 px courses, blocks about 200-300 px, thin lime joints, per-block tone, sand grain, faint tooling, rare iron bands, lit/shadowed arrises). Walnut painter kept.
 Round 4 (Danny: stone in the Lake Constance region carried far more relief than American brick): ashlar now has relief from a height map: ragged bevelled edges (7 px), a rough tooled face (fBm, about 14 px of depth), recessed shadowed joints, lit from the top left by the height map's slope (opt.relief to scale it).
 Round 5: relief lighting was inverted (Danny); slope sign fixed so block faces rise toward the light (lit upper-left bevels, shadowed lower-right).
+Round 6 (Danny: more stone mass than mortar): joints cut to a 1 px hairline, bevel 5 px; ashlar was fitted tight with joints of a few millimetres.

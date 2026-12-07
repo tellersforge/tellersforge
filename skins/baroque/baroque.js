@@ -37,7 +37,7 @@
     opt = Object.assign({ scale: 1, stone: '#a99878', dark: '#857359', iron: '#8e6338', joint: '#c4b89e', relief: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc, S = hex(opt.stone), D = hex(opt.dark), Fe = hex(opt.iron), J = hex(opt.joint);
-    const BH = 92, BL = 230, JW = 3, BEV = 7;
+    const BH = 92, BL = 230, JW = 1, BEV = 5;           // ashlar is fitted tight: a hairline joint, the edges worked back in a bevel
     const tone = Fbm(Math.max(3, Math.round(cw / 160)), Math.max(3, Math.round(ch / 160)), 5, r), band = Fbm(Math.max(3, Math.round(cw / 90)), Math.max(3, Math.round(ch / 90)), 3, r);
     const rough = Fbm(Math.max(8, Math.round(cw / 26)), Math.max(8, Math.round(ch / 26)), 5, r);   // the tooled, rock-like face
     const rowOff = [], rowLen = []; for (let k = 0; k < Math.ceil(ch / BH) + 2; k++) { rowOff.push(r() * BL); rowLen.push(BL * (0.85 + r() * 0.35)); }
