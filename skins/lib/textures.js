@@ -181,6 +181,7 @@
         // fibre sizes are set in SCREEN pixels: the finest fibre is about 1 screen
         // pixels across, never thinner, or the lines beat against the pixel grid (moire)
         fib: Grid(6, Math.max(8, Math.min(70, Math.round(row.h * sc / 2))), rr), fib2: Grid(30, Math.max(16, Math.min(300, Math.round(row.h * sc / 0.9))), rr),
+        tarS: opt.pitch ? Fbm(10, 3, 4, rr) : null, tarD: opt.pitch ? Cells(14, 3, 1, rr) : null,
         crack: opt.cracks ? Grid(3, 26, rr) : null, crackMask: opt.cracks ? Fbm(4, 2, 3, rr) : null,
         knots: []
       };
@@ -323,6 +324,17 @@
         const endD = Math.min(lx, len - lx); t -= (1 - sstep(0, 40, endD)) * 0.3;
         t = clamp01(t);
         let R = lerp(D[0], L[0], t) * b.hue, G = lerp(D[1], L[1], t) * b.hue, B = lerp(D[2], L[2], t);
+        // tar stains beside the seams (opt.pitch): hot pitch spilled and smeared
+        // when the seams were payed, then scraped off, leaving a dark, warm stain
+        // soaked into the wood: patchy along the seam, fading away from it, with
+        // the odd drop a little further out
+        if (b.tarS) {
+          const sd = Math.min(eT, eB) - GW, su = lx / len, sv = ly / row.h;
+          const smear = sstep(0.38, 0.6, b.tarS(su, sv)) * (1 - sstep(0, 10 + 12 * b.tarS(su * 3, 0.5), sd));
+          const dr = b.tarD(su, sv), drop = (1 - sstep(0.06, 0.09, dr.f1)) * (dr.id > 0.72 ? 1 : 0) * (1 - sstep(6, 26, sd));
+          const ta = Math.min(0.8, smear * 0.7 + drop * 0.7);
+          if (ta > 0) { R = lerp(R, 34, ta); G = lerp(G, 24, ta); B = lerp(B, 14, ta); }
+        }
         // bevel: lit top edge, shaded bottom edge
         if (eT < 3.2) { R += 26; G += 17; B += 10; }
         if (eB < 3.2) { R *= 0.5; G *= 0.5; B *= 0.5; }
