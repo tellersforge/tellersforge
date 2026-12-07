@@ -176,7 +176,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 const T = window.TFTex, X = window.TFTrade;
 const root = document.documentElement.style;
 const SW = [
-  {id:'wall', name:'Plaster over brick', how:'An old lime plaster wall over colonial red brick. A few patches of plaster have fallen away and the brick shows through. The plaster is thick, so it casts a shadow onto the brick along the edges away from the light and catches a thin light lip on the lit side, and crumbs of plaster cling to the brick near the edges. The plaster itself: trowel sweeps, a thin uneven wash, hairline cracks.',
+  {id:'wall', name:'Timber frame', how:'A half-timbered wall: hewn oak posts, rails and a few diagonal braces, each panel filled with brick and plastered over. A few patches of plaster have fallen away and the brick shows through, with a broken plaster edge dark on the side away from the light and lit on the side facing it. The timbers stand proud of the plaster: they cast a short shadow onto it and the plaster has shrunk back from the wood in a thin crack. The oak: streaks and fibres along each member, long drying checks, hewn edges that wander, lit arris toward the light.',
    src:[['Wikipedia, Brickwork: Flemish bond','https://en.wikipedia.org/wiki/Brickwork#Flemish_bond'],['Book of Shaders, Patterns (offset rows of bricks)','https://thebookofshaders.com/09/'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'chest', name:'Tea-chest header', how:'The side of a pine tea chest: pale deal boards (the plank wood from the first skin in light pine). The title is stencilled on like a shipping mark in red-brown, worn by a noise mask so the paint is patchy where the brush ran dry.',
    src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
@@ -240,7 +240,7 @@ async function paint(s){
   root.setProperty('--tx-board',`url(${url(X.teaChest(bw,bh,s+61,{scale:dpr}),true)})`);
   const h1=bar.querySelector('h1'); h1.style.setProperty('--tx-mask',`url(${url(X.stencilMask(Math.round(h1.offsetWidth*dpr),Math.round(h1.offsetHeight*dpr),s+66,{scale:dpr}),false)})`); await wait();
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
-  const wall=X.fallenPlaster(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(wall,true)})`);
+  const wall=X.timberFrame(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(wall,true)})`);
   fit(wall,'sw-wall');
   { const c=swc('sw-chest'), g=c.getContext('2d'); g.drawImage(X.teaChest(c.width,c.height,s+62,{scale:dpr}),0,0);
     const m=X.stencilMask(c.width,c.height,s+67,{scale:dpr}), t=document.createElement('canvas'); t.width=c.width; t.height=c.height; const tg=t.getContext('2d');

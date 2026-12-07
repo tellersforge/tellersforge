@@ -152,6 +152,86 @@
     return c;
   }
 
+  // 1e. TIMBER FRAME WITH BRICK FILL (whole screen), Danny's idea: a
+  //    half-timbered wall. Hewn oak posts, rails and a few diagonal braces
+  //    make the frame; each panel between them is filled with brick
+  //    (nogging) and plastered over, and the plaster has fallen away in
+  //    places to show the brick (the fallenPlaster painter). The timbers stand
+  //    a little proud of the plaster, so they cast a short shadow onto it on
+  //    the side away from the light (light from the top left), and the
+  //    plaster has shrunk back from the wood in a thin dark crack. Timber:
+  //    weathered oak, grain and colour streaks along each member, a few long
+  //    drying checks, adze-hewn edges that wander a pixel or two, lit arris
+  //    on the edge facing the light, darker arris on the other.
+  function timberFrame(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, bay: 250, row: 330, amount: 0.25, oak: '#6e5640', oakDark: '#3e2e20' }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed + 77), cw = W / sc, ch = H / sc;
+    const c = fallenPlaster(W, H, seed, { scale: sc, amount: opt.amount }), g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data;
+    const OAK = hex(opt.oak), DARK = hex(opt.oakDark);
+    // --- layout in page px: members are segments with a half width
+    const M = [], nb = Math.max(2, Math.round(cw / opt.bay)), nr = Math.max(1, Math.round(ch / opt.row));
+    const off = (r() - 0.5) * opt.bay * 0.4, bw = cw / nb;
+    const xs = []; for (let i = -1; i <= nb + 1; i++) xs.push(i * bw + off + (r() - 0.5) * 18);
+    const ys = []; for (let j = 0; j <= nr; j++) ys.push(j === 0 ? -40 : j === nr ? ch + 40 : j * ch / nr + (r() - 0.5) * 30);
+    const add = (x0, y0, x1, y1, hw, kind) => M.push({ x0, y0, x1, y1, hw, kind, len: Math.hypot(x1 - x0, y1 - y0),
+      s: Fbm(6, 2, 4, r), w: Fbm(8, 1, 3, r), fib: Fbm(40, 24, 3, r), checks: [0, 1, 2].map(() => ({ v: (r() - 0.5) * 1.3, a: r(), b: r(), on: r() < 0.6 })), tone: 0.85 + r() * 0.3 });
+    // braces first (posts and rails cut over their ends), then rails, then posts
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
+      if (r() > 0.32) continue;
+      const lx = xs[i] + 19, rx = xs[i + 1] - 19, ty = j === 0 ? -30 : ys[j] + 16, by = j + 1 === ys.length - 1 ? ch + 30 : ys[j + 1] - 16;
+      if (by - ty < 120) continue;
+      if (r() < 0.5) add(lx, by, rx, ty, 13, 2); else add(lx, ty, rx, by, 13, 2);
+    }
+    for (let j = 1; j < ys.length - 1; j++) add(-20, ys[j], cw + 20, ys[j] + (r() - 0.5) * 6, 16, 1);
+    for (let i = 0; i < xs.length; i++) add(xs[i], -20, xs[i] + (r() - 0.5) * 6, ch + 20, 19, 0);
+    for (const m of M) { const p = m.hw + 4; m.bx0 = Math.min(m.x0, m.x1) - p; m.bx1 = Math.max(m.x0, m.x1) + p; m.by0 = Math.min(m.y0, m.y1) - p; m.by1 = Math.max(m.y0, m.y1) + p;
+      m.ux = (m.x1 - m.x0) / m.len; m.uy = (m.y1 - m.y0) / m.len; m.lit = (-m.uy) * -1 + m.ux * -1 > 0 ? 1 : -1; }   // which side faces the top-left light
+    // --- mask: index of the top member covering each physical pixel, plus its (u, v)
+    const id = new Int16Array(W * H).fill(-1), U = new Float32Array(W * H), V = new Float32Array(W * H);
+    const inside = (m, px, py) => { const dx = px - m.x0, dy = py - m.y0, u = dx * m.ux + dy * m.uy, v = -dx * m.uy + dy * m.ux;
+      if (u < 0 || u > m.len) return null; const hw = m.hw + (m.w(u / m.len, 0.3) - 0.5) * 2.6 + (m.w(u / m.len, 0.7) - 0.5) * 1.2 * Math.sign(v);
+      return Math.abs(v) <= hw ? [u, v, hw] : null; };
+    const HW = new Float32Array(W * H);
+    M.forEach((m, k) => {
+      const X0 = Math.max(0, Math.floor(m.bx0 * sc)), X1 = Math.min(W - 1, Math.ceil(m.bx1 * sc)), Y0 = Math.max(0, Math.floor(m.by0 * sc)), Y1 = Math.min(H - 1, Math.ceil(m.by1 * sc));
+      for (let Y = Y0; Y <= Y1; Y++) for (let X = X0; X <= X1; X++) {
+        const q = inside(m, X / sc, Y / sc); if (!q) continue;
+        const i = Y * W + X; id[i] = k; U[i] = q[0]; V[i] = q[1]; HW[i] = q[2];
+      }
+    });
+    const sh = Math.round(2.6 * sc), gap = Math.max(1, Math.round(0.9 * sc));
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = Y * W + X, o = i * 4, k = id[i];
+      if (k < 0) {
+        // plaster or brick beside the frame: shrinkage crack, then the timber's shadow
+        let f = 1;
+        for (const [ox, oy] of [[gap, 0], [-gap, 0], [0, gap], [0, -gap]]) { const xx = X + ox, yy = Y + oy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && id[yy * W + xx] >= 0) { f = 0.5; break; } }
+        if (f === 1) for (let s2 = 1; s2 <= sh; s2++) { const xx = X - s2, yy = Y - s2; if (xx >= 0 && yy >= 0 && id[yy * W + xx] >= 0) { f = 0.62 + 0.3 * s2 / sh; break; } }
+        if (f < 1) { d[o] *= f; d[o + 1] *= f; d[o + 2] *= f; }
+        continue;
+      }
+      const m = M[k], u = U[i], v = V[i], hw = HW[i], vn = v / hw;
+      const streak = m.s(u / 900, (vn + 1) * 0.5), fine = m.s(u / 160 + 0.37, (vn + 1) * 0.5 * 3);
+      let t = clamp01(0.35 + (streak - 0.5) * 1.4 + (fine - 0.5) * 0.6) ;
+      let col = [lerp(DARK[0], OAK[0], t), lerp(DARK[1], OAK[1], t), lerp(DARK[2], OAK[2], t)];
+      let kf = m.tone * (1 + pxNoise(X, Y, seed) * 0.12 + pxNoise(X >> 1, (u * 0.3) | 0, seed + k) * 0.06);
+      // grain lines along the length
+      const vv = v + (m.s(u / 500, 0.5) - 0.5) * 10;                         // grain drifts slowly across the member
+      const fib = m.fib((u / 900) % 1, ((vv / 60) % 1 + 1) % 1);               // long fibres: stretched along, fine across
+      kf *= 1 + (fib - 0.5) * 0.5;
+      const gl = Math.sin(vv * 1.3 + fib * 4); kf *= 1 - sstep(0.7, 1, gl) * 0.16;
+      // drying checks: long thin dark splits along the grain
+      for (const ck of m.checks) if (ck.on) { const cu = u / m.len, a = Math.min(ck.a, ck.b), b = Math.max(ck.a, ck.b);
+        if (cu > a && cu < b && Math.abs(v - ck.v * hw) < 0.55 + 0.4 * sstep(0, 0.1, Math.min(cu - a, b - cu))) kf *= 0.45; }
+      // rounded hewn arris: lit on the side facing the light, dark on the other
+      const e = hw - Math.abs(v), side = Math.sign(v) === m.lit ? 1 : -1;
+      if (e < 2.2) kf *= side > 0 ? 1 + (1 - e / 2.2) * 0.32 : 1 - (1 - e / 2.2) * 0.45;
+      d[o] = col[0] * kf; d[o + 1] = col[1] * kf; d[o + 2] = col[2] * kf;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
   // 2. TEA-CHEST HEADER (its own size): the side of a pine tea chest, pale
   //    deal boards (the shared plank wood in light pine), dusty. The shipping
   //    marks are stencilled in CSS and worn with a noise mask (stencilMask).
@@ -283,5 +363,5 @@
     return c;
   }
 
-  global.TFTrade = { limewash, brick, washedBrick, fallenPlaster, teaChest, stencilMask, cane, milkPaint, pewter, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
+  global.TFTrade = { limewash, brick, washedBrick, fallenPlaster, timberFrame, teaChest, stencilMask, cane, milkPaint, pewter, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
 })(window);
