@@ -72,15 +72,13 @@ h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;font-weight:600;margin:0;l
 input.find{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(255,255,255,.35);border:0;border-radius:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,.45);padding:7px 8px;width:min(320px,100%)}
 input.find:focus{outline:2px solid var(--amber)}
 
-/* lifted section: an edge-lit smoked acrylic display. Light enters at the
-   top and bottom edges and glows through the acrylic, fading toward the middle. */
-.display{margin-top:16px;padding:14px 18px 16px;border-radius:3px;color:#e7f0f2;position:relative;
-  background:var(--tx-frost),
-    linear-gradient(180deg,rgba(170,215,232,.42) 0%,rgba(120,170,190,.10) 18%,rgba(0,0,0,0) 40%,rgba(0,0,0,0) 70%,rgba(120,170,190,.12) 88%,rgba(170,215,232,.36) 100%),
-    linear-gradient(180deg,#2b363b,#1b2226);
-  background-size:256px 256px,auto,auto;
-  box-shadow:inset 0 2px 0 rgba(225,245,250,.85),inset 0 -2px 0 rgba(225,245,250,.6),inset 0 0 0 1px rgba(190,220,230,.35),0 0 0 2px #1a1e21,0 0 14px rgba(170,215,232,.28),0 1px 0 3px rgba(255,255,255,.35)}
-.display h3{color:#f1f6f7;text-shadow:0 0 6px rgba(190,225,240,.6)}
+/* lifted section: a black screen set into the panel. The glass is painted
+   for the screen's own size (never a repeating tile), near black, with only
+   a faint light along its top edge. */
+.display{margin-top:16px;padding:14px 18px 16px;border-radius:3px;color:#dfe8ea;position:relative;
+  background:linear-gradient(180deg,rgba(170,210,225,.10),rgba(0,0,0,0) 14%),var(--tx-scr,none) 0 0/100% 100% no-repeat,#0b0e10;
+  box-shadow:inset 0 1px 0 rgba(200,225,235,.35),inset 0 0 0 1px rgba(150,180,190,.18),0 0 0 2px #15181a,0 1px 0 3px rgba(255,255,255,.35)}
+.display h3{color:#eef4f5;text-shadow:0 0 5px rgba(190,225,240,.4)}
 .stats{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center}
 .stats b{font:400 16px "Share Tech Mono",monospace;white-space:nowrap;color:#f3e3c4;text-shadow:0 0 6px rgba(240,180,90,.45)}
 .pm{display:flex;gap:6px}.pm .btn{width:34px;min-height:30px;padding:0;font-size:18px}
@@ -192,7 +190,7 @@ const SW = [
    src:[['Purdy, Brushed aluminum (gradient, noise, motion blur)','https://purdy.gatech.edu/wp-content/uploads/2012/07/brushed_aluminum.pdf'],['Scratched and brushed surfaces (JediKnight.net, ModDB mirror)','https://www.moddb.com/tutorials/scratched-and-brushed-surfaces-embossed-effects']]},
   {id:'hazard', name:'Worn hazard paint', how:'Diagonal stripes from a repeating pattern, painted over dark brushed steel. One wear noise and a threshold take the paint off, more along the band edges where it gets knocked, with a thin dark rim where the paint layer ends.',
    src:[['Book of Shaders, Patterns','https://thebookofshaders.com/09/'],['Procedural wear from A to Z in Blender (one shared wear mask)','https://docs.google.com/document/u/2/d/1fWaorEppgDpnP08XbTKipR7S0JdARZgoMI9ApmCmBa4/mobilebasic'],['Substance 3D Painter, Metal Edge Wear','https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/effects/generators/metal-edge-wear']]},
-  {id:'frost', name:'Frosted backlit acrylic', how:'Milky frosted acrylic keys with a lamp behind each one: brightest in the middle, falling off to the edges, a bright line on the polished edge and a little light spilling round the key. The frosting is a soft cloud plus a faint one-pixel grain. The hero display is smoked acrylic lit from its top and bottom edges.',
+  {id:'frost', name:'Frosted backlit acrylic', how:'Milky frosted acrylic keys with a lamp behind each one: brightest in the middle, falling off to the edges, a bright line on the polished edge and a little light spilling round the key. The frosting is a soft cloud plus a faint one-pixel grain. The hero card is a black screen, painted for its own size so nothing repeats.',
    src:[['Josh W. Comeau, Next-level frosted glass with backdrop-filter','https://www.joshwcomeau.com/css/backdrop-filter/'],['web.dev, backdrop-filter','https://web.dev/articles/backdrop-filter']]}
 ];
 document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div class="face sw-face"><canvas id="sw-${s.id}" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:13px">Sources: ${s.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
@@ -217,6 +215,10 @@ function dressPlates(seed){
     const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
     const c=X.aluminium(w,h,seed*29+i*131,{scale:dpr});
     f.style.setProperty('--tx-plate',`url(${url(c,true)})`);
+  });
+  document.querySelectorAll('.display').forEach((el,i)=>{
+    const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
+    el.style.setProperty('--tx-scr',`url(${url(X.screen(w,h,seed*7+i),true)})`);
   });
 }
 let busy=false, seed=1207;

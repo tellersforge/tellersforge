@@ -156,11 +156,27 @@
     for (let k = 0; k < W * H; k++) {
       const i = k * 4, v = r(), x = k % W, y = (k / W) | 0, cl = cloud(x / W, y / H);
       d[i] = d[i + 1] = d[i + 2] = 255;
-      d[i + 3] = Math.round(Math.abs(v - 0.5) * 2 * 10 + sstep(0.4, 0.75, cl) * 18); // faint one-pixel grain + milky cloud
+      d[i + 3] = Math.round(Math.abs(v - 0.5) * 2 * 12 + sstep(0.4, 0.75, cl) * 3); // faint one-pixel grain; clouds kept tiny so the tile never shows a repeat
     }
     g.putImageData(im, 0, 0);
     return c;
   }
 
-  global.TFHaul = { deckMat, aluminium, hazard, frost };
+  // =====================================================================
+  // 5. DARK SCREEN GLASS (painted at each display's own size, never tiled)
+  //    A switched-on black panel: near black, the faintest one-pixel grain
+  //    so it isn't dead flat, and a soft falloff toward the corners.
+  // =====================================================================
+  function screen(W, H, seed) {
+    const r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, u = X / W - 0.5, v = Y / H - 0.5;
+      const k = 1 - Math.min(1, (u * u + v * v) * 1.4) * 0.35 + (r() - 0.5) * 0.12;
+      d[i] = 11 * k; d[i + 1] = 14 * k; d[i + 2] = 16 * k; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  global.TFHaul = { deckMat, aluminium, hazard, frost, screen };
 })(window);
