@@ -15,7 +15,7 @@ Every texture is painted in code at load time from noise. No picture files.
 | [Baroque Court](baroque/) | 18th century, Central Europe (from Georgian Study) | Elbe sandstone ashlar wall, cream stucco frieze with gilt mouldings and gilt Fraktur title, laid paper, Meissen-style porcelain buttons, crimson velvet hero card in gold braid, wax seals | Approved 2026-12-07 |
 | [Medieval Hall](medieval/) | Middle Ages | coursed rubble-stone wall with sandy lime mortar, oak beam with beaten wrought-iron straps, vellum, beaten wrought-iron buttons with struck silver letters, wool tapestry hero card, wax seals | Approved 2026-12-07 |
 | [Investigator's Office](office/) | 1920s (cosmic horror) | damask wallpaper with water stains, frosted glass door panel with gilt letters, typing bond, typewriter key buttons, manila case folder hero card, Bakelite pilot lamps | Approved 2026-12-07 |
-| [Gothic Haven](gothic/) | Modern day (gothic horror) | black marble, black lacquer band with silver beads, ivory mourning card, garnet cabochon buttons, black leather hero card, candles | First preview 2026-12-07 |
+| [Gothic Haven](gothic/) | Modern day (gothic horror) | black marble, black lacquer band with silver beads, ivory mourning card, garnet cabochon buttons, maroon leather hero card, candles | Approved 2026-12-07 |
 
 In the Story Guide app (2026-12-07): all three skins are built in. The app uses Kotlin copies of these painters (`story-guide-screen/shared/src/commonMain/kotlin/org/tellersforge/screen/skin/`), checked pixel by pixel against the JavaScript; its browser page uses the JavaScript files here as they are. **Keep the two in step:** when a painter here changes, change its Kotlin copy too.
 

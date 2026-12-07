@@ -15,3 +15,5 @@ Setting: an old city house kept by something that never sees the sun; the modern
 
 Fonts: Pirata One (title), Cormorant SC (headings), Cormorant Garamond (body). Google Fonts, OFL.
 - Polished marble reflects the room (Danny): a soft blurred window with cross bars and a broad glare, added under the veins (then doubled in strength, Danny); each slab has a slightly different tilt, so the reflection jumps a little at every joint.
+
+Approved by Danny 2026-12-07 ("lock it. we may decide to modify this if players give feedback").
