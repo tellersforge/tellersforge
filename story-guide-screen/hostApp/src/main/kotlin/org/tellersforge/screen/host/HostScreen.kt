@@ -6,7 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -119,8 +123,20 @@ fun HostScreen(
             Column(Modifier.fillMaxSize()) {
                 SkinHeader("Teller's Forge Story Guide", when (status) { is HostStatus.Hosting -> status.gameName; is HostStatus.Problem -> status.gameName })
                 val gap = if (skin == SkinId.Plain) 16.dp else 22.dp
-                Row(Modifier.fillMaxSize().padding(gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    Panel("join", Modifier.width(320.dp).fillMaxHeight()) {
+                // Columns that fit the window: the side columns give up width first, and the middle
+                // never gets narrower than MIN_MAIN (below that, the whole row scrolls sideways).
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                val room = maxWidth - gap * (if (aiPanel != null) 4 else 3)
+                val joinW = (room * 0.26f).coerceIn(250.dp, 320.dp)
+                val aiW = if (aiPanel != null) (room * 0.28f).coerceIn(300.dp, 360.dp) else 0.dp
+                val narrow = room - joinW - aiW < MIN_MAIN
+                val rowWidth = if (narrow) joinW + aiW + MIN_MAIN + gap * (if (aiPanel != null) 4 else 3) else maxWidth
+                Row(
+                    Modifier.then(if (narrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
+                        .width(rowWidth).fillMaxHeight().padding(gap),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    Panel("join", Modifier.width(joinW).fillMaxHeight()) {
                         JoinPanel(status, card, paused, actions)
                         Divider()
                         SeatPanel(seats, game.heroes, actions)
@@ -134,7 +150,8 @@ fun HostScreen(
                         game.heroes.forEach { HeroCard(it, actions) }
                         Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
                     }
-                    if (aiPanel != null) Panel("ai", Modifier.width(360.dp).fillMaxHeight()) { aiPanel() }
+                    if (aiPanel != null) Panel("ai", Modifier.width(aiW).fillMaxHeight()) { aiPanel() }
+                }
                 }
             }
         }
@@ -171,6 +188,7 @@ private fun JoinPanel(status: HostStatus, card: GameCard, paused: Boolean, actio
 
 /** Every phone with a seat. Click "Hero:" to give that seat the next hero (or none). */
 /** Which story is open, its licence and credits, and a button to open another story zip. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, skin: SkinId, picked: Boolean, actions: HostActions) {
     Title("Story")
@@ -189,12 +207,13 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
     message?.let { Small(it, Look.Accent) }
     // The look: set by the story's Skin line; the Story Guide can switch it for this game.
     Small("Look: ${skin.label} (${skin.era})" + if (picked) ", picked here" else if (story != null) ", from the story" else "", Look.Muted)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Button("Next look  ›") { actions.setSkin(skin.next()) }
         if (picked) Button("Use the story's look") { actions.setSkin(null) }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, actions: HostActions) {
     Heading("Seats")
@@ -202,7 +221,7 @@ private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, actions: HostAction
     seats.sortedBy { it.number }.forEach { seat ->
         val hero = heroes.firstOrNull { it.id == seat.heroId }
         Small("Seat ${seat.number}: ${seat.deviceName}${if (seat.table) " · Table screen" else ""}", Look.Text)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!seat.table) {
                 Button("Hero: ${hero?.name ?: "none"}  ›") {
                     // Cycle: none → first hero → second hero → … → none.
@@ -333,3 +352,6 @@ private fun QrPicture(text: String) {
         }
     }
 }
+
+/** The middle column (requests, combat, hero cards) is never squeezed below this. */
+private val MIN_MAIN = 460.dp

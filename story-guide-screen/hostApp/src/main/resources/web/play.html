@@ -58,10 +58,10 @@
     background: radial-gradient(ellipse at center,transparent 58%,rgba(115,70,25,.30) 100%), linear-gradient(160deg,hsla(42,55%,87%,.22),hsla(38,63%,78%,.30)),
       var(--tx-grain), var(--tx-sheet), #e7d9b4; background-size: auto,auto,256px,2560px,auto; box-shadow: inset 0 0 14px rgba(105,62,18,.38); }
   body[data-skin="tavern-table"] .hero { padding: 16px 18px; background-color: #efe3c2; background-position: 0 0,0 0,-300px -200px,-700px -500px,0 0; }
-  body[data-skin="tavern-table"] button { font: 600 16px/1 Alegreya, Georgia, serif; color: #2a1a08; min-height: 40px; border-radius: 4px;
-    background: linear-gradient(180deg,rgba(255,250,225,.5) 0%,rgba(255,246,205,.35) 38%,rgba(255,240,190,.05) 47%,rgba(35,22,0,.4) 53%,rgba(35,22,0,.15) 75%,rgba(255,235,170,.2) 100%),
-      linear-gradient(100deg,transparent 20%,rgba(255,252,235,.28) 42%,transparent 60%), var(--tx-brass), #b8973f; background-size: auto,auto,512px 256px,auto;
-    text-shadow: 0 1px 0 rgba(255,235,180,.45); box-shadow: inset 0 1px 0 rgba(255,240,200,.55),inset 0 -2px 0 rgba(60,35,5,.45),0 1px 2px rgba(30,15,0,.6),0 0 0 1px #4a3210; }
+  body[data-skin="tavern-table"] button { font: 600 16px/1 Alegreya, Georgia, serif; color: #1a0f04; min-height: 40px; border-radius: 4px;
+    background: linear-gradient(180deg,rgba(255,250,225,.35) 0%,rgba(255,246,205,.2) 38%,rgba(255,240,190,.03) 47%,rgba(35,22,0,.3) 53%,rgba(35,22,0,.12) 75%,rgba(255,235,170,.15) 100%),
+      linear-gradient(100deg,transparent 20%,rgba(255,252,235,.14) 42%,transparent 60%), var(--tx-brass), #b8973f; background-size: auto,auto,512px 256px,auto;
+    text-shadow: 0 1px 0 rgba(255,235,180,.25); box-shadow: inset 0 1px 0 rgba(255,240,200,.55),inset 0 -2px 0 rgba(60,35,5,.45),0 1px 2px rgba(30,15,0,.6),0 0 0 1px #4a3210; }
   body[data-skin="tavern-table"] button:active { box-shadow: inset 0 2px 3px rgba(40,20,0,.6),0 0 0 1px #4a3210; transform: translateY(1px); }
   body[data-skin="tavern-table"] input, body[data-skin="tavern-table"] textarea { background: rgba(255,250,235,.35); border: 0; border-bottom: 1.5px solid rgba(43,29,18,.55); border-radius: 0; color: var(--text); }
 
@@ -373,39 +373,112 @@ function loadScript(f) {
   return new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/skin/" + f; s.onload = () => { loadedScripts.add(f); ok(); }; s.onerror = no; document.head.append(s); });
 }
 
-/** Switches the page to a skin (as the Story Guide's app says). Unknown names and "plain" give the plain black page. */
+/** Switches the page to a skin (as the Story Guide's app says). Unknown names and "plain" give the plain black page.
+ *  The new look is painted out of sight (fonts, scripts and the textures, the big ones in a background worker),
+ *  then the whole page, hero card and all, changes at once. */
+let wanted = "plain";
 function useSkin(id) {
   if (!SKIN_FILES[id]) id = "plain";
-  if (id === skin) return;
-  skin = id;
-  painted.clear();
-  if (id === "plain") { delete document.body.dataset.skin; render(); return; }
-  let fonts = document.getElementById("skin-fonts");
-  if (!fonts) { fonts = el("style", { id: "skin-fonts" }); document.head.append(fonts); }
-  fonts.textContent += SKIN_FONTS[id].map(([fam, file, w]) => `@font-face{font-family:"${fam}";src:url(/skin/${file}.ttf) format("truetype");font-weight:${w};font-display:swap}`).join("");
-  SKIN_FILES[id].reduce((p, f) => p.then(() => loadScript(f)), Promise.resolve())
-    .then(() => { if (skin !== id) return; document.body.dataset.skin = id; paintSkin(); render(); })
+  if (id === wanted) return;
+  wanted = id;
+  if (id === "plain") { skin = id; painted.clear(); delete document.body.dataset.skin; render(); return; }
+  Promise.all([loadFonts(id), SKIN_FILES[id].reduce((p, f) => p.then(() => loadScript(f)), Promise.resolve()).then(() => paintSkin(id))])
+    .then(([, vars]) => {
+      if (wanted !== id || !vars) return;
+      for (const [k, v] of Object.entries(vars)) rootStyle.setProperty(k, v);
+      skin = id; painted.clear(); document.body.dataset.skin = id; render();
+    })
     .catch(() => {});
 }
 
-/** Paints the wall (at the window's real pixel size) and the tiles a skin shares between its parts. */
-function paintSkin() {
-  const T = window.TFTex, X = window.TFWild, H = window.TFHaul, d = dprNow();
-  if (!T || skin === "plain") return;
+const fontsLoaded = new Set();
+function loadFonts(id) {
+  if (!window.FontFace || !document.fonts) return Promise.resolve();
+  return Promise.all(SKIN_FONTS[id].map(([fam, file, w]) => {
+    if (fontsLoaded.has(file)) return null;
+    const f = new FontFace(fam, `url(/skin/${file}.ttf)`, { weight: String(w) });
+    return f.load().then(ok => { document.fonts.add(ok); fontsLoaded.add(file); }).catch(() => {});
+  }));
+}
+
+/** The skin's big textures (the wall at the window's real pixel size, the shared tiles), as CSS values.
+ *  Painted in a background worker where the browser has one, so the page never freezes, and kept,
+ *  so switching back to a look is instant. */
+const paintedSets = new Map();
+function paintSkin(id) {
+  const d = dprNow();
   const W = Math.min(3840, Math.ceil(innerWidth * d)), Hh = Math.min(2400, Math.ceil(innerHeight * d));
-  if (skin === "tavern-table") {
-    rootStyle.setProperty("--tx-wall", `url(${dataUrl(T.oakTable(W, Hh, SEED + 3, { scale: d }), true)})`);
-    rootStyle.setProperty("--tx-sheet", `url(${dataUrl(T.parchmentSheet(1280, SEED + 11), true)})`);
-    rootStyle.setProperty("--tx-grain", `url(${dataUrl(T.grain(Math.round(256 * d), SEED + 5))})`);
-    rootStyle.setProperty("--tx-brass", `url(${dataUrl(T.brass(Math.round(512 * d), Math.round(256 * d), SEED + 47, { stroke: Math.max(1, Math.round(14 * d)) }), true)})`);
-  } else if (skin === "wildlands" && X) {
-    rootStyle.setProperty("--tx-wall", `url(${dataUrl(X.barnBoards(W, Hh, SEED + 3, { scale: d }), true)})`);
-    rootStyle.setProperty("--tx-card", `url(${dataUrl(X.manila(512, SEED + 11), true)})`);
-    rootStyle.setProperty("--tape", X.tapeEdge(SEED * 7));
-  } else if (skin === "deep-hauler" && H) {
-    rootStyle.setProperty("--tx-wall", `url(${dataUrl(H.deckMat(W, Hh, SEED + 3, { scale: d }), true)})`);
-    rootStyle.setProperty("--tx-frost", `url(${dataUrl(H.frost(Math.round(256 * d), Math.round(256 * d), SEED + 5))})`);
-  }
+  const key = id + ":" + W + "x" + Hh + "@" + d;
+  if (paintedSets.has(key)) return paintedSets.get(key);
+  const job = { id, W, H: Hh, d, seed: SEED, files: SKIN_FILES[id].map(f => location.origin + "/skin/" + f) };
+  const work = (painter() ? inWorker(job) : Promise.reject()).catch(() => paintHere(job))
+    .then(urls => {
+      const vars = {};
+      for (const [k, u] of Object.entries(urls)) vars[k] = `url(${u})`;
+      if (id === "wildlands") vars["--tape"] = window.TFWild.tapeEdge(SEED * 7);
+      return vars;
+    });
+  paintedSets.set(key, work);
+  // keep only the last few sets (each holds a full-window wall)
+  while (paintedSets.size > 4) paintedSets.delete(paintedSets.keys().next().value);
+  return work;
+}
+
+/** What to paint for each skin: [css name, painter, jpeg?]. Shared by the worker and the page. */
+const PAINT_JOBS = String.raw`function paintJobs(j) {
+  var T = self.TFTex, X = self.TFWild, H = self.TFHaul, d = j.d, S = j.seed, W = j.W, h = j.H;
+  if (j.id === "tavern-table") return [
+    ["--tx-wall", function () { return T.oakTable(W, h, S + 3, { scale: d }); }, true],
+    ["--tx-sheet", function () { return T.parchmentSheet(1280, S + 11); }, true],
+    ["--tx-grain", function () { return T.grain(Math.round(256 * d), S + 5); }, false],
+    ["--tx-brass", function () { return T.brass(Math.round(512 * d), Math.round(256 * d), S + 47, { stroke: Math.max(1, Math.round(14 * d)) }); }, true]];
+  if (j.id === "wildlands") return [
+    ["--tx-wall", function () { return X.barnBoards(W, h, S + 3, { scale: d }); }, true],
+    ["--tx-card", function () { return X.manila(512, S + 11); }, true]];
+  if (j.id === "deep-hauler") return [
+    ["--tx-wall", function () { return H.deckMat(W, h, S + 3, { scale: d }); }, true],
+    ["--tx-frost", function () { return H.frost(Math.round(256 * d), Math.round(256 * d), S + 5); }, false]];
+  return [];
+}`;
+const WORKER_SRC = PAINT_JOBS + `
+self.window = self;
+self.document = { createElement: function () { return new OffscreenCanvas(1, 1); } };
+onmessage = function (e) {
+  var j = e.data;
+  try {
+    importScripts.apply(null, j.files);
+    var jobs = paintJobs(j);
+    Promise.all(jobs.map(function (x) { return x[1]().convertToBlob(x[2] ? { type: "image/jpeg", quality: 0.9 } : { type: "image/png" }); }))
+      .then(function (blobs) { var out = {}; jobs.forEach(function (x, i) { out[x[0]] = blobs[i]; }); postMessage({ ok: true, out: out }); },
+            function (err) { postMessage({ ok: false, err: String(err) }); });
+  } catch (err) { postMessage({ ok: false, err: String(err) }); }
+};`;
+let workerUrl = null;
+function painter() {
+  if (!window.Worker || !window.OffscreenCanvas) return false;
+  if (!workerUrl) workerUrl = URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" }));
+  return true;
+}
+function inWorker(job) {
+  return new Promise((ok, no) => {
+    const w = new Worker(workerUrl);
+    w.onmessage = e => {
+      w.terminate();
+      if (!e.data.ok) { no(e.data.err); return; }
+      const urls = {};
+      for (const [k, b] of Object.entries(e.data.out)) urls[k] = URL.createObjectURL(b);
+      ok(urls);
+    };
+    w.onerror = err => { w.terminate(); no(err); };
+    w.postMessage(job);
+  });
+}
+/** Older browsers: paint on the page itself (slower, the page waits). */
+function paintHere(job) {
+  if (!self.paintJobs) (0, eval)(PAINT_JOBS);
+  const urls = {};
+  for (const [k, paint, jpg] of self.paintJobs(job)) urls[k] = dataUrl(paint(), jpg);
+  return urls;
 }
 
 /** A picture painted for one element's own size, kept so a redraw doesn't paint it again. */
@@ -454,7 +527,18 @@ function dress() {
 
 // The wall and the fine detail are painted for this window and zoom: repaint when either changes.
 let repaintTimer = 0;
-addEventListener("resize", () => { clearTimeout(repaintTimer); repaintTimer = setTimeout(() => { if (skin !== "plain") { painted.clear(); paintSkin(); render(); } }, 250); });
+addEventListener("resize", () => {
+  clearTimeout(repaintTimer);
+  repaintTimer = setTimeout(() => {
+    const id = skin;
+    if (id === "plain") return;
+    paintSkin(id).then(vars => {
+      if (skin !== id) return;
+      for (const [k, v] of Object.entries(vars)) rootStyle.setProperty(k, v);
+      painted.clear(); render();
+    }).catch(() => {});
+  }, 250);
+});
 
 function view() {
   document.body.classList.toggle("table", !!(state.table && !state.seatLost));

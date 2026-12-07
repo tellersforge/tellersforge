@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -433,11 +434,14 @@ private fun Modifier.manilaCard(seed: Int, dpr: Float): Modifier {
                 edgeVignette(Color(0x386E5028), 0.62f)
                 look.stain?.let { s ->
                     if (stain != null) {
-                        val sw = s.size * dpr
-                        val x = (s.x * (size.width / dpr - s.size * 0.6f) - s.size * 0.2f) * dpr
-                        val y = (s.y * (size.height / dpr - s.size * 0.6f) - s.size * 0.2f) * dpr
+                        // In a corner, fully on the card (never cut by its edge), and paler for ink and
+                        // blood, so a stain never hides the text written over it (PC test 2026-12-07).
+                        val sw = min(s.size * dpr, min(size.width, size.height))
+                        val x = if (s.x < 0.5f) 0f else size.width - sw
+                        val y = if (s.y < 0.5f) 0f else size.height - sw
+                        val alpha = if (s.type == Tavern.StainType.Water) 0.8f else 0.45f
                         rotate(s.turn, Offset(x + sw / 2, y + sw / 2)) {
-                            drawImage(stain, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(sw.roundToInt(), sw.roundToInt()))
+                            drawImage(stain, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(sw.roundToInt(), sw.roundToInt()), alpha = alpha)
                         }
                     }
                 }
@@ -621,9 +625,10 @@ fun SkinButton(
                         drawRect(Color(0xFFB8973F))
                         tiled(brass, off = Offset(keyOf(text) % 300f, keyOf(text) % 120f))
                         // polished metal mirrors the room: a bright band, a hard drop to dark, a soft rise
-                        drawRect(Brush.verticalGradient(0f to Color(0x80FFFAE1), 0.38f to Color(0x59FFF6CD), 0.47f to Color(0x0DFFF0BE),
-                            0.53f to Color(0x66231600), 0.75f to Color(0x26231600), 1f to Color(0x33FFEBAA)))
-                        drawRect(Brush.linearGradient(0.2f to Color.Transparent, 0.42f to Color(0x47FFFCEB), 0.6f to Color.Transparent,
+                        // (sheen kept softer than the preview: on small buttons the bright band washed out the letters)
+                        drawRect(Brush.verticalGradient(0f to Color(0x59FFFAE1), 0.38f to Color(0x33FFF6CD), 0.47f to Color(0x08FFF0BE),
+                            0.53f to Color(0x4D231600), 0.75f to Color(0x1F231600), 1f to Color(0x26FFEBAA)))
+                        drawRect(Brush.linearGradient(0.2f to Color.Transparent, 0.42f to Color(0x24FFFCEB), 0.6f to Color.Transparent,
                             start = Offset.Zero, end = Offset(size.width, size.height * 0.18f)))
                         if (pressed) insetGlow(Color(0x99281400), 3 * dpr)
                         else {
@@ -636,8 +641,8 @@ fun SkinButton(
                 }
                 .defaultMinSize(minHeight = minH)
                 .padding(horizontal = padH, vertical = padV),
-                Look.style(Color(0xFF2A1A08), if (small) 14.sp else 14.5.sp, FontWeight.SemiBold).copy(fontFamily = SkinFonts.alegreya,
-                    shadow = androidx.compose.ui.graphics.Shadow(Color(0x73FFEBB4), Offset(0f, dpr), 0f)),
+                Look.style(Color(0xFF1A0F04), if (small) 14.sp else 14.5.sp, FontWeight.SemiBold).copy(fontFamily = SkinFonts.alegreya,
+                    shadow = androidx.compose.ui.graphics.Shadow(Color(0x40FFEBB4), Offset(0f, dpr), 0f)),
                 focused,
             )
         }
