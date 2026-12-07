@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Baroque Court skin preview</title>
-<meta name="claude:search" content="A preview of the Baroque Court skin for the Teller's Forge Story Guide app: a Central European court of the 18th century. A sample host screen on walnut panelling, under a cream stucco frieze with gilt mouldings and a gilt Fraktur title, with laid paper sheets, Meissen-style porcelain buttons and a crimson velvet hero card edged in gold braid. Every texture is painted in code from noise, with no picture files.">
+<meta name="claude:search" content="A preview of the Baroque Court skin for the Teller's Forge Story Guide app: a Central European court of the 18th century. A sample host screen on a wall of cut sandstone blocks, under a cream stucco frieze with gilt mouldings and a gilt Fraktur title, with laid paper sheets, Meissen-style porcelain buttons and a crimson velvet hero card edged in gold braid. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a Central European court of the 1700s, Vienna or Dresden; formal, warm, a little ornate.
-   IDEA: the Georgian Study's laid paper and wax seals on walnut panelling, under a cream stucco frieze with gilt mouldings; Meissen-style porcelain buttons; a crimson velvet hero panel in gold braid.
+   IDEA: the Georgian Study's laid paper and wax seals on a wall of cut sandstone blocks, under a cream stucco frieze with gilt mouldings; Meissen-style porcelain buttons; a crimson velvet hero panel in gold braid.
    COLOUR and TYPE: walnut brown, cream stucco, gold, porcelain white and cobalt blue, crimson velvet, iron-gall brown ink. UnifrakturMaguntia (Fraktur title), EB Garamond (everything else).
    LAYOUT: stucco frieze header, three paper columns like the real app, then texture swatches with sources. */
 :root{color-scheme:light;
-  --desk:#4a3424;--paper:#ece2c8;--ink:#3b2414;--faded:#6b5843;--red:#8e2a1c;--gold:#c7a04c;
+  --desk:#988766;--paper:#ece2c8;--ink:#3b2414;--faded:#6b5843;--red:#8e2a1c;--gold:#c7a04c;
   --tx-desk:none}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:16px/1.5 "EB Garamond",Georgia,serif;overflow-x:clip;
@@ -177,8 +177,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 const T = window.TFTex, X = window.TFImp, B = window.TFBar;
 const root = document.documentElement.style;
 const SW = [
-  {id:'desk', name:'Walnut panelling', how:'The plank wood from the first skin in European walnut, the court cabinet-makers\' wood: a warm grey-brown with darker streaks, close grain, oiled. Knots, edges and grain follow all your wood rules.',
-   src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Wikipedia, Juglans regia (walnut timber)','https://en.wikipedia.org/wiki/Juglans_regia']]},
+  {id:'desk', name:'Sandstone ashlar', how:'The cut Elbe sandstone of Dresden\'s Baroque buildings, such as the Zwinger: courses of large dressed blocks with thin lime joints, each course shifted. Each block has its own warm grey-buff tone, a one-pixel sand grain, faint diagonal chisel tooling, now and then soft rust-ochre iron bands, and a lit upper-left edge with a shadowed lower-right one.',
+   src:[['Wikipedia, Elbe Sandstone','https://en.wikipedia.org/wiki/Elbe_Sandstone'],['Wikipedia, Ashlar','https://en.wikipedia.org/wiki/Ashlar'],['Wikipedia, Liesegang rings','https://en.wikipedia.org/wiki/Liesegang_rings'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'stone', name:'Stucco frieze', how:'Smooth cream lime stucco of a Baroque interior, polished almost to a sheen, soft tone and a fine tooth, between two gilt astragals, round gold mouldings along the top and bottom. The title is gilt Fraktur, the blackletter of German print in the 1700s.',
    src:[['Wikipedia, Stucco (Baroque stucco work)','https://en.wikipedia.org/wiki/Stucco'],['Wikipedia, Fraktur','https://en.wikipedia.org/wiki/Fraktur'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'paper', name:'Laid paper', how:'Hand-made rag paper of the 1700s, as in the Georgian Study: very faint laid lines across, no chain lines, soft tone, age foxing, darker aged edges and a soft deckled edge.',
@@ -234,7 +234,7 @@ async function paint(s){
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-stone',`url(${url(B.stucco(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
-  const desk=B.walnut(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`);
+  const desk=B.ashlar(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`);
   fit(desk,'sw-desk');
   { const c=swc('sw-stone'); const p=B.stucco(c.width,c.height,s+62,{scale:dpr}); const g=c.getContext('2d'); g.drawImage(p,0,0);
     const fs=40*dpr; g.font=`${Math.round(fs)}px UnifrakturMaguntia,serif`; g.textAlign='center'; g.textBaseline='middle'; const x=c.width/2,y=c.height/2;

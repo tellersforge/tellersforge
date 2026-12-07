@@ -12,3 +12,4 @@ Derived from the Georgian Study (../imperial/): same laid paper (no chain lines)
 | Wax seals | The Georgian Study's waxSeal: On = red seal with green ribbon, Off = the stain where a seal had been. | (see ../imperial/SOURCES.md) |
 
 Round 2 (Danny): the velvet read as a CG render of red clouds; crush contrast cut to about a fifth and the sheen to about a fifth, so the velvet is an even crimson with only a faint pile change.
+Round 3 (Danny asked which country; Dresden, Saxony): wall moved from walnut to cut Elbe sandstone ashlar (TFBar.ashlar: 92 px courses, blocks about 200-300 px, thin lime joints, per-block tone, sand grain, faint tooling, rare iron bands, lit/shadowed arrises). Walnut painter kept.
