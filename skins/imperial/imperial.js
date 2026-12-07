@@ -188,9 +188,9 @@
   //    lettering is gold leaf, set in CSS.
   // =====================================================================
   function spineLabel(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: '#7c2219', crease: '#2a0805', gold: '#c9a24e' }, opt || {});
+    opt = Object.assign({ scale: 1, base: '#7c2219', crease: '#2a0805', gold: '#c9a24e', blind: false }, opt || {});
     const sc = opt.scale, S = Math.max(W, H), cw = W / sc, ch = H / sc;
-    const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(12, Math.round(S / sc / 3.2)), emboss: 0.2, saturation: 0.9, brightness: 1.1, feather: 1 });
+    const lt = T.leather(S, seed, Object.assign({ base: opt.base, crease: opt.crease, cells: Math.max(12, Math.round(S / sc / 3.2)), emboss: 0.2, saturation: 0.9, brightness: 1.1, feather: 1 }, opt.leather || {}));
     const c = canvas(W, H), g = c.getContext('2d');
     g.drawImage(lt, 0, 0);
     g.save(); g.scale(sc, sc);
@@ -205,13 +205,13 @@
       g.lineWidth = lw;
       g.strokeStyle = 'rgba(25,4,1,.6)'; g.strokeRect(x - 0.4, y - 0.5, w, h);   // pressed in: shadow on the upper-left rim
       g.strokeStyle = 'rgba(255,215,185,.22)'; g.strokeRect(x + 0.4, y + 0.5, w, h); // lit lower-right rim
-      g.strokeStyle = opt.gold; g.strokeRect(x, y, w, h);
+      g.strokeStyle = opt.blind ? 'rgba(25,10,4,.32)' : opt.gold; g.strokeRect(x, y, w, h); // blind tooling: the pressed line is just darker leather
     };
     const small = ch < 36 || cw < 44;
     fillet(3.5, 3.5, cw - 7, ch - 7, 0.9);
-    if (!small) fillet(5.8, 5.8, cw - 11.6, ch - 11.6, 0.5);
+    if (!small && !opt.blind) fillet(5.8, 5.8, cw - 11.6, ch - 11.6, 0.5);
     const free = opt.textW == null ? 0 : (cw - opt.textW) / 2 - 7;
-    if (free >= 9) for (const x of [7 + free * 0.45, cw - 7 - free * 0.45]) {
+    if (free >= 9 && !opt.blind) for (const x of [7 + free * 0.45, cw - 7 - free * 0.45]) {
       g.fillStyle = 'rgba(30,5,2,.5)'; g.beginPath(); g.arc(x + 0.3, ch / 2 + 0.5, 1.3, 0, 7); g.fill();
       g.fillStyle = opt.gold; g.beginPath(); g.arc(x, ch / 2, 1.3, 0, 7); g.fill();
     }
