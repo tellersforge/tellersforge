@@ -58,7 +58,7 @@ h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .btn.sm{min-height:34px;padding:7px 20px;font-size:13px}
 /* gold leaf lettering: a metal gradient clipped to the letters (bright band high, dark band low, a second glint), pressed into the leather */
-.gilt{background:linear-gradient(180deg,#e8d092 0%,#e2be68 22%,#cea248 45%,#a88036 56%,#d6ae58 70%,#e6c87e 82%,#bd9240 100%);
+.gilt{background:linear-gradient(180deg,#c9a656 0%,#ad8639 22%,#8f6a28 45%,#6e4f1c 56%,#987232 70%,#c09c55 82%,#7c5a22 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
   filter:drop-shadow(0 1px 0 rgba(30,5,2,.75)) drop-shadow(0 -0.5px 0 rgba(255,235,190,.18))}
 .btn>span.gilt{font:inherit;letter-spacing:inherit}
@@ -244,7 +244,7 @@ async function paint(s){
     g.drawImage(X.spineLabel(bw2,bh2,s+64,{scale:dpr,textW:g.measureText('Accept').width/dpr}),bx,by);
     g.fillStyle='rgba(30,5,2,.75)'; g.fillText('Accept',bx+bw2/2,by+bh2/2+dpr);
     const fs=18*dpr, ty=by+bh2/2, gg=g.createLinearGradient(0,ty-fs*0.5,0,ty+fs*0.5);
-    [[0,'#e8d092'],[.22,'#e2be68'],[.45,'#cea248'],[.56,'#a88036'],[.7,'#d6ae58'],[.82,'#e6c87e'],[1,'#bd9240']].forEach(([o,c])=>gg.addColorStop(o,c));
+    [[0,'#c9a656'],[.22,'#ad8639'],[.45,'#8f6a28'],[.56,'#6e4f1c'],[.7,'#987232'],[.82,'#c09c55'],[1,'#7c5a22']].forEach(([o,c])=>gg.addColorStop(o,c));
     g.fillStyle=gg; g.fillText('Accept',bx+bw2/2,ty); }
   { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr}),0,0); }
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
