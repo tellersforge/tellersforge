@@ -41,10 +41,13 @@
       let k = 1 + lit * 0.9 + h * 0.06;
       const t = traffic(u, v);
       k += h * sstep(0.45, 0.8, t) * 0.08;                    // rubbed stud tops
-      k += (scuff(u, v) - 0.5) * 0.08;                         // faint scuffs
-      k += ((Math.imul(X * 73856093 ^ Y * 19349663, 1) >>> 0) / 4294967296 - 0.5) * 0.07; // matte grain, one screen pixel
+      // the flat mat between studs is matte (Danny): low contrast, a little darker
+      const gc = lerp(0.45, 1, h);
+      k += (scuff(u, v) - 0.5) * 0.08 * gc;                    // faint scuffs
+      k += ((Math.imul(X * 73856093 ^ Y * 19349663, 1) >>> 0) / 4294967296 - 0.5) * 0.07 * gc; // matte grain, one screen pixel
+      k *= lerp(0.84, 1, h);
       let col = [B[0] * k, B[1] * k, B[2] * k];
-      const dust = sstep(0.42, 0.85, dustN(u, v)) * (1 - h) * 0.35 + (1 - h) * 0.05;
+      const dust = sstep(0.42, 0.85, dustN(u, v)) * (1 - h) * 0.22 + (1 - h) * 0.03;
       col = [lerp(col[0], D[0], dust), lerp(col[1], D[1], dust), lerp(col[2], D[2], dust)];
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
@@ -65,7 +68,7 @@
   //    edge, and a socket-head screw in each corner.
   // =====================================================================
   function aluminium(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: '#b4babd', dark: '#8e9599', stroke: 40, strength: 0.055, screws: true, bevel: true }, opt || {});
+    opt = Object.assign({ scale: 1, base: '#b4babd', dark: '#8e9599', stroke: 40, strength: 0.032, screws: true, bevel: true }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const field = brushedField(W, H, Math.round(opt.stroke * sc), r), tone = Fbm(3, 2, 4, r), smudge = Fbm(6, 4, 4, r);
     const A = hex(opt.base), Dk = hex(opt.dark);
@@ -82,7 +85,7 @@
     g.lineCap = 'round';
     for (let n = 0; n < Math.round(w * h / 16000); n++) {
       const x = r() * w, y = r() * h, L = lerp(20, 140, r()), a = (r() - 0.5) * 0.5, lite = r() < 0.6;
-      g.strokeStyle = lite ? `rgba(255,255,255,${lerp(0.10, 0.22, r())})` : `rgba(30,35,40,${lerp(0.06, 0.14, r())})`;
+      g.strokeStyle = lite ? `rgba(255,255,255,${lerp(0.05, 0.12, r())})` : `rgba(30,35,40,${lerp(0.03, 0.08, r())})`;
       g.lineWidth = 1 / sc;
       g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + L / 2, y + Math.sin(a) * L / 2 + (r() - 0.5) * 3, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
     }
@@ -149,9 +152,11 @@
   // =====================================================================
   function frost(W, H, seed) {
     const r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cloud = Fbm(4, 4, 4, r); // frosting scatters light unevenly: soft milky clouds
     for (let k = 0; k < W * H; k++) {
-      const i = k * 4, v = r(), lite = v > 0.5;
-      d[i] = d[i + 1] = d[i + 2] = lite ? 255 : 0; d[i + 3] = Math.round(Math.abs(v - 0.5) * 2 * (lite ? 26 : 20));
+      const i = k * 4, v = r(), x = k % W, y = (k / W) | 0, cl = cloud(x / W, y / H);
+      d[i] = d[i + 1] = d[i + 2] = 255;
+      d[i + 3] = Math.round(Math.abs(v - 0.5) * 2 * 10 + sstep(0.4, 0.75, cl) * 18); // faint one-pixel grain + milky cloud
     }
     g.putImageData(im, 0, 0);
     return c;
