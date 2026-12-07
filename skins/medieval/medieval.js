@@ -205,8 +205,8 @@
       const j = Y * W + X, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, e = inset(px, py);
       In[j] = e;
       let h = Math.min(1, Math.max(0, e) / 3.5) * 2.2;                         // edge drawn thin by the hammer
-      for (const t of dents) { const q = Math.hypot(px - t.x, py - t.y) / t.rad; if (q < 1) h -= t.dep * (1 - q * q); }
-      for (const t of pits) { const q = Math.hypot(px - t.x, py - t.y) / t.rad; if (q < 1) h -= 0.9 * (1 - q); }
+      for (const t of dents) { const q = Math.hypot(px - t.x, py - t.y) / t.rad; if (q < 1) h -= 0.5 * t.dep * (1 - q * q); }   // dents and pits at half depth (Danny)
+      for (const t of pits) { const q = Math.hypot(px - t.x, py - t.y) / t.rad; if (q < 1) h -= 0.45 * (1 - q); }
       Hm[j] = h;
     }
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
