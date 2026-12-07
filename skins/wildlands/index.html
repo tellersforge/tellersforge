@@ -218,10 +218,15 @@ function dressCards(seed){
   });
 }
 
-// each enamel plate shows its own patch of the wear texture
+// each enamel plate is painted for its own size, with chips only near its rim
 function dressButtons(seed){
-  document.querySelectorAll('.btn').forEach((b,i)=>{const r=T.mulberry32(seed*17+i*101);
-    b.style.backgroundPosition=`0 0,0 0,${-(r()*512|0)}px ${-(r()*256|0)}px,0 0`;});
+  const dpr=window.devicePixelRatio||1;
+  document.querySelectorAll('.btn').forEach((b,i)=>{
+    const w=Math.max(8,Math.round(b.offsetWidth*dpr)), h=Math.max(8,Math.round(b.offsetHeight*dpr));
+    const c=X.enamel(w,h,seed*17+i*101,{edge:6,scale:dpr,wear:0.71});
+    b.style.backgroundImage=`linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,.28) 38%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 82%,rgba(255,255,255,.18) 100%),radial-gradient(120% 90% at 50% 120%,rgba(0,0,0,.14),transparent 60%),url(${c.toDataURL('image/png')})`;
+    b.style.backgroundSize='auto,auto,100% 100%';
+  });
 }
 let busy=false, seed=1207;
 async function paint(s){

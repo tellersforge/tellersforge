@@ -110,8 +110,16 @@
     const P = hex(opt.paint), GR = hex(opt.ground), S = hex(opt.steel), R = hex(opt.rust);
     const t0 = opt.wear, t1 = t0 + 0.018;
     const w = new Float32Array(W * H);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) w[y * W + x] = wearN(x / W, y / H);
-    const at = (x, y) => w[((y + H) % H) * W + (x + W) % W];
+    // opt.edge (px): paint one button. Chips happen where a plate gets
+    // knocked, at its rim, so wear is boosted near the edges and pushed far
+    // down everywhere else, which keeps the middle (and the words) clean.
+    const E = opt.edge ? opt.edge * (opt.scale || 1) : 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let k = wearN(x / W, y / H);
+      if (E) { const de = Math.min(x, y, W - 1 - x, H - 1 - y); k += (1 - sstep(0, E, de)) * 0.05 - sstep(E * 0.6, E * 1.4, de) * 0.5; }
+      w[y * W + x] = k;
+    }
+    const at = E ? (x, y) => w[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))] : (x, y) => w[((y + H) % H) * W + (x + W) % W];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const u = x / W, v = y / H, i = (y * W + x) * 4, k = at(x, y);
       let col;
@@ -119,8 +127,9 @@
         // glassy coat: very even, only a faint haze of tone
         col = P.map(ch => ch * (0.985 + (haze(u, v) - 0.5) * 0.04));
         // chip edge thickness: lit on the side facing the top-left light
-        if (at(x + 2, y + 2) >= t0) col = col.map(ch => ch * 0.62);        // far side: shadow
-        else if (at(x - 2, y - 2) >= t0) col = col.map(ch => Math.min(255, ch * 1.12 + 18)); // near side: highlight
+        const o = Math.max(1, Math.round(2 * (opt.scale || 1)));
+        if (at(x + o, y + o) >= t0) col = col.map(ch => ch * 0.62);        // far side: shadow
+        else if (at(x - o, y - o) >= t0) col = col.map(ch => Math.min(255, ch * 1.12 + 18)); // near side: highlight
       } else if (k < t1) col = GR;
       else col = mix3(S, R, clamp01(rtone(u, v) * 1.6 - 0.2));
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
