@@ -206,11 +206,23 @@
     }
     const L = opt.light, D = opt.dark;
     const GAP = [13, 6, 2];
-    // opt.pitch: seams caulked with oakum and payed with hot pitch (ship decks):
-    // a wider seam (opt.gap, half width in page px) of glossy black pitch,
-    // lighter along its middle where the pitch bulges and catches the light
-    const GW = opt.gap || 1.25, PITCH = [22, 17, 12];
-    const seamCol = (e) => { const k = 1 + (1 - sstep(0, GW, e)) * 0.9 + (r() - 0.5) * 0.25; return [PITCH[0] * k, PITCH[1] * k, PITCH[2] * k]; };
+    // opt.pitch: ship deck seams caulked with oakum (opt.gap = half width in page px)
+    // The seam is packed with oakum: tarred hemp fibre twisted into a strand
+    // and driven in, so it shows as a dark brown rope-like filling, its
+    // fibres running along the seam with a slight twist, sunk a little below
+    // the boards (shadowed next to each board edge), with a thin glint of
+    // pitch along the middle.
+    const GW = opt.gap || 1.25, OAK = [64, 48, 31], hseed = (seed * 2654435761) | 0;
+    const fibre = (a, b) => { let n = Math.imul(a, 0x27d4eb2d) ^ Math.imul(b + 0x9e37, 0x165667b1) ^ hseed; n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b); n ^= n >>> 13; return (n >>> 0) / 4294967296 - 0.5; };
+    const seamCol = (e, along, across, side) => {
+      const t = clamp01(e / GW);                                   // 0 = middle of the seam, 1 = board edge
+      const tw = ((along + side * t * GW * 0.9) / (GW * 1.6) + 8) % 1;  // twist of the strand: one slant across the whole seam, about one seam width per turn
+      let k = 0.55 + 0.65 * Math.sin(tw * Math.PI);
+      k += fibre(Math.floor(along * sc / 4), Math.floor(across * sc)) * 0.45; // fibres along the seam
+      k *= 1 - sstep(0.55, 1, t) * 0.55;                           // sunk below the board edge
+      k += (1 - sstep(0, 0.18, t)) * 0.25;                         // pitch glint along the middle
+      return [OAK[0] * k, OAK[1] * k, OAK[2] * k];
+    };
     // the grain at any point of a board (page pixels: px across the page, gl down from the row top)
     function grainAt(b, row, px, gl) {
       const u = (px - b.x0) / 2400, v = gl / row.h;
@@ -283,9 +295,9 @@
         }
         // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
         const edY = Math.min(eT, eB);
-        if (edY < GW - aa) { const q = opt.pitch ? seamCol(edY) : GAP; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255; continue; }
+        if (edY < GW - aa) { const q = opt.pitch ? seamCol(edY, px, py, eT < eB ? 1 : -1) : GAP; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255; continue; }
         const edX = Math.min(lx, len - lx) - fx;
-        if (edX < GW - aa) { const q = opt.pitch ? seamCol(edX) : GAP; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255; continue; }
+        if (edX < GW - aa) { const q = opt.pitch ? seamCol(edX, py, px, lx < len / 2 ? 1 : -1) : GAP; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255; continue; }
         const gapMix = 1 - Math.min(sstep(GW - aa, GW + aa, edY), sstep(GW - aa, GW + aa, edX));
         // gl = height in the board, ignoring the edge shapes: an edge is
         // just where the saw cut, so it cuts across the grain; the grain must

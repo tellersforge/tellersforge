@@ -23,7 +23,7 @@
   //    silver-gold of teak left in the sun and salt, with drying cracks; the
   //    gaps between boards read as black pitch caulking.
   function deck(W, H, seed, opt) {
-    return T.oakTable(W, H, seed, Object.assign({ light: [178, 156, 120], dark: [96, 80, 58], ringDepth: 0.32, fibre: 0.42, cracks: 0.8, size: 0.7, pitch: 1, gap: 2.6 }, opt || {}));
+    return T.oakTable(W, H, seed, Object.assign({ light: [178, 156, 120], dark: [96, 80, 58], ringDepth: 0.32, fibre: 0.42, cracks: 0.8, size: 0.7, pitch: 1, gap: 5 }, opt || {}));
   }
 
   // 2. PAINTED NAME BOARD (header, its own size): teak with sea-green paint

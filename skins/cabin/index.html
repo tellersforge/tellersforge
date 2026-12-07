@@ -24,7 +24,7 @@ h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;
 /* painted name board, letters painted in yellow ochre, worn with the paint; tarred rope under it */
 .bar{display:flex;align-items:center;gap:14px;padding:20px max(3vw,14px);position:relative;
   background:#2f5652 var(--tx-board,none) 0 0/100% 100%}
-.rope{height:20px;background:#5a4630 var(--tx-rope,none) 0 0/100% 100%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
+.rope{height:20px;margin-top:-12px;position:relative;z-index:1;background:var(--tx-rope,none) 0 0/100% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
 .bar h1{font-family:"IM Fell Great Primer SC",Georgia,serif;font-weight:400;font-size:clamp(21px,2.5vw,30px);letter-spacing:.06em;
   color:#d9b35a;text-shadow:0 1px 0 rgba(10,20,20,.7)}
 .bar small{color:#cfd9cf;font-size:14px;font-style:italic;text-shadow:0 1px 1px rgba(0,0,0,.6)}
@@ -245,7 +245,7 @@ async function paint(s){
   const deck=X.deck(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(deck,true)})`);
   fit(deck,'sw-deck');
   { const c=swc('sw-board'), g=c.getContext('2d'), rh2=Math.round(20*dpr), bh2=c.height-rh2-Math.round(40*dpr);
-    g.drawImage(deck,0,0); g.drawImage(X.nameBoard(c.width,bh2,s+62,{scale:dpr}),0,0); g.drawImage(X.rope(c.width,rh2,s+67,{scale:dpr}),0,bh2);
+    g.drawImage(deck,0,0); g.drawImage(X.nameBoard(c.width,bh2,s+62,{scale:dpr}),0,0); g.drawImage(X.rope(c.width,rh2,s+67,{scale:dpr}),0,bh2-Math.round(12*dpr));
     g.font=`${Math.round(28*dpr)}px "IM Fell Great Primer SC",serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='rgba(10,20,20,.7)'; g.fillText('The Sea Lark',c.width/2,bh2/2+dpr); g.fillStyle='#d9b35a'; g.fillText('The Sea Lark',c.width/2,bh2/2); }
   { const c=swc('sw-chart'), g=c.getContext('2d'); g.drawImage(X.chart(c.width,c.height,s+63,{scale:dpr,paper:'#e8d8b0'}),0,0);
     const st2=T.stain('water',Math.round(150),s+5,dpr); g.drawImage(st2,c.width*0.45,-20*dpr,150*dpr,150*dpr); }
