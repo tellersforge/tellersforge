@@ -123,22 +123,22 @@
   function cane(W, H, seed, opt) {
     opt = Object.assign({ scale: 1, cane: '#d2ad6c', gap: '#4a3218', textW: null }, opt || {});
     const sc = opt.scale, c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, P = 5.6, Cn = hex(opt.cane), Gp = hex(opt.gap);
+    const cw = W / sc, ch = H / sc, P = 8, Cn = hex(opt.cane), Gp = hex(opt.gap);
     const tx0 = opt.textW == null ? cw / 2 : (cw - opt.textW) / 2 - 3, tx1 = cw - tx0;
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = X / sc, py = Y / sc;
       const ix = Math.floor(px / P), iy = Math.floor(py / P), fx = px / P - ix, fy = py / P - iy;
       const overH = (ix + iy) % 2 === 0;                                   // which strip is on top here
-      const inH = fy > 0.14 && fy < 0.86, inV = fx > 0.14 && fx < 0.86;   // inside a strip (gaps between)
+      const inH = fy > 0.05 && fy < 0.95, inV = fx > 0.05 && fx < 0.95;   // tight weave: only a hairline between strips   // inside a strip (gaps between)
       let k, col = Cn;
       if (inH && (overH || !inV)) {         // across strip on top
         const dive = Math.sin(((px / P) % 2) / 2 * Math.PI);              // rises and dives along its length
-        k = 0.8 + 0.22 * (overH ? dive : 0.4) + (1 - Math.abs(fy - 0.4) * 4) * 0.08;
+        k = 0.9 + 0.1 * (overH ? dive : 0.4) + Math.max(0, 1 - Math.abs(fy - 0.35) * 6) * 0.05;
       } else if (inV) {                     // down strip on top
         const dive = Math.sin(((py / P) % 2) / 2 * Math.PI);
-        k = 0.76 + 0.2 * (!overH ? dive : 0.4) + (1 - Math.abs(fx - 0.4) * 4) * 0.08;
-      } else { k = 1; col = Gp; }
-      k += pxNoise(X, Y, seed) * 0.06;
+        k = 0.86 + 0.1 * (!overH ? dive : 0.4) + Math.max(0, 1 - Math.abs(fx - 0.35) * 6) * 0.05;
+      } else { k = 0.75; }                                                  // hairline shadow, same cane colour
+      k += pxNoise(X, Y, seed) * 0.02;
       // smooth band behind the words
       const band = opt.textW == null ? 0 : sstep(0, 3, Math.min(px - tx0, tx1 - px)) * sstep(0, 3, Math.min(py - ch * 0.2, ch * 0.8 - py));
       const R = lerp(col[0] * k, Cn[0] * 1.02, band), G2 = lerp(col[1] * k, Cn[1] * 1.02, band), B = lerp(col[2] * k, Cn[2] * 1.02, band);
