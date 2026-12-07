@@ -198,17 +198,55 @@
       // subtract a noise; Slope Blur / directional warp stretches the damage, here
       // along the grain, so the bites are long thin splinters, not round chips.
       // Each long edge and each end gets its own noise
-      if (opt.fray) {
-        // splinters: a sliver split off along the grain is long, thin and pointed,
-        // sharp at the end where it broke and tapering out along the board
-        const spl = () => { const a = []; const n = Math.round(L / lerp(25, 60, rr())); for (let k = 0; k < n; k++) a.push({ a: rr() * L, len: lerp(10, 70, rr()), d: lerp(0.8, 3.6, rr()) * (rr() < 0.15 ? 1.8 : 1), p: rr() < 0.5 ? lerp(0.05, 0.25, rr()) : lerp(0.75, 0.95, rr()) }); return a; };
-        const ne = Math.max(4, Math.round(row.h / 9));
-        b.fr = { T: spl(), B: spl(), L: Grid(1, ne, rr), R: Grid(1, ne, rr), seed: (rr() * 1e6) | 0 };
-      }
+      if (opt.fray) b.fr = { T: new Map(), B: new Map(), L: new Map(), R: new Map(), wear: Grid(Math.max(3, Math.round(L / 120)), 1, rr) };
       return b;
     }
     const L = opt.light, D = opt.dark;
     const GAP = [13, 6, 2];
+    // the grain at any point of a board (page pixels: px across the page, gl down from the row top)
+    function grainAt(b, row, px, gl) {
+      const u = (px - b.x0) / 2400, v = gl / row.h;
+      // grain coordinate: y bent by one shared field (lines never cross)
+      let gy = gl + (b.bend(u, 0.3) - 0.5) * 40;
+      for (const k of b.knots) { // grain flows around a knot like water round a rock
+        // read the grain from closer to the knot's centre line, so each line
+        // shows up further out: lines part around the knot and crowd at its rim
+        // k.g = the knot's height measured the way the grain measures it
+        // (with the board's bend), so the parting is centred on the knot
+        if (k.g === undefined) k.g = k.y + (b.bend((k.x - b.x0) / 2400, 0.3) - 0.5) * 40;
+        const dx = (px - k.x) / 3.2, dy = gy - k.g, d2 = dx * dx + dy * dy;
+        gy = k.g + dy * (1 - 0.85 * Math.exp(-d2 / (k.R * k.R * 6)));
+      }
+      // lodev wood rings, squeezed sideways -> cathedral arches
+      const rx = (px - b.cx) / b.squeeze, ry = gy - b.cy;
+      const dist = Math.sqrt(rx * rx + ry * ry) + (b.turb(u, v * 0.3) - 0.5) * 34;
+      const ring = dist / b.spacing; const fr = ring - Math.floor(ring);
+      // late wood: a sharp dark band at the end of each year ring
+      const late = sstep(0.55, 0.92, fr) * (1 - sstep(0.92, 1.0, fr));
+      // fibres: noise stretched along the board, following the same bend
+      const fib = b.fib(u, gy / row.h) * 0.6 + b.fib2(u, gy / row.h) * 0.4;
+      return { u, v, gy, late, fib };
+    }
+    // Weathered edges (opt.fray). Weather wears soft early wood away faster than
+    // the hard, dense late wood (the dark ring lines), so a worn edge is eaten
+    // back between the grain lines and the hard lines are left sticking out as
+    // points. Fray points therefore sit where grain lines meet the edge: on the
+    // board ends (end grain) and wherever an arch of the figure runs out of a
+    // long edge. Walk in from the edge until the wood is hard enough to stop the
+    // wear; deeper in, it takes softer wood to keep wearing.
+    const hardAt = (b, row, px, gl) => { const q = grainAt(b, row, px, gl); return clamp01(q.late * 1.3 + (0.5 - q.fib) * 1.1 + 0.25); };
+    function wornDepth(b, row, side, key, x0, y0, dx, dy, maxD) {
+      const m = b.fr[side]; let dpt = m.get(key); if (dpt !== undefined) return dpt;
+      // the weather has a fixed budget at each spot; hard wood uses it up fast,
+      // soft wood slowly, so teeth taper instead of ending in square steps
+      dpt = 0; let budget = maxD * 0.3; const st = 0.25;
+      for (let s = 0; s < maxD; s += st) {
+        const h = hardAt(b, row, x0 + dx * s, y0 + dy * s), cost = st * (0.15 + 1.6 * h * h);
+        if (cost >= budget) { dpt = s + st * budget / cost; break; }
+        budget -= cost; dpt = s + st;
+      }
+      m.set(key, dpt); return dpt;
+    }
     for (let Y = 0; Y < PH; Y++) {
       for (let X = 0; X < PW; X++) {
         const i = (Y * PW + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
@@ -219,14 +257,12 @@
         // this board's own top and bottom edge (see mkBoard): how far in each edge sits here
         const ef = (e) => { const t = lx / len; return e.amp * e.w(t, 0) + Math.max(0, e.tilt * (e.tilt > 0 ? t : t - 1)); };
         let eT = ly - ef(b.eT), eB = row.h - ly - ef(b.eB), fx = 0;
-        if (b.fr && (ly < 9 || row.h - ly < 9 || lx < 6 || len - lx < 6)) {
-          const F = opt.fray, v = ly / row.h;
-          const bite = (list) => { let m = 0; for (const q of list) { const u2 = (lx - q.a) / q.len; if (u2 <= 0 || u2 >= 1) continue; const pr = u2 < q.p ? u2 / q.p : (1 - u2) / (1 - q.p); m = Math.max(m, q.d * pr * pr); } return m; };
-          // fine raggedness: a fixed random nudge per screen column / row (not per pixel)
-          const hx = hash(Math.floor(px * sc) * 7 + b.fr.seed), hy = hash(Math.floor(py * sc) * 13 + b.fr.seed);
-          if (ly < 9) eT -= F * (bite(b.fr.T) + 0.5 * hx);
-          if (row.h - ly < 9) eB -= F * (bite(b.fr.B) + 0.5 * hash(Math.floor(px * sc) * 11 + b.fr.seed));
-          fx = F * (1.8 * Math.pow((lx < len / 2 ? b.fr.L : b.fr.R)(0, v), 3) + 0.6 * hy);
+        if (b.fr && (ly < 10 || row.h - ly < 10 || lx < 8 || len - lx < 8)) {
+          const F = opt.fray, w = lerp(0.45, 1, b.fr.wear(lx / len, 0)); // wear comes and goes along a board
+          if (ly < 10) { const y0 = ef(b.eT) + 1.25; eT -= wornDepth(b, row, 'T', X, px, y0, 0, 1, 3.5 * F * w); }
+          if (row.h - ly < 10) { const y0 = row.h - ef(b.eB) - 1.25; eB -= wornDepth(b, row, 'B', X, px, y0, 0, -1, 3.5 * F * w); }
+          if (lx < 8) fx = wornDepth(b, row, 'L', Y, b.x0 + 1.25, ly, 1, 0, 4 * F);
+          else if (len - lx < 8) fx = wornDepth(b, row, 'R', Y, b.x1 - 1.25, ly, -1, 0, 4 * F);
         }
         // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
         const edY = Math.min(eT, eB);
@@ -238,26 +274,7 @@
         // just where the saw cut, so it cuts across the grain; the grain must
         // not copy the edge's shape (each board's grain is its own)
         const gl = py - row.top;
-        const u = lx / 2400, v = gl / row.h;
-        // grain coordinate: y bent by one shared field (lines never cross)
-        let gy = gl + (b.bend(u, 0.3) - 0.5) * 40;
-        for (const k of b.knots) { // grain flows around a knot like water round a rock
-          // read the grain from closer to the knot's centre line, so each line
-          // shows up further out: lines part around the knot and crowd at its rim
-          // k.g = the knot's height measured the way the grain measures it
-          // (with the board's bend), so the parting is centred on the knot
-          if (k.g === undefined) k.g = k.y + (b.bend((k.x - b.x0) / 2400, 0.3) - 0.5) * 40;
-          const dx = (px - k.x) / 3.2, dy = gy - k.g, d2 = dx * dx + dy * dy;
-          gy = k.g + dy * (1 - 0.85 * Math.exp(-d2 / (k.R * k.R * 6)));
-        }
-        // lodev wood rings, squeezed sideways -> cathedral arches
-        const rx = (px - b.cx) / b.squeeze, ry = gy - b.cy;
-        const dist = Math.sqrt(rx * rx + ry * ry) + (b.turb(u, v * 0.3) - 0.5) * 34;
-        const ring = dist / b.spacing; const fr = ring - Math.floor(ring);
-        // late wood: a sharp dark band at the end of each year ring
-        const late = sstep(0.55, 0.92, fr) * (1 - sstep(0.92, 1.0, fr));
-        // fibres: noise stretched along the board, following the same bend
-        const fib = b.fib(u, gy / row.h) * 0.6 + b.fib2(u, gy / row.h) * 0.4;
+        const { u, v, gy, late, fib } = grainAt(b, row, px, gl);
         let t = 0.66 - late * opt.ringDepth + (fib - 0.5) * opt.fibre * 2 + (b.turb(u * 0.5, v) - 0.5) * 0.25;
         // knots: dark rings at the heart
         for (const k of b.knots) {
