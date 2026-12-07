@@ -99,8 +99,8 @@
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
       const s = crush(px / cw, py / ch), e = Math.min(px, py, cw - px, ch - py);
-      let t = clamp01(0.45 + (s - 0.5) * 1.6) * (0.75 + 0.25 * sstep(0, 30, e));
-      const k = 1 + pxNoise(X, Y, seed) * 0.09 + sstep(0.62, 0.75, s) * 0.12;    // pile speckle, sheen where brushed
+      let t = clamp01(0.55 + (s - 0.5) * 0.3) * (0.8 + 0.2 * sstep(0, 30, e));   // crush kept very faint (Danny: strong patches read as CG clouds)
+      const k = 1 + pxNoise(X, Y, seed) * 0.09 + sstep(0.62, 0.75, s) * 0.025;    // pile speckle, sheen where brushed
       d[i] = lerp(D[0], B[0], t) * k; d[i + 1] = lerp(D[1], B[1], t) * k; d[i + 2] = lerp(D[2], B[2], t) * k; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
