@@ -11,7 +11,7 @@ Every texture is painted in code at load time from noise. No picture files.
 | [Deep Hauler](hauler/) | Far-future sci-fi | rubber deck mat, brushed aluminium, worn hazard paint, frosted backlit acrylic keys, black screen | Approved by Danny 2026-12-07 |
 | [Georgian Study](imperial/) | 18th century (1700s England, Roman touches) | mahogany writing desk, Portland stone frieze with Roman capitals, laid paper, red morocco book-label buttons, tooled morocco inlay | Approved by Danny 2026-12-07 (18th century, not Mireth-specific) |
 | [Captain's Cabin](cabin/) | 18th century, tropical pirates (from Georgian Study) | salt-bleached teak deck, painted name board, tarred rope, sea chart paper with stains, verdigris brass buttons, salt-stained log, wax seals | Approved by Danny 2026-12-07 |
-| [Trading Post](trading/) | 18th century, colonial Boston (from Georgian Study) | half-timbered oak frame with plastered brick fill, fallen patches showing the red brick, tea-chest header with stencilled marks, ledger paper with stains, pewter buttons, red lacquer panel, wax seals | First preview 2026-12-07 |
+| [Trading Post](trading/) | 18th century, colonial Boston (from Georgian Study) | half-timbered oak frame with plastered brick fill, fallen patches showing the red brick; everything else from the Georgian Study (stone frieze, laid paper, red morocco label buttons, green morocco hero card, wax seals) | First preview 2026-12-07 |
 
 Shared code: `lib/textures.js` holds the helpers (seeded random, value noise, fBm, cellular noise) and the first painters (plank table, parchment, leather, brass).
 

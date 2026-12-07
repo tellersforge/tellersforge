@@ -164,7 +164,7 @@
   //    drying checks, adze-hewn edges that wander a pixel or two, lit arris
   //    on the edge facing the light, darker arris on the other.
   function timberFrame(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, bay: 250, row: 330, amount: 0.25, oak: '#6e5640', oakDark: '#3e2e20' }, opt || {});
+    opt = Object.assign({ scale: 1, bay: 600, row: 450, amount: 0.25, oak: '#6e5640', oakDark: '#3e2e20' }, opt || {});
     const sc = opt.scale, r = mulberry32(seed + 77), cw = W / sc, ch = H / sc;
     const c = fallenPlaster(W, H, seed, { scale: sc, amount: opt.amount }), g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data;
     const OAK = hex(opt.oak), DARK = hex(opt.oakDark);
