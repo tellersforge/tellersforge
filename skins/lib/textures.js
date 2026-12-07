@@ -160,7 +160,8 @@
     // W, H are real screen pixels; all sizes below are in page (CSS) pixels.
     // opt.scale = screen pixels per page pixel (devicePixelRatio), so the
     // wood is painted at full screen resolution and never stretched.
-    const sc = opt.scale || 1, PW = W, PH = H;
+    // opt.size shrinks (or grows) the whole wood on screen: boards, grain, gaps, nails
+    const sc = (opt.scale || 1) * (opt.size || 1), PW = W, PH = H;
     const r = mulberry32(seed), c = canvas(PW, PH), g = c.getContext('2d'), im = g.createImageData(PW, PH), d = im.data;
     W = PW / sc; H = PH / sc;
     // rows of planks
