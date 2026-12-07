@@ -79,15 +79,20 @@ input.find:focus{outline:2px solid var(--amber)}
    tile), near black. Because the glass bulges a little, it catches a faint
    curved reflection of the room light up in the top-left, and the edges
    fall darker where the glass curves away. */
-.display{margin-top:16px;padding:16px 20px 18px;border-radius:12px/10px;color:#dfe8ea;position:relative;
+.display{grid-column:1;grid-row:1/-1;align-self:stretch;border-radius:12px/10px;color:#dfe8ea;position:relative;
   background:
     radial-gradient(70% 55% at 22% 8%,rgba(220,235,242,.10) 0%,rgba(220,235,242,.05) 45%,rgba(220,235,242,0) 70%),
     linear-gradient(160deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.035) 38%,rgba(255,255,255,0) 46%),
     var(--tx-scr,none) 0 0/100% 100% no-repeat,#0b0e10;
   box-shadow:inset 0 0 22px 6px rgba(0,0,0,.7),inset 0 1px 0 rgba(200,225,235,.22),0 0 0 2px #15181a,0 0 0 5px #3d4549,0 1px 0 6px rgba(255,255,255,.3)}
-.display h3{color:#eef4f5;text-shadow:0 0 5px rgba(190,225,240,.4)}
-.stats{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center}
-.stats b{font:400 16px "Share Tech Mono",monospace;white-space:nowrap;color:#f3e3c4;text-shadow:0 0 6px rgba(240,180,90,.45)}
+/* the screen shows only text; its -/+ keys sit just off the glass, on the
+   metal beside it, one pair lined up with each row (screens of that age had
+   no touch, so the keys are real hardware) */
+.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:46px repeat(7,36px) 12px;column-gap:14px;align-items:center}
+.console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 22px;color:#dfe8ea}
+.console>.cell.hd{align-self:end;padding-bottom:4px}
+.console h3{margin:0;color:#eef4f5;text-shadow:0 0 5px rgba(190,225,240,.4)}
+.console b{font:400 16px "Share Tech Mono",monospace;white-space:nowrap;color:#f3e3c4;text-shadow:0 0 6px rgba(240,180,90,.45)}
 .pm{display:flex;gap:6px}.pm .btn{width:34px;min-height:30px;padding:0;font-size:18px}
 .turn{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid rgba(30,36,40,.22);font-size:16px}
 .turn.now{color:#8a4c0a;font-weight:600;background:rgba(224,149,47,.16);box-shadow:inset 4px 0 0 var(--amber)}
@@ -150,10 +155,7 @@ input.find:focus{outline:2px solid var(--amber)}
       <h3>Wiki Bestiary</h3>
       <label class="note" for="find">Find a creature:</label>
       <input class="find" id="find" placeholder="a name, a kind, or BE-085">
-      <div class="card display">
-        <h3 style="margin-top:0">The Scout Drifter</h3>
-        <div class="stats" id="stats"></div>
-      </div>
+      <div class="console" id="console"></div>
     </div></div>
   </div>
 
@@ -203,7 +205,8 @@ const SW = [
 document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div class="face sw-face"><canvas id="sw-${s.id}" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:13px">Sources: ${s.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
 
 const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge','8 / 8'],['Armour','1 / 1'],['Courage','11 / 11'],['Luck','10 / 10']];
-document.getElementById('stats').innerHTML = stats.map(([n,v])=>`<span>${n}</span><b>${v}</b><span class="pm"><button class="btn">−</button><button class="btn">+</button></span>`).join('');
+document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
+  stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
 
 function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#eef1f2';g.fillRect(0,0,29,29);g.fillStyle='#1c2125';
   for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
