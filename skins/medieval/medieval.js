@@ -141,19 +141,54 @@
   //    a hammered edge that wanders a pixel and catches the light on the top
   //    and left, and a rose-head rivet at each end clear of the words.
   function ironPlate(W, H, seed, opt) {
+    // Beaten wrought iron (Danny): edges never straight, face pitted and dented.
+    // Built as a height map, then lit from the top left. Outside the beaten
+    // outline the canvas is clear, with a soft cast shadow to the lower right.
     opt = Object.assign({ scale: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc;
-    const facets = Cells(Math.max(3, Math.round(cw / 6)), Math.max(2, Math.round(ch / 6)), 1, r), scl = Fbm(Math.max(3, Math.round(cw / 16)), Math.max(2, Math.round(ch / 16)), 4, r), rust = Fbm(Math.max(3, Math.round(cw / 9)), Math.max(2, Math.round(ch / 9)), 3, r), wob = Fbm(Math.max(4, Math.round(cw / 8)), Math.max(3, Math.round(ch / 8)), 2, r);
-    const free = opt.textW == null ? 0 : (cw - opt.textW) / 2 - 4, rivets = free >= 10 ? [4 + free * 0.5, cw - 4 - free * 0.5] : [];
+    const facets = Cells(Math.max(3, Math.round(cw / 6)), Math.max(2, Math.round(ch / 6)), 1, r), scl = Fbm(Math.max(3, Math.round(cw / 16)), Math.max(2, Math.round(ch / 16)), 4, r), rust = Fbm(Math.max(3, Math.round(cw / 9)), Math.max(2, Math.round(ch / 9)), 3, r);
+    const edgeA = Fbm(Math.max(4, Math.round(cw / 14)), Math.max(3, Math.round(ch / 14)), 2, r), edgeB = Fbm(Math.max(6, Math.round(cw / 4)), Math.max(4, Math.round(ch / 4)), 2, r);
+    const free = opt.textW == null ? 0 : (cw - opt.textW) / 2 - 4, rivets = free >= 12 ? [5 + free * 0.45, cw - 5 - free * 0.45] : [];
+    const tx0 = opt.textW == null ? cw : (cw - opt.textW) / 2, tx1 = cw - tx0;
+    // hammer dents: shallow round hollows, fewer and gentler under the words
+    const dents = [], nd = Math.round(cw * ch / 120);
+    for (let k = 0; k < nd; k++) {
+      const x = r() * cw, y = r() * ch, under = x > tx0 - 2 && x < tx1 + 2 && y > ch * 0.25 && y < ch * 0.75;
+      if (under && r() < 0.6) continue;
+      dents.push({ x, y, rad: 2.5 + r() * 5, dep: (under ? 0.5 : 1) * (0.6 + r() * 0.9) });
+    }
+    const pits = [];
+    for (let k = 0, n = Math.round(cw * ch / 70); k < n; k++) pits.push({ x: r() * cw, y: r() * ch, rad: 0.5 + r() * 1.1 });
+    const m = 3.2;                                                               // margin left for the ragged edge + shadow
+    const inset = (px, py) => {                                                 // signed distance inside the beaten outline
+      const u = px / cw, v = py / ch, w = (edgeA(u, v) - 0.5) * 3.2 + (edgeB(u, v) - 0.5) * 1.3;
+      const dx = Math.min(px, cw - px) - m - w, dy = Math.min(py, ch - py) - m - w;
+      const rc = 2.5;                                                          // rounded, hammered corners
+      if (dx < rc && dy < rc) return rc - Math.hypot(rc - dx, rc - dy);
+      return Math.min(dx, dy);
+    };
+    const Hm = new Float32Array(W * H), In = new Float32Array(W * H);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      const col = ironColour(px, py, X, Y, seed, facets, scl, rust, u, v);
-      const w = (wob(u, v) - 0.5) * 2.4, eT = py + w, eL = px + w, eB = ch - py - w, eR = cw - px - w;
-      let k = 1;
-      if (Math.min(eT, eL) < 2 && Math.min(eT, eL) <= Math.min(eB, eR)) k *= 1.4; else if (Math.min(eB, eR) < 2) k *= 0.55;
+      const j = Y * W + X, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, e = inset(px, py);
+      In[j] = e;
+      let h = Math.min(1, Math.max(0, e) / 3.5) * 2.2;                         // edge drawn thin by the hammer
+      for (const t of dents) { const q = Math.hypot(px - t.x, py - t.y) / t.rad; if (q < 1) h -= t.dep * (1 - q * q); }
+      for (const t of pits) { const q = Math.hypot(px - t.x, py - t.y) / t.rad; if (q < 1) h -= 0.9 * (1 - q); }
+      Hm[j] = h;
+    }
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const j = Y * W + X, i = j * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, e = In[j];
+      const sA = 0.5 * clamp01((inset(px - 1.3, py - 1.7) + 1.6) / 2.4);       // soft cast shadow, lower right, under the plate
+      const a = clamp01(e + 0.5);                                              // 1 px soft outline
+      if (a <= 0) { d[i] = 12; d[i + 1] = 8; d[i + 2] = 4; d[i + 3] = 255 * sA; continue; }
+      const hx = (Hm[j] - Hm[j - (X > 0 ? 1 : 0)]) * sc, hy = (Hm[j] - Hm[j - (Y > 0 ? W : 0)]) * sc;
+      const lit = clamp01(0.62 + (hx + hy) * 0.38);
+      const col = ironColour(px, py, X, Y, seed, facets, scl, rust, px / cw, py / ch);
+      let k = (0.45 + 0.85 * lit) / 0.98;
       for (const rx of rivets) k *= roseHead(px - rx, py - ch / 2, 3.2);
-      d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
+      const oa = a + sA * (1 - a), f = a / oa;                                 // plate over its shadow
+      d[i] = lerp(12, col[0] * k, f); d[i + 1] = lerp(8, col[1] * k, f); d[i + 2] = lerp(4, col[2] * k, f); d[i + 3] = 255 * oa;
     }
     g.putImageData(im, 0, 0);
     return c;

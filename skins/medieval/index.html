@@ -47,9 +47,8 @@ h1,h2,h3{font-family:"Grenze Gotisch",Georgia,serif;font-weight:500;margin:0;lin
 .led{display:inline-block;width:30px;height:32px;margin-right:2px;vertical-align:-12px;background:var(--tx-seal,none) 0 0/100% 100% no-repeat}
 /* forged iron plate buttons with rivets, pale tinned lettering; each painted at its own size */
 .btn{font:700 14px/1 "Cardo",Georgia,serif;letter-spacing:.03em;color:#d8d2c2;min-height:40px;padding:10px 26px;border:0;border-radius:2px;cursor:pointer;
-  background:var(--tx-btn,none) 0 0/100% 100% no-repeat,#343230;
-  box-shadow:0 1px 2px rgba(20,10,0,.45),0 2px 5px rgba(20,10,0,.25)}
-.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px);box-shadow:0 0 1px rgba(20,10,0,.5)}
+  background:var(--tx-btn,none) 0 0/100% 100% no-repeat}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px)}
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .btn.sm{min-height:34px;padding:7px 20px;font-size:13px}
 /* gold leaf lettering: bright gold, with the dark reflection band taking most of each letter (that is what the eye reads as metal), pressed into the leather: shadow on the upper-left rim, a lit lower-right rim */
@@ -182,7 +181,7 @@ const SW = [
    src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Wikipedia, Strap hinge and ironwork','https://en.wikipedia.org/wiki/Hinge#Strap_hinge'],['Wikipedia, Blackletter','https://en.wikipedia.org/wiki/Blackletter']]},
   {id:'paper', name:'Vellum', how:'Calfskin prepared for writing: a warm cream with soft tone, darker aged edges, faint foxing and a soft cut edge. Painted with the Georgian Study\'s paper painter in a vellum colour, with no mould lines.',
    src:[['Wikipedia, Vellum','https://en.wikipedia.org/wiki/Vellum'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
-  {id:'label', name:'Forged iron buttons', how:'A blackened iron plate beaten flat: a scatter of hammer dents (Worley cells), soft tone, a lit upper-left edge and dark lower-right one, and a domed rivet at each end clear of the words. Lettering in pale tinned iron.',
+  {id:'label', name:'Forged iron buttons', how:'A blackened wrought iron plate beaten into shape: a ragged, never-straight outline thinned at the edge by the hammer, shallow round hammer dents and small pits (a height map lit from the top left), dark mill scale, and a domed rivet at each end clear of the words. Lettering in pale tinned iron.',
    src:[['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/'],['Wikipedia, Wrought iron','https://en.wikipedia.org/wiki/Wrought_iron']]},
   {id:'morocco', name:'Wool tapestry panel', how:'A woven wool hanging. Tapestry is weft-faced, so the packed weft shows as fine ribs along the warp, with a fuzzy wool speckle and soft hatching where two blues blend. A woad blue field inside a madder red border with an ochre stripe.',
    src:[['Wikipedia, Tapestry','https://en.wikipedia.org/wiki/Tapestry'],['Wikipedia, Woad','https://en.wikipedia.org/wiki/Isatis_tinctoria'],['Wikipedia, Rubia tinctorum (madder)','https://en.wikipedia.org/wiki/Rubia_tinctorum']]}
@@ -215,7 +214,7 @@ function dressAll(seed){
   document.querySelectorAll('.btn').forEach((b,i)=>{
     const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
     const rg=document.createRange(); rg.selectNodeContents(b); const textW=rg.getBoundingClientRect().width;
-    b.style.setProperty('--tx-btn',`url(${url(M.ironPlate(w,h,seed*17+i*101,{scale:dpr,textW}),true)})`);
+    b.style.setProperty('--tx-btn',`url(${url(M.ironPlate(w,h,seed*17+i*101,{scale:dpr,textW}),false)})`);
   });
   document.querySelectorAll('.led').forEach((el,i)=>{
     el.style.setProperty('--tx-seal',`url(${url(X.waxSeal(30,32,seed*41+i*7,{scale:dpr,on:el.classList.contains('on')}),false)})`);
