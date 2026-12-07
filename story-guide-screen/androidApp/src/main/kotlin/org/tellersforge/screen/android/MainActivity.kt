@@ -101,7 +101,7 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
         val next = afterNetworkOk
         afterNetworkOk = null
         if (ok) next?.invoke()
-        else page = Page.Problem("The app needs permission to reach the Story Guide's computer on your Wi-Fi.", canRetry = true)
+        else page = Page.Problem("The app needs permission to reach the Story Guide's computer on your WiFi.", canRetry = true)
     }
 
     /** Runs [action] once the app may use the home network. */

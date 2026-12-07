@@ -19,7 +19,7 @@
   --tx-oak:none;--tx-sheet:none;--tx-grain:none;--tx-leather:none;--tx-brass:none}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:16px/1.5 Alegreya,Georgia,serif;overflow-x:clip;
-  background:var(--oak) var(--tx-oak) center/cover fixed}
+  background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.05),rgba(0,0,0,.25)),var(--oak) var(--tx-oak) center/cover fixed}
 h1,h2,h3{font-family:"IM Fell English",Georgia,serif;font-weight:400;margin:0;line-height:1.1}
 
 /* leather header */
@@ -120,7 +120,7 @@ input.find:focus{outline:none;border-bottom-color:var(--madder)}
   <div class="col">
     <div class="sheet"><div class="paper">
       <h2>Eggs Over Sunburn</h2>
-      <div class="ok">Hosting on your Wi-Fi</div>
+      <div class="ok">Hosting on your WiFi</div>
       <div class="row"><button class="btn">Pause hosting</button></div>
       <canvas class="qr" id="qr" width="29" height="29" aria-label="Sample join code"></canvas>
       <p class="note">Players: scan this with the Teller's Forge app to join.<br>Address: 192.168.0.195:47820</p>

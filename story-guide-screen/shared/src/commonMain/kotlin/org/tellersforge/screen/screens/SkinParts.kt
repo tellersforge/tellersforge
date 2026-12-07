@@ -234,7 +234,14 @@ fun SkinWall(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> 
     Box(
         modifier.onSizeChanged { sz = it }
             .background(Look.Background)
-            .drawBehind { if (img != null) drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset.Zero, dstSize = IntSize(max(img.width, size.width.roundToInt()), max(img.height, size.height.roundToInt()))) },
+            .drawBehind {
+                if (img != null) {
+                    drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset.Zero, dstSize = IntSize(max(img.width, size.width.roundToInt()), max(img.height, size.height.roundToInt())))
+                    // Danny (2026-12-07): every skin's wall is darkened to half, with a soft shade toward the edges
+                    drawRect(Color(0f, 0f, 0f, 0.5f))
+                    drawRect(Brush.radialGradient(listOf(Color(0f, 0f, 0f, 0.05f), Color(0f, 0f, 0f, 0.25f)), center = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * 0.4f), radius = max(size.width, size.height) * 0.7f))
+                }
+            },
         content = content,
     )
 }
