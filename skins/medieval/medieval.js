@@ -145,26 +145,20 @@
     const sc = opt.scale, cw = W / sc, ch = H / sc, r = mulberry32(seed + 5);
     const c = T.oakTable(W, H, seed, { scale: sc, oneBoard: true, light: [112, 82, 54], dark: [52, 36, 22], ringDepth: 0.5, fibre: 0.55, size: 0.8 });
     const g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data;
-    const facets = Cells(Math.max(4, Math.round(cw / 5)), Math.max(2, Math.round(ch / 5)), 1, r), scl = Fbm(Math.max(4, Math.round(cw / 14)), Math.max(2, Math.round(ch / 14)), 4, r), rust = Fbm(Math.max(4, Math.round(cw / 10)), Math.max(2, Math.round(ch / 10)), 3, r), wob = Fbm(4, Math.max(3, Math.round(ch / 8)), 3, r);
-    const straps = []; for (let x = opt.gap * (0.6 + r() * 0.3); x < cw - 30; x += opt.gap * (0.85 + r() * 0.3)) straps.push({ x, w: 20 + r() * 5, n: [ch * (0.24 + r() * 0.08), ch * (0.68 + r() * 0.08)] });
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      const e = Math.min(py, ch - py); let k = 1, done = false;
-      if (e < 3) k *= py < ch / 2 ? 1.2 : 0.6;
-      for (const st of straps) {
-        const l0 = st.x - st.w / 2 + (wob(st.x / cw, v) - 0.5) * 3, l1 = st.x + st.w / 2 + (wob(st.x / cw + 0.5, v) - 0.5) * 3;
-        if (px >= l0 && px < l1) {
-          let col = ironColour(px, py, X, Y, seed, facets, scl, rust, u, v);
-          let ik = 1; if (px - l0 < 1.4) ik *= 1.45; else if (l1 - px < 1.4) ik *= 0.55;
-          if (e < 2) ik *= py < ch / 2 ? 1.25 : 0.6;
-          for (const ny of st.n) ik *= roseHead(px - st.x, py - ny, 3.4);
-          d[i] = col[0] * ik; d[i + 1] = col[1] * ik; d[i + 2] = col[2] * ik; done = true; break;
-        }
-        if (px >= l1 && px < l1 + 3) k *= 0.6 + 0.13 * (px - l1);               // shadow cast to the right
-      }
-      if (!done) { d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {                  // beam edges: lit top arris, dark bottom
+      const i = (Y * W + X) * 4, py = (Y + 0.5) / sc, e = Math.min(py, ch - py);
+      if (e < 3) { const k = py < ch / 2 ? 1.2 : 0.6; d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
     }
     g.putImageData(im, 0, 0);
+    // straps: the same beaten-iron painter as the buttons (Danny), stood on end and
+    // run past the beam's top and bottom as if wrapped round it; two rivets each
+    const over = 6;
+    for (let x = opt.gap * (0.6 + r() * 0.3); x < cw - 30; x += opt.gap * (0.85 + r() * 0.3)) {
+      const sw = 26 + r() * 5, sh = ch + over * 2;
+      const strap = ironPlate(Math.round(sw * sc), Math.round(sh * sc), seed * 7 + Math.round(x), {
+        scale: sc, rivetR: 3.4, rivets: [[sw / 2, over + ch * (0.24 + r() * 0.08)], [sw / 2, over + ch * (0.68 + r() * 0.08)]] });
+      g.drawImage(strap, Math.round((x - sw / 2) * sc), Math.round(-over * sc));
+    }
     return c;
   }
 
@@ -181,7 +175,7 @@
     const cw = W / sc, ch = H / sc;
     const facets = Cells(Math.max(3, Math.round(cw / 6)), Math.max(2, Math.round(ch / 6)), 1, r), scl = Fbm(Math.max(3, Math.round(cw / 16)), Math.max(2, Math.round(ch / 16)), 4, r), rust = Fbm(Math.max(3, Math.round(cw / 9)), Math.max(2, Math.round(ch / 9)), 3, r);
     const edgeA = Fbm(Math.max(4, Math.round(cw / 14)), Math.max(3, Math.round(ch / 14)), 2, r), edgeB = Fbm(Math.max(6, Math.round(cw / 4)), Math.max(4, Math.round(ch / 4)), 2, r);
-    const free = opt.textW == null ? 0 : (cw - opt.textW) / 2 - 4, rivets = free >= 12 ? [5 + free * 0.45, cw - 5 - free * 0.45] : [];
+    const free = opt.textW == null ? 0 : (cw - opt.textW) / 2 - 4, rivets = opt.rivets || (free >= 12 ? [[5 + free * 0.45, ch / 2], [cw - 5 - free * 0.45, ch / 2]] : []);
     const tx0 = opt.textW == null ? cw : (cw - opt.textW) / 2, tx1 = cw - tx0;
     // hammer dents: shallow round hollows, fewer and gentler under the words
     const dents = [], nd = Math.round(cw * ch / 120);
@@ -227,7 +221,7 @@
       // small sharp glints on slopes that face the light (dent rims, edges)
       const glint = Math.pow(sstep(0.72, 1, lit), 2);
       const sh = Math.min(0.75, high * band * 0.42 + glint * 0.55 + high * sstep(0.55, 0.85, lit) * 0.15);
-      for (const rx of rivets) k *= roseHead(px - rx, py - ch / 2, 3.2);
+      for (const [rx, ry] of rivets) k *= roseHead(px - rx, py - ry, opt.rivetR || 3.2);
       // Danny: halfway between the earlier faint sheen (shA, grey 150) and the stronger one (sh, grey-silver 168)
       const shA = sstep(1.55, 2.2, Hm[j]) * (0.55 + 0.45 * scl(px / cw * 1.7, py / ch * 1.3)) * sstep(0.55, 0.85, lit) * 0.3;
       const mix = (cv, a, b) => (lerp(cv * k, a, shA) + lerp(cv * k, b, sh)) / 2 / k;
