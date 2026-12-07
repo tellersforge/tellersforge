@@ -63,7 +63,7 @@
     // they catch the top-left light; each grain also gets its own tint.
     const pebCell = 7;
     const sandH = (X, Y, px, py) => {
-      let h = (pxNoise(X, Y, seed + 21) + 0.5) * 0.9;                           // grain per physical pixel
+      let h = (pxNoise(X, Y, seed + 21) + 0.5) * 0.45;                         // halved (Danny: soften a touch)                           // grain per physical pixel
       const gx = Math.floor(px / pebCell), gy = Math.floor(py / pebCell);
       for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {       // small pebbles
         const cx = gx + ox, cy = gy + oy;
@@ -71,13 +71,13 @@
         const pr = 0.8 + (pxNoise(cx, cy, seed + 23) + 0.5) * 1.3;
         const ppx = (cx + 0.5 + pxNoise(cx, cy, seed + 24) * 0.8) * pebCell, ppy = (cy + 0.5 + pxNoise(cx, cy, seed + 25) * 0.8) * pebCell;
         const q = Math.hypot(px - ppx, py - ppy) / pr;
-        if (q < 1) h = Math.max(h, 1.6 * Math.sqrt(1 - q * q));
+        if (q < 1) h = Math.max(h, 0.8 * Math.sqrt(1 - q * q));
       }
       return h;
     };
     const sandTint = (X, Y) => {                                                 // each grain its own shade: quartz, ochre, dark flint
       const t = pxNoise(X, Y, seed + 26);
-      return t > 0.38 ? [1.12, 1.1, 1.06] : t < -0.4 ? [0.72, 0.72, 0.74] : t < -0.3 ? [1.02, 0.94, 0.8] : [1, 1, 1];
+      return t > 0.38 ? [1.06, 1.05, 1.03] : t < -0.4 ? [0.86, 0.86, 0.87] : t < -0.3 ? [1.01, 0.97, 0.9] : [1, 1, 1];
     };
     // courses and stones
     const rows = []; for (let y = -r() * 30; y < ch + 60; ) { const h = 28 + r() * 38; const stones = []; for (let x = -r() * 120; x < cw + 140; ) { const L = Math.max(36, Math.min(140, h * (0.9 + r() * 1.9))); stones.push({ x, L, dy: (r() - 0.5) * 5, sh: r() * 6, id: r(), tx: (r() - 0.5) * 0.12, ty: (r() - 0.5) * 0.12, rad: 3 + r() * 12 }); x += L; } rows.push({ y, h, stones }); y += h; }
