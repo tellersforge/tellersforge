@@ -14,7 +14,7 @@
    COLOUR and TYPE: weathered grey wood, manila, galvanised steel and rust, bone enamel; typewriter ink, rust red, sage. Rye (wood type) + Courier Prime.
    LAYOUT: header bar, three card columns like the real app, then texture swatches with sources. */
 :root{color-scheme:dark;
-  --wall:#5a5248;--card:#d5c196;--steel:#8e918c;--enamel:#ddd2b3;
+  --wall:#5a5248;--card:#d5c196;--steel:#8e918c;--enamel:#e8dfc6;
   --ink:#2a2520;--faded:#5b5040;--rust:#9b3b1c;--sage:#4d6b4a;--denim:#3d4f63;
   --tx-wall:none;--tx-card:none;--tx-steel:none;--tx-enamel:none}
 *{box-sizing:border-box;min-width:0}
@@ -55,11 +55,15 @@ h1,h2,h3{font-family:Rye,Georgia,serif;font-weight:400;margin:0;line-height:1.1}
 .ok{color:var(--sage);font-weight:700}
 .ok::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--sage);margin-right:8px}
 
-/* chipped enamel plates */
-.btn{font:700 14.5px/1 "Courier Prime",monospace;color:#2a2018;min-height:40px;padding:10px 14px;border:0;border-radius:3px;cursor:pointer;
-  background:linear-gradient(180deg,rgba(255,255,245,.18),rgba(255,255,245,0) 45%,rgba(0,0,0,.12)),var(--tx-enamel),var(--enamel);
-  background-size:auto,512px 256px,auto;
-  box-shadow:inset 0 0 0 1px rgba(60,40,20,.35),inset 0 -2px 0 rgba(60,40,20,.25),0 1px 2px rgba(20,10,0,.55)}
+/* porcelain enamel plates: rounded, thick and glossy, with a sharp window
+   reflection across the top half and a rolled dark rim */
+.btn{font:700 14.5px/1 "Courier Prime",monospace;color:#1f2a33;min-height:40px;padding:10px 14px;border:0;border-radius:7px;cursor:pointer;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,.28) 38%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 82%,rgba(255,255,255,.18) 100%),
+    radial-gradient(120% 90% at 50% 120%,rgba(0,0,0,.14),transparent 60%),
+    var(--tx-enamel),var(--enamel);
+  background-size:auto,auto,512px 256px,auto;
+  box-shadow:inset 0 0 0 1.5px #1d2226,inset 0 2px 1px rgba(255,255,255,.7),inset 0 -2px 2px rgba(0,0,0,.25),0 2px 3px rgba(20,10,0,.5)}
 .btn:hover{filter:brightness(1.06)}.btn:active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(40,20,0,.45)}
 .btn:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
 .btn.sm{min-height:32px;padding:6px 10px;font-size:13.5px}
@@ -180,7 +184,7 @@ const SW = [
    src:[['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm'],['parchment.js recipe: many faint layers (project thread)','#']]},
   {id:'steel', name:'Rusted corrugated steel', how:'Galvanised steel with big crystal "spangle" from cellular noise. Rust shows wherever a noise value passes a threshold, helped by streaks running down the sheet and the valleys between ridges. Small cells make pits; the ridges are lit from the left.',
    src:[['OpenGL 4 Shading Language Cookbook, "Creating a rusted metal effect" (noise threshold)','https://www.packtpub.com/en-GR/product/opengl-4-shading-language-cookbook-9781789342253/chapter/using-noise-in-shaders-9/section/creating-a-rusted-metal-effect-ch09lvl1sec88'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]},
-  {id:'enamel', name:'Chipped enamel', how:'Layered like a real painted sign: rusty steel, then red primer, then bone enamel. One wear noise decides how deep each spot is worn, so a chip always shows primer at its edge before bare metal and rust.',
+  {id:'enamel', name:'Chipped porcelain enamel', how:'Glass fused on steel, like an old enamel sign: an even, glossy colour coat over a near-black ground coat. Chips are small and sharp: a dark ring, then rusted steel, with a thin lit edge on the side facing the light. The gloss is a sharp window reflection across each button.',
    src:[['Procedural wear from A to Z in Blender (layer order, one shared wear mask)','https://docs.google.com/document/u/2/d/1fWaorEppgDpnP08XbTKipR7S0JdARZgoMI9ApmCmBa4/mobilebasic']]}
 ];
 document.getElementById('sw').innerHTML = SW.map(s=>`<div class="sheet"><div class="paper"><canvas id="sw-${s.id}" width="600" height="340" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:13px">Sources: ${s.src.map(([t,u])=>u==='#'?t:`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
@@ -217,7 +221,7 @@ function dressCards(seed){
 // each enamel plate shows its own patch of the wear texture
 function dressButtons(seed){
   document.querySelectorAll('.btn').forEach((b,i)=>{const r=T.mulberry32(seed*17+i*101);
-    b.style.backgroundPosition=`0 0,${-(r()*512|0)}px ${-(r()*256|0)}px,0 0`;});
+    b.style.backgroundPosition=`0 0,0 0,${-(r()*512|0)}px ${-(r()*256|0)}px,0 0`;});
 }
 let busy=false, seed=1207;
 async function paint(s){

@@ -19,7 +19,7 @@
   //    fibres, drying cracks along the grain and nail heads at the ends.
   // =====================================================================
   function barnBoards(W, H, seed) {
-    return T.oakTable(W, H, seed, { light: [150, 138, 120], dark: [58, 50, 42], ringDepth: 0.38, fibre: 0.85, cracks: 1, nails: 1 });
+    return T.oakTable(W, H, seed, { light: [146, 142, 134], dark: [56, 54, 50], ringDepth: 0.38, fibre: 0.85, cracks: 1, nails: 1 });
   }
 
   // =====================================================================
@@ -60,10 +60,10 @@
   //    from small cells. The ridges are lit from the left.
   // =====================================================================
   function corrugated(W, H, seed, opt) {
-    opt = Object.assign({ pitch: 22, rust: 0.52, metal: '#8e918c', rustLight: '#a5531f', rustDark: '#4a2614' }, opt || {});
+    opt = Object.assign({ pitch: 22, rust: 0.52, metal: '#8e918c', rustLight: '#93603c', rustDark: '#523726' }, opt || {});
     const r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const blotch = Fbm(4, 2, 5, r), streak = Grid(Math.round(W / 6), 3, r), spangle = Cells(Math.round(W / 34), Math.round(H / 34), 1, r);
-    const pits = Cells(Math.round(W / 7), Math.round(H / 7), 1, r), rtone = Fbm(8, 4, 4, r), dirt = Fbm(6, 3, 3, r);
+    const pits = Cells(Math.round(W / 7), Math.round(H / 7), 1, r), rtone = Fbm(8, 4, 4, r), dirt = Fbm(6, 3, 3, r), dens = Fbm(10, 5, 4, r);
     const M = hex(opt.metal), RL = hex(opt.rustLight), RD = hex(opt.rustDark);
     const per = W / Math.round(W / opt.pitch); // whole number of ridges per tile
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -75,15 +75,17 @@
       let col = M.map(ch => ch * (0.92 + sp.id * 0.14) * (0.97 + (dirt(u, v) - 0.5) * 0.12));
       // rust mask: noise + downward streaks + valleys, past a threshold
       const m = blotch(u, v) * 0.75 + (streak(u, v) - 0.5) * 0.5 + valley * 0.12 + sstep(0.7, 1, v) * 0.08;
-      const rust = sstep(opt.rust, opt.rust + 0.08, m);
+      // rust is a stain, not paint: its strength varies patch to patch, so
+      // the metal shows through, and its colour is kept dull
+      const rust = sstep(opt.rust, opt.rust + 0.1, m) * lerp(0.35, 0.85, dens(u, v));
       if (rust > 0) {
         let rc = mix3(RD, RL, clamp01(rtone(u, v) * 1.4 - 0.2));
-        const p = pits(u, v); if (p.f1 < 0.12) rc = mix3(rc, [30, 14, 6], (1 - p.f1 / 0.12) * 0.7);
+        const p = pits(u, v); if (p.f1 < 0.12) rc = mix3(rc, [40, 24, 14], (1 - p.f1 / 0.12) * 0.6);
         col = mix3(col, rc, rust);
       }
       // the rim of each rust patch is darker (wet edge)
       const rim = sstep(opt.rust - 0.03, opt.rust, m) * (1 - sstep(opt.rust, opt.rust + 0.03, m));
-      col = col.map(ch => ch * (1 - rim * 0.25));
+      col = col.map(ch => ch * (1 - rim * 0.12));
       const n = (r() - 0.5) * 6;
       d[i] = col[0] * light + n; d[i + 1] = col[1] * light + n; d[i + 2] = col[2] * light + n; d[i + 3] = 255;
     }
@@ -91,31 +93,37 @@
   }
 
   // =====================================================================
-  // 4. CHIPPED ENAMEL PLATE (tileable)
-  //    Layers in order, as in procedural wear guides: bare steel with rust
-  //    at the bottom, a primer layer, then the enamel on top. One shared
-  //    wear noise decides how deep each spot is worn, so wear always goes
-  //    paint -> primer -> steel -> rust. Chip rims get a thin dark line
-  //    (the paint's own thickness).
+  // 4. CHIPPED PORCELAIN ENAMEL (tileable)
+  //    Porcelain enamel is glass fused onto steel: a smooth, even, glossy
+  //    colour coat over a near-black ground coat. When it chips, the glass
+  //    breaks with a sharp edge: a thin dark ring of ground coat, then bare
+  //    steel that has rusted. The broken edge has thickness, so the side of
+  //    each chip facing the light catches a thin bright line and the far
+  //    side a thin shadow. Chips are small and few. The gloss itself (a
+  //    sharp window reflection) is added in CSS so it follows each button.
+  //    Layer order follows the procedural wear guide: one shared wear noise.
   // =====================================================================
   function enamel(W, H, seed, opt) {
-    opt = Object.assign({ paint: '#ddd2b3', primer: '#8b3a24', steel: '#4a4a47', rust: '#7a3d1a', wear: 0.66 }, opt || {});
+    opt = Object.assign({ paint: '#e8dfc6', ground: '#1d2226', steel: '#3d3b38', rust: '#6e3f22', wear: 0.7 }, opt || {});
     const r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const wearN = Fbm(16, 8, 5, r, 0.55), grime = Fbm(4, 2, 4, r), rtone = Fbm(12, 6, 3, r);
-    const P = hex(opt.paint), PR = hex(opt.primer), S = hex(opt.steel), R = hex(opt.rust);
-    const t0 = opt.wear, t1 = t0 + 0.04, t2 = t0 + 0.09;
+    const wearN = Fbm(20, 10, 5, r, 0.6), haze = Fbm(3, 2, 3, r), rtone = Fbm(16, 8, 3, r);
+    const P = hex(opt.paint), GR = hex(opt.ground), S = hex(opt.steel), R = hex(opt.rust);
+    const t0 = opt.wear, t1 = t0 + 0.018;
+    const w = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) w[y * W + x] = wearN(x / W, y / H);
+    const at = (x, y) => w[((y + H) % H) * W + (x + W) % W];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const u = x / W, v = y / H, i = (y * W + x) * 4, w = wearN(u, v);
+      const u = x / W, v = y / H, i = (y * W + x) * 4, k = at(x, y);
       let col;
-      if (w < t0) col = P.map(ch => ch * (0.94 + (grime(u, v) - 0.5) * 0.14));
-      else if (w < t1) col = PR;
-      else if (w < t2) col = S;
-      else col = mix3(S, R, clamp01(rtone(u, v) * 1.5 - 0.1));
-      // chip rim: thin dark edge where the paint stops
-      const rim = sstep(t0 - 0.012, t0, w) * (1 - sstep(t0, t0 + 0.006, w));
-      col = col.map(ch => ch * (1 - rim * 0.45));
-      const n = (r() - 0.5) * 5;
-      d[i] = col[0] + n; d[i + 1] = col[1] + n; d[i + 2] = col[2] + n; d[i + 3] = 255;
+      if (k < t0) {
+        // glassy coat: very even, only a faint haze of tone
+        col = P.map(ch => ch * (0.985 + (haze(u, v) - 0.5) * 0.04));
+        // chip edge thickness: lit on the side facing the top-left light
+        if (at(x + 2, y + 2) >= t0) col = col.map(ch => ch * 0.62);        // far side: shadow
+        else if (at(x - 2, y - 2) >= t0) col = col.map(ch => Math.min(255, ch * 1.12 + 18)); // near side: highlight
+      } else if (k < t1) col = GR;
+      else col = mix3(S, R, clamp01(rtone(u, v) * 1.6 - 0.2));
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0); return c;
   }
