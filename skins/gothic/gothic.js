@@ -22,44 +22,53 @@
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
   // ---------------------------------------------------------------------
-  // 1. BLACK MARBLE WALL (whole screen). Lode Vandevenne's marble recipe:
-  //    a sine across the slab pushed sideways by turbulence, so the bands
-  //    wander like real veins; a vein is where the sine is near zero, made
-  //    thin and sharp with a high power. Nero Marquina style: near-black
-  //    stone, white calcite veins (main ones and fine hairlines on a second
-  //    turbulence), the odd thread of gold. Laid in large slabs with
-  //    hairline joints, each slab cut from a different part of the block
-  //    (own direction and offset), polished: a broad soft sheen.
+  // 1. BLACK MARBLE WALL (whole screen). Danny: smooth sine veins read as
+  //    CG lightning. Real Nero Marquina veins are healed fractures: a network
+  //    of cracks filled with white calcite, sharp-edged, varying in width,
+  //    branching and meeting at angles, broken off, and gathered in bands
+  //    that cross the slab, with bare black stone between. So the veins here
+  //    are cell borders (Worley F2 - F1, Book of Shaders ch. 12) of a
+  //    stretched, domain-warped cell field (Inigo Quilez, domain warping),
+  //    drawn with a hard one-pixel edge and no glow: a coarse field for the
+  //    main fractures (0.5 to 3.5 px wide), a fine one for hairlines, both
+  //    only inside wandering bands. Slabs in half bond, each cut from a
+  //    different part of the block (own angle and offset), hairline joints.
   // ---------------------------------------------------------------------
   function marble(W, H, seed, opt) {
     opt = Object.assign({ scale: 1, slabW: 620, slabH: 420 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc;
-    const turb = Fbm(Math.max(3, Math.round(cw / 420)), Math.max(3, Math.round(ch / 420)), 6, r);
-    const turb2 = Fbm(Math.max(5, Math.round(cw / 160)), Math.max(5, Math.round(ch / 160)), 5, r);
-    const cloud = Fbm(Math.max(4, Math.round(cw / 220)), Math.max(4, Math.round(ch / 220)), 4, r);
-    const slabs = new Map(), slab = (ix, iy) => { const k = ix * 1000 + iy; if (!slabs.has(k)) { const q = mulberry32(seed * 31 + k * 7 + 3); slabs.set(k, { a: (q() - 0.5) * 1.2 + 0.7, ox: q() * 9, oy: q() * 9, p: 0.9 + q() * 0.8, tone: (q() - 0.5) * 0.1 }); } return slabs.get(k); };
+    const cw = W / sc, ch = H / sc, span = Math.max(cw, ch) * 2.2;
+    const CP = 150, cp = 34;                                                     // cell sizes in page px: main fractures, hairlines
+    const big = T.Cells(Math.ceil(span / CP), Math.ceil(span / CP), 0.9, r), fine = T.Cells(Math.ceil(span / cp), Math.ceil(span / cp), 1, r);
+    const wx = Fbm(Math.max(4, Math.round(span / 300)), Math.max(4, Math.round(span / 300)), 4, r), wy = Fbm(Math.max(4, Math.round(span / 300)), Math.max(4, Math.round(span / 300)), 4, r);
+    const band = Fbm(Math.max(4, Math.round(span / 500)), Math.max(4, Math.round(span / 500)), 4, r), width = Fbm(Math.max(6, Math.round(span / 120)), Math.max(6, Math.round(span / 120)), 3, r);
+    const rx = Fbm(Math.max(8, Math.round(span / 50)), Math.max(8, Math.round(span / 50)), 3, r), ry = Fbm(Math.max(8, Math.round(span / 50)), Math.max(8, Math.round(span / 50)), 3, r);   // small wander: no straight cell edges
+    const cloud = Fbm(Math.max(4, Math.round(cw / 200)), Math.max(4, Math.round(ch / 200)), 5, r);
+    const slabs = new Map(), slab = (ix, iy) => { const k = ix * 1000 + iy; if (!slabs.has(k)) { const q = mulberry32(seed * 31 + k * 7 + 3); slabs.set(k, { a: 0.5 + (q() - 0.5) * 0.9, ox: q() * span * 0.3, oy: q() * span * 0.3, tone: (q() - 0.5) * 0.08 }); } return slabs.get(k); };
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
       const row = Math.floor(py / opt.slabH), off = (row % 2) * opt.slabW * 0.5, ix = Math.floor((px + off) / opt.slabW);
       const sl = slab(ix, row), lx = (px + off) - ix * opt.slabW, ly = py - row * opt.slabH;
-      const u = (lx / opt.slabW) * 0.6 + sl.ox * 0.1, v = (ly / opt.slabH) * 0.4 + sl.oy * 0.1;
+      // stone coordinates: rotate to the slab's vein direction, stretch along it, warp
       const ca = Math.cos(sl.a), sa = Math.sin(sl.a);
-      const along = (lx * ca + ly * sa) / 260 * sl.p;
-      const t1 = turb(u, v), t2 = turb2(u * 1.3, v * 1.3);
-      const s1 = Math.abs(Math.sin((along + t1 * 2.2) * Math.PI));
-      const s2 = Math.abs(Math.sin((along * 3.1 + t2 * 2.4 + t1 * 2.2) * Math.PI));
-      const wv = 14 + 30 * turb2(u * 3 + 5, v * 3);                                       // vein width wanders
-      const vein = (Math.pow(1 - s1, wv) + Math.pow(1 - s1, 7) * 0.07) * sstep(0.3, 0.65, cloud(u * 2, v * 2) + 0.12);   // main veins come and go, with a soft milky halo
-      const hair = Math.pow(1 - s2, 70) * 0.45 * sstep(0.4, 0.7, cloud(u * 3 + 2, v * 3));
-      const gold = Math.pow(1 - Math.abs(Math.sin((along * 0.6 + t1 * 2 + 0.25) * Math.PI)), 90) * sstep(0.55, 0.75, cloud(u, v));
-      let base = 18 + 8 * cloud(u * 3, v * 3) + pxNoise(X, Y, seed) * 2;
-      let col = [base, base, base * 1.04];
-      col = mix(col, [196, 192, 186], clamp01(vein * 0.9 + hair));
-      col = mix(col, [176, 140, 70], gold * 0.8);
+      let qx = (lx * ca + ly * sa) * 0.45 + sl.ox, qy = (-lx * sa + ly * ca) + sl.oy;
+      const nu = qx / span, nv = qy / span;
+      qx += (wx(nu, nv) - 0.5) * 110 + (rx(nu, nv) - 0.5) * 22; qy += (wy(nu, nv) - 0.5) * 110 + (ry(nu, nv) - 0.5) * 22;
+      const u = qx / span, v = qy / span;
+      const inBand = sstep(0.4, 0.56, band(u * 1.3, v * 1.3));                  // fractures gather in bands
+      const B = big(u, v), eB = (B.f2 - B.f1) * 0.5 * CP;                        // ~px to the nearest main fracture
+      const wMain = (0.6 + 4 * Math.pow(width(u * 2, v * 2), 2)) * inBand * (B.id > 0.2 ? 1 : 0.3);   // width wanders; some segments nearly vanish
+      const aMain = clamp01((wMain - eB) * sc + 0.5);
+      const F = fine(u, v), eF = (F.f2 - F.f1) * 0.5 * cp;
+      const aFine = clamp01((0.42 * sstep(0.56, 0.66, band(u * 2.1 + 3, v * 2.1)) - eF) * sc + 0.5) * 0.4 * (F.id > 0.6 ? 1 : 0);
+      let base = 17 + 9 * cloud(px / cw * 2.5, py / ch * 2.5) + pxNoise(X, Y, seed) * 2.5;
+      let col = [base, base, base * 1.03];
+      const vc = 168 + 40 * width(u * 5 + 1, v * 5) + pxNoise(X, Y, seed + 2) * 14;   // calcite: not one flat white
+      col = mix(col, [vc * 0.62, vc * 0.62, vc * 0.6], aFine);
+      col = mix(col, [vc, vc * 0.985, vc * 0.95], aMain);
       let k = 1 + sl.tone;
       if (Math.min(lx, ly) < 0.7 || Math.min(opt.slabW - lx, opt.slabH - ly) < 0.5) k *= 0.45;   // hairline joint
-      else if (Math.min(lx, ly) < 1.6) k *= 1.15;                                                // polished arris catches light
+      else if (Math.min(lx, ly) < 1.6) k *= 1.12;                                                // polished arris
       d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
