@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Imperial skin preview</title>
-<meta name="claude:search" content="A preview of the Imperial skin for the Teller's Forge Story Guide app: a Georgian study of the 1700s with Roman touches. A sample host screen on a mahogany writing desk, under a Portland stone frieze cut with Roman capitals, with laid paper sheets, Wedgwood-style jasper buttons and a tooled green morocco hero card. Every texture is painted in code from noise, with no picture files.">
+<meta name="claude:search" content="A preview of the Imperial skin for the Teller's Forge Story Guide app: a Georgian study of the 1700s with Roman touches. A sample host screen on a mahogany writing desk, under a Portland stone frieze cut with Roman capitals, with laid paper sheets, red morocco label buttons and a tooled green morocco hero card. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a Georgian gentleman's study in the Empire; calm, learned, a little Roman.
-   IDEA: the app laid out on a mahogany writing desk: hand-made laid paper, a Portland stone frieze with cut Roman capitals, Wedgwood-style jasper buttons, a tooled morocco writing inlay.
+   IDEA: the app laid out on a mahogany writing desk: hand-made laid paper, a Portland stone frieze with cut Roman capitals, red morocco label buttons, a tooled morocco writing inlay.
    COLOUR and TYPE: mahogany red-brown, cream laid paper, iron-gall brown ink, pale limestone, jasper blue and white, morocco green and gold. Cinzel (cut capitals), Libre Caslon Text (everything else).
    LAYOUT: stone frieze header, three paper columns like the real app, then texture swatches with sources. */
 :root{color-scheme:light;
@@ -50,14 +50,14 @@ h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;
 .led.on{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85) 0 14%,transparent 32%),radial-gradient(circle at 50% 50%,#fff0c8,#f0a030 45%,#a3500f 100%);
   box-shadow:0 0 0 1.5px #b08a3a,0 0 0 2.5px rgba(60,35,10,.6),0 0 7px 2px rgba(240,160,48,.65)}
 
-/* jasper buttons: matte blue stoneware with white relief beads and lettering, each painted at its own size */
-.btn{font:700 14px/1 "Libre Caslon Text",Georgia,serif;letter-spacing:.03em;color:#f6f3ec;min-height:40px;padding:10px 34px;border:0;border-radius:4px;cursor:pointer;
-  background:var(--tx-btn,none) 0 0/100% 100% no-repeat,#5d7799;
-  text-shadow:0 1px 0 rgba(20,30,50,.55),0 -1px 0 rgba(255,255,255,.25);
-  box-shadow:0 0 0 1px rgba(30,40,60,.45),0 2px 3px rgba(20,6,0,.45)}
-.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px);box-shadow:0 0 0 1px rgba(30,40,60,.45),0 1px 1px rgba(20,6,0,.45)}
+/* red morocco spine-label buttons, gold tooled, gold-leaf lettering, each painted at its own size */
+.btn{font:700 14px/1 "Libre Caslon Text",Georgia,serif;letter-spacing:.03em;color:#e8cd8a;min-height:40px;padding:10px 26px;border:0;border-radius:1px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,220,190,.10),rgba(0,0,0,0) 45%,rgba(0,0,0,.12)),var(--tx-btn,none) 0 0/100% 100% no-repeat,#7c2219;
+  text-shadow:0 1px 0 rgba(30,5,2,.6);
+  box-shadow:0 0 0 1px rgba(40,8,4,.5),0 1px 2px rgba(20,6,0,.45)}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px);box-shadow:0 0 0 1px rgba(40,8,4,.5),0 0 1px rgba(20,6,0,.45)}
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.btn.sm{min-height:34px;padding:7px 26px;font-size:13px}
+.btn.sm{min-height:34px;padding:7px 20px;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
 .enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
 .enc span{color:var(--faded);font-size:14.5px;font-style:italic}
@@ -180,8 +180,8 @@ const SW = [
    src:[['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'paper', name:'Laid paper', how:'Hand-made rag paper of the 1700s. The paper mould\'s wires leave close laid lines across and wider chain lines down, seen as faint bands. Soft tone, age foxing, darker aged edges, and a soft deckled edge. No printed lines.',
    src:[['Wikipedia, Laid paper (laid and chain lines from the mould)','https://en.wikipedia.org/wiki/Laid_paper'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
-  {id:'jasper', name:'Jasper buttons', how:'Unglazed blue stoneware as Wedgwood made it from the 1770s: matte, fine and even, with a border of small white relief beads lit from the top left, small white rosettes and laurel sprigs at the ends (never under the words), and white relief lettering.',
-   src:[['Book of Shaders, Shapes (one circle per tile)','https://thebookofshaders.com/07/']]},
+  {id:'label', name:'Red morocco label buttons', how:'Each button is a small red leather label like the title labels on a Georgian book spine: fine grain, soft emboss, pared edges a touch darker, a gold double line pressed in, a gold dot at each end clear of the words, and gold-leaf lettering.',
+   src:[['Autodesk Maya, Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]},
   {id:'morocco', name:'Tooled morocco inlay', how:'The hero card is a writing inlay of green goatskin leather set into the desk, painted at its own size so nothing repeats, with a soft emboss, tooled with a gold double line and corner dots. Its keys sit on the desk beside it.',
    src:[['Autodesk Maya, Leather node','https://download.autodesk.com/us/maya/2011help/files/Shading_Nodes_Leather.htm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]}
 ];
@@ -210,8 +210,8 @@ function dressAll(seed){
   });
   document.querySelectorAll('.btn').forEach((b,i)=>{
     const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
-    const small=b.offsetHeight<36||b.offsetWidth<40, rg=document.createRange(); rg.selectNodeContents(b); const textW=rg.getBoundingClientRect().width;
-    b.style.setProperty('--tx-btn',`url(${url(X.jasper(w,h,seed*17+i*101,{scale:dpr,body:'#5d7799',bead:small?3.4:4.2,textW}),false)})`);
+    const rg=document.createRange(); rg.selectNodeContents(b); const textW=rg.getBoundingClientRect().width;
+    b.style.setProperty('--tx-btn',`url(${url(X.spineLabel(w,h,seed*17+i*101,{scale:dpr,textW}),true)})`);
   });
   document.querySelectorAll('.display').forEach((el,i)=>{
     const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
@@ -232,11 +232,11 @@ async function paint(s){
     g.font=`700 ${Math.round(30*dpr)}px Cinzel,serif`; g.textAlign='center'; g.textBaseline='middle'; const x=c.width/2,y=c.height/2;
     g.fillStyle='rgba(40,32,20,.7)'; g.fillText('MIRETH',x,y-dpr); g.fillStyle='rgba(255,255,250,.85)'; g.fillText('MIRETH',x,y+dpr); g.fillStyle='#8f8676'; g.fillText('MIRETH',x,y); }
   { const c=swc('sw-paper'); c.getContext('2d').drawImage(X.laidPaper(c.width,c.height,s+63,{scale:dpr}),0,0); }
-  { const c=swc('sw-jasper'), g=c.getContext('2d'); g.drawImage(desk,0,0);
+  { const c=swc('sw-label'), g=c.getContext('2d'); g.drawImage(desk,0,0);
     const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
-    g.font=`700 ${Math.round(18*dpr)}px "Libre Caslon Text",serif`;
-    g.drawImage(X.jasper(bw2,bh2,s+64,{scale:dpr,body:'#5d7799',bead:4.2,textW:g.measureText('Accept').width/dpr}),bx,by); g.textAlign='center'; g.textBaseline='middle';
-    g.fillStyle='rgba(20,30,50,.55)'; g.fillText('Accept',bx+bw2/2,by+bh2/2+dpr); g.fillStyle='#f6f3ec'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
+    g.font=`700 ${Math.round(18*dpr)}px "Libre Caslon Text",serif`; g.textAlign='center'; g.textBaseline='middle';
+    g.drawImage(X.spineLabel(bw2,bh2,s+64,{scale:dpr,textW:g.measureText('Accept').width/dpr}),bx,by);
+    g.fillStyle='rgba(30,5,2,.6)'; g.fillText('Accept',bx+bw2/2,by+bh2/2+dpr); g.fillStyle='#e8cd8a'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
   { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr}),0,0); }
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }

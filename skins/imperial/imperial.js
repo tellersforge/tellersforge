@@ -179,5 +179,44 @@
     return c;
   }
 
-  global.TFImp = { mahogany, portland, laidPaper, deckle, jasper, morocco };
+  // =====================================================================
+  // 6. RED MOROCCO SPINE LABEL (each button, painted at its own size)
+  //    The small leather title labels pasted on Georgian book spines: the
+  //    shared leather (Worley cells) in red, fine grain, soft emboss, with
+  //    pared edges a touch darker, a gold double fillet inset, and a small
+  //    gold dot at each end clear of the lettering (opt.textW). The
+  //    lettering is gold leaf, set in CSS.
+  // =====================================================================
+  function spineLabel(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, base: '#7c2219', crease: '#2a0805', gold: '#c9a24e' }, opt || {});
+    const sc = opt.scale, S = Math.max(W, H), cw = W / sc, ch = H / sc;
+    const lt = T.leather(S, seed, { base: opt.base, crease: opt.crease, cells: Math.max(12, Math.round(S / sc / 3.2)), emboss: 0.2, saturation: 0.9, brightness: 1.1, feather: 1 });
+    const c = canvas(W, H), g = c.getContext('2d');
+    g.drawImage(lt, 0, 0);
+    g.save(); g.scale(sc, sc);
+    // pared edges: the leather thins and darkens toward its edge
+    const e = 3.5;
+    for (const [x, y, w, h, gx0, gy0, gx1, gy1] of [[0, 0, cw, e, 0, 0, 0, e], [0, ch - e, cw, e, 0, ch, 0, ch - e], [0, 0, e, ch, 0, 0, e, 0], [cw - e, 0, e, ch, cw, 0, cw - e, 0]]) {
+      const lg = g.createLinearGradient(gx0, gy0, gx1, gy1); lg.addColorStop(0, 'rgba(20,3,1,.45)'); lg.addColorStop(1, 'rgba(20,3,1,0)');
+      g.fillStyle = lg; g.fillRect(x, y, w, h);
+    }
+    // gold tooling: a light upper edge and dark lower edge make it read as pressed in
+    const fillet = (x, y, w, h, lw) => {
+      g.lineWidth = lw;
+      g.strokeStyle = 'rgba(30,5,2,.55)'; g.strokeRect(x, y + 0.5, w, h);
+      g.strokeStyle = opt.gold; g.strokeRect(x, y, w, h);
+    };
+    const small = ch < 36 || cw < 44;
+    fillet(3.5, 3.5, cw - 7, ch - 7, 0.9);
+    if (!small) fillet(5.8, 5.8, cw - 11.6, ch - 11.6, 0.5);
+    const free = opt.textW == null ? 0 : (cw - opt.textW) / 2 - 7;
+    if (free >= 9) for (const x of [7 + free * 0.45, cw - 7 - free * 0.45]) {
+      g.fillStyle = 'rgba(30,5,2,.5)'; g.beginPath(); g.arc(x + 0.3, ch / 2 + 0.5, 1.3, 0, 7); g.fill();
+      g.fillStyle = opt.gold; g.beginPath(); g.arc(x, ch / 2, 1.3, 0, 7); g.fill();
+    }
+    g.restore();
+    return c;
+  }
+
+  global.TFImp = { mahogany, portland, laidPaper, deckle, jasper, morocco, spineLabel };
 })(window);
