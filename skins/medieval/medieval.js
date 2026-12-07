@@ -220,10 +220,15 @@
       let k = (0.45 + 0.85 * lit) / 0.98;
       // oiled, hand-rubbed finish: the high points between dents lose their scale and
       // show grey metal with a soft satin gleam; hollows and pits stay dark and matte
-      const high = sstep(1.55, 2.2, Hm[j]) * (0.55 + 0.45 * scl(px / cw * 1.7, py / ch * 1.3));
-      const sh = high * sstep(0.55, 0.85, lit) * 0.3;
+      const high = sstep(1.4, 2.2, Hm[j]) * (0.6 + 0.4 * scl(px / cw * 1.7, py / ch * 1.3));
+      // broad satin band: a soft diagonal glow across the upper-left of the plate (the
+      // metal look is carried by a sheen gradient, as on the Tavern brass), only on high ground
+      const diag = (px / cw) * 0.35 + (py / ch) * 0.65, band = Math.exp(-((diag - 0.3) * (diag - 0.3)) / 0.03);
+      // small sharp glints on slopes that face the light (dent rims, edges)
+      const glint = Math.pow(sstep(0.72, 1, lit), 2);
+      const sh = Math.min(0.75, high * band * 0.42 + glint * 0.55 + high * sstep(0.55, 0.85, lit) * 0.15);
       for (const rx of rivets) k *= roseHead(px - rx, py - ch / 2, 3.2);
-      col[0] = lerp(col[0] * k, 150, sh) / k; col[1] = lerp(col[1] * k, 152, sh) / k; col[2] = lerp(col[2] * k, 158, sh) / k;
+      col[0] = lerp(col[0] * k, 168, sh) / k; col[1] = lerp(col[1] * k, 171, sh) / k; col[2] = lerp(col[2] * k, 178, sh) / k;
       const oa = a + sA * (1 - a), f = a / oa;                                 // plate over its shadow
       d[i] = lerp(12, col[0] * k, f); d[i + 1] = lerp(8, col[1] * k, f); d[i + 2] = lerp(4, col[2] * k, f); d[i + 3] = 255 * oa;
     }
