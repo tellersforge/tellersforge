@@ -56,8 +56,12 @@ h1,h2,h3{font-family:"Grenze Gotisch",Georgia,serif;font-weight:500;margin:0;lin
   -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
   filter:drop-shadow(-0.5px -0.8px 0 rgba(25,4,1,.85)) drop-shadow(0.5px 0.8px 0 rgba(255,215,185,.28)) drop-shadow(0 0 1.2px rgba(30,5,2,.45))}
 .btn>span.gilt{font:inherit;letter-spacing:inherit}
-/* blind-tooled letters: pressed into the calf with no gold, so they are darker, burnished leather with a lit lower-right rim */
-.btn>span.tin{font:inherit;letter-spacing:inherit;color:#d8d2c2;text-shadow:0 -0.6px 0 rgba(0,0,0,.7)}
+/* letters struck into the iron and rubbed bright: a silver gradient clipped to the letters (dark reflection band takes most of
+   each letter, as on all reflective lettering), sunk in: shadow on the upper-left rim, a lit lower-right rim */
+.btn>span.tin{font:inherit;letter-spacing:inherit;
+  background:linear-gradient(180deg,#fbfcfd 0%,#e8eaec 18%,#b3b7bb 34%,#8a8e93 50%,#9ca0a5 64%,#cfd2d5 80%,#f4f5f6 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(-0.5px -0.8px 0 rgba(0,0,0,.9)) drop-shadow(0.5px 0.8px 0 rgba(200,204,210,.35)) drop-shadow(0 0 1px rgba(0,0,0,.4))}
 .btn:hover{filter:brightness(1.12)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
 .enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
@@ -181,7 +185,7 @@ const SW = [
    src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Wikipedia, Strap hinge and ironwork','https://en.wikipedia.org/wiki/Hinge#Strap_hinge'],['Wikipedia, Blackletter','https://en.wikipedia.org/wiki/Blackletter']]},
   {id:'paper', name:'Vellum', how:'Calfskin prepared for writing: a warm cream with soft tone, darker aged edges, faint foxing and a soft cut edge. Painted with the Georgian Study\'s paper painter in a vellum colour, with no mould lines.',
    src:[['Wikipedia, Vellum','https://en.wikipedia.org/wiki/Vellum'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
-  {id:'label', name:'Forged iron buttons', how:'A blackened wrought iron plate beaten into shape: a ragged, never-straight outline thinned at the edge by the hammer, shallow round hammer dents and small pits (a height map lit from the top left), dark mill scale, and a domed rivet at each end clear of the words. Lettering in pale tinned iron.',
+  {id:'label', name:'Forged iron buttons', how:'A blackened wrought iron plate beaten into shape: a ragged, never-straight outline thinned at the edge by the hammer, shallow round hammer dents and small pits (a height map lit from the top left), dark mill scale, and a domed rivet at each end clear of the words. Letters struck into the iron and rubbed bright: silver with a dark reflection band, shadow on the upper-left rim and a lit lower-right rim. The worn high points of the face catch a soft grey-silver sheen; dents and pits stay dark and matte.',
    src:[['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/'],['Wikipedia, Wrought iron','https://en.wikipedia.org/wiki/Wrought_iron']]},
   {id:'morocco', name:'Wool tapestry panel', how:'A woven wool hanging. Tapestry is weft-faced, so the packed weft shows as fine ribs along the warp, with a fuzzy wool speckle and soft hatching where two blues blend. A woad blue field inside a madder red border with an ochre stripe.',
    src:[['Wikipedia, Tapestry','https://en.wikipedia.org/wiki/Tapestry'],['Wikipedia, Woad','https://en.wikipedia.org/wiki/Isatis_tinctoria'],['Wikipedia, Rubia tinctorum (madder)','https://en.wikipedia.org/wiki/Rubia_tinctorum']]}

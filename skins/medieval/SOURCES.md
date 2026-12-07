@@ -18,3 +18,4 @@ A great hall or scriptorium of the high and late Middle Ages. Uses ../lib/textur
 - Tapestry looked computer generated: the darker blended patches are gone; only the fine woven rib and thread speckle remain on an even field.
 - Vellum unchanged (approved).
 - Buttons round 3 (Danny: wrought iron is beaten into shape, so edges are never straight and the face is pitted and dented): each plate now has a ragged outline (two noise scales) on a clear background with its own soft cast shadow, an edge thinned by the hammer, round hammer dents (fewer and shallower under the words) and small pits, all as a height map lit from the top left.
+- Buttons round 4 (Danny): letters struck into the iron with a silvery sheen (silver gradient clipped to the letters, shadow upper-left rim, lit lower-right rim); a soft satin sheen of grey metal on the lit high points between dents (oiled, hand-rubbed finish), hollows and pits stay dark.
