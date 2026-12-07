@@ -148,6 +148,32 @@
     return c;
   }
 
+  // 3b. MILK-PAINTED PINE BUTTON (each button, its own size). Milk paint
+  //    (milk protein, lime and earth pigment) dries flat and chalky, slightly
+  //    uneven, with faint brush marks along the board. Worn through to the
+  //    pine only near the rim where hands rub it, sparse, never under the
+  //    lettering (opt.textW), as on Danny's Wildlands buttons.
+  function milkPaint(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, paint: '#2f4a6b', textW: null }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = teaChest(W, H, seed, { scale: sc, size: 0.6 }), g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, P = hex(opt.paint);
+    const wear = Fbm(Math.max(4, Math.round(cw / 10)), Math.max(2, Math.round(ch / 10)), 4, r), cloud = Fbm(Math.max(3, Math.round(cw / 40)), 2, 3, r);
+    const tx0 = opt.textW == null ? cw : (cw - opt.textW) / 2 - 4, tx1 = cw - tx0;
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = X / sc, py = Y / sc, u = X / W, v = Y / H;
+      const rim = Math.min(px, py, cw - px, ch - py);
+      const underText = px > tx0 && px < tx1 && py > ch * 0.2 && py < ch * 0.8;
+      let worn = underText ? 0 : (1 - sstep(1, 4, rim)) * sstep(0.6, 0.66, wear(u, v));   // sparse
+      const cover = 1 - worn;
+      const brush = pxNoise((X / (4 * sc)) | 0, Y, seed) * 0.05;               // faint brush marks along the board
+      const k = 0.94 + (cloud(u, v) - 0.5) * 0.14 + brush + pxNoise(X, Y, seed + 3) * 0.03;
+      const lip = worn > 0.05 && worn < 0.95 ? 1.12 : 1;                       // chalky lip where the paint film ends
+      for (let q = 0; q < 3; q++) d[i + q] = lerp(d[i + q], P[q] * k * lip, cover);
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
   // 4. RED LACQUER PANEL (hero card, its own size): the lacquered lid of a
   //    tea or document box from the East India trade. Deep red, glossy but
   //    sun-faded toward one corner, with fine age crazing (hairlines along
@@ -175,5 +201,5 @@
     return c;
   }
 
-  global.TFTrade = { limewash, brick, teaChest, stencilMask, cane, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
+  global.TFTrade = { limewash, brick, teaChest, stencilMask, cane, milkPaint, lacquer, ledger: I.laidPaper, deckle: I.deckle, waxSeal: I.waxSeal };
 })(window);
