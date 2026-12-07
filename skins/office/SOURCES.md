@@ -14,3 +14,5 @@ Setting: a small private investigator's office in an American city, 1920s, late 
 | Status | Bakelite pilot lamp | Black Bakelite bezel with soft sheen; On = amber jewel with halo, Off = dark amber lens with a glint. | https://en.wikipedia.org/wiki/Bakelite |
 
 Fonts: Limelight (Art Deco title), Special Elite (typewriter headings, keys, hero), Libre Baskerville (body). All Google Fonts, OFL.
+
+Approved by Danny 2026-12-07 ("good enough. lock it").
