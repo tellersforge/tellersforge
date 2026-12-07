@@ -7,9 +7,12 @@ Every texture is painted in code at load time from noise. No picture files.
 | Skin | Era | Textures | Status |
 |---|---|---|---|
 | [Tavern Table](tavern-table/) | Fantasy | oak plank table, parchment, tooled leather with saddle stitching, aged brass | Approved by Danny 2026-12-07 |
+| [Wildlands](wildlands/) | Post-apocalyptic | barn boards, manila card with masking tape, rusted corrugated steel, chipped enamel | First preview 2026-12-07 |
+
+Shared code: `lib/textures.js` holds the helpers (seeded random, value noise, fBm, cellular noise) and the first painters (plank table, parchment, leather, brass).
 
 Each skin folder holds:
-- `textures.js`: the texture painters (shared helpers: seeded random, value noise, fBm, cellular noise).
+- its own painters where needed (for example `wildlands/wildlands.js`).
 - `index.html`: a preview of the skin on a sample Story Guide host screen. Open it in a browser.
 - `SOURCES.md`: the tutorials each texture follows.
 

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wildlands skin preview</title>
+<meta name="claude:search" content="A preview of the Wildlands skin for the Teller's Forge Story Guide app: a sample host screen on sun-bleached barn boards, with manila card panels held by masking tape, a rusted corrugated steel header and chipped enamel buttons. Every texture is painted in code from noise, with no picture files. Swatches below show each texture with the tutorials it follows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a frontier salvage post after the fall; dry, sunlit, practical, a little wry.
+   IDEA: the app screen as manila cards taped to a barn-board wall under a rusted tin awning, with old enamel sign plates for buttons.
+   PICTURE: the sample Story Guide host screen itself, wearing the skin.
+   COLOUR and TYPE: weathered grey wood, manila, galvanised steel and rust, bone enamel; typewriter ink, rust red, sage. Rye (wood type) + Courier Prime.
+   LAYOUT: header bar, three card columns like the real app, then texture swatches with sources. */
+:root{color-scheme:dark;
+  --wall:#5a5248;--card:#d5c196;--steel:#8e918c;--enamel:#ddd2b3;
+  --ink:#2a2520;--faded:#5b5040;--rust:#9b3b1c;--sage:#4d6b4a;--denim:#3d4f63;
+  --tx-wall:none;--tx-card:none;--tx-steel:none;--tx-enamel:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:15.5px/1.5 "Courier Prime","Courier New",monospace;overflow-x:clip;
+  background:var(--wall) var(--tx-wall) center/cover fixed}
+h1,h2,h3{font-family:Rye,Georgia,serif;font-weight:400;margin:0;line-height:1.1}
+
+/* rusted tin awning */
+.bar{display:flex;align-items:center;gap:14px;padding:14px max(3vw,14px);
+  background:var(--steel) var(--tx-steel);background-size:512px 192px;
+  box-shadow:0 6px 14px rgba(0,0,0,.55),inset 0 -2px 0 rgba(0,0,0,.35);position:relative}
+.bar h1{font-size:clamp(20px,2.4vw,28px);color:#f1e9d4;text-shadow:0 1px 0 rgba(0,0,0,.7),0 0 6px rgba(0,0,0,.55)}
+.bar small{color:#f1e9d4;font-size:14px;text-shadow:0 1px 0 rgba(0,0,0,.8),0 0 5px rgba(0,0,0,.7)}
+.bar .sp{flex:1}
+
+.app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);
+  padding:clamp(22px,3vw,36px) max(3vw,14px);max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.app>.col:nth-child(2){grid-column:1/-1;order:-1}}
+@media(max-width:640px){.app{grid-template-columns:minmax(0,1fr)}}
+
+/* manila cards, taped up */
+.sheet{position:relative;filter:drop-shadow(0 2px 2px rgba(20,12,4,.55)) drop-shadow(0 9px 12px rgba(10,6,0,.45))}
+.paper{padding:24px 22px 24px;position:relative;border-radius:3px 5px 3px 6px;
+  background:
+    radial-gradient(ellipse at center,transparent 62%,rgba(110,80,40,.22) 100%),
+    radial-gradient(circle at var(--s1x,30%) var(--s1y,70%),rgba(120,85,40,.14),transparent 20%),
+    linear-gradient(170deg,rgba(255,250,235,.10),rgba(120,90,50,.10)),
+    var(--tx-card),var(--card);
+  background-size:auto,auto,auto,512px,auto;background-position:0 0,0 0,0 0,var(--off,0 0),0 0}
+.tape{position:absolute;top:-11px;left:var(--tx,40%);width:92px;height:24px;z-index:2;transform:rotate(var(--tr,-2deg));
+  background:linear-gradient(180deg,rgba(236,226,196,.82),rgba(222,208,170,.78));
+  box-shadow:0 1px 1px rgba(0,0,0,.15)}
+.paper h2{font-size:25px;margin-bottom:6px}
+.paper h3{font-size:19px;margin:18px 0 6px}
+.col{display:grid;gap:clamp(18px,2.2vw,26px)}
+.note{color:var(--faded);font-size:14.5px;margin:4px 0 10px}
+.rule{height:0;border-top:1.5px dashed rgba(60,45,25,.4);margin:16px 0}
+.ok{color:var(--sage);font-weight:700}
+.ok::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--sage);margin-right:8px}
+
+/* chipped enamel plates */
+.btn{font:700 14.5px/1 "Courier Prime",monospace;color:#2a2018;min-height:40px;padding:10px 14px;border:0;border-radius:3px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,245,.18),rgba(255,255,245,0) 45%,rgba(0,0,0,.12)),var(--tx-enamel),var(--enamel);
+  background-size:auto,512px 256px,auto;
+  box-shadow:inset 0 0 0 1px rgba(60,40,20,.35),inset 0 -2px 0 rgba(60,40,20,.25),0 1px 2px rgba(20,10,0,.55)}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(40,20,0,.45)}
+.btn:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
+.btn.sm{min-height:32px;padding:6px 10px;font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
+.enc span{color:var(--faded);font-size:14.5px}
+input.find{font:15px "Courier Prime",monospace;color:var(--ink);background:rgba(255,250,235,.3);border:0;border-bottom:1.5px solid rgba(42,37,32,.6);padding:6px 4px;width:min(320px,100%)}
+input.find:focus{outline:none;border-bottom-color:var(--rust)}
+.card{margin-top:16px}.card .paper{padding:16px 18px;background-color:#e2d3ad}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center}
+.stats b{font-weight:400;font-variant-numeric:tabular-nums;font-size:16px;white-space:nowrap}
+.pm{display:flex;gap:6px}.pm .btn{width:34px;min-height:30px;padding:0;font-size:18px}
+.turn{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px dashed rgba(60,45,25,.35);font-size:16px}
+.turn.now{color:var(--rust);font-weight:700;background:rgba(155,59,28,.08);border-left:4px solid var(--rust)}
+.turn small{color:var(--faded);font-weight:400}
+.qr{width:150px;height:150px;image-rendering:pixelated;background:#efe6cf;padding:8px;box-shadow:inset 0 0 0 1px rgba(42,37,32,.4)}
+.ai{color:var(--denim)}
+.tip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin:8px 0;font-size:14.5px}
+.sugg h3{color:var(--rust);margin:0 0 4px;font-size:18px}
+
+.band{padding:clamp(20px,3vw,40px) max(3vw,14px) 48px;max-width:1500px;margin:0 auto}
+.band>h2{color:#f0e6cc;font-size:clamp(24px,3vw,34px);text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.band>p{color:#ece0c2;max-width:70ch;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;margin-top:22px}
+.sw .paper{padding:0 0 16px}
+.sw canvas{display:block;width:100%;height:170px;border-radius:3px 5px 0 0;border-bottom:1px solid rgba(42,37,32,.4)}
+.sw h3{margin:12px 16px 4px}.sw p{margin:0 16px 8px;font-size:14px}
+.sw a{color:var(--denim)}
+.status{color:#f0e6cc;font-size:13.5px;margin-left:10px;text-shadow:0 1px 2px #000}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Teller's Forge Story Guide</h1><small>Wildlands skin, post-apocalyptic era</small>
+  <span class="sp"></span>
+  <button class="btn sm" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
+</header>
+<main class="app">
+  <div class="col">
+    <div class="sheet"><div class="paper">
+      <h2>Eggs Over Sunburn</h2>
+      <div class="ok">Hosting on your Wi-Fi</div>
+      <div class="row"><button class="btn">Pause hosting</button></div>
+      <canvas class="qr" id="qr" width="29" height="29" aria-label="Sample join code"></canvas>
+      <p class="note">Players: scan this with the Teller's Forge app to join.<br>Address: 192.168.0.195:47820</p>
+      <div class="row"><button class="btn">Copy join link</button><button class="btn">Make a new join code</button></div>
+      <div class="rule"></div>
+      <h3>Seats</h3>
+      <p style="margin:0 0 6px">Seat 1: Table screen</p>
+      <div class="row"><button class="btn sm">Make player screen</button><button class="btn sm">Remove</button></div>
+      <div class="rule"></div>
+      <h3>Story</h3>
+      <p class="note" style="margin:0">3 heroes · 11 creatures · 7 encounters · Dice: d20</p>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="sheet"><div class="paper">
+      <h2>Combat</h2>
+      <p class="note">Round 1. Brown bear's turn.</p>
+      <div class="turn now"><span>▸ Brown bear</span><small>healthy</small></div>
+      <div class="turn"><span>Wren</span><small>hurt</small></div>
+      <div class="turn"><span>The Scout Drifter</span><small>healthy</small></div>
+      <div class="turn"><span>The Scout Sniper</span><small>healthy</small></div>
+      <h3>Start a fight</h3>
+      <div class="enc">
+        <button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span>
+        <button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span>
+        <button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span>
+      </div>
+      <h3>Wiki Bestiary</h3>
+      <label class="note" for="find">Find a creature:</label>
+      <input class="find" id="find" placeholder="a name, a kind, or BE-085">
+      <div class="card sheet"><div class="paper">
+        <h3 style="margin-top:0">The Scout Drifter</h3>
+        <div class="stats" id="stats"></div>
+      </div></div>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="sheet"><div class="paper">
+      <h2>AI helper</h2>
+      <p class="note">○ Not listening</p>
+      <div class="row"><button class="btn">Start listening…</button></div>
+      <p class="ai" style="font-size:15px">Loaded the story's context map: 5 scenes, 3 drawers, 5 roads, 4 encounter cards.</p>
+      <div class="rule"></div>
+      <h3 style="margin-top:0">Scene: Geyser Basins</h3>
+      <p class="note">Open ground of steaming vents and mud pools. Loud hisses every few minutes.</p>
+      <div class="row"><button class="btn sm">Get tips now</button><button class="btn sm">Summarise now</button></div>
+      <div class="tip"><span>Unstable footing near vents could affect movement rolls.</span><button class="btn sm">Done</button></div>
+      <div class="tip"><span>Drakes from the scrub might still be nearby.</span><button class="btn sm">Done</button></div>
+    </div></div>
+    <div class="sheet sugg"><div class="paper">
+      <h3>AI suggests</h3>
+      <p style="margin:0 0 8px;font-size:15px">Bi-son stampede erupts, forcing a fight or escape through steaming vents.</p>
+      <div class="row"><button class="btn sm">Accept</button><button class="btn sm">Edit</button><button class="btn sm">Decline</button></div>
+    </div></div>
+  </div>
+</main>
+
+<section class="band">
+  <h2>The four textures</h2>
+  <p>Each one is painted in code when the app opens, from noise and a seed number. Nothing is a photo. Press New seed at the top to repaint them all.</p>
+  <div class="sw" id="sw"></div>
+</section>
+
+<script src="../lib/textures.js"></script>
+<script src="wildlands.js"></script>
+<script>
+{
+const T = window.TFTex, X = window.TFWild;
+const root = document.documentElement.style;
+const SW = [
+  {id:'wall', name:'Barn boards', how:'The plank table from the first skin, re-coloured grey and dried out: stronger fibres, drying cracks that follow the grain in patches, and iron nail heads with a rust stain at each board end.',
+   src:[['Lode V., Texture Generation using Random Noise (wood rings)','https://lodev.org/cgtutor/randomnoise.html'],['Creating old wood planks in Substance 3D Designer (planks, knots, nails)','https://www.adobe.com/learn/substance-3d-designer/web/creating-old-wood-planks-in-substance-3d-designer']]},
+  {id:'card', name:'Manila card', how:'Soft noise blotches for uneven colour, then nine thousand short paper fibres at random angles, each very faint. Cards hang by strips of masking tape with ragged ends.',
+   src:[['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm'],['parchment.js recipe: many faint layers (project thread)','#']]},
+  {id:'steel', name:'Rusted corrugated steel', how:'Galvanised steel with big crystal "spangle" from cellular noise. Rust shows wherever a noise value passes a threshold, helped by streaks running down the sheet and the valleys between ridges. Small cells make pits; the ridges are lit from the left.',
+   src:[['OpenGL 4 Shading Language Cookbook, "Creating a rusted metal effect" (noise threshold)','https://www.packtpub.com/en-GR/product/opengl-4-shading-language-cookbook-9781789342253/chapter/using-noise-in-shaders-9/section/creating-a-rusted-metal-effect-ch09lvl1sec88'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]},
+  {id:'enamel', name:'Chipped enamel', how:'Layered like a real painted sign: rusty steel, then red primer, then bone enamel. One wear noise decides how deep each spot is worn, so a chip always shows primer at its edge before bare metal and rust.',
+   src:[['Procedural wear from A to Z in Blender (layer order, one shared wear mask)','https://docs.google.com/document/u/2/d/1fWaorEppgDpnP08XbTKipR7S0JdARZgoMI9ApmCmBa4/mobilebasic']]}
+];
+document.getElementById('sw').innerHTML = SW.map(s=>`<div class="sheet"><div class="paper"><canvas id="sw-${s.id}" width="600" height="340" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:13px">Sources: ${s.src.map(([t,u])=>u==='#'?t:`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
+
+const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge','8 / 8'],['Armour','1 / 1'],['Courage','11 / 11'],['Luck','10 / 10']];
+document.getElementById('stats').innerHTML = stats.map(([n,v])=>`<span>${n}</span><b>${v}</b><span class="pm"><button class="btn">−</button><button class="btn">+</button></span>`).join('');
+
+function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#efe6cf';g.fillRect(0,0,29,29);g.fillStyle='#2a2520';
+  for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
+  for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#2a2520';g.fillRect(x,y,7,7);g.fillStyle='#efe6cf';g.fillRect(x+1,y+1,5,5);g.fillStyle='#2a2520';g.fillRect(x+2,y+2,3,3);}}
+
+const wait = () => new Promise(res => setTimeout(res, 16));
+const url = (c, jpg) => c.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.9);
+function fit(src, id, tile){const c=document.getElementById(id),g=c.getContext('2d');
+  if(tile){g.fillStyle=g.createPattern(src,'repeat');g.fillRect(0,0,c.width,c.height);return;}
+  g.drawImage(src,(src.width-c.width)/2,(src.height-c.height)/2,c.width,c.height,0,0,c.width,c.height);}
+
+// per-card look: texture offset, a stain, tiny tilt, and one or two tape strips
+function dressCards(seed){
+  document.querySelectorAll('.sheet').forEach((sh,i)=>{
+    const p=sh.querySelector('.paper'), r=T.mulberry32(seed*31+i*7919);
+    p.style.setProperty('--off',`${-(r()*500|0)}px ${-(r()*500|0)}px`);
+    p.style.setProperty('--s1x',`${10+r()*80}%`);p.style.setProperty('--s1y',`${10+r()*80}%`);
+    sh.querySelectorAll(':scope>.tape').forEach(t=>t.remove());
+    if(sh.closest('.sw')||sh.classList.contains('card')){sh.style.transform='';return;}
+    sh.style.transform=`rotate(${((r()-.5)*.8).toFixed(2)}deg)`;
+    const n=r()<.5?1:2;
+    for(let k=0;k<n;k++){const t=document.createElement('div');t.className='tape';
+      t.style.setProperty('--tx',n===1?`calc(50% - 46px)`:(k?`calc(100% - 110px)`:'18px'));
+      t.style.setProperty('--tr',`${((r()-.5)*7).toFixed(1)}deg`);t.style.clipPath=X.tapeEdge(seed*7+i*13+k);sh.prepend(t);}
+  });
+}
+
+// each enamel plate shows its own patch of the wear texture
+function dressButtons(seed){
+  document.querySelectorAll('.btn').forEach((b,i)=>{const r=T.mulberry32(seed*17+i*101);
+    b.style.backgroundPosition=`0 0,${-(r()*512|0)}px ${-(r()*256|0)}px,0 0`;});
+}
+let busy=false, seed=1207;
+async function paint(s){
+  if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
+  const t0=performance.now();
+  drawQR(s); dressCards(s); dressButtons(s); await wait();
+  const card=X.manila(512,s+11); root.setProperty('--tx-card',`url(${url(card,true)})`); fit(card,'sw-card',1); await wait();
+  const steel=X.corrugated(512,192,s+91); root.setProperty('--tx-steel',`url(${url(steel,true)})`); fit(steel,'sw-steel',1); await wait();
+  const en=X.enamel(512,256,s+47); root.setProperty('--tx-enamel',`url(${url(en,true)})`); fit(en,'sw-enamel',1); await wait();
+  const W=Math.min(1800,Math.max(1200,innerWidth)), H=Math.round(W*0.62);
+  const wall=X.barnBoards(W,H,s+3); root.setProperty('--tx-wall',`url(${url(wall,true)})`); fit(wall,'sw-wall');
+  st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
+}
+document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
+paint(seed);
+}
+</script>
+</body>
+</html>
