@@ -186,7 +186,7 @@ input.find:focus{outline:none;border-bottom-color:var(--madder)}
   <div class="sw" id="sw"></div>
 </section>
 
-<script src="textures.js"></script>
+<script src="../lib/textures.js"></script>
 <script>
 {
 const T = window.TFTex;
@@ -291,8 +291,9 @@ async function paint(seed){
   paintGrain(seed); fit(sheet,'sw-parch'); await wait();
   const lea=T.leather(384,seed+91); root.setProperty('--tx-leather',`url(${url(lea,true)})`); fit(lea,'sw-leather',1); await wait();
   paintBrass(seed); await wait();
-  const W=Math.min(1800,Math.max(1200,innerWidth)), H=Math.round(W*0.62);
-  const oak=T.oakTable(W,H,seed+3); root.setProperty('--tx-oak',`url(${url(oak,true)})`); fit(oak,'sw-oak');
+  // paint the wall at the screen's real resolution (window size x pixel ratio), so it is never stretched
+  const dpr=window.devicePixelRatio||1, W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
+  const oak=T.oakTable(W,H,seed+3,{scale:dpr}); root.setProperty('--tx-oak',`url(${url(oak,true)})`); fit(oak,'sw-oak');
   st.textContent=`Seed ${seed} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 let seed=1207;

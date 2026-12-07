@@ -30,6 +30,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = t => t * t * (3 - 2 * t);
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const hash = (n) => { n = (n ^ 61) ^ (n >>> 16); n = Math.imul(n, 9); n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return (n >>> 0) / 4294967296; };
   const sstep = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
   const logUniform = (r, lo, hi) => Math.exp(lerp(Math.log(lo), Math.log(hi), r()));
 
@@ -87,6 +88,7 @@
     };
   }
 
+  const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
@@ -155,8 +157,13 @@
   // =====================================================================
   function oakTable(W, H, seed, opt) {
     opt = Object.assign({ light: [74, 46, 25], dark: [26, 14, 6], ringDepth: 0.5, fibre: 0.55 }, opt || {});
-    const r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const wobble = Grid(24, 1, r);
+    // W, H are real screen pixels; all sizes below are in page (CSS) pixels.
+    // opt.scale = screen pixels per page pixel (devicePixelRatio), so the
+    // wood is painted at full screen resolution and never stretched.
+    // opt.size shrinks (or grows) the whole wood on screen: boards, grain, gaps, nails
+    const sc = (opt.scale || 1) * (opt.size || 1), PW = W, PH = H;
+    const r = mulberry32(seed), c = canvas(PW, PH), g = c.getContext('2d'), im = g.createImageData(PW, PH), d = im.data;
+    W = PW / sc; H = PH / sc;
     // rows of planks
     const rows = []; let y = -r() * 120;
     while (y < H) { const h = lerp(150, 240, r()); rows.push({ top: y, h }); y += h; }
@@ -171,7 +178,10 @@
         cx: x0 + lerp(0.2, 0.8, rr()) * L, cy: row.h * lerp(0.35, 1.3, rr()) * (rr() < 0.5 ? -1 : 1) + row.h / 2,
         squeeze: lerp(9, 16, rr()), spacing: lerp(6, 11, rr()),
         bend: Fbm(3, 1, 3, rr), turb: Fbm(6, 2, 4, rr),
-        fib: Grid(6, 70, rr), fib2: Grid(30, 300, rr),
+        // fibre sizes are set in SCREEN pixels: the finest fibre is about 1 screen
+        // pixels across, never thinner, or the lines beat against the pixel grid (moire)
+        fib: Grid(6, Math.max(8, Math.min(70, Math.round(row.h * sc / 2))), rr), fib2: Grid(30, Math.max(16, Math.min(300, Math.round(row.h * sc / 0.9))), rr),
+        crack: opt.cracks ? Grid(3, 26, rr) : null, crackMask: opt.cracks ? Fbm(4, 2, 3, rr) : null,
         knots: []
       };
       if (rr() < 0.6) b.knots.push({ x: x0 + lerp(0.15, 0.85, rr()) * L, y: row.h * lerp(0.25, 0.75, rr()), R: lerp(5, 11, rr()) });
@@ -179,45 +189,115 @@
       // the cathedral arches' tip lines up with the knot, side to side, so the
       // grain's "eye" and the knot sit at the same spot along the board
       if (b.knots.length) b.cx = b.knots[0].x;
+      // each long edge has its own shape: cut straight, or warped on its own.
+      // Edges only bend inward, so two neighbours never mirror each other and
+      // the gap between them changes width along the board
+      for (const side of ['eT', 'eB']) {
+        const warped = rr() < 0.55;
+        b[side] = { w: Grid(lerp(2, 6, rr()) | 0 || 2, 1, rr), amp: warped ? lerp(1.2, 3.5, rr()) : lerp(0, 0.4, rr()), tilt: (rr() - 0.5) * (warped ? 2.4 : 1.2) };
+      }
+      // frayed edges (opt.fray): adapted from Substance Designer's edge damage
+      // (Adobe "Create edge damage"): take the distance to the board's edge and
+      // subtract a noise; Slope Blur / directional warp stretches the damage, here
+      // along the grain, so the bites are long thin splinters, not round chips.
+      // Each long edge and each end gets its own noise
+      if (opt.fray) b.fr = { T: new Map(), B: new Map(), L: Grid(1, Math.max(4, Math.round(row.h / 9)), rr), R: Grid(1, Math.max(4, Math.round(row.h / 9)), rr), seed: (rr() * 1e6) | 0, wear: Grid(Math.max(3, Math.round(L / 120)), 1, rr) };
       return b;
     }
     const L = opt.light, D = opt.dark;
-    for (let py = 0; py < H; py++) {
-      for (let px = 0; px < W; px++) {
-        const i = (py * W + px) * 4;
-        // which row? edges wobble a couple of pixels
-        const wy = py + (wobble(px / W, 0) - 0.5) * 4.4;
-        let row = rows[0]; for (const rw of rows) if (wy >= rw.top) row = rw;
-        const ly = wy - row.top;
-        if (ly < 1.25 || ly > row.h - 1.25) { d[i] = 13; d[i + 1] = 6; d[i + 2] = 2; d[i + 3] = 255; continue; } // gap
+    const GAP = [13, 6, 2];
+    // the grain at any point of a board (page pixels: px across the page, gl down from the row top)
+    function grainAt(b, row, px, gl) {
+      const u = (px - b.x0) / 2400, v = gl / row.h;
+      // grain coordinate: y bent by one shared field (lines never cross)
+      let gy = gl + (b.bend(u, 0.3) - 0.5) * 40;
+      for (const k of b.knots) { // grain flows around a knot like water round a rock
+        // read the grain from closer to the knot's centre line, so each line
+        // shows up further out: lines part around the knot and crowd at its rim
+        // k.g = the knot's height measured the way the grain measures it
+        // (with the board's bend), so the parting is centred on the knot
+        if (k.g === undefined) k.g = k.y + (b.bend((k.x - b.x0) / 2400, 0.3) - 0.5) * 40;
+        const dx = (px - k.x) / 3.2, dy = gy - k.g, d2 = dx * dx + dy * dy;
+        gy = k.g + dy * (1 - 0.85 * Math.exp(-d2 / (k.R * k.R * 6)));
+      }
+      // lodev wood rings, squeezed sideways -> cathedral arches
+      const rx = (px - b.cx) / b.squeeze, ry = gy - b.cy;
+      const dist = Math.sqrt(rx * rx + ry * ry) + (b.turb(u, v * 0.3) - 0.5) * 34;
+      const ring = dist / b.spacing; const fr = ring - Math.floor(ring);
+      // late wood: a sharp dark band at the end of each year ring
+      // the band's sharp back edge is softened over at least one screen pixel (no moire)
+      const ew = Math.min(0.3, Math.max(0.08, 0.35 / (b.spacing * sc)));
+      const late = sstep(0.55, 1 - ew, fr) * (1 - sstep(1 - ew, 1.0, fr));
+      // (old note: fibres followed only the bend, so they crossed the arched ring lines)
+      // fibres run along the year rings themselves (read from the ring distance),
+      // so fine lines and ring lines are one family and never cross each other
+      const fv = dist / row.h;
+      const fib = b.fib(u, fv) * 0.6 + b.fib2(u, fv) * 0.4;
+      return { u, v, gy, late, fib, fv };
+    }
+    // Weathered edges (opt.fray). Weather wears soft early wood away faster than
+    // the hard, dense late wood (the dark ring lines), so a worn edge is eaten
+    // back between the grain lines and the hard lines are left sticking out as
+    // points. Fray points therefore sit where grain lines meet the edge: on the
+    // board ends (end grain) and wherever an arch of the figure runs out of a
+    // long edge. Walk in from the edge until the wood is hard enough to stop the
+    // wear; deeper in, it takes softer wood to keep wearing.
+    const hardAt = (b, row, px, gl) => { const q = grainAt(b, row, px, gl); return clamp01(q.late * 1.3 + (0.5 - q.fib) * 1.1 + 0.25); };
+    function wornDepth(b, row, side, key, x0, y0, dx, dy, maxD) {
+      const m = b.fr[side]; let dpt = m.get(key); if (dpt !== undefined) return dpt;
+      // the weather has a fixed budget at each spot; hard wood uses it up fast,
+      // soft wood slowly, so teeth taper instead of ending in square steps
+      dpt = 0; let budget = maxD * 0.3; const st = 0.25;
+      for (let s = 0; s < maxD; s += st) {
+        const h = hardAt(b, row, x0 + dx * s, y0 + dy * s), cost = st * (0.15 + 1.6 * h * h);
+        if (cost >= budget) { dpt = s + st * budget / cost; break; }
+        budget -= cost; dpt = s + st;
+      }
+      m.set(key, dpt); return dpt;
+    }
+    for (let Y = 0; Y < PH; Y++) {
+      for (let X = 0; X < PW; X++) {
+        const i = (Y * PW + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
+        let row = rows[0]; for (const rw of rows) if (py >= rw.top) row = rw;
+        const ly = py - row.top, aa = 0.5 / sc;
         let b = row.boards[0]; for (const bb of row.boards) if (px >= bb.x0) b = bb;
         const lx = px - b.x0, len = b.x1 - b.x0;
-        if (lx < 1.25 || lx > len - 1.25) { d[i] = 13; d[i + 1] = 6; d[i + 2] = 2; d[i + 3] = 255; continue; }
-        const u = lx / 2400, v = ly / row.h;
-        // grain coordinate: y bent by one shared field (lines never cross)
-        let gy = ly + (b.bend(u, 0.3) - 0.5) * 40;
-        for (const k of b.knots) { // grain flows around a knot like water round a rock
-          // read the grain from closer to the knot's centre line, so each line
-          // shows up further out: lines part around the knot and crowd at its rim
-          // k.g = the knot's height measured the way the grain measures it
-          // (with the board's bend), so the parting is centred on the knot
-          if (k.g === undefined) k.g = k.y + (b.bend((k.x - b.x0) / 2400, 0.3) - 0.5) * 40;
-          const dx = (px - k.x) / 3.2, dy = gy - k.g, d2 = dx * dx + dy * dy;
-          gy = k.g + dy * (1 - 0.85 * Math.exp(-d2 / (k.R * k.R * 6)));
+        // this board's own top and bottom edge (see mkBoard): how far in each edge sits here
+        const ef = (e) => { const t = lx / len; return e.amp * e.w(t, 0) + Math.max(0, e.tilt * (e.tilt > 0 ? t : t - 1)); };
+        let eT = ly - ef(b.eT), eB = row.h - ly - ef(b.eB), fx = 0;
+        if (b.fr && (ly < 10 || row.h - ly < 10 || lx < 8 || len - lx < 8)) {
+          const F = opt.fray, w = lerp(0.45, 1, b.fr.wear(lx / len, 0)); // wear comes and goes along a board
+          if (ly < 10) { const y0 = ef(b.eT) + 1.25; eT -= wornDepth(b, row, 'T', X, px, y0, 0, 1, 3.5 * F * w); }
+          if (row.h - ly < 10) { const y0 = row.h - ef(b.eB) - 1.25; eB -= wornDepth(b, row, 'B', X, px, y0, 0, -1, 3.5 * F * w); }
+          // board ends: the earlier ragged end (Danny liked it): a slow wobble down
+          // the end plus a fixed one-pixel nudge per screen row
+          if (lx < 8 || len - lx < 8) {
+            const hy = hash(Math.floor(py * sc) * 13 + b.fr.seed);
+            fx = F * (1.8 * Math.pow((lx < len / 2 ? b.fr.L : b.fr.R)(0, ly / row.h), 3) + 0.6 * hy);
+          }
         }
-        // lodev wood rings, squeezed sideways -> cathedral arches
-        const rx = (px - b.cx) / b.squeeze, ry = gy - b.cy;
-        const dist = Math.sqrt(rx * rx + ry * ry) + (b.turb(u, v * 0.3) - 0.5) * 34;
-        const ring = dist / b.spacing; const fr = ring - Math.floor(ring);
-        // late wood: a sharp dark band at the end of each year ring
-        const late = sstep(0.55, 0.92, fr) * (1 - sstep(0.92, 1.0, fr));
-        // fibres: noise stretched along the board, following the same bend
-        const fib = b.fib(u, gy / row.h) * 0.6 + b.fib2(u, gy / row.h) * 0.4;
+        // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
+        const edY = Math.min(eT, eB);
+        if (edY < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
+        const edX = Math.min(lx, len - lx) - fx;
+        if (edX < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
+        const gapMix = 1 - Math.min(sstep(1.25 - aa, 1.25 + aa, edY), sstep(1.25 - aa, 1.25 + aa, edX));
+        // gl = height in the board, ignoring the edge shapes: an edge is
+        // just where the saw cut, so it cuts across the grain; the grain must
+        // not copy the edge's shape (each board's grain is its own)
+        const gl = py - row.top;
+        const { u, v, gy, late, fib, fv } = grainAt(b, row, px, gl);
         let t = 0.66 - late * opt.ringDepth + (fib - 0.5) * opt.fibre * 2 + (b.turb(u * 0.5, v) - 0.5) * 0.25;
         // knots: dark rings at the heart
         for (const k of b.knots) {
-          const dx = (px - k.x) / 1.35, dy = ly - k.y, kd = Math.sqrt(dx * dx + dy * dy) / k.R;
+          const dx = (px - k.x) / 1.35, dy = gl - k.y, kd = Math.sqrt(dx * dx + dy * dy) / k.R;
           if (kd < 2.2) { const kr = Math.sin(kd * 9) * 0.5 + 0.5; t -= (1 - sstep(0.2, 2.2, kd)) * (0.45 + kr * 0.25); }
+        }
+        // drying cracks (weathered wood): a thin dark line wherever a slow
+        // noise along the grain crosses its middle value, only in patches
+        if (b.crack) {
+          const cv = Math.abs(b.crack(u, fv) - 0.5), line = 1 - sstep(0, 0.012 * opt.cracks, cv);
+          t -= line * sstep(0.5, 0.68, b.crackMask(u, v)) * 0.55;
         }
         // board is slightly rounded: darker near its long edges
         const edge = Math.min(ly, row.h - ly) / row.h; t -= (1 - sstep(0, 0.18, edge)) * 0.18;
@@ -226,19 +306,32 @@
         t = clamp01(t);
         let R = lerp(D[0], L[0], t) * b.hue, G = lerp(D[1], L[1], t) * b.hue, B = lerp(D[2], L[2], t);
         // bevel: lit top edge, shaded bottom edge
-        if (ly < 3.2) { R += 26; G += 17; B += 10; }
-        if (ly > row.h - 3.2) { R *= 0.5; G *= 0.5; B *= 0.5; }
+        if (eT < 3.2) { R += 26; G += 17; B += 10; }
+        if (eB < 3.2) { R *= 0.5; G *= 0.5; B *= 0.5; }
         if (lx < 3.2) { R += 14; G += 9; B += 5; }
         if (lx > len - 3.2) { R *= 0.55; G *= 0.55; B *= 0.55; }
         const n = (r() - 0.5) * 8;
-        d[i] = R + n; d[i + 1] = G + n; d[i + 2] = B + n; d[i + 3] = 255;
+        d[i] = lerp(R + n, GAP[0], gapMix); d[i + 1] = lerp(G + n, GAP[1], gapMix); d[i + 2] = lerp(B + n, GAP[2], gapMix); d[i + 3] = 255;
       }
     }
     g.putImageData(im, 0, 0);
+    g.save(); g.scale(sc, sc);
+    // nails: two heads near each board end, dark iron with a rust halo
+    if (opt.nails) for (const row of rows) for (const b of row.boards) for (const nx of [b.x0 + 20, b.x1 - 20]) for (const f of [0.3, 0.7]) {
+      const x = nx + (r() - 0.5) * 6, y = row.top + row.h * f + (r() - 0.5) * 8;
+      const halo = g.createRadialGradient(x, y + 3, 1, x, y + 6, 22);
+      halo.addColorStop(0, 'rgba(110,52,18,.35)'); halo.addColorStop(1, 'rgba(110,52,18,0)');
+      g.fillStyle = halo; g.fillRect(x - 24, y - 20, 48, 52);
+      const hd = g.createRadialGradient(x - 1.2, y - 1.2, 0.3, x, y, 4.2);
+      hd.addColorStop(0, '#8a7a68'); hd.addColorStop(0.5, '#3b3129'); hd.addColorStop(1, '#14100c');
+      g.fillStyle = hd; g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fill();
+    }
+    g.restore();
     // vignette: warm light in the middle, dark at the edges
-    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.72);
+    // vignette over the whole canvas in real pixels (PW x PH), so no hard-edged box shows on zoomed screens
+    const vg = g.createRadialGradient(PW / 2, PH / 2, Math.min(PW, PH) * 0.15, PW / 2, PH / 2, Math.max(PW, PH) * 0.72);
     vg.addColorStop(0, 'rgba(255,200,140,0.06)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
-    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    g.fillStyle = vg; g.fillRect(0, 0, PW, PH);
     return c;
   }
 
@@ -351,5 +444,61 @@
     for (const [o, col] of SHEEN) gr.addColorStop(o, col);
     g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height);
   }
-  global.TFTex = { sheenOn, SHEEN, brushedField, mulberry32, Grid, Fbm, Cells, parchmentSheet, grain, tornEdge, oakTable, leather, brass };
+  // =====================================================================
+  // STAINS on paper: water, ink or aged blood. Painted on a transparent
+  // canvas laid over a page (under its text). Shapes are circles bent by
+  // fBm (domain warping) so no two match.
+  //   water: a faint wash with a darker "tide line" where the drying edge
+  //          left its dirt (the coffee-ring effect)
+  //   ink:   a dense blue-black blot whose edge feathers into the paper
+  //          fibres, plus splatter drops
+  //   blood: old blood turns brown; drops dry darker at the rim, with
+  //          smaller drops and one short smear
+  // =====================================================================
+  function stain(type, size, seed, scale) {
+    scale = scale || 1;
+    const N = Math.round(size * scale), r = mulberry32(seed), c = canvas(N, N), g = c.getContext('2d'), im = g.createImageData(N, N), d = im.data;
+    const warp = Fbm(4, 4, 4, r), fib = Fbm(40, 40, 2, r), tone = Fbm(6, 6, 3, r);
+    const blobs = [];
+    // splashes and smears reach about 2x the main drop, so ink and blood use a smaller drop to stay inside the canvas
+    const R0 = N * lerp(0.26, 0.36, r()) * (type === 'water' ? 1 : 0.58);
+    blobs.push([N / 2, N / 2, R0]);
+    if (type === 'ink') for (let k = 0; k < 6 + (r() * 10 | 0); k++) { const a = r() * 6.28, q = R0 * lerp(1.15, 1.9, r()); blobs.push([N / 2 + Math.cos(a) * q, N / 2 + Math.sin(a) * q, R0 * lerp(0.03, 0.12, r())]); }
+    if (type === 'blood') {
+      for (let k = 0; k < 3 + (r() * 4 | 0); k++) { const a = r() * 6.28, q = R0 * lerp(0.9, 1.6, r()); blobs.push([N / 2 + Math.cos(a) * q, N / 2 + Math.sin(a) * q, R0 * lerp(0.08, 0.3, r())]); }
+    }
+    const sa = r() * 6.28; // smear direction (blood)
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x / N, v = y / N, i = (y * N + x) * 4;
+      let dmin = 9;
+      for (const [bx, by, br] of blobs) {
+        let dx = x - bx, dy = y - by;
+        if (type === 'blood' && br === R0) { // stretch the main drop into a short smear
+          const al = dx * Math.cos(sa) + dy * Math.sin(sa), pe = -dx * Math.sin(sa) + dy * Math.cos(sa);
+          dx = al / (al > 0 ? 1.8 : 1); dy = pe;
+        }
+        const dd = Math.sqrt(dx * dx + dy * dy) / br + (warp(u, v) - 0.5) * (br === R0 ? 0.5 : 0.25);
+        if (dd < dmin) dmin = dd;
+      }
+      let a = 0, col;
+      if (type === 'water') {
+        a = (1 - sstep(0.96, 1.0, dmin)) * 0.07 + sstep(0.8, 0.97, dmin) * (1 - sstep(0.97, 1.03, dmin)) * 0.32;
+        col = [112, 82, 42];
+      } else if (type === 'ink') {
+        const e = dmin + (fib(u, v) - 0.5) * 0.22;
+        a = (1 - sstep(0.82, 1.04, e)) * lerp(0.45, 0.65, tone(u, v)); // kept see-through so text on top stays readable
+        col = [22, 28, 52];
+      } else {
+        a = (1 - sstep(0.95, 1.02, dmin)) * (0.42 + sstep(0.7, 0.98, dmin) * 0.3) * lerp(0.8, 1, tone(u, v));
+        col = mix3(hex('#6a2414'), hex('#3f160c'), sstep(0.7, 0.98, dmin));
+      }
+      // safety fade near the canvas edge: a stain must never end in a straight cut
+      const ed = Math.min(x, y, N - 1 - x, N - 1 - y) / N;
+      a *= sstep(0, 0.06, ed);
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = Math.round(clamp01(a) * 255);
+    }
+    g.putImageData(im, 0, 0); return c;
+  }
+
+  global.TFTex = { stain, sheenOn, SHEEN, brushedField, mulberry32, Grid, Fbm, Cells, parchmentSheet, grain, tornEdge, oakTable, leather, brass };
 })(window);
