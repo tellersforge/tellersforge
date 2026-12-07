@@ -14,4 +14,4 @@ Setting: an old city house kept by something that never sees the sun; the modern
 | Status | Candles | Ivory stub with a drip; On = flame (blue root, white-yellow core, orange tip) with halo; Off = snuffed wick with a smoke wisp. | |
 
 Fonts: Pirata One (title), Cormorant SC (headings), Cormorant Garamond (body). Google Fonts, OFL.
-- Polished marble reflects the room (Danny): a soft blurred window with cross bars and a broad glare, added under the veins; each slab has a slightly different tilt, so the reflection jumps a little at every joint.
+- Polished marble reflects the room (Danny): a soft blurred window with cross bars and a broad glare, added under the veins (then doubled in strength, Danny); each slab has a slightly different tilt, so the reflection jumps a little at every joint.

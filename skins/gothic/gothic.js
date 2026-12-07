@@ -78,7 +78,7 @@
       col = mix(col, [vc, vc * 0.985, vc * 0.95], aMain);
       const rpx = px + sl.rx, rpy = py + sl.ry;
       const glare = Math.exp(-Math.pow((rpx / cw * 0.6 + rpy / ch * 0.4 - 0.35) / 0.28, 2));      // broad soft glare across the room
-      const refl = (windowRefl(rpx, rpy) * 34 + glare * 12) * sl.rk;
+      const refl = (windowRefl(rpx, rpy) * 68 + glare * 24) * sl.rk;          // doubled (Danny: stronger)
       col = [col[0] + refl * 0.92 * (1 - aMain * 0.7), col[1] + refl * 0.95 * (1 - aMain * 0.7), col[2] + refl * (1 - aMain * 0.7)];
       let k = 1 + sl.tone;
       if (Math.min(lx, ly) < 0.7 || Math.min(opt.slabW - lx, opt.slabH - ly) < 0.5) k *= 0.45;   // hairline joint
