@@ -162,7 +162,6 @@
     const sc = opt.scale || 1, PW = W, PH = H;
     const r = mulberry32(seed), c = canvas(PW, PH), g = c.getContext('2d'), im = g.createImageData(PW, PH), d = im.data;
     W = PW / sc; H = PH / sc;
-    const wobble = Grid(24, 1, r);
     // rows of planks
     const rows = []; let y = -r() * 120;
     while (y < H) { const h = lerp(150, 240, r()); rows.push({ top: y, h }); y += h; }
@@ -186,6 +185,13 @@
       // the cathedral arches' tip lines up with the knot, side to side, so the
       // grain's "eye" and the knot sit at the same spot along the board
       if (b.knots.length) b.cx = b.knots[0].x;
+      // each long edge has its own shape: cut straight, or warped on its own.
+      // Edges only bend inward, so two neighbours never mirror each other and
+      // the gap between them changes width along the board
+      for (const side of ['eT', 'eB']) {
+        const warped = rr() < 0.55;
+        b[side] = { w: Grid(lerp(2, 6, rr()) | 0 || 2, 1, rr), amp: warped ? lerp(1.2, 3.5, rr()) : lerp(0, 0.4, rr()), tilt: (rr() - 0.5) * (warped ? 2.4 : 1.2) };
+      }
       return b;
     }
     const L = opt.light, D = opt.dark;
@@ -193,19 +199,20 @@
     for (let Y = 0; Y < PH; Y++) {
       for (let X = 0; X < PW; X++) {
         const i = (Y * PW + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
-        // which row? edges wobble a couple of pixels
-        const wy = py + (wobble(px / W, 0) - 0.5) * 4.4;
-        let row = rows[0]; for (const rw of rows) if (wy >= rw.top) row = rw;
-        const ly = wy - row.top;
-        // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
-        const edY = Math.min(ly, row.h - ly), aa = 0.5 / sc;
-        if (edY < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
+        let row = rows[0]; for (const rw of rows) if (py >= rw.top) row = rw;
+        const ly = py - row.top, aa = 0.5 / sc;
         let b = row.boards[0]; for (const bb of row.boards) if (px >= bb.x0) b = bb;
         const lx = px - b.x0, len = b.x1 - b.x0;
+        // this board's own top and bottom edge (see mkBoard): how far in each edge sits here
+        const ef = (e) => { const t = lx / len; return e.amp * e.w(t, 0) + Math.max(0, e.tilt * (e.tilt > 0 ? t : t - 1)); };
+        const eT = ly - ef(b.eT), eB = row.h - ly - ef(b.eB);
+        // gaps between boards: blended over one screen pixel, so edges are smooth, not stair-stepped
+        const edY = Math.min(eT, eB);
+        if (edY < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
         const edX = Math.min(lx, len - lx);
         if (edX < 1.25 - aa) { d[i] = GAP[0]; d[i + 1] = GAP[1]; d[i + 2] = GAP[2]; d[i + 3] = 255; continue; }
         const gapMix = 1 - Math.min(sstep(1.25 - aa, 1.25 + aa, edY), sstep(1.25 - aa, 1.25 + aa, edX));
-        // gl = height in the board WITHOUT the edge wobble: the wobbly edge is
+        // gl = height in the board, ignoring the edge shapes: an edge is
         // just where the saw cut, so it cuts across the grain; the grain must
         // not copy the edge's shape (each board's grain is its own)
         const gl = py - row.top;
@@ -248,8 +255,8 @@
         t = clamp01(t);
         let R = lerp(D[0], L[0], t) * b.hue, G = lerp(D[1], L[1], t) * b.hue, B = lerp(D[2], L[2], t);
         // bevel: lit top edge, shaded bottom edge
-        if (ly < 3.2) { R += 26; G += 17; B += 10; }
-        if (ly > row.h - 3.2) { R *= 0.5; G *= 0.5; B *= 0.5; }
+        if (eT < 3.2) { R += 26; G += 17; B += 10; }
+        if (eB < 3.2) { R *= 0.5; G *= 0.5; B *= 0.5; }
         if (lx < 3.2) { R += 14; G += 9; B += 5; }
         if (lx > len - 3.2) { R *= 0.55; G *= 0.55; B *= 0.55; }
         const n = (r() - 0.5) * 8;
