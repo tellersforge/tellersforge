@@ -219,5 +219,61 @@
     return c;
   }
 
-  global.TFImp = { mahogany, portland, laidPaper, deckle, jasper, morocco, spineLabel };
+  // =====================================================================
+  // 7. WAX SEAL and SEAL STAIN (status marks, each painted at its own size)
+  //    On: a blob of red sealing wax, its edge spread unevenly (a wobbly
+  //    outline from a few random lobes), glossy, with a pressed matrix in
+  //    the middle: a sunk disc with a raised ring and centre boss, lit from
+  //    the top left. Off: where a seal had been: a faint grease stain in the
+  //    same uneven outline, darker at its edge where the wax pooled, a ghost
+  //    of the pressed ring, and a few red crumbs left behind.
+  // =====================================================================
+  function sealOutline(r, R, cx, cy) {
+    const lobes = [], n = 5; for (let k = 0; k < n; k++) lobes.push([2 + (k % 4), r() * 6.283, 0.03 + r() * 0.07]);
+    const pts = [];
+    for (let i = 0; i < 64; i++) {
+      const a = i / 64 * 6.283; let k = 1; for (const [f, p, amp] of lobes) k += amp * Math.sin(a * f + p);
+      k += (r() - 0.5) * 0.05;
+      pts.push([cx + Math.cos(a) * R * k, cy + Math.sin(a) * R * k]);
+    }
+    return pts;
+  }
+  function path(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+  function waxSeal(size, seed, opt) {
+    opt = Object.assign({ scale: 1, on: true, wax: '#9a1f16' }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), W = Math.round(size * sc), c = canvas(W, W), g = c.getContext('2d');
+    g.scale(sc, sc);
+    const cx = size / 2, cy = size / 2, R = size * 0.42, pts = sealOutline(r, R, cx, cy);
+    if (opt.on) {
+      g.save(); g.shadowColor = 'rgba(30,8,2,.5)'; g.shadowOffsetX = 0.4 * sc; g.shadowOffsetY = 0.8 * sc; g.shadowBlur = 1 * sc;
+      path(g, pts); g.fillStyle = opt.wax; g.fill(); g.restore();
+      const body = g.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.05);
+      body.addColorStop(0, '#c8392a'); body.addColorStop(0.55, opt.wax); body.addColorStop(1, '#5a0c08');
+      path(g, pts); g.fillStyle = body; g.fill();
+      const m = R * 0.62;                                          // the pressed matrix: a sunk disc
+      const sunk = g.createLinearGradient(cx - m, cy - m, cx + m, cy + m);
+      sunk.addColorStop(0, '#5e0e09'); sunk.addColorStop(1, '#b52a1e');
+      g.beginPath(); g.arc(cx, cy, m, 0, 7); g.fillStyle = sunk; g.fill();
+      g.beginPath(); g.arc(cx, cy, m * 0.82, 0, 7); g.fillStyle = '#8a1a12'; g.fill();
+      g.lineWidth = Math.max(0.6, m * 0.16);                       // raised ring, lit top-left
+      g.strokeStyle = 'rgba(45,6,3,.7)'; g.beginPath(); g.arc(cx + 0.3, cy + 0.4, m * 0.55, 0, 7); g.stroke();
+      g.strokeStyle = '#c23a2b'; g.beginPath(); g.arc(cx, cy, m * 0.55, 0, 7); g.stroke();
+      const gl = g.createRadialGradient(cx - R * 0.5, cy - R * 0.55, 0, cx - R * 0.5, cy - R * 0.55, R * 0.45);
+      gl.addColorStop(0, 'rgba(255,225,215,.55)'); gl.addColorStop(1, 'rgba(255,225,215,0)');
+      path(g, pts); g.fillStyle = gl; g.fill();                   // gloss
+    } else {
+      const st = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.02);
+      st.addColorStop(0, 'rgba(120,45,25,.07)'); st.addColorStop(0.8, 'rgba(120,45,25,.13)'); st.addColorStop(1, 'rgba(105,35,18,.3)');
+      path(g, pts); g.fillStyle = st; g.fill();
+      g.lineWidth = 0.5; g.strokeStyle = 'rgba(105,35,18,.14)'; path(g, pts); g.stroke();
+      g.lineWidth = 0.7; g.strokeStyle = 'rgba(110,40,22,.08)'; g.beginPath(); g.arc(cx, cy, R * 0.62, 0.4 + r(), 4.6 + r()); g.stroke();
+      for (let k = 0; k < 4; k++) {                                  // crumbs of wax left behind
+        const a = r() * 6.283, d = R * (0.55 + r() * 0.45);
+        g.fillStyle = `rgba(150,30,20,${0.45 + r() * 0.35})`; g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0.35 + r() * 0.45, 0, 7); g.fill();
+      }
+    }
+    return c;
+  }
+
+  global.TFImp = { mahogany, portland, laidPaper, deckle, jasper, morocco, spineLabel, waxSeal };
 })(window);

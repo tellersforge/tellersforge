@@ -43,13 +43,8 @@ h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;
 .rule{height:0;border-top:1px solid rgba(80,50,30,.3);margin:16px 0}
 .ok{color:#2f5a3a;font-weight:700}
 
-/* signal jewels: a glass jewel in a brass bezel, lit (glowing) or dark */
-.led{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px;
-  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45) 0 12%,transparent 30%),radial-gradient(circle at 50% 55%,#4a1712,#220806 75%);
-  box-shadow:0 0 0 1.5px #b08a3a,0 0 0 2.5px rgba(60,35,10,.6),inset 0 1px 1px rgba(0,0,0,.6)}
-.led.on{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85) 0 14%,transparent 32%),radial-gradient(circle at 50% 50%,#fff0c8,#f0a030 45%,#a3500f 100%);
-  box-shadow:0 0 0 1.5px #b08a3a,0 0 0 2.5px rgba(60,35,10,.6),0 0 7px 2px rgba(240,160,48,.65)}
-
+/* status marks: a red wax seal for On; for Off, the stain where a seal had been. Each painted at its own size */
+.led{display:inline-block;width:19px;height:19px;margin-right:7px;vertical-align:-4px;background:var(--tx-seal,none) 0 0/100% 100% no-repeat}
 /* red morocco spine-label buttons, gold tooled, gold-leaf lettering, each painted at its own size */
 .btn{font:700 14px/1 "Libre Caslon Text",Georgia,serif;letter-spacing:.03em;color:#e8cd8a;min-height:40px;padding:10px 26px;border:0;border-radius:1px;cursor:pointer;
   background:linear-gradient(180deg,rgba(255,220,190,.10),rgba(0,0,0,0) 45%,rgba(0,0,0,.12)),var(--tx-btn,none) 0 0/100% 100% no-repeat,#7c2219;
@@ -58,7 +53,7 @@ h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;margin:0;
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .btn.sm{min-height:34px;padding:7px 20px;font-size:13px}
 /* gold leaf lettering: bright gold, with the dark reflection band taking most of each letter (that is what the eye reads as metal), pressed into the leather: shadow on the upper-left rim, a lit lower-right rim */
-.gilt{background:linear-gradient(180deg,#e6c674 0%,#d9b45e 16%,#9a722c 30%,#6e4f1c 46%,#7d5a22 60%,#a07830 72%,#dcb862 84%,#c49c4c 100%);
+.gilt{background:linear-gradient(180deg,#fdda80 0%,#efc667 16%,#a97d30 30%,#79571f 46%,#8a6325 60%,#b08435 72%,#f2ca6c 84%,#d8ac54 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
   filter:drop-shadow(-0.5px -0.8px 0 rgba(25,4,1,.85)) drop-shadow(0.5px 0.8px 0 rgba(255,215,185,.28)) drop-shadow(0 0 1.2px rgba(30,5,2,.45))}
 .btn>span.gilt{font:inherit;letter-spacing:inherit}
@@ -219,6 +214,9 @@ function dressAll(seed){
     const rg=document.createRange(); rg.selectNodeContents(b); const textW=rg.getBoundingClientRect().width;
     b.style.setProperty('--tx-btn',`url(${url(X.spineLabel(w,h,seed*17+i*101,{scale:dpr,textW}),true)})`);
   });
+  document.querySelectorAll('.led').forEach((el,i)=>{
+    el.style.setProperty('--tx-seal',`url(${url(X.waxSeal(19,seed*41+i*7,{scale:dpr,on:el.classList.contains('on')}),false)})`);
+  });
   document.querySelectorAll('.display').forEach((el,i)=>{
     const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
     el.style.setProperty('--tx-scr',`url(${url(X.morocco(w,h,seed*7+i,{scale:dpr}),true)})`);
@@ -244,7 +242,7 @@ async function paint(s){
     g.drawImage(X.spineLabel(bw2,bh2,s+64,{scale:dpr,textW:g.measureText('Accept').width/dpr}),bx,by);
     g.fillStyle='rgba(255,215,185,.28)'; g.fillText('Accept',bx+bw2/2+0.5*dpr,by+bh2/2+0.8*dpr); g.fillStyle='rgba(25,4,1,.85)'; g.fillText('Accept',bx+bw2/2-0.5*dpr,by+bh2/2-0.8*dpr);
     const fs=18*dpr, ty=by+bh2/2, gg=g.createLinearGradient(0,ty-fs*0.5,0,ty+fs*0.5);
-    [[0,'#e6c674'],[.16,'#d9b45e'],[.3,'#9a722c'],[.46,'#6e4f1c'],[.6,'#7d5a22'],[.72,'#a07830'],[.84,'#dcb862'],[1,'#c49c4c']].forEach(([o,c])=>gg.addColorStop(o,c));
+    [[0,'#fdda80'],[.16,'#efc667'],[.3,'#a97d30'],[.46,'#79571f'],[.6,'#8a6325'],[.72,'#b08435'],[.84,'#f2ca6c'],[1,'#d8ac54']].forEach(([o,c])=>gg.addColorStop(o,c));
     g.fillStyle=gg; g.fillText('Accept',bx+bw2/2,ty); }
   { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr}),0,0); }
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
