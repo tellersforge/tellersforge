@@ -74,6 +74,10 @@
     const fade = Fbm(4, 4, 4, r), mottle = Fbm(Math.max(8, Math.round(cw / 60)), Math.max(8, Math.round(ch / 60)), 3, r), fib = Fbm(Math.max(20, Math.round(cw / 6)), Math.max(20, Math.round(ch / 6)), 2, r);
     const sw = Fbm(6, 6, 4, r);
     const rolls = []; for (let x = -r() * opt.roll, k = 0; x < cw; x += opt.roll, k++) rolls.push({ x, off: (r() - 0.5) * 3, tone: (r() - 0.5) * 0.06, lift: r() < 0.45 });
+    // peeling (Danny): along a few seams the paper has let go and rolls back from the seam,
+    // baring the plaster and its old paste; the roll is the paper's pale back, lit as a cylinder
+    const peels = []; for (const ro of rolls.slice(1)) if (r() < 0.8 && peels.length < (opt.peels || 3)) {
+      const len = 140 + r() * 220; peels.push({ x0: ro.x, side: r() < 0.5 ? -1 : 1, y0: r() * (ch - len * 0.6) - len * 0.2, len, pmax: 14 + r() * 22, R: 3.5 + r() * 2.5, s: r() * 9 }); }
     const stains = []; for (let k = 0; k < opt.stains; k++) stains.push({ x: r() * cw, w: 60 + r() * 110, L: ch * (0.25 + r() * 0.45), s: r() * 10 });
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
@@ -104,6 +108,24 @@
           const ring = Math.exp(-((e - 1) * (e - 1)) / 3) * 0.5 * (1 - 0.6 * t);
           col = mix(col, [col[0] * 1.15 + 10, col[1] * 1.05 + 6, col[2] * 0.85], inside);
           col = mix(col, [col[0] * 0.75, col[1] * 0.62, col[2] * 0.45], ring);
+        }
+      }
+      for (const pe of peels) {
+        const t = (py - pe.y0) / pe.len; if (t <= 0 || t >= 1) continue;
+        const sd2 = (px - pe.x0) * pe.side;
+        const p = pe.pmax * Math.pow(Math.sin(Math.PI * t), 0.7) * (0.85 + 0.3 * (sw(t * 3 + pe.s, pe.s) - 0.5)), R = pe.R * Math.pow(Math.sin(Math.PI * t), 0.4);
+        if (sd2 < -0.5 || sd2 > p + 2 * R + 5) continue;
+        if (sd2 < p) {                                          // bare lime plaster, old paste stains, darker in the hollow under the roll
+          const pl = 1 + pxNoise(X, Y, seed + 7) * 0.08 + (mottle(u * 3, v * 3) - 0.5) * 0.15;
+          col = mix([148, 141, 124], [132, 112, 74], sstep(0.55, 0.8, sw(u * 5 + pe.s, v * 5)) * 0.6);
+          k = pl * (0.75 + 0.25 * sstep(p, p * 0.3, sd2)) * (sd2 < 0.8 ? 0.7 : 1);
+        } else if (sd2 < p + 2 * R) {                           // the curl: paper back, cream, shaded round
+          const q = (sd2 - p) / (2 * R), face = pe.side > 0 ? q : 1 - q;
+          col = [196, 186, 158];
+          k = (0.5 + 0.55 * Math.cos(Math.PI * face * 0.9)) * (1 + pxNoise(X, Y, seed + 8) * 0.05);
+          if (q > 0.92 || q < 0.04) k *= 0.8;
+        } else {                                                // soft shadow the curl casts on the paper beside it
+          k *= 0.62 + 0.38 * sstep(p + 2 * R, p + 2 * R + 5, sd2);
         }
       }
       d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
