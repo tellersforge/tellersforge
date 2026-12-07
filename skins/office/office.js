@@ -74,10 +74,47 @@
     const fade = Fbm(4, 4, 4, r), mottle = Fbm(Math.max(8, Math.round(cw / 60)), Math.max(8, Math.round(ch / 60)), 3, r), fib = Fbm(Math.max(20, Math.round(cw / 6)), Math.max(20, Math.round(ch / 6)), 2, r);
     const sw = Fbm(6, 6, 4, r);
     const rolls = []; for (let x = -r() * opt.roll, k = 0; x < cw; x += opt.roll, k++) rolls.push({ x, off: (r() - 0.5) * 3, tone: (r() - 0.5) * 0.06, lift: r() < 0.45 });
-    // peeling (Danny): along a few seams the paper has let go and rolls back from the seam,
-    // baring the plaster and its old paste; the roll is the paper's pale back, lit as a cylinder
-    const peels = []; for (const ro of rolls.slice(1)) if (r() < 0.8 && peels.length < (opt.peels || 3)) {
-      const len = 140 + r() * 220; peels.push({ x0: ro.x, side: r() < 0.5 ? -1 : 1, y0: r() * (ch - len * 0.6) - len * 0.2, len, pmax: 14 + r() * 22, R: 3.5 + r() * 2.5, s: r() * 9 }); }
+    // TEARS AND PEELS (Danny): old paper cracks first, then lifts from the cracked corners.
+    // Each tear: a hinge line where the paper still holds, a jagged hole beyond it (bare plaster,
+    // old paste), the torn-off flap folded back over the hinge (its pale back, foreshortened by
+    // how far it has lifted, casting a shadow), and fine cracks running on from the hole's corners.
+    // Every tear gets its own shape, size, direction and lift, so no two look alike.
+    const tears = [], nT = opt.tears || 4;
+    for (let k = 0; k < nT; k++) {
+      const atSeam = r() < 0.6 && rolls.length > 1, ro = rolls[1 + Math.floor(r() * (rolls.length - 1))] || rolls[0];
+      const ang = atSeam ? (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * 0.5 : r() * Math.PI * 2;   // hole opens away from the hinge, this way
+      const ax0 = atSeam ? ro.x : cw * (0.08 + r() * 0.84), ay0 = ch * (0.05 + r() * 0.85), big = r(), hl = 22 + big * big * 100;
+      const hx = -Math.sin(ang), hy = Math.cos(ang), nx = Math.cos(ang), ny = Math.sin(ang);      // hinge direction, opening normal
+      const A = [ax0 - hx * hl / 2, ay0 - hy * hl / 2], B = [ax0 + hx * hl / 2, ay0 + hy * hl / 2];
+      const depth = hl * (0.6 + r() * 1.0) + 10, tips = 1 + Math.floor(r() * 4), poly = [A];
+      for (let q = 1; q <= tips; q++) {                    // ragged far edge: 1 to 3 tip points
+        const tt = q / (tips + 1) + (r() - 0.5) * 0.25, dd = depth * (0.35 + r() * 0.9);
+        poly.push([A[0] + (B[0] - A[0]) * tt + nx * dd, A[1] + (B[1] - A[1]) * tt + ny * dd]);
+      }
+      poly.push(B);
+      const lift = r() < 0.8 ? -(0.14 + r() * 0.36) : 0.2 + r() * 0.2;   // folded back past the hinge, or still hanging over the hole
+      const cracks = [];
+      for (const tp of poly.slice(1, -1).concat(r() < 0.6 ? [A] : [], r() < 0.6 ? [B] : [])) {
+        let x = tp[0], y = tp[1], a2 = ang + (r() - 0.5) * 1.6; const pts = [[x, y]], n = 3 + Math.floor(r() * 6);
+        for (let q = 0; q < n; q++) { a2 += (r() - 0.5) * 1.1; const L = 5 + r() * 12; x += Math.cos(a2) * L; y += Math.sin(a2) * L; pts.push([x, y]); }
+        cracks.push(pts);
+      }
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const pp of poly.concat(...cracks)) { x0 = Math.min(x0, pp[0]); y0 = Math.min(y0, pp[1]); x1 = Math.max(x1, pp[0]); y1 = Math.max(y1, pp[1]); }
+      const reach = depth * 1.4 * Math.abs(lift) + 8;
+      tears.push({ A, B, poly, hx, hy, nx, ny, lift, cracks, s: r() * 9, box: [x0 - reach, y0 - reach, x1 + reach, y1 + reach] });
+    }
+    const inPoly = (poly, x, y) => { let c2 = false; for (let a2 = 0, b2 = poly.length - 1; a2 < poly.length; b2 = a2++) { const [xa, ya] = poly[a2], [xb, yb] = poly[b2]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) c2 = !c2; } return c2; };
+    const segD = (x, y, a2, b2) => { const dx = b2[0] - a2[0], dy = b2[1] - a2[1], t = clamp01(((x - a2[0]) * dx + (y - a2[1]) * dy) / (dx * dx + dy * dy || 1)); return Math.hypot(x - a2[0] - dx * t, y - a2[1] - dy * t); };
+    const polyD = (poly, x, y) => { let m2 = 1e9; for (let a2 = 0, b2 = poly.length - 1; a2 < poly.length; b2 = a2++) m2 = Math.min(m2, segD(x, y, poly[b2], poly[a2])); return inPoly(poly, x, y) ? m2 : -m2; };
+    // THE OLD PICTURE (Danny): a nail left in the wall with a twist of picture wire hanging from it,
+    // and below it the darker, unfaded patch where the picture kept the sun off the paper
+    const nail = { x: cw * (0.25 + r() * 0.5), y: ch * (0.12 + r() * 0.25) };
+    const pic = { x0: nail.x - 70 - r() * 50, y0: nail.y + 14 + r() * 10, w: 0, h: 0 }; pic.w = (nail.x - pic.x0) * 2; pic.h = pic.w * (0.7 + r() * 0.4);
+    const wire = [];                                       // a twist of wire round the nail, and the broken end hanging down with a kink
+    { const pts = []; for (let q = 0; q <= 16; q++) { const a2 = q / 16 * Math.PI * 2; pts.push([nail.x + Math.cos(a2) * 3.4, nail.y + Math.sin(a2) * 2.6 + 0.6]); } wire.push(pts); }
+    { const L = 28 + r() * 30, sd = r() < 0.5 ? -1 : 1, kink = 0.4 + r() * 0.3, pts = [];
+      for (let q = 0; q <= 30; q++) { const t = q / 30; pts.push([nail.x + sd * (2 + t * 6 + (t > kink ? (t - kink) * 14 : 0)), nail.y + 3 + t * L]); } wire.push(pts); }
     const stains = []; for (let k = 0; k < opt.stains; k++) stains.push({ x: r() * cw, w: 60 + r() * 110, L: ch * (0.25 + r() * 0.45), s: r() * 10 });
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
@@ -90,8 +127,9 @@
       const sat = m * (0.04 + 0.05 * (1 - v));
       let k = 1 + ro.tone + (mottle(u, v) - 0.5) * 0.12 + (fib(u, v) - 0.5) * 0.05 + pxNoise(X, Y, seed) * 0.05 + sat;
       // sun and age: faded paler and yellower in broad patches
-      const f = sstep(0.45, 0.85, fade(u, v)) * 0.35;
-      col = mix(col, [118, 116, 88], f);
+      const ge = Math.min(px - pic.x0, pic.x0 + pic.w - px, py - pic.y0, pic.y0 + pic.h - py), ghost = sstep(-1.5, 2.5, ge);
+      const f = sstep(0.45, 0.85, fade(u, v)) * 0.35 * (1 - ghost * 0.85);          // the picture kept the sun off
+      col = mix(col, [118, 116, 88], f); k *= 1 - ghost * 0.1; if (ge > -1.2 && ge < 1.5) k *= 0.93;   // a faint grime line round its edge
       // seams: a fine dark line, and on a lifted seam a lit curling edge beside it
       const sd = Math.min(lx, opt.roll - lx);
       if (sd < 0.6) k *= 0.62; else if (ro.lift && lx < 3) k *= 1.08 + 0.05 * (3 - lx); else if (ro.lift && opt.roll - lx < 2.5) k *= 0.85;
@@ -110,23 +148,43 @@
           col = mix(col, [col[0] * 0.75, col[1] * 0.62, col[2] * 0.45], ring);
         }
       }
-      for (const pe of peels) {
-        const t = (py - pe.y0) / pe.len; if (t <= 0 || t >= 1) continue;
-        const sd2 = (px - pe.x0) * pe.side;
-        const p = pe.pmax * Math.pow(Math.sin(Math.PI * t), 0.7) * (0.85 + 0.3 * (sw(t * 3 + pe.s, pe.s) - 0.5)), R = pe.R * Math.pow(Math.sin(Math.PI * t), 0.4);
-        if (sd2 < -0.5 || sd2 > p + 2 * R + 5) continue;
-        if (sd2 < p) {                                          // bare lime plaster, old paste stains, darker in the hollow under the roll
+      for (const te of tears) {
+        const bx = te.box; if (px < bx[0] || px > bx[2] || py < bx[1] || py > bx[3]) continue;
+        // cracks: a fine dark split with a pale torn fibre edge on its lit side
+        let cd = 1e9; for (const cr of te.cracks) for (let q = 1; q < cr.length; q++) cd = Math.min(cd, segD(px, py, cr[q - 1], cr[q]));
+        if (cd < 0.5) k *= 0.68; else if (cd < 1.2) k *= 1.06;
+        // hole: jagged far edges (the hinge edge stays clean)
+        const sH = (px - te.A[0]) * te.nx + (py - te.A[1]) * te.ny, tH = (px - te.A[0]) * te.hx + (py - te.A[1]) * te.hy;
+        const jag = (sw(u * 9 + te.s, v * 9) - 0.5) * 3 + (pxNoise(Math.round(px * 0.7), Math.round(py * 0.7), seed + 9)) * 1.2;
+        const hd = polyD(te.poly, px, py) + (sH > 1.5 ? jag : 0);
+        if (hd > 0) {                                     // bare plaster with old paste, darker toward the torn edge
           const pl = 1 + pxNoise(X, Y, seed + 7) * 0.08 + (mottle(u * 3, v * 3) - 0.5) * 0.15;
-          col = mix([148, 141, 124], [132, 112, 74], sstep(0.55, 0.8, sw(u * 5 + pe.s, v * 5)) * 0.6);
-          k = pl * (0.75 + 0.25 * sstep(p, p * 0.3, sd2)) * (sd2 < 0.8 ? 0.7 : 1);
-        } else if (sd2 < p + 2 * R) {                           // the curl: paper back, cream, shaded round
-          const q = (sd2 - p) / (2 * R), face = pe.side > 0 ? q : 1 - q;
-          col = [196, 186, 158];
-          k = (0.5 + 0.55 * Math.cos(Math.PI * face * 0.9)) * (1 + pxNoise(X, Y, seed + 8) * 0.05);
-          if (q > 0.92 || q < 0.04) k *= 0.8;
-        } else {                                                // soft shadow the curl casts on the paper beside it
-          k *= 0.62 + 0.38 * sstep(p + 2 * R, p + 2 * R + 5, sd2);
+          col = mix([126, 120, 106], [118, 100, 66], sstep(0.5, 0.8, sw(u * 5 + te.s, v * 5)) * 0.6);
+          k = pl * (0.72 + 0.28 * sstep(0, 5, hd));
+        } else if (hd > -1.4) k *= 1.25;                   // torn edge: the paper's pale core shows as a thin white fringe
+        // the flap: points of the hole folded over the hinge, foreshortened by the lift
+        const src = sH / te.lift;
+        if (src > 0 && (te.lift < 0 ? sH < 0 : sH > 0)) {
+          const qx = te.A[0] + te.hx * tH + te.nx * src, qy = te.A[1] + te.hy * tH + te.ny * src;
+          if (polyD(te.poly, qx, qy) > 0) {
+            // rolled, not flat: shaded like a curling sheet, dark in the fold, brightest where it faces the light, darker again at the tip
+            const t2 = clamp01(Math.abs(sH) / (Math.abs(te.lift) * 60)), faceL = clamp01(0.5 - (te.nx + te.ny) * 0.35 * Math.sign(-te.lift));
+            col = [212, 202, 176];
+            k = (0.55 + 0.5 * Math.sin(Math.PI * Math.min(1, t2 * 1.4 + 0.12)) * (0.7 + 0.5 * faceL)) * (1 + pxNoise(X, Y, seed + 8) * 0.05);
+            continue;
+          }
         }
+        // shadow the lifted flap throws, down and to the right
+        const sx = px - 2.2, sy = py - 3, sHs = (sx - te.A[0]) * te.nx + (sy - te.A[1]) * te.ny, tHs = (sx - te.A[0]) * te.hx + (sy - te.A[1]) * te.hy, ss = sHs / te.lift;
+        if (ss > 0 && (te.lift < 0 ? sHs < 0 : sHs > 0) && polyD(te.poly, te.A[0] + te.hx * tHs + te.nx * ss, te.A[1] + te.hy * tHs + te.ny * ss) > -1.5) k *= 0.62;
+      }
+      // the picture nail and its wire
+      { const dx = px - nail.x, dy = py - nail.y, rr = Math.hypot(dx, dy);
+        if (Math.hypot(dx - 1.2, dy - 1.8) < 2.6 && rr >= 2.2) k *= 0.55;                         // shadow
+        let wd = 1e9, wq = 0; for (const wpts of wire) for (let q = 1; q < wpts.length; q++) { const dd = segD(px, py, wpts[q - 1], wpts[q]); if (dd < wd) { wd = dd; wq = q; } }
+        if (wd < 2.6 && wd >= 0.9) { const sdd = segD(px - 1, py - 1.6, wire[0][0], wire[0][1]); void sdd; k *= 0.8; }       // wire shadow
+        if (wd < 0.9) { const tw = (wq % 2) ? 1.25 : 0.8; col = [150 * tw, 140 * tw, 118 * tw]; k = 1; }                   // twisted brass-steel wire
+        if (rr < 2.2) { const lit = 1 - (dx + dy) / 4; col = [70 * lit + 20, 70 * lit + 20, 74 * lit + 22]; k = 1; if (Math.hypot(dx + 0.8, dy + 0.8) < 0.7) col = [200, 200, 205]; }   // nail head
       }
       d[i] = col[0] * k; d[i + 1] = col[1] * k; d[i + 2] = col[2] * k; d[i + 3] = 255;
     }
