@@ -54,10 +54,11 @@
       const body = (x, y) => { const e = Math.hypot((x - LX) / RX, (y - LY) / RY); if (e > 1) return null;
         const groove = Math.abs(e - 0.84) < 0.035 ? -0.5 : 0; return { c: SILVER, h: 3.2 * Math.sqrt(1 - e * e) + groove, m: 'gold' }; };
       const bail = (x, y) => { const d = Math.hypot((x - LX) / 2.3, (y - (LY - RY - 1.6)) / 2.6); return d < 1 && d > 0.45 ? { c: SILVER, h: 1.5, m: 'gold' } : null; };
-      // chain: small oval links along a loose loop from the bail
-      const P = []; for (let k = 0; k <= 70; k++) { const a = k / 70 * Math.PI * 1.7 + 0.15; P.push([LX + 15 * Math.sin(a) + 6 * Math.sin(a * 2), LY - RY - 2.6 - 7 * (1 - Math.cos(a)) * 0.9 + 4 * Math.sin(a * 3)]); }
-      const links = []; let acc = 0; for (let k = 1; k < P.length; k++) { acc += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); if (acc > 1.5) { acc = 0; links.push({ x: P[k][0], y: P[k][1], a: Math.atan2(P[k][1] - P[k - 1][1], P[k][0] - P[k - 1][0]), alt: links.length % 2 }); } }
-      const chain = (x, y) => { for (const L of links) { const dx = x - L.x, dy = y - L.y; if (dx * dx + dy * dy > 4) continue; const c = Math.cos(L.a), s = Math.sin(L.a), u = dx * c + dy * s, v = -dx * s + dy * c, rr = Math.hypot(u / 1.1, v / (L.alt ? 0.45 : 0.75)); if (rr < 1 && rr > (L.alt ? 0 : 0.45)) return { c: SILVER, h: 0.8, m: 'gold' }; } return null; };
+      // chain: oval links along a loose loop from the bail, each one through the next (they overlap end to end), every
+      // other link turned edge-on so it shows as a short bar
+      const P = []; for (let k = 0; k <= 70; k++) { const a = k / 70 * Math.PI * 1.7; P.push([LX + 15 * Math.sin(a) + 6 * Math.sin(a * 2), LY - RY - 2.6 - 7 * (1 - Math.cos(a)) * 0.9 + 4 * Math.sin(a * 3)]); }
+      const links = []; let acc = 0; for (let k = 1; k < P.length; k++) { acc += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); if (acc > 1.3) { acc = 0; links.push({ x: P[k][0], y: P[k][1], a: Math.atan2(P[k][1] - P[k - 1][1], P[k][0] - P[k - 1][0]), alt: links.length % 2 }); } }
+      const chain = (x, y) => { for (const L of links) { const dx = x - L.x, dy = y - L.y; if (dx * dx + dy * dy > 4) continue; const c = Math.cos(L.a), s = Math.sin(L.a), u = dx * c + dy * s, v = -dx * s + dy * c, rr = Math.hypot(u / 1.3, v / (L.alt ? 0.3 : 0.78)), ri = Math.hypot(u / 0.75, v / 0.34); if (rr < 1 && (L.alt || ri > 1)) return { c: SILVER, h: L.alt ? 1.1 : 0.8, m: 'gold' }; } return null; };
       lay(g, -26, -32, 22, 13, [chain, bail, body]);
     } else if (kind === 'ring') {
       // a silver ring lying flat, seen from above: the band an ellipse, and on its near side a claw setting with an oval
