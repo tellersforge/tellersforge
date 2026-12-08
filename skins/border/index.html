@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Border Town skin preview</title>
+<meta name="claude:search" content="A preview of the Border Town skin for the Teller's Forge Story Guide app: a Western frontier town on the southwest border. A sample host screen on a whitewashed adobe wall, under a sun-bleached false-front sign, with wanted-poster handbills nailed up, saddle leather buttons, a chalk slate hero card and clay poker chips. Every texture is painted in code from noise, with no picture files.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sancreek&family=Rye&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Cabin+Sketch:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sun-baked frontier town on the southwest border, 1870s; dusty, plain, hard-worn.
+   IDEA: whitewashed adobe with fallen patches, a sun-bleached false-front sign with red painted name, wanted-poster handbills nailed up, saddle leather buttons, a chalk slate in a pine frame, clay poker chips.
+   COLOUR and TYPE: earth tan, lime white, sun-grey pine, yellowed paper, saddle tan, barn red, slate. Sancreek (sign), Rye (headings), Old Standard TT (text), Cabin Sketch + Patrick Hand (chalk).
+   LAYOUT: sign board header, three handbills like the real app, then texture swatches with sources. */
+:root{color-scheme:light;
+  --desk:#b48f68;--ink:#231a12;--faded:#5e4a36;--red:#8e2416;
+  --tx-desk:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 "Old Standard TT",Georgia,serif;overflow-x:clip;
+  background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.05),rgba(0,0,0,.3)),linear-gradient(165deg,rgba(255,220,160,.12),rgba(0,0,0,0) 40%,rgba(0,0,0,.2)),var(--desk) var(--tx-desk) center/cover fixed}
+h1,h2,h3{font-family:"Rye",Georgia,serif;font-weight:400;margin:0;line-height:1.2}
+
+/* sun-bleached false-front board; the name painted on in red, worn */
+.bar{display:flex;align-items:center;gap:14px;padding:18px max(3vw,14px);position:relative;
+  background:#9a8c78 var(--tx-stone,none) 0 0/100% 100%;box-shadow:0 6px 14px rgba(0,0,0,.5)}
+.bar h1{font-family:"Sancreek",serif;font-size:clamp(26px,3vw,38px);letter-spacing:.03em;color:#9c2a1a;
+  text-shadow:0.5px 1px 0 rgba(40,20,10,.35);-webkit-mask:var(--tx-mask,none) 0 0/100% 100%;mask:var(--tx-mask,none) 0 0/100% 100%}
+.bar small{color:#2c241c;font-size:15px;font-style:italic}
+.bar .sp{flex:1}
+.bar .status{color:#2c241c}
+
+.app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);
+  padding:clamp(22px,3vw,36px) max(3vw,14px);max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.app>.col:nth-child(2){grid-column:1/-1;order:-1}}
+@media(max-width:640px){.app{grid-template-columns:minmax(0,1fr)}}
+
+/* wanted-poster handbills, nailed at the top corners; each painted at its own size */
+.plate{position:relative;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4)) drop-shadow(0 6px 9px rgba(0,0,0,.4))}
+.face{padding:34px 34px 32px;position:relative;background:var(--tx-plate,none) 0 0/100% 100% no-repeat}
+.face h2{font-size:27px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.02em}
+.face h3{font-size:15px;margin:18px 0 6px;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.col{display:grid;gap:clamp(18px,2.2vw,26px)}
+.note{color:var(--faded);font-size:15px;margin:4px 0 10px;font-style:italic}
+.rule{height:0;border-top:1px solid rgba(60,40,20,.4);margin:16px 0}
+.ok{color:var(--red);font-weight:700}
+
+/* status marks: clay poker chips; red for On, dark for Off */
+.led{display:inline-block;width:30px;height:32px;margin-right:2px;vertical-align:-11px;background:var(--tx-seal,none) 0 0/100% 100% no-repeat}
+/* saddle leather buttons with burnished edges; letters stamped in */
+.btn{font:400 15px/1.1 "Rye",Georgia,serif;letter-spacing:.04em;min-height:52px;padding:15px 30px;border:0;border-radius:0;cursor:pointer;color:#2e1808;
+  background:var(--tx-btn,none) 0 0/100% 100% no-repeat}
+.btn>span.lit{font:inherit;letter-spacing:inherit;color:#3a1e0a;text-shadow:0 1px 0 rgba(255,214,160,.35),0 -1px 0 rgba(30,12,2,.45)}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.btn.sm{min-height:44px;padding:11px 24px;font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+/* each fight: its button, then its place; the place drops below when there is no room beside it */
+.enc{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.enc .btn{flex:0 0 auto;max-width:100%}
+.enc span{flex:1 1 200px;color:var(--faded);font-size:15px;font-style:italic;margin-bottom:6px}
+input.find{font:17px "Old Standard TT",serif;color:var(--ink);background:transparent;border:0;border-bottom:1px solid rgba(60,40,20,.55);padding:6px 4px;width:min(320px,100%)}
+input.find:focus{outline:none;border-bottom-color:var(--red)}
+
+/* hero card: a chalk slate in a pine frame; its buttons sit beside it */
+.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:64px repeat(7,46px) 24px;column-gap:14px;align-items:center}
+.display{grid-column:1;grid-row:1/-1;align-self:stretch;
+  background:var(--tx-scr,none) 0 0/100% 100% no-repeat;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 34px;color:#ecebe6;text-shadow:0 0 1px rgba(255,255,255,.5)}
+.console>.cell.hd{align-self:end;padding-bottom:2px;overflow:hidden}
+.console h3{margin:0;font:700 27px "Cabin Sketch",cursive;color:#f2f1ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-transform:none;letter-spacing:.01em}
+.console b{font:400 23px "Patrick Hand",cursive;white-space:nowrap}
+.console .cell>span{font:400 22px "Patrick Hand",cursive}
+.pm{display:flex;gap:6px}.pm .btn{width:46px;min-height:44px;padding:0;font-size:22px}
+.turn{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(60,40,20,.22);font-size:17px}
+.turn.now{color:var(--red);font-weight:700;box-shadow:inset 3px 0 0 var(--red)}
+.turn small{color:var(--faded);font-weight:400;font-style:italic}
+.qr{width:150px;height:150px;image-rendering:pixelated;background:#efe6cf;padding:8px;box-shadow:inset 0 0 0 1px rgba(60,40,20,.35)}
+.ai{color:#3a2a1a}
+.tip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin:8px 0;font-size:15px}
+.sugg h3{color:var(--red);margin:0 0 4px;font-size:17px}
+
+.band{padding:clamp(20px,3vw,40px) max(3vw,14px) 48px;max-width:1500px;margin:0 auto}
+.band>h2{color:#f4ead6;font-size:clamp(23px,3vw,30px);text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.band>p{color:#efe3c8;max-width:70ch;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:22px;margin-top:22px}
+.sw .face{padding:30px 16px 18px}
+.sw canvas{display:block;width:100%;height:170px}
+.sw h3{margin:12px 10px 4px}.sw p{margin:0 10px 8px;font-size:14.5px}
+.sw a{color:var(--red)}
+.status{font-size:13px;margin-left:10px}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <h1>Teller's Forge Story Guide</h1><small>Border Town skin</small>
+  <span class="sp"></span>
+  <button class="btn sm" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
+</header>
+<main class="app">
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>Eggs Over Sunburn</h2>
+      <div class="ok"><span class="led on"></span>Hosting on your WiFi</div>
+      <div class="row"><button class="btn">Pause hosting</button></div>
+      <canvas class="qr" id="qr" width="29" height="29" aria-label="Sample join code"></canvas>
+      <p class="note">Players: scan this with the Teller's Forge app to join.<br>Address: 192.168.0.195:47820</p>
+      <div class="row"><button class="btn">Copy join link</button><button class="btn">Make a new join code</button></div>
+      <div class="rule"></div>
+      <h3>Seats</h3>
+      <p style="margin:0 0 6px">Seat 1: Table screen</p>
+      <div class="row"><button class="btn sm">Make player screen</button><button class="btn sm">Remove</button></div>
+      <div class="rule"></div>
+      <h3>Story</h3>
+      <p class="note" style="margin:0">3 heroes · 11 creatures · 7 encounters · Dice: d20</p>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>Combat</h2>
+      <p class="note">Round 1. Brown bear's turn.</p>
+      <div class="turn now"><span>▸ Brown bear</span><small>healthy</small></div>
+      <div class="turn"><span>Wren</span><small>hurt</small></div>
+      <div class="turn"><span>The Scout Drifter</span><small>healthy</small></div>
+      <div class="turn"><span>The Scout Sniper</span><small>healthy</small></div>
+      <h3>Start a fight</h3>
+      <div class="enc">
+        <button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span>
+        <button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span>
+        <button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span>
+      </div>
+      <h3>Wiki Bestiary</h3>
+      <label class="note" for="find">Find a creature:</label>
+      <input class="find" id="find" placeholder="a name, a kind, or BE-085">
+      <div class="console" id="console"></div>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>AI helper</h2>
+      <p class="note"><span class="led"></span>Not listening</p>
+      <div class="row"><button class="btn">Start listening…</button></div>
+      <p class="ai" style="font-size:15px">Loaded the story's context map: 5 scenes, 3 drawers, 5 roads, 4 encounter cards.</p>
+      <div class="rule"></div>
+      <h3 style="margin-top:0">Scene: Geyser Basins</h3>
+      <p class="note">Open ground of steaming vents and mud pools. Loud hisses every few minutes.</p>
+      <div class="row"><button class="btn sm">Get tips now</button><button class="btn sm">Summarise now</button></div>
+      <div class="tip"><span>Unstable footing near vents could affect movement rolls.</span><button class="btn sm">Done</button></div>
+      <div class="tip"><span>Drakes from the scrub might still be nearby.</span><button class="btn sm">Done</button></div>
+    </div></div>
+    <div class="plate sugg"><div class="face">
+      <h3>AI suggests</h3>
+      <p style="margin:0 0 8px;font-size:15px">Bi-son stampede erupts, forcing a fight or escape through steaming vents.</p>
+      <div class="row"><button class="btn sm">Accept</button><button class="btn sm">Edit</button><button class="btn sm">Decline</button></div>
+    </div></div>
+  </div>
+</main>
+
+<section class="band">
+  <h2>The six textures</h2>
+  <p>Each one is painted in code when the app opens, from noise and a seed number. Nothing is a photo. Press New seed at the top to repaint them all.</p>
+  <div class="sw" id="sw"></div>
+</section>
+
+<script src="../lib/textures.js"></script>
+<script src="../imperial/imperial.js"></script>
+<script src="../trading/trading.js"></script>
+<script src="border.js"></script>
+<script>
+{
+const T = window.TFTex, B = window.TFBorder;
+const root = document.documentElement.style;
+const SW = [
+  {id:'desk', name:'Adobe wall', how:'Mud plaster laid on by hand: a slow trowel relief lit from the top left, warm earth colour, chopped straw showing as short pale flecks one screen pixel wide, and fine shrinkage cracks. Old lime whitewash still covers much of it, worn off in ragged patches and thinnest low down. Where the plaster has fallen, the sun-dried mud bricks show in their mud joints, set back from the plaster face.',
+   src:[['Wikipedia, Adobe','https://en.wikipedia.org/wiki/Adobe'],['Wikipedia, Whitewash','https://en.wikipedia.org/wiki/Whitewash'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm'],['Book of Shaders, Cellular noise','https://thebookofshaders.com/12/']]},
+  {id:'stone', name:'False-front sign', how:'One long pine board from the shared plank wood, sun-bleached to silver grey with the grain standing up, a moulded edge lit along the top and left. The name is painted on in barn red and worn where the paint has weathered off.',
+   src:[['Wikipedia, False front','https://en.wikipedia.org/wiki/False_front'],['Wikipedia, Weathering of wood','https://en.wikipedia.org/wiki/Wood_preservation#Weathering']]},
+  {id:'paper', name:'Handbill', how:'Cheap machine-made paper, yellowed and darker toward its edges from sun and dust, fibre speckle, brown foxing spots, one soft fold, slightly ragged edges, and a square cut nail at each top corner with a little rust bled into the paper.',
+   src:[['Wikipedia, Wanted poster','https://en.wikipedia.org/wiki/Wanted_poster'],['Wikipedia, Foxing','https://en.wikipedia.org/wiki/Foxing'],['Wikipedia, Cut nail','https://en.wikipedia.org/wiki/Nail_(fastener)#Cut_nails']]},
+  {id:'label', name:'Saddle leather strips', how:'Flat strips of vegetable-tanned leather cut from the hide with a knife: each edge near straight but not quite (a slight lean, a slow wander, faint blade chatter), the raw cut edge a thin pale fibrous line, a soft shadow from the thickness of the strip. Warm tan, darker where hands rub the middle, a fine soft grain.',
+   src:[['Wikipedia, Tanning (vegetable)','https://en.wikipedia.org/wiki/Tanning_(leather)#Vegetable_tanning'],['Wikipedia, Saddle','https://en.wikipedia.org/wiki/Saddle']]},
+  {id:'morocco', name:'Chalk slate', how:'A writing slate (the Trading Post slate painter) in a plain pine frame, clouded by old chalk wiped off with a sleeve: pale smears and faint ghosts of earlier writing.',
+   src:[['Wikipedia, Slate (writing)','https://en.wikipedia.org/wiki/Writing_slate'],['Wikipedia, Chalk','https://en.wikipedia.org/wiki/Chalk']]},
+  {id:'seal', name:'Poker chips', how:'Clay chips seen from above with six pale edge inserts and a moulded ring, worn and a little grubby. A red chip means On; a dark chip means Off.',
+   src:[['Wikipedia, Casino token','https://en.wikipedia.org/wiki/Casino_token']]}
+];
+document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div class="face sw-face"><canvas id="sw-${s.id}" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:12.5px">Sources: ${s.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
+
+const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge','8 / 8'],['Armour','1 / 1'],['Courage','11 / 11'],['Luck','10 / 10']];
+document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
+  stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
+
+document.querySelectorAll('.btn').forEach(b=>{b.innerHTML=`<span class="lit">${b.innerHTML}</span>`;});
+function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#efe6cf';g.fillRect(0,0,29,29);g.fillStyle='#231a12';
+  for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
+  for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#231a12';g.fillRect(x,y,7,7);g.fillStyle='#efe6cf';g.fillRect(x+1,y+1,5,5);g.fillStyle='#231a12';g.fillRect(x+2,y+2,3,3);}}
+
+const wait = () => new Promise(res => setTimeout(res, 16));
+const url = (c, jpg) => c.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.92);
+const blobs = new WeakMap(), pending = [];
+const blobTex = (el, prop, c) => pending.push(new Promise(res => c.toBlob(b => { const u = URL.createObjectURL(b), old = blobs.get(el); if (old) URL.revokeObjectURL(old); blobs.set(el, u); el.style.setProperty(prop, `url(${u})`); res(); }, 'image/png')));
+function swc(id){const c=document.getElementById(id),dpr=window.devicePixelRatio||1;c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(170*dpr);return c;}
+
+function dressAll(seed){
+  const dpr=window.devicePixelRatio||1;
+  document.querySelectorAll('.face').forEach((f,i)=>{
+    const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
+    blobTex(f,'--tx-plate',B.handbill(w,h,seed*29+i*131,{scale:dpr}));
+  });
+  document.querySelectorAll('.btn').forEach((b,i)=>{
+    const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
+    b.style.setProperty('--tx-btn',`url(${url(B.saddle(w,h,seed*17+i*101,{scale:dpr}),false)})`);
+  });
+  document.querySelectorAll('.led').forEach((el,i)=>{
+    el.style.setProperty('--tx-seal',`url(${url(B.chip(30,32,seed*41+i*7,{scale:dpr,on:el.classList.contains('on')}),false)})`);
+  });
+  document.querySelectorAll('.display').forEach((el,i)=>{
+    const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
+    blobTex(el,'--tx-scr',B.chalkSlate(w,h,seed*7+i,{scale:dpr}));
+  });
+}
+let busy=false, seed=1208;
+async function paint(s){
+  if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
+  const t0=performance.now(), dpr=window.devicePixelRatio||1;
+  drawQR(s); dressAll(s); await Promise.all(pending.splice(0)); await wait();
+  const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
+  root.setProperty('--tx-stone',`url(${url(B.falseFront(bw,bh,s+61,{scale:dpr}),true)})`);
+  const h1=bar.querySelector('h1'); h1.style.setProperty('--tx-mask',`url(${url(B.stencilMask(Math.round(h1.offsetWidth*dpr),Math.round(h1.offsetHeight*dpr),s+66,{scale:dpr}),false)})`); await wait();
+  const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
+  const desk=B.adobe(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); await wait();
+  { const c=swc('sw-desk'), g=c.getContext('2d'); g.drawImage(desk,0,0); g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,0,c.width,c.height); }
+  { const c=swc('sw-stone'), g=c.getContext('2d'); g.drawImage(B.falseFront(c.width,c.height,s+62,{scale:dpr}),0,0);
+    g.font=`${Math.round(40*dpr)}px "Sancreek",serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#9c2a1a'; g.fillText('Saloon',c.width/2,c.height/2);
+}
+  { const c=swc('sw-paper'), g=c.getContext('2d'); const m=Math.round(10*dpr); g.drawImage(B.handbill(c.width-2*m,c.height-2*m,s+63,{scale:dpr}),m,m); }
+  { const c=swc('sw-label'), g=c.getContext('2d');
+    const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
+    g.drawImage(B.saddle(bw2,bh2,s+64,{scale:dpr}),bx,by);
+    g.font=`${Math.round(17*dpr)}px "Rye",serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#3a1e0a'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
+  { const c=swc('sw-morocco'), g=c.getContext('2d'); g.drawImage(B.chalkSlate(c.width,c.height,s+65,{scale:dpr}),0,0);
+    g.font=`700 ${Math.round(30*dpr)}px "Cabin Sketch",cursive`; g.fillStyle='#f2f1ec'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('Whiskey 2 bits',c.width/2,c.height/2); }
+  { const c=swc('sw-seal'), g=c.getContext('2d');
+    g.drawImage(B.chip(30,32,s+66,{scale:dpr*2,on:true}),c.width/2-70*dpr,50*dpr); g.drawImage(B.chip(30,32,s+68,{scale:dpr*2,on:false}),c.width/2+10*dpr,50*dpr); }
+  st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
+}
+document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
+let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>paint(seed),400);});
+document.fonts.ready.then(()=>paint(seed));
+}
+</script>
+</body>
+</html>
