@@ -99,6 +99,46 @@
     g.restore();
     return c;
   }
+
+  // =====================================================================
+  // 2b. OFF-WHITE MOULDED PANEL (Danny, 2026-12-08: off-white instead of
+  //    brushed aluminium). Moulded fibreglass / plastic as on a working
+  //    ship's interior: a warm off-white with a satin finish, no grain;
+  //    a fine orange-peel skin, big soft rounded edges (the moulding rolls
+  //    away: lit on the top-left, shaded on the bottom-right), a moulded
+  //    groove set in from the edge, overhead light brighter at the top, and
+  //    the grime of long use, gathered toward the bottom and the edges.
+  // =====================================================================
+  function moulded(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, base: '#e8e4da', shade: '#c9c3b5', grime: '#8e8370', radius: 12, roll: 9, groove: 13 }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const w = W / sc, h = H / sc, R = opt.radius;
+    const dirt = Fbm(Math.max(3, Math.round(w / 70)), Math.max(3, Math.round(h / 70)), 4, r), blot = Fbm(Math.max(4, Math.round(w / 25)), Math.max(4, Math.round(h / 25)), 3, r);
+    const peelA = Fbm(Math.max(8, Math.round(w / 2.2)), Math.max(8, Math.round(h / 2.2)), 2, r);
+    const B = hex(opt.base), S = hex(opt.shade), G = hex(opt.grime), Lx = -0.6, Ly = -0.8;
+    // signed distance inside a rounded rectangle (positive inside), and the outward direction
+    const sd = (px, py) => { const qx = Math.abs(px - w / 2) - (w / 2 - R), qy = Math.abs(py - h / 2) - (h / 2 - R); const ox = Math.max(qx, 0), oy = Math.max(qy, 0); return R - (Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0)); };
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / w, v = py / h;
+      const e = sd(px, py);
+      // outward normal of the edge from the distance field
+      const gx = sd(px + 0.5, py) - sd(px - 0.5, py), gy = sd(px, py + 0.5) - sd(px, py - 0.5), gm = Math.hypot(gx, gy) || 1, ox = -gx / gm, oy = -gy / gm;
+      let t = 0.78 + 0.22 * (1 - v) + (dirt(u, v) - 0.5) * 0.12;              // overhead light: brighter at the top
+      let k = 1 + (peelA(u, v) - 0.5) * 0.035 + pxNoise(X, Y) * 0.012;
+      // rolled moulded edge: the surface curves down toward the edge, so it faces the light (top-left) or away
+      if (e < opt.roll) { const sl = Math.pow(1 - Math.max(0, e) / opt.roll, 1.6); k *= 1 + 0.55 * sl * (ox * Lx + oy * Ly) - 0.12 * sl; }
+      // moulded groove set in from the edge: its wall nearer the light is in shadow, the far wall catches light
+      const gq = e - opt.groove;
+      if (gq > -1.2 && gq < 1.2) { const side = (ox * Lx + oy * Ly); k *= gq < 0 ? 1 - 0.16 * Math.max(0.3, side) : 1 + 0.08 * Math.max(0, side); }
+      let col = [lerp(S[0], B[0], t) * k, lerp(S[1], B[1], t) * k, lerp(S[2], B[2], t) * k];
+      // grime: in soft patches, more toward the bottom and along the edges and the groove
+      const gm2 = clamp01(sstep(0.55, 0.82, dirt(u * 1.7, v * 1.7)) * 0.09 + sstep(0.62, 0.8, blot(u, v)) * 0.05 + (1 - sstep(0, 26, e)) * 0.14 + v * v * 0.12 + (Math.abs(gq) < 2 ? 0.1 : 0));
+      col = col.map((q, n) => lerp(q, G[n], gm2 * 0.6));
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
   // a socket-head screw: domed head lit top-left, hex socket, thin shadow ring
   function screw(g, x, y, r) {
     const R = 4.2;
@@ -180,5 +220,5 @@
     return c;
   }
 
-  global.TFHaul = { deckMat, aluminium, hazard, frost, screen };
+  global.TFHaul = { deckMat, aluminium, moulded, hazard, frost, screen };
 })(window);

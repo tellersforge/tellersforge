@@ -15,7 +15,7 @@
    Kept clear of known looks: no rounded colour bars, no green CRT text, no chrome bridge.
    LAYOUT: header beam, three panel columns like the real app, then texture swatches with sources. */
 :root{color-scheme:dark;
-  --deck:#2a2c2d;--alu:#b4babd;--ink:#1c2125;--faded:#4a5359;--amber:#e0952f;--ok:#3f7d5c;--key:#e9f2f4;
+  --deck:#2a2c2d;--alu:#ddd8cc;--ink:#1c2125;--faded:#4a5359;--amber:#e0952f;--ok:#3f7d5c;--key:#e9f2f4;
   --tx-deck:none;--tx-frost:none}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:16px/1.45 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip;
@@ -38,7 +38,7 @@ h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;font-weight:600;margin:0;l
 
 /* aluminium panels, each painted for its own size, screwed down at the corners */
 .plate{position:relative;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 8px 12px rgba(0,0,0,.45))}
-.face{padding:26px 26px 26px;position:relative;background:var(--alu) var(--tx-plate,none) 0 0/100% 100% no-repeat}
+.face{padding:26px 26px 26px;position:relative;border-radius:12px;background:var(--alu) var(--tx-plate,none) 0 0/100% 100% no-repeat}
 .face h2{font-size:20px;margin-bottom:6px}
 .face h3{font-size:14.5px;margin:18px 0 6px;color:#2c3338}
 .col{display:grid;gap:clamp(18px,2.2vw,26px)}
@@ -232,7 +232,7 @@ function dressPlates(seed){
   const dpr=window.devicePixelRatio||1;
   document.querySelectorAll('.face').forEach((f,i)=>{
     const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
-    const c=X.aluminium(w,h,seed*29+i*131,{scale:dpr});
+    const c=X.moulded(w,h,seed*29+i*131,{scale:dpr});   // Danny: off-white moulded panels, not brushed aluminium
     f.style.setProperty('--tx-plate',`url(${url(c,true)})`);
   });
   document.querySelectorAll('.display').forEach((el,i)=>{
