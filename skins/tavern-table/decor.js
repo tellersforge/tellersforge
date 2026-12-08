@@ -1,13 +1,14 @@
 /* Tavern Table page decor (fantasy tavern, adventurers at the table).
  * Things left lying on the parchment: a bone d20, a goose quill, an iron
  * key, a gold ring with a garnet, a small potion vial, a tallow candle stub,
- * hop cones from the brewer (each once, random page); coins of copper,
+ * hop cones from the brewer, a wooden tankard of ale seen from above with
+ * its foam head running over the rim into a spilt puddle (each once, random page); coins of copper,
  * silver and gold several times; a dagger and a clay pipe only about a
  * quarter of the time each. Drawn by skins/lib/decor.js (TFDecor.dress).
  */
 (function (global) {
   'use strict';
-  const ITEMS = { die: { L: 26, T: 26 }, quill: { L: 84, T: 16 }, key: { L: 46, T: 16 }, ring: { L: 18, T: 18 }, vial: { L: 40, T: 14 }, candle: { L: 26, T: 18 }, hops: { L: 36, T: 26 }, coins: { L: 30, T: 18 }, dagger: { L: 84, T: 14 }, pipe: { L: 62, T: 14 } };
+  const ITEMS = { die: { L: 26, T: 26 }, quill: { L: 84, T: 16 }, key: { L: 46, T: 16 }, ring: { L: 18, T: 18 }, vial: { L: 40, T: 14 }, candle: { L: 26, T: 18 }, hops: { L: 36, T: 26 }, coins: { L: 30, T: 18 }, dagger: { L: 84, T: 14 }, pipe: { L: 62, T: 14 }, ale: { L: 62, T: 44 } };
   function strew(g, kind, r) {
     const sc = g.__sc || 1;
     const sh = () => { g.shadowColor = 'rgba(50,28,8,0.45)'; g.shadowOffsetX = 1.4 * sc; g.shadowOffsetY = 1.8 * sc; g.shadowBlur = 2.2 * sc; };
@@ -69,6 +70,42 @@
         g.strokeStyle = '#6a7a3a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -5.6); g.lineTo(0.6, -8); g.stroke();
         g.restore();
       }
+    } else if (kind === 'ale') {
+      // a wooden tankard of ale seen from above: a spilt puddle of beer beside it (wet amber, darker meniscus edge,
+      // a glint, a few foam bubbles), then the tankard: oak stave rim with an iron hoop, a handle loop, and a foam
+      // head of packed bubbles that bulges over the rim on the puddle side and runs down into it
+      const mx = -11, my = 0, R = 14;
+      const blob = (cx, cy, rr, k, ph) => { g.beginPath(); for (let a = 0; a <= 6.3; a += 0.12) { const q = rr * (1 + k * (0.5 * Math.sin(a * 2 + ph) + 0.3 * Math.sin(a * 3 + ph * 1.7) + 0.2 * Math.sin(a * 5 + ph * 2.3))); g.lineTo(cx + Math.cos(a) * q * 1.15, cy + Math.sin(a) * q * 0.85); } g.closePath(); };
+      const ph = r() * 6;
+      // puddle: a lobe joined to the tankard foot, and a stray drop
+      g.fillStyle = 'rgba(150,80,14,0.6)'; blob(13, 2, 10.5, 0.22, ph); g.fill(); blob(3, 1, 6, 0.2, ph + 1); g.fill();
+      g.beginPath(); g.arc(25, -9, 1.6, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(110,58,10,0.55)'; g.lineWidth = 0.7; blob(13, 2, 10.5, 0.22, ph); g.stroke(); g.beginPath(); g.arc(25, -9, 1.6, 0, 7); g.stroke();
+      g.strokeStyle = 'rgba(255,246,220,0.75)'; g.lineWidth = 0.8; g.beginPath(); g.arc(11, 0, 6, 3.6, 4.4); g.stroke();
+      g.beginPath(); g.arc(24.6, -9.4, 0.7, 3.4, 4.6); g.stroke();
+      for (let k = 0; k < 9; k++) { const bx = 4 + r() * 12, by = -3 + r() * 9, br = 0.4 + r() * 0.9; g.fillStyle = 'rgba(250,240,214,0.8)'; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); }
+      // handle loop (behind the rim, toward the top of the item)
+      sh(); g.strokeStyle = '#5a3a1c'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(mx - 6, my - R + 1); g.bezierCurveTo(mx - 7, my - R - 8, mx + 7, my - R - 8, mx + 6, my - R + 1); g.stroke(); nosh();
+      g.strokeStyle = 'rgba(200,150,96,0.5)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(mx - 5, my - R - 2); g.bezierCurveTo(mx - 4, my - R - 6.5, mx + 3, my - R - 6.8, mx + 5, my - R - 3); g.stroke();
+      // rim: oak staves (end grain), lit top-left, with an iron hoop round the outside
+      sh(); g.fillStyle = '#2e2622'; g.beginPath(); g.arc(mx, my, R + 1.2, 0, 7); g.fill(); nosh();
+      g.fillStyle = rad(mx, my, R, '#b8864e', '#8a5a2c', '#4e3018'); g.beginPath(); g.arc(mx, my, R, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(40,22,8,0.6)'; g.lineWidth = 0.5; for (let k = 0; k < 14; k++) { const a = k * 0.4488 + 0.2; g.beginPath(); g.moveTo(mx + Math.cos(a) * (R - 3), my + Math.sin(a) * (R - 3)); g.lineTo(mx + Math.cos(a) * R, my + Math.sin(a) * R); g.stroke(); }
+      g.strokeStyle = 'rgba(160,160,156,0.5)'; g.lineWidth = 0.6; g.beginPath(); g.arc(mx, my, R + 0.8, 3.3, 4.9); g.stroke();
+      // foam head: packed bubbles, cream, slightly domed, overflowing on the puddle side
+      g.fillStyle = '#e8dcbc'; g.beginPath(); g.arc(mx, my, R - 2.6, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(mx + R - 1, my + 1, 4.2, 3.4, 0, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(mx + R + 3.4, my + 1.6, 2.6, 2, 0, 0, 7); g.fill();
+      const foam = []; for (let k = 0; k < 300; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * (R - 3), big = d > R - 6 && r() < 0.25; foam.push([mx + Math.cos(a) * d, my + Math.sin(a) * d, big ? 0.8 + r() * 0.6 : 0.3 + r() * 0.5]); }
+      for (let k = 0; k < 30; k++) foam.push([mx + R - 2 + r() * 7, my - 1.5 + r() * 5, 0.3 + r() * 0.6]);
+      for (const [bx, by, br] of foam) {
+        const lift = 1 - Math.hypot(bx - mx + 3, by - my + 3) / (R * 1.4);
+        g.fillStyle = `rgba(${170 + 50 * lift | 0},${140 + 46 * lift | 0},${90 + 40 * lift | 0},0.28)`; g.beginPath(); g.arc(bx + 0.25, by + 0.3, br, 0, 7); g.fill();
+        g.fillStyle = `rgb(${236 + 18 * lift | 0},${226 + 22 * lift | 0},${198 + 30 * lift | 0})`; g.beginPath(); g.arc(bx, by, br * 0.82, 0, 7); g.fill();
+        if (br > 0.75) { g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(bx - br * 0.3, by - br * 0.3, br * 0.25, 0, 7); g.fill(); }
+      }
+      // a dark gap where the foam has sunk a little, showing amber ale beneath
+      g.fillStyle = 'rgba(150,88,22,0.55)'; g.beginPath(); g.ellipse(mx - 4 + r() * 3, my + 4 + r() * 2, 2.2, 1.3, r() * 3, 0, 7); g.fill();
     } else if (kind === 'dagger') {
       // a plain dagger: a steel blade with a fuller, an iron crossguard, a leather-wrapped grip and a round pommel
       sh(); g.fillStyle = lin(-3, 3, '#f0f2f4', '#a8acb0', '#5a5e62'); g.beginPath(); g.moveTo(-6, -3); g.lineTo(34, -1); g.lineTo(40, 0); g.lineTo(34, 1); g.lineTo(-6, 3); g.closePath(); g.fill();
