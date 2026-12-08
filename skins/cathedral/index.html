@@ -186,6 +186,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 <script src="../imperial/imperial.js"></script>
 <script src="../medieval/medieval.js"></script>
 <script src="cathedral.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, X = window.TFImp, C = window.TFCath;
@@ -272,6 +274,7 @@ async function paint(s){
   { const c=swc('sw-morocco'); c.getContext('2d').drawImage(C.phosphor(c.width,c.height,s+65,{scale:dpr}),0,0); }
   { const c=swc('sw-seal'), g=c.getContext('2d'); g.fillStyle='#d6c49a'; g.fillRect(0,0,c.width,c.height);
     g.drawImage(C.seal(60,120,s+66,{scale:dpr}),c.width/2-90*dpr,14*dpr); g.drawImage(C.seal(30,32,s+67,{scale:dpr*2,on:false}),c.width/2+20*dpr,40*dpr); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFCathDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
