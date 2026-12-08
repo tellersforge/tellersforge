@@ -357,7 +357,19 @@
     const cw = W / sc, ch = H / sc, cy = ch / 2, cols = ['white', 'red', 'blue', 'amber'];
     g.scale(sc, sc);
     const steel = (x0, y0, x1, y1, a = '#e6e9ec', b = '#6d737a') => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
-    const bulb = (x, y, rad, col, on, sq) => {
+    // blinking lamps (Danny): some lit lamps blink slowly and out of step, like dressed film panels.
+    // Each blinker is drawn OFF into the strip, and its lit look goes into a small sprite (c.blinks)
+    // that the page lays over it and fades in and out (a bulb takes a moment to warm and cool).
+    const rb = mulberry32(seed + 99), blinks = [];
+    const blinker = (x, y, rad, col, sq, clip) => {
+      const pad = 12, sz = 2 * (rad + pad), sp = canvas(Math.round(sz * sc), Math.round(sz * sc)), sg = sp.getContext('2d');
+      sg.scale(sc, sc); sg.translate(pad + rad - x, pad + rad - y);
+      if (clip) { clip(sg); sg.clip(); }
+      bulb(x, y, rad, col, true, sq, sg);
+      blinks.push({ x: x - rad - pad, y: y - rad - pad, w: sz, h: sz, c: sp, period: 0.9 + rb() * 1.7, duty: 0.35 + rb() * 0.35, phase: rb() });
+    };
+    const bulb = (x, y, rad, col, on, sq, G) => {
+      const g = G || c.getContext('2d');
       const L = LENS[col]; g.save();
       g.fillStyle = '#08090a'; sq ? g.fillRect(x - rad - 1.5, y - rad - 1.5, 2 * rad + 3, 2 * rad + 3) : (g.beginPath(), g.arc(x, y, rad + 1.5, 0, 7), g.fill());
       const gr = g.createRadialGradient(x - rad * 0.15, y - rad * 0.1, 0, x, y, rad * 1.3);
@@ -369,7 +381,9 @@
     };
     const mods = {
       lamps(x) { const n = 3 + Math.floor(r() * 3), s = 22, gap = 8, rows = ch > 70 ? 2 : 1;
-        for (let k = 0; k < n; k++) for (let j = 0; j < rows; j++) bulb(x + 8 + k * (s + gap) + s / 2, cy + (j - (rows - 1) / 2) * (s + gap), s / 2, cols[Math.floor(r() * 4)], r() < 0.75, true);
+        for (let k = 0; k < n; k++) for (let j = 0; j < rows; j++) {
+          const bx = x + 8 + k * (s + gap) + s / 2, by = cy + (j - (rows - 1) / 2) * (s + gap), col = cols[Math.floor(r() * 4)], on = r() < 0.75;
+          const bl = on && rb() < 0.45; bulb(bx, by, s / 2, col, on && !bl, true); if (bl) blinker(bx, by, s / 2, col, true); }
         return n * (s + gap) + 10; },
       toggles(x) { const n = 2 + Math.floor(r() * 3);
         for (let k = 0; k < n; k++) { const tx = x + 16 + k * 26, up = r() < 0.5;
@@ -392,9 +406,11 @@
         return 70; },
       jewels(x) { const n = 2 + Math.floor(r() * 2), rad = 13;
         for (let k = 0; k < n; k++) { const jx = x + 19 + k * 36, col = cols[Math.floor(r() * 4)], on = r() < 0.8, sides = r() < 0.5 ? 6 : 8;
-          const path = (R) => { g.beginPath(); for (let a = 0; a < sides; a++) { const t = a * 2 * Math.PI / sides + (sides === 8 ? Math.PI / 8 : 0); g.lineTo(jx + R * Math.cos(t), cy + R * Math.sin(t)); } g.closePath(); };
+          const path = (R, G) => { const q = G || g; q.beginPath(); for (let a = 0; a < sides; a++) { const t = a * 2 * Math.PI / sides + (sides === 8 ? Math.PI / 8 : 0); q.lineTo(jx + R * Math.cos(t), cy + R * Math.sin(t)); } q.closePath(); };
           g.fillStyle = steel(jx - 12, cy - 12, jx + 12, cy + 12, '#c3c7cc', '#585e65'); path(rad + 3.5); g.fill(); g.fillStyle = '#08090a'; path(rad + 1); g.fill();
-          g.save(); path(rad); g.clip(); bulb(jx, cy, rad + 2, col, on, true); g.restore(); }
+          const bl = on && rb() < 0.45;
+          g.save(); path(rad); g.clip(); bulb(jx, cy, rad + 2, col, on && !bl, true); g.restore();
+          if (bl) blinker(jx, cy, rad + 2, col, true, sg => path(rad, sg)); }
         return n * 36 + 6; }
     };
     // each kind of control at most once per strip, in a rolled order; stop when the next will not fit
@@ -405,6 +421,7 @@
       if (!first) { g.fillStyle = 'rgba(225,228,232,.35)'; g.fillRect(x - 6, 8, 1, ch - 16); }
       x += mods[m](x) + 12; first = false;
     }
+    c.blinks = blinks;
     return c;
   }
 
