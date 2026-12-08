@@ -455,7 +455,8 @@
     });
     if (!pages.length) return;
     const IMPL = ['pen', 'kohl', 'mirror', 'comb'];   // implements turn up only about a quarter of the time each
-    const list = Object.keys(ITEMS).filter(k => k !== 'beads' && (!IMPL.includes(k) || r() < 0.25));
+    const IMPL_P = 1;   // review: show every implement (0.25 once approved)
+    const list = Object.keys(ITEMS).filter(k => k !== 'beads' && (!IMPL.includes(k) || r() < IMPL_P));
     for (let k = list.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [list[k], list[j]] = [list[j], list[k]]; }
     const beadCount = 4 + Math.floor(r() * 3);
     for (let k = 0; k < beadCount; k++) list.splice(Math.floor(r() * (list.length + 1)), 0, 'beads');
