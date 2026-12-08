@@ -8,7 +8,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { lamp: { L: 34, T: 22 }, bread: { L: 26, T: 26 }, grapes: { L: 22, T: 28 }, die: { L: 10, T: 10 }, olive: { L: 6, T: 4 }, stylus: { L: 36, T: 4 } };
+  const ITEMS = { lamp: { L: 34, T: 22 }, bread: { L: 26, T: 26 }, grapes: { L: 22, T: 28 }, olive: { L: 6, T: 4 }, stylus: { L: 36, T: 4 } };
   const SIZE = { lamp: 1.45, bread: 1.4, grapes: 1.4, die: 1.5, olive: 1.5, stylus: 1.45 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   const lay = (...a) => global.TFDecor.layers(...a);

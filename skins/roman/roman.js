@@ -201,12 +201,16 @@
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
       const e = Math.min(px, py, cw - px, ch - py), a = clamp01(e * sc + 0.5), inner = e - fr;
-      const upperLeft = Math.min(px, py) < Math.min(cw - px, ch - py);
+      // a smooth (soft-min) distance to the edge gives a normal that turns round each corner instead of flipping
+      // at a hard mitre; facing = how much a slope there faces the light (top left): >0 lit, <0 in shade
+      const kk = 1.6, v0 = Math.exp(-px / kk), v1 = Math.exp(-py / kk), v2 = Math.exp(-(cw - px) / kk), v3 = Math.exp(-(ch - py) / kk), vs = v0 + v1 + v2 + v3 || 1;
+      const gx = (v0 - v2) / vs, gy = (v1 - v3) / vs, gl = Math.hypot(gx, gy) || 1, facing = (gx * 0.6 + gy * 0.8) / gl;   // outward normal = -(gx, gy)... lit when it points up-left
+      const upperLeft = facing > 0;
       let col;
       if (inner < 0) {
         col = [wd[i], wd[i + 1], wd[i + 2]];
-        if (e < 3) col = col.map(q => q * (upperLeft ? 1.15 : 0.7));                       // outer edge: lit on top, reads raised
-        if (inner > -2.5) col = col.map(q => q * (upperLeft ? 0.6 : 1.12));                 // inner lip into the sunk bed: dark on top
+        if (e < 3.5) { const pr = Math.pow(1 - e / 3.5, 1.3); col = col.map(q => q * (1 + pr * (facing > 0 ? 0.2 : 0.34) * facing)); }   // rounded outer edge: lit top left, reads raised
+        if (inner > -2.5) { const pr = Math.sin(Math.PI * (inner + 2.5) / 2.5 * 0.5 + Math.PI * 0.25); col = col.map(q => q * (1 - pr * (facing > 0 ? 0.42 : 0.14) * facing)); }   // inner lip into the sunk bed: dark on top
       } else {
         // dark beeswax, smoothed flat with the stylus's spatula end: a gently uneven surface (large, soft
         // undulations) whose slopes facing the light pick up a broad, soft sheen; no streaks, no residue
@@ -216,7 +220,7 @@
         const sh = clamp01(0.25 + slope) * lobe;
         col = mix(col, [118, 98, 74], sh * 0.55);
         col = col.map(q => q * (1 + slope * 0.06) + pxNoise(X >> 1, Y >> 1, seed + 2) * 2.5);   // fine tooth of the wax
-        if (inner < 5) col = col.map(q => q * (upperLeft ? 0.55 + 0.45 * inner / 5 : 1));
+        if (inner < 5) { const sh = Math.max(0, facing) * Math.pow(1 - inner / 5, 1.5); col = col.map(q => q * (1 - 0.45 * sh)); }
         col = col.map(q => q + pxNoise(X, Y, seed) * 3);
       }
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
