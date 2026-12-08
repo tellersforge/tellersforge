@@ -8,7 +8,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { casings: { L: 34, T: 22 }, dogtag: { L: 58, T: 30 }, matches: { L: 40, T: 18 }, jerky: { L: 54, T: 16 }, plug: { L: 56, T: 18 },
+  const ITEMS = { casings: { L: 46, T: 30 }, dogtag: { L: 58, T: 30 }, matches: { L: 40, T: 18 }, jerky: { L: 54, T: 16 }, plug: { L: 56, T: 18 },
     compass: { L: 46, T: 40 }, nut: { L: 34, T: 20 }, hook: { L: 48, T: 18 }, knife: { L: 86, T: 14 }, pliers: { L: 76, T: 26 } };
   // Danny: decor reads better larger than first drawn (Tavern Table: about 1.5x)
   const SIZE = 1.5; for (const k in ITEMS) { ITEMS[k].L *= SIZE; ITEMS[k].T *= SIZE; }
@@ -22,20 +22,11 @@
     const speck = (x0, x1, y0, y1, n, col, rr) => { g.fillStyle = col; for (let k = 0; k < n; k++) { g.beginPath(); g.arc(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), rr * (0.4 + r() * 0.8), 0, 7); g.fill(); } };
     g.lineCap = 'round'; g.lineJoin = 'round';
     if (kind === 'casings') {
-      // one to three spent brass cartridge cases lying on their sides: a tarnished tube, the rim at the base, the open dark mouth
+      // one to three spent rifle cases lying on their sides, each its own wear and angle
       const n = 1 + Math.floor(r() * 3);
       for (let q = 0; q < n; q++) {
-        g.save(); g.translate((r() - 0.5) * 10, (q - (n - 1) / 2) * 7 + (r() - 0.5) * 2); g.rotate((r() - 0.5) * 0.9);
-        const L = 14 + r() * 4, w = 2.6;
-        // the Tavern Table brass: muted brass colour, a sharp sheen (bright band, hard drop to dark, soft rise) and fine brushed hairlines
-        const bg = g.createLinearGradient(0, -w, 0, w);
-        [[0, '#6e5418'], [0.1, '#e8d496'], [0.24, '#d6bc6c'], [0.4, '#a8873a'], [0.47, '#4e3a10'], [0.7, '#7a5e22'], [0.92, '#a88a40'], [1, '#5a4414']].forEach(([o, c]) => bg.addColorStop(o, c));
-        sh(); g.fillStyle = bg; g.beginPath(); g.roundRect(-L / 2, -w, L, w * 2, 0.8); g.fill(); nosh();
-        g.lineWidth = 0.18; for (let h = 0; h < 9; h++) { const yy = -w + 0.3 + r() * (w * 2 - 0.6), x0 = -L / 2 + r() * L * 0.5; g.strokeStyle = r() < 0.5 ? 'rgba(255,240,200,0.35)' : 'rgba(40,26,4,0.35)'; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 + 2 + r() * L * 0.5, yy); g.stroke(); }
-        g.fillStyle = lin(-w - 0.5, w + 0.5, '#dcc57e', '#8e6e2a', '#4a3810'); g.fillRect(-L / 2 - 1, -w - 0.5, 1.6, w * 2 + 1);
-        g.fillStyle = 'rgba(60,40,12,0.5)'; g.fillRect(-L / 2 + 0.8, -w, 0.6, w * 2);
-        g.fillStyle = '#2a1e10'; g.beginPath(); g.ellipse(L / 2, 0, 0.9, w * 0.8, 0, 0, 7); g.fill();
-        g.fillStyle = 'rgba(60,64,40,0.4)'; g.beginPath(); g.ellipse(-L / 6 + r() * 4, w * 0.45, 2.2, 0.9, 0, 0, 7); g.fill();
+        g.save(); g.translate((r() - 0.5) * 10, (q - (n - 1) / 2) * 9 + (r() - 0.5) * 2); g.rotate((r() - 0.5) * 0.5);
+        casing(g, 22 + r() * 4, r, sc);
         g.restore();
       }
     } else if (kind === 'dogtag') {
@@ -124,6 +115,83 @@
       }
       g.fillStyle = rad(0, 0, 3, '#e4e6e4', '#8a8c8a', '#3a3c3a'); g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill();
     }
+  }
+
+  // ---------------------------------------------------------------------
+  // BRASS CARTRIDGE CASE: the Patriot UI casing method (Danny, 2026-12-01),
+  // re-implemented here for canvas (that UI shares no code). A measured
+  // bottleneck profile; polished brass drawn as reflection bands along the
+  // length (a polished cylinder reflects the room as bands set only by which
+  // way the surface faces, from a fitted environment map); lit by a light at
+  // infinity (upper left), so each case is lit for its own angle on the page;
+  // drawn tarnished (bands widened and dimmed, warm haze, at half strength),
+  // then polished again through rubbed-clean patches (about 57% shiny);
+  // short scratches as a light line with a dark twin; dark outline.
+  // ---------------------------------------------------------------------
+  const SEC = [[0, 2.11, 21.63, 32.85, 'neck'], [2.11, 4.23, 32.85, 36.83, 'neck'], [4.23, 6.34, 36.83, 37.95, 'neck'], [6.34, 90.85, 37.95, 38.27, 'neck'],
+    [90.85, 100.36, 38.27, 40.76, 'shoulder'], [100.36, 139.45, 40.76, 54.23, 'shoulder'], [139.45, 144.73, 54.23, 54.95, 'shoulder'], [144.73, 164.8, 54.95, 55.34, 'body'],
+    [164.8, 334.89, 55.34, 57.18, 'body'], [334.89, 501.8, 57.18, 59.97, 'body'], [501.8, 507.08, 59.97, 59.1, 'body'], [507.08, 517.65, 59.1, 52.7, 'chamfer'],
+    [517.65, 526.1, 52.7, 51.8, 'groove'], [526.1, 529.27, 51.8, 52.17, 'groove'], [529.27, 532.44, 52.17, 57.63, 'bevel'], [532.44, 533.49, 57.63, 58.55, 'bevel'],
+    [533.49, 536.66, 58.55, 59.05, 'rim'], [536.66, 541.94, 59.05, 57.47, 'rim'], [541.94, 545.11, 57.47, 53.48, 'rim'], [545.11, 546.17, 53.48, 49.51, 'rim'], [546.17, 548.28, 49.51, 30.68, 'rim']];
+  const CLEN = 548.28;
+  const TINT = { neck: [242, 200, 155], shoulder: [262, 224, 168], body: [279, 244, 180], groove: [262, 228, 168], chamfer: [270, 236, 172], bevel: [232, 198, 140], rim: [270, 236, 172] };
+  const GAIN = { neck: 0.9, shoulder: 0.95, body: 1, groove: 0.82, chamfer: 0.9, bevel: 0.7, rim: 0.85 };
+  const BEVEL = { width: 0.55, gain: 0.7, matte: 0.35 }, TARNISH_K = 0.5, MATTE_PHOTO = 0.4, ENV_BASE = 0.611, NSAMP = 25;
+  const ENV = [[-0.66, 0.21, 0.25], [0.716, 0.426, -0.802], [0.361, 0.618, 0.761], [-1.95, 0.501, 0.311]].map(([o, w, s]) => [o, w / (1 + 1.8 * MATTE_PHOTO), s]);
+  const SUN = (() => { const v = [-0.5, -0.62, 0.9], m = Math.hypot(...v); return v.map(c => c / m); })();
+  const SLICES = (() => { const out = []; SEC.forEach(([x0, x1, r0, r1], i) => { const n = Math.abs(r1 - r0) / (x1 - x0) > 0.05 ? Math.max(2, Math.ceil((x1 - x0) / 3)) : 1;
+    for (let k = 0; k < n; k++) out.push({ i, a: x0 + (x1 - x0) * k / n, b: x0 + (x1 - x0) * (k + 1) / n, r: r0 + (r1 - r0) * (k + 0.5) / n }); }); return out; })();
+  function casing(g, len, r, sc) {
+    const u = len / CLEN, m0 = 0.2 + 0.2 * r();
+    // the case's angle on the page, from the canvas transform, sets how the light falls on it
+    const T = g.getTransform(), rot = Math.atan2(T.b, T.a), a = -rot;
+    const L = [SUN[0] * Math.cos(a) - SUN[1] * Math.sin(a), SUN[0] * Math.sin(a) + SUN[1] * Math.cos(a), SUN[2]];
+    const phiL = Math.atan2(L[1], L[2]), along = 1 - 0.45 * L[0] * L[0], gs = (x, w) => Math.exp(-(x * x) / (2 * w * w));
+    const grad = (sl, mBase) => {
+      const [x0, x1, r0, r1, kind] = SEC[sl.i], slope = (r1 - r0) / (x1 - x0), tint = TINT[kind];
+      const matte = Math.min(1, TARNISH_K * (mBase + (kind === 'bevel' && mBase ? BEVEL.matte : 0)));
+      const wk = (kind === 'bevel' ? BEVEL.width : 1) * (1 + 1.8 * matte), gk = (kind === 'bevel' ? BEVEL.gain : GAIN[kind]) * (1 - 0.15 * (matte - TARNISH_K * MATTE_PHOTO));
+      const tilt = Math.atan(-slope), turn = 1 + 0.9 * Math.sin(tilt) * Math.sign(L[0]) * Math.min(1, Math.abs(L[0]) * 2.2);
+      const q = g.createLinearGradient(0, -60, 0, 60);
+      for (let j = 0; j < NSAMP; j++) {
+        const yv = (120 * j / (NSAMP - 1) - 60) / sl.r, th = Math.asin(Math.max(-0.999, Math.min(0.999, yv)));
+        const Ny = Math.sin(th) * Math.cos(tilt), Nz = Math.cos(th) * Math.cos(tilt), phi = Math.atan2(2 * Ny * Nz, 2 * Nz * Nz - 1);
+        let E = ENV_BASE + 0.02 * matte; for (const [off, w, s] of ENV) E += s * gs(phi - phiL - off, w * wk);
+        const edge = 1 - 0.55 * Math.pow(1 - Math.abs(Math.cos(th)), 2), v = Math.max(0.05, Math.min(1.25, E * gk * along * Math.max(0.25, turn) * edge));
+        const c = tint.map(t => Math.round(Math.min(255, t * v)));
+        // warm haze of tarnish, half strength
+        const hz = mBase ? matte * 0.18 : 0;
+        q.addColorStop(j / (NSAMP - 1), `rgb(${Math.round(c[0] * (1 - hz))},${Math.round(c[1] * (1 - hz * 1.1))},${Math.round(c[2] * (1 - hz * 1.5))})`);
+      }
+      return q;
+    };
+    const prof = () => { g.beginPath(); g.moveTo(0, -SEC[0][2]); for (const [x0, x1, r0, r1] of SEC) { g.lineTo(x0, -r0); g.lineTo(x1, -r1); } for (let k = SEC.length - 1; k >= 0; k--) { const [x0, x1, r0, r1] = SEC[k]; g.lineTo(x1, r1); g.lineTo(x0, r0); } g.closePath(); };
+    const bands = mBase => { for (const sl of SLICES) { g.fillStyle = grad(sl, mBase); g.fillRect(sl.a - 0.6, -61, sl.b - sl.a + 1.2, 122); } };
+    g.save(); g.translate(-len / 2, 0); g.scale(u, u);
+    // cast shadow away from the light (upper left), soft; plus a tight contact shadow
+    g.save(); g.shadowColor = 'rgba(30,18,4,0.5)'; g.shadowBlur = 2.4 * sc; g.shadowOffsetX = 1.6 * sc; g.shadowOffsetY = 2 * sc; prof(); g.fillStyle = '#3a2a10'; g.fill(); g.restore();
+    g.save(); prof(); g.clip();
+    bands(m0);                                                                  // tarnished everywhere
+    // rubbed-clean patches where the polish shows (about 57% of the surface): smaller, frequent patches, plus 2-4 larger rubbed spots
+    g.save(); g.beginPath();
+    for (let k = 0; k < 16; k++) g.ellipse(r() * CLEN, (r() - 0.5) * 110, 20 + r() * 45, 10 + r() * 22, (r() - 0.5) * 0.4, 0, Math.PI * 2);
+    if (r() < 0.75) for (let k = 0; k < 2 + Math.floor(r() * 3); k++) g.ellipse(150 + r() * (CLEN - 260), (r() - 0.5) * 70, 18 + r() * 42, 10 + r() * 20, 0, 0, Math.PI * 2);
+    g.clip(); bands(0); g.restore();
+    // the bevel ring carries more tarnish: a brownish band over it
+    { const bv = SEC[14], q = g.createLinearGradient(bv[0] - 2, 0, SEC[15][1] + 2, 0); q.addColorStop(0, 'rgba(110,90,56,0)'); q.addColorStop(0.3, 'rgba(110,90,56,1)'); q.addColorStop(0.7, 'rgba(110,90,56,1)'); q.addColorStop(1, 'rgba(110,90,56,0)'); g.globalAlpha = BEVEL.matte * 0.55 * TARNISH_K; g.fillStyle = q; g.fillRect(bv[0] - 2, -61, SEC[15][1] - bv[0] + 4, 122); g.globalAlpha = 1; }
+    // scratches: a light cut with a dark twin, mostly along the axis; kept to what reads at this size
+    const lw = 0.35 / u;
+    for (let k = 0; k < 10; k++) {
+      const x = 20 + r() * (CLEN - 70), y = -50 + r() * 100, ln = 20 + r() * 90, an = (r() < 0.65 ? (r() - 0.5) * 12 : 40 + r() * 100) * Math.PI / 180, o = 0.3 + r() * 0.45;
+      const x2 = x + Math.cos(an) * ln, y2 = y + Math.sin(an) * ln;
+      g.lineWidth = lw; g.strokeStyle = `rgba(251,240,208,${o})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+      g.strokeStyle = `rgba(42,29,10,${o * 0.6})`; g.beginPath(); g.moveTo(x + lw * 0.6, y + lw * 1.5); g.lineTo(x2 + lw * 0.6, y2 + lw * 1.5); g.stroke();
+    }
+    // the open mouth: a dark hole in the neck end
+    g.fillStyle = 'rgba(30,20,8,0.85)'; g.beginPath(); g.ellipse(1.5, 0, 6, 19, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+    prof(); g.lineWidth = 0.4 / u; g.strokeStyle = 'rgba(29,20,8,0.5)'; g.stroke();
+    g.restore();
   }
   global.TFWildDecor = { items: ITEMS, strew, repeat: 'casings', rare: ['knife', 'pliers'], block: '.card,.sheet .sheet' };
 })(window);
