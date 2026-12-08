@@ -251,7 +251,7 @@
   // ---------------------------------------------------------------------
   // THINGS LEFT ON THE PAGES. A few small everyday things lie on the papyrus
   // where the page is empty, never over text, buttons or pictures: a sprig
-  // of a kitchen herb (mint, coriander or dill), a reed pen, a
+  // of papyrus or a kitchen herb (mint, coriander or dill), a reed pen, a
   // scribe's palette (wooden slat, wells of black and red ink, pens in its
   // slot) and a few loose beads. Each lies flat at its own angle with a
   // small soft shadow (it rests on the sheet). Plants and household things
@@ -259,7 +259,7 @@
   // (0,0) along +x; dressPages() finds the empty spots and repaints pages.
   // ---------------------------------------------------------------------
   const ITEMS = {
-    mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, pen: { L: 84, T: 8 }, beads: { L: 40, T: 22 }
+    papyrus: { L: 70, T: 34 }, mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, pen: { L: 84, T: 8 }, beads: { L: 40, T: 22 }
   };
   function strew(g, kind, r) {
     const sh = () => { g.shadowColor = 'rgba(40,24,8,0.45)'; g.shadowOffsetX = 1.4 * g.__sc; g.shadowOffsetY = 1.8 * g.__sc; g.shadowBlur = 2.2 * g.__sc; };
@@ -268,7 +268,12 @@
     const L = ITEMS[kind].L;
     const stem = (x0, x1, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, 0.6); g.quadraticCurveTo((x0 + x1) / 2, -1.2, x1, 0); g.stroke(); };
     const tone = (a, b2, c2) => `rgb(${a + (r() - 0.5) * 16 | 0},${b2 + (r() - 0.5) * 16 | 0},${c2 + (r() - 0.5) * 10 | 0})`;
-    if (kind === 'mint') {
+    if (kind === 'papyrus') {
+      // a small papyrus head: a three-sided green stem ending in a burst of fine thread-like rays, the tips a little brown
+      sh(); stem(-L / 2, L / 2 - 20, 1.6, '#6a7c38'); nosh();
+      const ex = L / 2 - 20;
+      for (let q = 0; q < 30; q++) { const b = (r() - 0.5) * 1.9, l = 11 + r() * 10; g.strokeStyle = `rgba(${110 + r() * 40 | 0},${124 + r() * 24 | 0},${56 + r() * 20 | 0},0.95)`; g.lineWidth = 0.5; g.beginPath(); g.moveTo(ex, 0); g.quadraticCurveTo(ex + Math.cos(b) * l * 0.6, Math.sin(b) * l * 0.6, ex + Math.cos(b) * l, Math.sin(b) * l + (r() - 0.5) * 2); g.stroke(); g.fillStyle = 'rgba(150,120,60,0.8)'; g.beginPath(); g.arc(ex + Math.cos(b) * l, Math.sin(b) * l, 0.5, 0, 7); g.fill(); }
+    } else if (kind === 'mint') {
       // a mint sprig: a square stem with pairs of oval, toothed leaves, smaller toward the tip, a little wilted
       sh(); stem(-L / 2, L / 2 - 4, 1.4, '#5e6e34');
       for (let q = 0; q < 4; q++) {
