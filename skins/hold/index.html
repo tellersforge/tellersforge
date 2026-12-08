@@ -42,7 +42,7 @@ h1,h2,h3{font-family:var(--head-font);font-weight:var(--head-weight,700);margin:
 .enc span{flex:1 1 200px;color:var(--faded);font-size:15px;font-style:italic;margin-bottom:6px}
 input.find{font:17px var(--body-font);color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--rule);padding:6px 4px;width:min(320px,100%)}
 input.find:focus{outline:none;border-bottom-color:var(--red)}
-.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:64px repeat(7,46px) 24px;column-gap:14px;align-items:center}
+.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(64px,auto) repeat(7,minmax(46px,auto)) 24px;column-gap:14px;align-items:center}
 .display{grid-column:1;grid-row:1/-1;align-self:stretch;background:var(--tx-scr,none) 0 0/100% 100% no-repeat;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
 .console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 32px}
 .console>.cell.hd{align-self:end;padding-bottom:2px;overflow:hidden}
@@ -209,7 +209,7 @@ let busy=false, seed=1208;
 async function paint(s){
   if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
   const t0=performance.now(), dpr=window.devicePixelRatio||1;
-  drawQR(s); dressAll(s); await Promise.all(pending.splice(0)); await wait();
+  drawQR(s); TFTex.fitText(); dressAll(s); await Promise.all(pending.splice(0)); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-stone',`url(${url(S.bronzeBand(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
   { const faces=[...document.querySelectorAll(".face")]; S.dressPages(faces.map(f=>f.classList.contains("sw-face")?null:f), s, dpr, i=>{const f=faces[i]; return S.rawhide(Math.round(f.offsetWidth*dpr),Math.round(f.offsetHeight*dpr),s*29+i*131,{scale:dpr});}, (f,c)=>blobTex(f,"--tx-plate",c)); await Promise.all(pending.splice(0)); }

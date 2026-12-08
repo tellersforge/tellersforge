@@ -91,7 +91,7 @@ input.find:focus{outline:2px solid var(--amber)}
 /* the screen shows only text; its -/+ keys sit just off the glass, on the
    metal beside it, one pair lined up with each row (screens of that age had
    no touch, so the keys are real hardware) */
-.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:46px repeat(7,36px) 12px;column-gap:14px;align-items:center}
+.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(46px,auto) repeat(7,minmax(36px,auto)) 12px;column-gap:14px;align-items:center}
 .console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 22px;color:#dfe8ea}
 .console>.cell.hd{align-self:end;padding-bottom:4px}
 .console h3{margin:0;color:#eef4f5;text-shadow:0 0 5px rgba(190,225,240,.4)}
@@ -288,7 +288,7 @@ let busy=false, seed=1207;
 async function paint(s){
   if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
   const t0=performance.now(), dpr=window.devicePixelRatio||1;
-  drawQR(s); lampBanks(s);
+  drawQR(s); TFTex.fitText(); lampBanks(s);
   const fr=X.frost(Math.round(256*dpr),Math.round(256*dpr),s+5); root.setProperty('--tx-frost',`url(${url(fr)})`); await wait();
   dressPlates(s); await wait();
   // header beam and hazard band, painted at the header's real size

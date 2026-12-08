@@ -84,7 +84,7 @@ input.find{font:16px "Titillium Web",sans-serif;background:#0b0c0d;color:#ffd9a0
 input.find:focus{outline:none;border-bottom-color:var(--red)}
 
 /* hero card: a black readout display set deep in the console; its keys sit beside it on the panel */
-.console{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:56px repeat(7,50px) 16px;column-gap:14px;align-items:center}
+.console{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(56px,auto) repeat(7,minmax(50px,auto)) 16px;column-gap:14px;align-items:center}
 .display{grid-column:1;grid-row:1/-1;align-self:stretch;
   background:var(--tx-scr,none) 0 0/100% 100% no-repeat}
 .console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 28px;color:#ffc27a;text-shadow:0 0 5px rgba(255,150,60,.45)}
@@ -290,7 +290,7 @@ let busy=false, seed=1207;
 async function paint(s){
   if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
   const t0=performance.now(), dpr=window.devicePixelRatio||1;
-  drawQR(s); dressAll(s); await Promise.all(pending.splice(0)); await wait();
+  drawQR(s); TFTex.fitText(); dressAll(s); await Promise.all(pending.splice(0)); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-stone',`url(${url(S.deck(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
