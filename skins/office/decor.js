@@ -124,6 +124,7 @@
       // at the bottom; flat parts a broad soft sheen; lathe-polish noise blurred along the length; 1 px light
       // lines on upper machined edges; holster wear on the muzzle, cylinder front edge and sight top;
       // near-black gaps where cylinder meets frame (the layer shadows add the rest of the crevice dark).
+      const smooth = (P) => { const o = [], n = P.length; for (let i = 0; i < n; i++) { const a = P[(i - 1 + n) % n], b = P[i], c = P[(i + 1) % n], d = P[(i + 2) % n]; for (let k = 0; k < 6; k++) { const t = k / 6, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3))); } } return o; };
       const S = 5.4, dome = (d, r) => S * 0.12 * Math.sqrt(Math.max(0, 1 - (d / r) ** 2)), I = (fn) => (x, y) => fn(x / S + 3.9, y / S + 1.6);
       const BASE = [28, 34, 43], EDGE = [142, 155, 174], WEAR = [184, 192, 204], GAP = [7, 8, 10];
       const RAMP = [[-1, [70, 80, 98]], [-0.8, [40, 48, 60]], [-0.58, [44, 52, 66]], [-0.5, [220, 230, 242]], [-0.4, [64, 74, 92]], [-0.22, [28, 34, 43]], [0.1, [11, 14, 18]], [0.55, [22, 27, 35]], [0.84, [50, 58, 72]], [1, [22, 26, 32]]];
@@ -152,14 +153,14 @@
         return q; });
       const FR = [[1.05, 0.4], [1.1, -0.1], [1.3, -0.38], [1.65, -0.46], [4.05, -0.46], [4.05, 0.3], [3.95, 0.55], [3.95, 1.42], [2.4, 1.5], [2.3, 1.62], [1.4, 1.0]];
       const frame = I((x, y) => inPoly(FR, x, y) ? flat(x, y, FR) : null);
-      const GS = [[1.25, -0.25], [1.0, 0.2], [0.78, 0.7], [0.6, 1.3], [0.46, 2.0], [0.36, 2.7], [0.3, 3.3], [0.3, 3.6], [0.4, 3.8], [0.7, 3.9], [1.1, 3.92], [1.4, 3.85], [1.55, 3.6], [1.65, 3.0], [1.8, 2.4], [2.0, 1.95], [2.3, 1.62], [2.4, 1.5]];
+      const GS = smooth([[1.2, -0.25], [1.0, 0.2], [0.85, 0.75], [0.72, 1.3], [0.58, 1.82], [0.38, 2.32], [0.16, 2.82], [-0.02, 3.22], [-0.06, 3.46], [0.08, 3.64], [0.4, 3.76], [0.78, 3.78], [1.02, 3.66], [1.12, 3.32], [1.24, 2.82], [1.4, 2.32], [1.64, 1.98], [1.98, 1.76], [2.4, 1.5]]);
       const gstrap = I((x, y) => inPoly(GS, x, y) ? flat(x, y, GS) : null);
-      const GP = [[1.05, 0.72], [0.85, 1.1], [0.7, 1.6], [0.58, 2.2], [0.5, 2.8], [0.45, 3.3], [0.47, 3.6], [0.62, 3.75], [1.05, 3.78], [1.33, 3.7], [1.45, 3.48], [1.55, 2.95], [1.7, 2.4], [1.88, 2.0], [2.12, 1.72], [1.38, 1.1]];
-      const GC = [[1.25, 1.3], [1.78, 1.88], [1.6, 2.4], [1.42, 3.0], [1.32, 3.42], [0.68, 3.42], [0.66, 2.8], [0.76, 2.1], [0.92, 1.6]];
+      const GP = smooth([[1.12, 0.8], [0.94, 1.3], [0.8, 1.84], [0.6, 2.36], [0.38, 2.86], [0.22, 3.22], [0.2, 3.44], [0.36, 3.58], [0.75, 3.66], [0.94, 3.56], [1.02, 3.3], [1.14, 2.8], [1.3, 2.3], [1.55, 1.92], [1.9, 1.72], [1.5, 1.25]]);
+      const GC = smooth([[1.12, 1.25], [1.55, 1.85], [1.28, 2.35], [1.08, 2.9], [0.92, 3.3], [0.45, 3.32], [0.56, 2.84], [0.75, 2.32], [0.9, 1.78]]);
       const grip = I((x, y) => { if (!inPoly(GP, x, y)) return null;
         const u = (x * 0.966 + y * 0.259) * 22, v = (-x * 0.259 + y * 0.966) * 22, chk = inPoly(GC, x, y) && Math.abs(Math.sin(u + v) * Math.sin(u - v)) < 0.22;
-        const sd = Math.hypot(x - 1.1, y - 2.5); if (sd < 0.11) return out(sd > 0.08 ? GAP : mix(BASE, EDGE, 0.5 - (y - 2.5) * 3), x, y, 1.9);   // grip screw, dark ring round it
-        return { c: [0, 0, 0], rp: WALNUT, t: 0.5 + 0.1 * vn(x * 4 + off, y * 1.2) - (chk ? 0.16 : 0) - (sd < 0.16 ? 0.2 : 0), h: 1.6 + dome(x - (1.5 - 0.27 * (y - 1.2)), 0.62), sp: 0.3, sx: 20 }; });
+        const sd = Math.hypot(x - 0.95, y - 2.45); if (sd < 0.11) return out(sd > 0.08 ? GAP : mix(BASE, EDGE, 0.5 - (y - 2.45) * 3), x, y, 1.9);   // grip screw, dark ring round it
+        return { c: [0, 0, 0], rp: WALNUT, t: 0.5 + 0.1 * vn(x * 4 + off, y * 1.2) - (chk ? 0.16 : 0) - (sd < 0.16 ? 0.2 : 0), h: 1.6 + dome(x - (1.2 - 0.37 * (y - 1.5)), 0.6), sp: 0.3, sx: 20 }; });
       const HM = [[1.34, -0.3], [1.22, -0.52], [1.02, -0.68], [0.8, -0.72], [0.72, -0.62], [0.88, -0.5], [1.0, -0.3], [1.08, -0.05]];
       const hammer = I((x, y) => { if (!inPoly(HM, x, y)) return null; const q = flat(x, y, HM); if (y < -0.5 && Math.sin(x * 70) > 0.4) q.c = mix(q.c, GAP, 0.6); return q; });   // checkered spur
       const guard = I((x, y) => { const d = Math.hypot((x - 3.05) / 0.72, (y - 1.45) / 0.6), w = 0.17 / 0.62; if (!(y > 1.45 && d > 1 - w && d < 1)) return null; return round(x, y, ((d - (1 - w / 2)) / (w / 2)) * -1); });
