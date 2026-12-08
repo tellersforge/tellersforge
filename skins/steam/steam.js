@@ -232,7 +232,7 @@
       if (ei < 0) {
         // brass rim: convex, so its face turns from lit (upper left) to dark (lower right) across its width
         const hx = -sdo(px + 0.5, py) + sdo(px - 0.5, py), hy = -sdo(px, py + 0.5) + sdo(px, py - 0.5);   // inward normal
-        const t = clamp01(eo / rim), facing = -(hx + hy) * (1 - t * 2);                                  // outer half faces out, inner half faces in
+        const t = clamp01(eo / rim), facing = (hx + hy) * (1 - t * 2);   // inward normal: the outer half of the rim faces up-left (lit), the inner half down into the key                                  // outer half faces out, inner half faces in
         col = mix([196, 156, 70], [120, 88, 30], 0.4 + pxNoise(X >> 1, Y, seed + 2) * 0.3).map(q => q * (0.85 + facing * 0.55));
         col = mix(col, [255, 236, 170], clamp01(facing - 0.3) * 0.5);
       } else {
@@ -265,7 +265,7 @@
       if (a <= 0) { d[i + 3] = 0; continue; }
       let col = [58, 64, 74].map(q => q * (0.92 + (brush(u, v) - 0.5) * 0.18) * (1 - sstep(0.5, 0.8, oil(u, v)) * 0.18) + pxNoise(X, Y, seed) * 4);
       col = col.map(q => q * (1.08 - 0.16 * (u * 0.4 + v * 0.6)));
-      if (e < 3) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); col = col.map(q => q * (1 - (hx + hy) * 0.7 * (1 - e / 3))); }
+      if (e < 3) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); col = col.map(q => q * (1 + (hx + hy) * 0.7 * (1 - e / 3))); }   // hx, hy point inward: the top-left rim is lit, so the edge reads raised
       for (const [rx, ry] of corners) { const rm = rivet(px - rx, py - ry, 4.2); if (rm !== null) { col = Math.hypot(px - rx, py - ry) < 4.2 ? [190, 150, 70].map(q => q * rm * 0.8) : col.map(q => q * rm); } }
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
     }
