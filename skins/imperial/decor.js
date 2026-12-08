@@ -9,7 +9,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { tea: { L: 40, T: 40 }, pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 30, T: 18 }, penny: { L: 16, T: 16 }, quill: { L: 84, T: 16 }, knife: { L: 50, T: 10 } };
+  const ITEMS = { tea: { L: 40, T: 40 }, pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 84, T: 16 }, knife: { L: 50, T: 10 } };
   // Danny: decor reads better larger
   const SIZE = { tea: 2.2, pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.5, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
@@ -47,9 +47,9 @@
       const cu = r() < 0.6; coin(0, 0, cu ? 7.4 : 6, cu ? COPPER : SILVER);
     } else if (kind === 'guinea') {
       // one or two gold guineas: a milled rim, a worn profile bust raised in the field (lit top-left)
-      const n = 1 + Math.floor(r() * 2), gap = 8 + r() * 9, dy = (r() - 0.5) * 6;   // two coins lie apart, just touching or one partly over the other (drawn second, so on top)
+      const n = 1 + Math.floor(r() * 3), gap = 8 + r() * (n > 2 ? 6 : 9);   // 1-3 coins (Danny): apart, touching or partly over one another (later ones on top)   // two coins lie apart, just touching or one partly over the other (drawn second, so on top)
       for (let q = 0; q < n; q++) {
-        const x = (q - (n - 1) / 2) * gap, y = (q - (n - 1) / 2) * dy, R = 7;
+        const x = (q - (n - 1) / 2) * gap + (r() - 0.5) * 2, y = (r() - 0.5) * 8, R = 7;
         coin(x, y, R, GOLD);
       }
     } else if (kind === 'wax') {
