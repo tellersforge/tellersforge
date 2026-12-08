@@ -55,7 +55,8 @@ h1,h2,h3{font-family:"Josefin Sans",sans-serif;font-weight:700;margin:0;line-hei
 .btn.sm{min-height:44px;padding:13px 24px 11px;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
 /* each fight: its button, then its place; the place drops below when there is no room beside it */
-.enc{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.enc{display:grid;gap:6px 0}
+.enc>.pair{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .enc .btn{flex:0 0 auto;max-width:100%}
 .enc span{flex:1 1 200px;color:var(--faded);font-size:15px;font-style:italic;margin-bottom:6px}
 input.find{font:17px "Spectral",serif;color:var(--ink);background:transparent;border:0;border-bottom:1px solid rgba(225,236,255,.5);padding:6px 4px;width:min(320px,100%)}
@@ -136,9 +137,9 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
       <div class="turn"><span>The Scout Sniper</span><small>healthy</small></div>
       <h3>Start a fight</h3>
       <div class="enc">
-        <button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span>
-        <button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span>
-        <button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span>
+        <div class="pair"><button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span></div>
+        <div class="pair"><button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span></div>
+        <div class="pair"><button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span></div>
       </div>
       <h3>Wiki Bestiary</h3>
       <label class="note" for="find">Find a creature:</label>
