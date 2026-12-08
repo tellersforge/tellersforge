@@ -249,5 +249,5 @@
       g.strokeStyle = 'rgba(200,150,100,0.35)'; g.lineWidth = 0.35; g.beginPath(); g.moveTo(-32, 5.6); g.bezierCurveTo(-20, 13.6, 10, 13.6, 30, 6.6); g.stroke();
     }
   }
-  global.TFTradingDecor = { items: ITEMS, strew, repeat: 'coin', repeatN: [3, 5], rare: [], prefer: { tobacco: { page: 0, x0: 0.72, x1: 0.8, y0: 0.3, y1: 0.4, ang: 0.5 }, pipe: { page: 1, x0: 0.4, x1: 0.95, y0: 0.03, y1: 0.12, ang: 0.06 }, horn: { page: 2, x0: 0.5, x1: 0.98, y0: 0.02, y1: 0.2, ang: 0.15 }, watch: { page: 0, x0: 0.62, x1: 0.98, y0: 0.08, y1: 0.22, ang: 0.15 }, letter: { page: 0, x0: 0.6, x1: 0.98, y0: 0.64, y1: 0.76, ang: 0.15 }, knife: { page: 1, x0: 0.6, x1: 0.97, y0: 0.44, y1: 0.58, ang: 0.6 } }, areaPer: 80000, block: '.display,.hero,.keys' };
+  global.TFTradingDecor = { items: ITEMS, strew, repeat: 'coin', repeatN: [3, 5], rare: ['knife'], prefer: { tobacco: { page: 0, x0: 0.72, x1: 0.8, y0: 0.3, y1: 0.4, ang: 0.5 }, pipe: { page: 1, x0: 0.4, x1: 0.95, y0: 0.03, y1: 0.12, ang: 0.06 }, horn: { page: 2, x0: 0.5, x1: 0.98, y0: 0.02, y1: 0.2, ang: 0.15 }, watch: { page: 0, x0: 0.62, x1: 0.98, y0: 0.08, y1: 0.22, ang: 0.15 }, letter: { page: 0, x0: 0.6, x1: 0.98, y0: 0.64, y1: 0.76, ang: 0.15 }, knife: { page: 1, x0: 0.6, x1: 0.97, y0: 0.44, y1: 0.58, ang: 0.6 } }, areaPer: 80000, block: '.display,.hero,.keys' };
 })(window);
