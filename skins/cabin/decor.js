@@ -356,5 +356,5 @@
       tube(g, [[-4.4, 1.6], [-5, 5]], () => 0.45, 'steel', r, { shadow: false });                                     // trigger
     }
   }
-  global.TFCabinDecor = { items: ITEMS, strew, repeat: 'coin', repeatN: [3, 5], rare: ['pistol'], areaPer: 80000, block: '.display,.hero,.keys' };
+  global.TFCabinDecor = { items: ITEMS, strew, repeat: 'coin', repeatN: [3, 5], rare: [], areaPer: 80000, prefer: { pistol: { page: 2, x0: 0.45, x1: 0.95, y0: 0.03, y1: 0.2, ang: 0.15 } }, block: '.display,.hero,.keys' };
 })(window);
