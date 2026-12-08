@@ -100,8 +100,8 @@
         if (x > HL - 2) { const cr = Math.hypot((x - HL) / 1.6, y / (R * 0.75)); if (cr < 1) t -= 0.35 * (1 - cr); }
         const hc = 3.2 * Math.sqrt(Math.max(0, 1 - u * u)); return { c: [0, 0, 0], rp: WAX, t, h: drip ? Math.max(hc, 1.6 * Math.sqrt(1 - de)) : hc, sp: 0.3, sx: 16 };
       };
-      const wick = (x, y) => { const [d, t] = seg([[HL - 0.5, 0], [HL + 2.6, -0.3], [HL + 4.2, -2]], x, y); return d < 0.65 ? { c: t > 0.75 ? [10, 8, 8] : [44, 36, 30], h: 5.2, sp: 0.2 } : null; };
-      lay(g, -20, -8, 24, 10, [cand, wick]);
+      const wick = (x, y) => { const [d, t] = seg([[HL - 1, 0], [HL + 2.6, -0.3], [HL + 4.2, -2]], x, y); return d < 0.65 ? { c: t > 0.75 ? [10, 8, 8] : [44, 36, 30], h: 5.2, sp: 0.2 } : null; };
+      lay(g, -20, -8, 24, 10, [wick, cand]);
     } else if (kind === 'purse') {
       // a leather drawstring purse lying on its side: a soft round body (soft leather, Danny's rule), the neck
       // gathered into tight folds where the cord pulls it shut, the mouth frilled out, the cord ends trailing
