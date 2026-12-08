@@ -139,6 +139,38 @@
     g.putImageData(im, 0, 0);
     return c;
   }
+
+  // =====================================================================
+  // 2c. CARAMEL VINYL CUSHION (each button, its own size) (Danny, 2026-12-08:
+  //    the set's tan upholstery). A padded vinyl pad: the stuffing lifts the
+  //    middle, so the edges roll down (a height map lit from the top left);
+  //    a fine soft pebble grain kept low (leather/vinyl always soft); a broad
+  //    satin sheen on the upper-left of the pad, never a hard shine.
+  // =====================================================================
+  function vinyl(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, base: '#bd8150', shade: '#8a5a34', hi: '#dfae80', radius: 7 }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const w = W / sc, h = H / sc, R = Math.min(opt.radius, h / 2 - 1), pad = Math.min(9, h / 2.6);
+    const pebble = Fbm(Math.max(6, Math.round(w / 1.6)), Math.max(6, Math.round(h / 1.6)), 2, r), tone = Fbm(3, 2, 3, r);
+    const B = hex(opt.base), S = hex(opt.shade), Hh = hex(opt.hi), Lv = [-0.6, -0.8, 0.9], Lm = Math.hypot(...Lv), L = Lv.map(q => q / Lm);
+    const sd = (px, py) => { const qx = Math.abs(px - w / 2) - (w / 2 - R), qy = Math.abs(py - h / 2) - (h / 2 - R); return R - (Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0)); };
+    const ht = (px, py) => { const e = sd(px, py); return e <= 0 ? 0 : Math.sin(Math.min(1, e / pad) * Math.PI / 2); };
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / w, v = py / h;
+      const e = sd(px, py);
+      if (e <= -0.5) { d[i + 3] = 0; continue; }
+      const hx = (ht(px + 0.5, py) - ht(px - 0.5, py)) * pad * 0.9, hy = (ht(px, py + 0.5) - ht(px, py - 0.5)) * pad * 0.9;
+      const nm = Math.hypot(hx, hy, 1), dif = (-hx * L[0] - hy * L[1] + L[2]) / nm;
+      let t = clamp01(0.5 + (dif - L[2]) * 1.4 + (tone(u, v) - 0.5) * 0.1);
+      let col = t < 0.5 ? S.map((q, n) => lerp(q, B[n], t * 2)) : B.map((q, n) => lerp(q, Hh[n], (t - 0.5) * 2 * 0.6));
+      const k = 1 + (pebble(u, v) - 0.5) * 0.06 + pxNoise(X, Y) * 0.015;
+      const sheen = Math.exp(-(((u - 0.34) ** 2) / 0.06 + ((v - 0.32) ** 2) / 0.08)) * 0.16 * ht(px, py);
+      col = col.map(q => Math.min(255, q * k + 255 * sheen * 0.5));
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * clamp01(e + 0.5);
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
   // a socket-head screw: domed head lit top-left, hex socket, thin shadow ring
   function screw(g, x, y, r) {
     const R = 4.2;
@@ -220,5 +252,5 @@
     return c;
   }
 
-  global.TFHaul = { deckMat, aluminium, moulded, hazard, frost, screen };
+  global.TFHaul = { deckMat, aluminium, moulded, vinyl, hazard, frost, screen };
 })(window);

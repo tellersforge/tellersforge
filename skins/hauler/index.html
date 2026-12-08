@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deep Hauler skin preview</title>
-<meta name="claude:search" content="A preview of the Deep Hauler skin for the Teller's Forge Story Guide app: a sample host screen on a rubber deck mat, with brushed aluminium panels held by corner screws, a worn hazard-stripe header and frosted backlit acrylic keys. Every texture is painted in code from noise, with no picture files.">
+<meta name="claude:search" content="A preview of the Deep Hauler skin for the Teller's Forge Story Guide app: a sample host screen on a rubber deck mat, with off-white moulded panels, an off-white header beam with a worn hazard stripe and padded caramel vinyl buttons. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Chakra+Petch:wght@500;600&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -27,8 +27,8 @@ h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;font-weight:600;margin:0;l
   background:#3a3f43 var(--tx-beam) 0 0/100% 100%;box-shadow:0 6px 14px rgba(0,0,0,.6)}
 .bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:var(--tx-hazard) 0 0/100% 100%;
   box-shadow:inset 0 1px 0 rgba(0,0,0,.6)}
-.bar h1{font-family:"Saira Stencil One",Barlow,sans-serif;font-weight:400;text-transform:none;letter-spacing:.04em;font-size:clamp(20px,2.4vw,28px);color:#e6e2d6;opacity:.92;text-shadow:0 1px 0 rgba(0,0,0,.6)}
-.bar small{color:#c9cdd0;font-size:14px}
+.bar h1{font-family:"Saira Stencil One",Barlow,sans-serif;font-weight:400;text-transform:none;letter-spacing:.04em;font-size:clamp(20px,2.4vw,28px);color:#3a2c1c;opacity:.92;text-shadow:0 1px 0 rgba(255,250,240,.6)}
+.bar small{color:#6a5a48;font-size:14px}
 .bar .sp{flex:1}
 
 .app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);
@@ -56,15 +56,11 @@ h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;font-weight:600;margin:0;l
    the milky acrylic looks dull grey with no glow. Lit (pointer over it, focus,
    pressed): the lamp comes on, brightest in the middle, the polished edge
    catches a bright line and a little light spills round the key. */
-.btn{font:600 14px/1 "Chakra Petch",Barlow,sans-serif;letter-spacing:.04em;color:#1b2328;min-height:40px;padding:10px 14px;border:0;border-radius:3px;cursor:pointer;
-  background:var(--tx-frost),radial-gradient(90% 140% at 50% 50%,#8f9a9e 0%,#7b878c 55%,#5f6a6f 100%);
-  background-size:256px 256px,auto;
-  text-shadow:0 1px 0 rgba(255,255,255,.18);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 0 8px rgba(30,40,45,.45),0 0 0 1px #1a2023,0 2px 3px rgba(0,0,0,.5);
-  transition:background .12s,box-shadow .12s}
-.btn:hover,.btn:focus-visible,.btn:active{color:#1e2a31;text-shadow:0 1px 0 rgba(255,255,255,.5);
-  background:var(--tx-frost),radial-gradient(90% 140% at 50% 50%,#f4fbfc 0%,#d9ebf0 45%,#9fb8c1 100%);background-size:256px 256px,auto;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),inset 0 0 8px rgba(120,160,175,.55),0 0 0 1px #1a2023,0 0 9px 1px rgba(200,235,245,.38),0 2px 3px rgba(0,0,0,.5)}
+/* caramel vinyl cushions (Danny, 2026-12-08: the set's tan upholstery), each painted at its own size */
+.btn{font:600 14px/1 "Chakra Petch",Barlow,sans-serif;letter-spacing:.04em;color:#3a200c;min-height:40px;padding:10px 16px;border:0;border-radius:7px;cursor:pointer;
+  background:var(--tx-btn,none) 0 0/100% 100% no-repeat,#bd8150;text-shadow:0 1px 0 rgba(255,214,170,.4);
+  box-shadow:0 1px 1px rgba(40,20,4,.45),0 3px 6px rgba(20,10,0,.35)}
+.btn:hover,.btn:focus-visible{filter:brightness(1.07)}
 .btn:active{transform:translateY(1px)}
 .btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .btn.sm{min-height:32px;padding:6px 10px;font-size:13px}
@@ -110,7 +106,7 @@ input.find:focus{outline:2px solid var(--amber)}
 .sw canvas{display:block;width:100%;height:170px;border-bottom:1px solid rgba(0,0,0,.4)}
 .sw h3{margin:12px 16px 4px}.sw p{margin:0 16px 8px;font-size:14px}
 .sw a{color:#2d4c63}
-.status{color:#c9cdd0;font-size:13px;margin-left:10px}
+.status{color:#6a5a48;font-size:13px;margin-left:10px}
 /* press (Danny: the Tavern Table press, in every skin): the button sinks 1 px and a shadow falls inside its top edge,
    following the button's own painted outline (masked by its texture) */
 .btn{position:relative}
@@ -235,6 +231,10 @@ function dressPlates(seed){
     const c=X.moulded(w,h,seed*29+i*131,{scale:dpr});   // Danny: off-white moulded panels, not brushed aluminium
     f.style.setProperty('--tx-plate',`url(${url(c,true)})`);
   });
+  document.querySelectorAll('.btn').forEach((b,i)=>{
+    const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
+    b.style.setProperty('--tx-btn',`url(${url(X.vinyl(w,h,seed*17+i*101,{scale:dpr}))})`);
+  });
   document.querySelectorAll('.display').forEach((el,i)=>{
     const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
     el.style.setProperty('--tx-scr',`url(${url(X.screen(w,h,seed*7+i),true)})`);
@@ -249,7 +249,7 @@ async function paint(s){
   dressPlates(s); await wait();
   // header beam and hazard band, painted at the header's real size
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
-  const beam=X.aluminium(bw,bh,s+61,{scale:dpr,base:'#4a5054',dark:'#2c3135',strength:0.09,screws:false});
+  const beam=X.moulded(bw,bh,s+61,{scale:dpr,radius:1,roll:5,groove:-99});   // the beam in the same off-white moulding
   root.setProperty('--tx-beam',`url(${url(beam,true)})`);
   const hz=X.hazard(bw,Math.round(18*dpr),s+77,{scale:dpr}); root.setProperty('--tx-hazard',`url(${url(hz,true)})`); await wait();
   // the deck at the screen's real resolution, so it is never stretched
