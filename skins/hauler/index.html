@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deep Hauler skin preview</title>
-<meta name="claude:search" content="A preview of the Deep Hauler skin for the Teller's Forge Story Guide app: a sample host screen on a rubber deck mat, with brushed aluminium panels held by corner screws, a worn hazard-stripe header and frosted backlit acrylic keys. Every texture is painted in code from noise, with no picture files.">
+<meta name="claude:search" content="A preview of the Deep Hauler skin for the Teller's Forge Story Guide app: a sample host screen on a rubber deck mat, with off-white moulded panels, an off-white header beam with a worn hazard stripe and frosted backlit acrylic keys, and a cockpit console with lamp banks round the hero screen. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Chakra+Petch:wght@500;600&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,7 @@
    Kept clear of known looks: no rounded colour bars, no green CRT text, no chrome bridge.
    LAYOUT: header beam, three panel columns like the real app, then texture swatches with sources. */
 :root{color-scheme:dark;
-  --deck:#2a2c2d;--alu:#b4babd;--ink:#1c2125;--faded:#4a5359;--amber:#e0952f;--ok:#3f7d5c;--key:#e9f2f4;
+  --deck:#2a2c2d;--alu:#ddd8cc;--ink:#1c2125;--faded:#4a5359;--amber:#e0952f;--ok:#3f7d5c;--key:#e9f2f4;
   --tx-deck:none;--tx-frost:none}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:16px/1.45 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip;
@@ -27,8 +27,8 @@ h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;font-weight:600;margin:0;l
   background:#3a3f43 var(--tx-beam) 0 0/100% 100%;box-shadow:0 6px 14px rgba(0,0,0,.6)}
 .bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:var(--tx-hazard) 0 0/100% 100%;
   box-shadow:inset 0 1px 0 rgba(0,0,0,.6)}
-.bar h1{font-family:"Saira Stencil One",Barlow,sans-serif;font-weight:400;text-transform:none;letter-spacing:.04em;font-size:clamp(20px,2.4vw,28px);color:#e6e2d6;opacity:.92;text-shadow:0 1px 0 rgba(0,0,0,.6)}
-.bar small{color:#c9cdd0;font-size:14px}
+.bar h1{font-family:"Saira Stencil One",Barlow,sans-serif;font-weight:400;text-transform:none;letter-spacing:.04em;font-size:clamp(20px,2.4vw,28px);color:#3a2c1c;opacity:.92;text-shadow:0 1px 0 rgba(255,250,240,.6)}
+.bar small{color:#6a5a48;font-size:14px}
 .bar .sp{flex:1}
 
 .app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);
@@ -38,7 +38,7 @@ h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;font-weight:600;margin:0;l
 
 /* aluminium panels, each painted for its own size, screwed down at the corners */
 .plate{position:relative;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 8px 12px rgba(0,0,0,.45))}
-.face{padding:26px 26px 26px;position:relative;background:var(--alu) var(--tx-plate,none) 0 0/100% 100% no-repeat}
+.face{padding:30px 30px 28px;position:relative;border-radius:12px;background:#a06e44 var(--tx-plate,none) 0 0/100% 100% no-repeat}
 .face h2{font-size:20px;margin-bottom:6px}
 .face h3{font-size:14.5px;margin:18px 0 6px;color:#2c3338}
 .col{display:grid;gap:clamp(18px,2.2vw,26px)}
@@ -110,7 +110,7 @@ input.find:focus{outline:2px solid var(--amber)}
 .sw canvas{display:block;width:100%;height:170px;border-bottom:1px solid rgba(0,0,0,.4)}
 .sw h3{margin:12px 16px 4px}.sw p{margin:0 16px 8px;font-size:14px}
 .sw a{color:#2d4c63}
-.status{color:#c9cdd0;font-size:13px;margin-left:10px}
+.status{color:#6a5a48;font-size:13px;margin-left:10px}
 /* press (Danny: the Tavern Table press, in every skin): the button sinks 1 px and a shadow falls inside its top edge,
    following the button's own painted outline (masked by its texture) */
 .btn{position:relative}
@@ -118,6 +118,25 @@ input.find:focus{outline:2px solid var(--amber)}
   background:linear-gradient(180deg,rgba(20,10,0,.62) 0,rgba(20,10,0,.3) 3px,rgba(20,10,0,.1) 8px,rgba(20,10,0,.06) 100%);
   -webkit-mask:var(--tx-btn) 0 0/100% 100% no-repeat;mask:var(--tx-btn) 0 0/100% 100% no-repeat}
 .btn:active::after{opacity:1}.btn:active{transform:translateY(1px)}
+
+/* cockpit console (Danny, 2026-12-08: the ship's cockpit and control panels): the hero screen sits in a dark
+   matte housing, with banks of small square backlit push-keys above and below it. Lamps are incandescent
+   (warm, hot centre, soft glow), several colours, some dark; a few blink slowly. The -/+ keys beside the
+   screen are square backlit keys too. */
+.cockpit{margin-top:16px;padding:12px 14px 12px;border-radius:10px;
+  background:radial-gradient(120% 80% at 30% 0%,#22272a 0%,#15181a 60%,#0e1012 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.6),0 0 0 1px #0a0c0d,0 3px 8px rgba(0,0,0,.45)}
+.cockpit .console{margin-top:10px;margin-bottom:10px}
+.lamps{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:space-between}
+.lamps .bank{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,12px);gap:4px 4px;padding:5px;border-radius:3px;
+  background:#0b0d0e;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.08)}
+.lamp{width:15px;height:12px;border-radius:2px;--c:#ffd9a0;--d:#3a2a18;
+  background:radial-gradient(70% 70% at 50% 45%,color-mix(in srgb,var(--d) 70%,#000) 0%,var(--d) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.lamp.on{background:radial-gradient(60% 65% at 50% 45%,#fffbea 0%,var(--c) 45%,color-mix(in srgb,var(--c) 55%,#000) 100%);
+  box-shadow:0 0 6px 1px color-mix(in srgb,var(--c) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
+.lamp.blink{animation:lampb var(--t,1.8s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes lampb{0%,40%{filter:none}55%,90%{filter:brightness(.25) saturate(.6);box-shadow:none}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){.lamp.blink{animation:none}}
 </style>
 </head>
 <body>
@@ -162,7 +181,7 @@ input.find:focus{outline:2px solid var(--amber)}
       <h3>Wiki Bestiary</h3>
       <label class="note" for="find">Find a creature:</label>
       <input class="find" id="find" placeholder="a name, a kind, or BE-085">
-      <div class="console" id="console"></div>
+      <div class="cockpit"><div class="lamps" id="lampsA"></div><div class="console" id="console"></div><div class="lamps" id="lampsB"></div></div>
     </div></div>
   </div>
 
@@ -195,6 +214,8 @@ input.find:focus{outline:2px solid var(--amber)}
 
 <script src="../lib/textures.js"></script>
 <script src="hauler.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, X = window.TFHaul;
@@ -215,6 +236,23 @@ const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge',
 document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
   stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
 
+
+// cockpit lamp banks: seeded, so each seed lays out its own panel
+function lampBanks(seed){
+  const r=T.mulberry32(seed*41+7), cols=[['#ffcf7a','#3a2a12'],['#ff6a4a','#3a1410'],['#fff2d6','#3a3630'],['#8ef0a0','#14301c'],['#ffe36a','#3a3410'],['#7fd8ff','#122a36']];
+  for(const id of ['lampsA','lampsB']){
+    const el=document.getElementById(id); let h='';
+    const nb=3+Math.floor(r()*2);
+    for(let b=0;b<nb;b++){
+      const n=2*(3+Math.floor(r()*5)), c=cols[Math.floor(r()*cols.length)], c2=cols[Math.floor(r()*cols.length)];
+      h+='<div class="bank">';
+      for(let k=0;k<n;k++){ const cc=r()<0.7?c:c2, on=r()<0.55, bl=on&&r()<0.3;
+        h+=`<span class="lamp${on?' on':''}${bl?' blink':''}" style="--c:${cc[0]};--d:${cc[1]}${bl?`;--t:${(1.2+r()*2).toFixed(2)}s;--dl:${(-r()*3).toFixed(2)}s`:''}"></span>`; }
+      h+='</div>';
+    }
+    el.innerHTML=h;
+  }
+}
 function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#eef1f2';g.fillRect(0,0,29,29);g.fillStyle='#1c2125';
   for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
   for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#1c2125';g.fillRect(x,y,7,7);g.fillStyle='#eef1f2';g.fillRect(x+1,y+1,5,5);g.fillStyle='#1c2125';g.fillRect(x+2,y+2,3,3);}}
@@ -225,13 +263,18 @@ const url = (c, jpg) => c.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.92);
 function fit(src, id){const c=document.getElementById(id),dpr=window.devicePixelRatio||1;c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(170*dpr);
   const g=c.getContext('2d');g.drawImage(src,0,0,Math.min(src.width,c.width),Math.min(src.height,c.height),0,0,Math.min(src.width,c.width),Math.min(src.height,c.height));}
 
+// one panel, painted at its exact size; repainted when its size changes (else the frame stretches out of line)
+function paintFace(f,sd){const dpr=window.devicePixelRatio||1,r=f.getBoundingClientRect(),w=Math.ceil(r.width*dpr)+2,h=Math.ceil(r.height*dpr)+2;if(w<8||h<8)return;
+  f._sd=sd; if(f._sz===w+'x'+h)return; f._sz=w+'x'+h;
+  const c=X.moulded(w,h,sd,{scale:dpr,roll:6,band:[0,15],groove:-99});   // Danny: off-white moulded panels, caramel frame
+  f.style.setProperty('--tx-plate',`url(${url(c,true)})`);}
+const faceRO=new ResizeObserver(es=>es.forEach(e=>{const f=e.target;clearTimeout(f._rt);f._rt=setTimeout(()=>{if(f._sd!=null)paintFace(f,f._sd);},150);}));
 // every aluminium panel is painted for its own size, so screws sit in its corners
 function dressPlates(seed){
   const dpr=window.devicePixelRatio||1;
-  document.querySelectorAll('.face').forEach((f,i)=>{
+  document.querySelectorAll('.face').forEach((f,i)=>{ f._sz=null; faceRO.observe(f);
     const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
-    const c=X.aluminium(w,h,seed*29+i*131,{scale:dpr});
-    f.style.setProperty('--tx-plate',`url(${url(c,true)})`);
+    paintFace(f,seed*29+i*131);
   });
   document.querySelectorAll('.display').forEach((el,i)=>{
     const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
@@ -242,17 +285,17 @@ let busy=false, seed=1207;
 async function paint(s){
   if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
   const t0=performance.now(), dpr=window.devicePixelRatio||1;
-  drawQR(s);
+  drawQR(s); lampBanks(s);
   const fr=X.frost(Math.round(256*dpr),Math.round(256*dpr),s+5); root.setProperty('--tx-frost',`url(${url(fr)})`); await wait();
   dressPlates(s); await wait();
   // header beam and hazard band, painted at the header's real size
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
-  const beam=X.aluminium(bw,bh,s+61,{scale:dpr,base:'#4a5054',dark:'#2c3135',strength:0.09,screws:false});
+  const beam=X.moulded(bw,bh,s+61,{scale:dpr,radius:1,roll:5,groove:-99});   // the beam in the same off-white moulding
   root.setProperty('--tx-beam',`url(${url(beam,true)})`);
   const hz=X.hazard(bw,Math.round(18*dpr),s+77,{scale:dpr}); root.setProperty('--tx-hazard',`url(${url(hz,true)})`); await wait();
   // the deck at the screen's real resolution, so it is never stretched
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
-  const deck=X.deckMat(W,H,s+3,{scale:dpr}); root.setProperty('--tx-deck',`url(${url(deck,true)})`);
+  const deck=X.grating(W,H,s+3,{scale:dpr}); /* Danny: steel floor grating instead of the rubber mat */ root.setProperty('--tx-deck',`url(${url(deck,true)})`);
   // swatches
   fit(deck,'sw-deck');
   { const c=document.getElementById('sw-alu'); fit(X.aluminium(Math.round(c.clientWidth*dpr),Math.round(170*dpr),s+9,{scale:dpr}),'sw-alu'); }
@@ -270,6 +313,8 @@ async function paint(s){
       g.font=`600 ${Math.round(17*dpr)}px "Chakra Petch",sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#1e2a31'; g.fillText(label,kx+kw/2,ky+kh/2); };
     const kw=c.width*0.4, kh=c.height*0.36, ky=(c.height-kh)/2;
     key(c.width*0.06,ky,kw,kh,false,'OFF'); key(c.width*0.54,ky,kw,kh,true,'LIT'); }
+  // crew leavings on the panels (Danny: every skin gets decor that fits its setting)
+  await document.fonts.ready; TFDecor.dress([...document.querySelectorAll('.app .face')], s, TFHaulDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
