@@ -251,7 +251,7 @@
   // ---------------------------------------------------------------------
   // THINGS LEFT ON THE PAGES. A few small everyday things lie on the papyrus
   // where the page is empty, never over text, buttons or pictures: a sprig
-  // of papyrus or a kitchen herb (mint, coriander or dill), garlic cloves, leek slices, an ear of emmer wheat, a reed pen, a
+  // of papyrus or a kitchen herb (mint, coriander or dill), garlic cloves, leek slices, an ear of emmer wheat, a reed pen, a kohl tube, a bronze hand mirror, an ivory comb, a
   // scribe's palette (wooden slat, wells of black and red ink, pens in its
   // slot) and a few loose beads. Each lies flat at its own angle with a
   // small soft shadow (it rests on the sheet). Plants and household things
@@ -259,7 +259,7 @@
   // (0,0) along +x; dressPages() finds the empty spots and repaints pages.
   // ---------------------------------------------------------------------
   const ITEMS = {
-    papyrus: { L: 70, T: 34 }, mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, garlic: { L: 34, T: 22 }, wheat: { L: 74, T: 20 }, leek: { L: 40, T: 22 }, leekStalk: { L: 104, T: 22 }, pen: { L: 84, T: 8 }, beads: { L: 40, T: 22 }
+    papyrus: { L: 70, T: 34 }, mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, garlic: { L: 34, T: 22 }, wheat: { L: 74, T: 20 }, leek: { L: 40, T: 22 }, leekStalk: { L: 104, T: 22 }, pen: { L: 84, T: 8 }, kohl: { L: 54, T: 16 }, mirror: { L: 70, T: 34 }, comb: { L: 40, T: 30 }, beads: { L: 40, T: 22 }
   };
   function strew(g, kind, r) {
     const sh = () => { g.shadowColor = 'rgba(40,24,8,0.45)'; g.shadowOffsetX = 1.4 * g.__sc; g.shadowOffsetY = 1.8 * g.__sc; g.shadowBlur = 2.2 * g.__sc; };
@@ -298,26 +298,42 @@
         const x = 4 + q * 3.6, y = side * 1.8; g.strokeStyle = 'rgba(200,172,110,0.85)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(x + 4, y + side * 1.5); g.lineTo(x + 18 + r() * 4, y + side * (7 + r() * 3)); g.stroke();
       }
     } else if (kind === 'leekStalk') {
-      // a whole small leek at the same scale as the slices: a white shank with a tuft of roots, turning pale then
-      // darker blue-green where the flat leaves part and fan out
-      const x0 = -L / 2 + 6, xw = x0 + 46, x1 = L / 2;
+      // a whole small leek, the same scale as the slices. The shank is a soft cylinder (lit along its upper
+      // side, shaded below) with faint lengthwise lines; the pale part blends slowly into green where the
+      // leaves part. The leaves are flat, tapering blades that curve and droop, each lit along one edge,
+      // with fine veins. A tuft of thin, crinkled roots at the base.
+      const x0 = -L / 2 + 6, xw = x0 + 44, x1 = L / 2;
+      const cyl = (y0, y1, c0, c1, c2) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, c0); gr.addColorStop(0.35, c1); gr.addColorStop(1, c2); return gr; };
       sh();
-      const lg = g.createLinearGradient(x0, 0, xw + 14, 0); lg.addColorStop(0, '#f0f0de'); lg.addColorStop(0.7, '#dfe8c0'); lg.addColorStop(1, '#8aa860'); g.fillStyle = lg;
-      g.beginPath(); g.moveTo(x0, -5); g.lineTo(xw + 14, -5.6); g.lineTo(xw + 14, 5.6); g.lineTo(x0, 5); g.quadraticCurveTo(x0 - 3, 0, x0, -5); g.fill();
-      for (const [dy, ang, len] of [[-3, -0.16, 1], [0, 0.02, 0.92], [3, 0.18, 0.85]]) {
-        g.fillStyle = tone(76, 112, 80); g.beginPath(); g.moveTo(xw + 10, dy - 2.6); g.lineTo(xw + 10 + Math.cos(ang) * (x1 - xw - 10) * len, dy + Math.sin(ang) * (x1 - xw) * len - 2.2); g.lineTo(xw + 10 + Math.cos(ang) * (x1 - xw - 10) * len, dy + Math.sin(ang) * (x1 - xw) * len + 2.2); g.lineTo(xw + 10, dy + 2.6); g.fill();
-      }
+      g.fillStyle = cyl(-5, 5, '#fbfaf0', '#ecebd6', '#b8b89a');
+      g.beginPath(); g.moveTo(x0, -4.6); g.bezierCurveTo(x0 + 20, -5.0, xw - 6, -5.3, xw + 10, -5.4); g.lineTo(xw + 10, 5.4); g.bezierCurveTo(xw - 6, 5.3, x0 + 20, 5.0, x0, 4.6); g.quadraticCurveTo(x0 - 2.5, 0, x0, -4.6); g.fill();
       nosh();
-      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 + 2, -3); g.lineTo(xw + 10, -3.4); g.stroke();   // sheen along the shank
-      for (let q = 0; q < 12; q++) { const b = Math.PI + (r() - 0.5) * 1.6, l = 4 + r() * 5; g.strokeStyle = 'rgba(200,184,150,0.9)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(x0 - 1, (r() - 0.5) * 4); g.lineTo(x0 - 1 + Math.cos(b) * l, Math.sin(b) * l); g.stroke(); }   // roots
+      // green creeping in along the shank toward the leaves
+      const gg = g.createLinearGradient(x0 + 18, 0, xw + 10, 0); gg.addColorStop(0, 'rgba(160,184,110,0)'); gg.addColorStop(1, 'rgba(120,156,92,0.75)'); g.fillStyle = gg; g.fillRect(x0 + 18, -5.4, xw - x0 - 8, 10.8);
+      for (let q = -3; q <= 3; q++) { g.strokeStyle = `rgba(150,150,120,${0.18 + r() * 0.12})`; g.lineWidth = 0.35; g.beginPath(); g.moveTo(x0 + 3, q * 1.3); g.lineTo(xw + 10, q * 1.45); g.stroke(); }
+      // leaves: tapering blades that part and droop a little
+      const blades = [[-2.6, -0.2, 1.0, -1], [0.4, 0.05, 0.86, 1], [2.8, 0.26, 0.78, 1]];
+      for (const [dy, ang, len, curl] of blades) {
+        const bx = xw + 8, Lb = (x1 - bx) * len, ex = bx + Math.cos(ang) * Lb, ey = dy + Math.sin(ang) * Lb + curl * 3, mx = bx + Math.cos(ang) * Lb * 0.5, my = dy + Math.sin(ang) * Lb * 0.5 - curl * 1.5;
+        sh(); g.fillStyle = cyl(dy - 3, dy + 3, '#8fb07a', '#5f8a5a', '#3e6448');
+        g.beginPath(); g.moveTo(bx, dy - 2.8); g.quadraticCurveTo(mx, my - 2.4, ex, ey); g.quadraticCurveTo(mx, my + 2.4, bx, dy + 2.8); g.fill(); nosh();
+        g.strokeStyle = 'rgba(220,240,200,0.4)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(bx, dy - 2.2); g.quadraticCurveTo(mx, my - 2, ex - 2, ey - 0.3); g.stroke();   // lit edge
+        for (let v2 = -1; v2 <= 1; v2++) { g.strokeStyle = 'rgba(40,70,40,0.25)'; g.lineWidth = 0.3; g.beginPath(); g.moveTo(bx, dy + v2 * 1.2); g.quadraticCurveTo(mx, my + v2 * 1, ex - 3, ey + v2 * 0.3); g.stroke(); }
+      }
+      // roots: thin, crinkled, pale
+      for (let q = 0; q < 16; q++) { let x = x0 - 1, y = (r() - 0.5) * 5, a2 = Math.PI + (r() - 0.5) * 1.4; g.strokeStyle = `rgba(${196 + r() * 30 | 0},${182 + r() * 24 | 0},${150 + r() * 20 | 0},0.85)`; g.lineWidth = 0.35; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { a2 += (r() - 0.5) * 0.8; x += Math.cos(a2) * 2; y += Math.sin(a2) * 2; g.lineTo(x, y); } g.stroke(); }
     } else if (kind === 'leek') {
-      // a few leek slices seen from above: tight rings, white at the heart, pale green toward the outside
+      // a few thin leek slices: each a set of nested, slightly uneven rings, translucent white with a green
+      // tinge growing toward the outside; one slice has its outer ring slipped loose
       const n = 3 + Math.floor(r() * 2);
       for (let q = 0; q < n; q++) {
-        const cx = (q - (n - 1) / 2) * 10 + (r() - 0.5) * 3, cy = (r() - 0.5) * 8, R0 = 5.2 + r() * 1.2;
-        sh(); g.fillStyle = '#e8ecd0'; g.beginPath(); g.arc(cx, cy, R0, 0, 7); g.fill(); nosh();
-        for (let k = 0; k < 5; k++) { const rr = R0 * (1 - k * 0.19); g.strokeStyle = k === 0 ? 'rgba(120,150,80,0.9)' : `rgba(${150 + k * 14},${176 + k * 10},${120 + k * 16},0.75)`; g.lineWidth = k === 0 ? 1.1 : 0.6; g.beginPath(); g.ellipse(cx + (r() - 0.5) * 0.6, cy + (r() - 0.5) * 0.6, rr, rr * (0.92 + r() * 0.08), r(), 0, 7); g.stroke(); }
-        g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(cx - R0 * 0.35, cy - R0 * 0.35, R0 * 0.25, 0, 7); g.fill();   // wet sheen on the cut face
+        const cx = (q - (n - 1) / 2) * 10.5 + (r() - 0.5) * 3, cy = (r() - 0.5) * 8, R0 = 5 + r() * 1.4, loose = q === 1;
+        sh(); const fg = g.createRadialGradient(cx - 1, cy - 1, 0.5, cx, cy, R0); fg.addColorStop(0, 'rgba(246,248,232,0.95)'); fg.addColorStop(0.7, 'rgba(226,234,200,0.95)'); fg.addColorStop(1, 'rgba(168,196,130,0.95)'); g.fillStyle = fg;
+        g.beginPath(); g.ellipse(cx, cy, R0, R0 * (0.9 + r() * 0.1), r() * 3, 0, 7); g.fill(); nosh();
+        for (let k = 1; k < 6; k++) { const rr = R0 * (1 - k * 0.16) + (r() - 0.5) * 0.3; g.strokeStyle = `rgba(${150 + k * 10},${170 + k * 8},${120 + k * 12},${0.35 + 0.05 * k})`; g.lineWidth = 0.35; g.beginPath(); g.ellipse(cx + (r() - 0.5) * 0.8, cy + (r() - 0.5) * 0.8, rr, rr * (0.88 + r() * 0.12), r() * 3, 0, 7); g.stroke(); }
+        g.strokeStyle = 'rgba(110,150,80,0.7)'; g.lineWidth = 0.6; g.beginPath(); g.ellipse(cx, cy, R0 - 0.3, (R0 - 0.3) * 0.95, 0, 0, 7); g.stroke();
+        if (loose) { g.strokeStyle = 'rgba(150,180,110,0.75)'; g.lineWidth = 0.8; g.beginPath(); g.ellipse(cx + 2.2, cy + 1.6, R0 + 1.4, R0 + 0.8, 0.4, 0.3, 5.4); g.stroke(); }
+        g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.ellipse(cx - R0 * 0.3, cy - R0 * 0.35, R0 * 0.4, R0 * 0.2, -0.6, 0, 7); g.fill();   // wet sheen
       }
     } else if (kind === 'mint') {
       // a mint sprig: a square stem with pairs of oval, toothed leaves, smaller toward the tip, a little wilted
@@ -350,6 +366,32 @@
       }
       const hx = L / 2 - 14;
       for (let q = 0; q < 9; q++) { const b = (q - 4) * 0.2, l = 10; g.strokeStyle = '#7a8a40'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(hx, 0); g.lineTo(hx + Math.cos(b) * l, Math.sin(b) * l); g.stroke(); g.fillStyle = tone(206, 176, 60); g.beginPath(); g.arc(hx + Math.cos(b) * l, Math.sin(b) * l, 1.3, 0, 7); g.fill(); }
+    } else if (kind === 'kohl') {
+      // a kohl tube (eye paint): a slim blue faience tube with a dark rim, and its wooden applicator stick beside it
+      sh(); const kg = g.createLinearGradient(0, -5, 0, 5); kg.addColorStop(0, '#7cc4cc'); kg.addColorStop(0.4, '#2a8ca0'); kg.addColorStop(1, '#14505e'); g.fillStyle = kg;
+      g.beginPath(); g.moveTo(-L / 2, -4); g.lineTo(-L / 2 + 30, -4.6); g.quadraticCurveTo(-L / 2 + 33, 0, -L / 2 + 30, 4.6); g.lineTo(-L / 2, 4); g.quadraticCurveTo(-L / 2 - 2, 0, -L / 2, -4); g.fill(); nosh();
+      g.fillStyle = '#1a1814'; g.beginPath(); g.ellipse(-L / 2 + 30.5, 0, 1.8, 4.4, 0, 0, 7); g.fill();       // the dark open mouth
+      for (const x of [-L / 2 + 6, -L / 2 + 24]) { g.strokeStyle = 'rgba(20,24,30,0.7)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, -4.3); g.lineTo(x, 4.3); g.stroke(); }   // painted bands
+      sh(); g.strokeStyle = '#8a6438'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-L / 2 + 4, 8); g.lineTo(L / 2, 6); g.stroke(); nosh();
+      g.fillStyle = '#2a2420'; g.beginPath(); g.ellipse(L / 2 - 1, 6.1, 2.2, 1.1, -0.05, 0, 7); g.fill();     // its blackened tip
+    } else if (kind === 'mirror') {
+      // a polished bronze hand mirror: a plain slightly flattened disc on a wooden handle shaped like a papyrus stalk
+      const cx = L / 2 - 17, R = 15;
+      sh(); g.fillStyle = '#6a4a28'; g.beginPath(); g.moveTo(-L / 2, -2.4); g.lineTo(cx - R + 2, -3.2); g.lineTo(cx - R + 2, 3.2); g.lineTo(-L / 2, 2.4); g.fill();
+      const mg = g.createRadialGradient(cx - 5, -5, 1, cx, 0, R); mg.addColorStop(0, '#f0d090'); mg.addColorStop(0.5, '#b88a44'); mg.addColorStop(1, '#6a4a22'); g.fillStyle = mg;
+      g.beginPath(); g.ellipse(cx, 0, R, R * 0.92, 0, 0, 7); g.fill(); nosh();
+      g.fillStyle = 'rgba(60,90,70,0.25)'; g.beginPath(); g.ellipse(cx + 6, 6, 5, 3, 0.4, 0, 7); g.fill();     // a little tarnish
+      g.strokeStyle = 'rgba(255,240,200,0.4)'; g.lineWidth = 0.8; g.beginPath(); g.arc(cx, 0, R - 1, 3.4, 4.6); g.stroke();
+      g.fillStyle = '#8a6438'; g.beginPath(); g.moveTo(cx - R + 2, -3.2); g.lineTo(cx - R - 4, -5.5); g.lineTo(cx - R - 4, 5.5); g.lineTo(cx - R + 2, 3.2); g.fill();   // the flared umbel top of the handle
+      for (const x of [-L / 2 + 8, -L / 2 + 13]) { g.strokeStyle = 'rgba(40,24,10,0.6)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x, -2.4); g.lineTo(x, 2.4); g.stroke(); }
+    } else if (kind === 'comb') {
+      // an ivory comb, fine teeth on one side and coarse on the other, a little yellowed
+      const w = 34, h = 26;
+      sh(); const cg = g.createLinearGradient(0, -h / 2, 0, h / 2); cg.addColorStop(0, '#f2e8cc'); cg.addColorStop(1, '#d4c49c'); g.fillStyle = cg;
+      g.fillRect(-w / 2, -4, w, 8); nosh();
+      for (let q = 0; q < 16; q++) { const x = -w / 2 + 1 + q * (w - 2) / 15; g.strokeStyle = '#e4d6b4'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x, -4); g.lineTo(x, -h / 2); g.stroke(); }
+      for (let q = 0; q < 9; q++) { const x = -w / 2 + 1.5 + q * (w - 3) / 8; g.strokeStyle = '#ddd0ac'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, 4); g.lineTo(x, h / 2); g.stroke(); }
+      g.strokeStyle = 'rgba(150,130,90,0.5)'; g.lineWidth = 0.5; g.strokeRect(-w / 2 + 3, -2.2, w - 6, 4.4);   // an incised line along the back
     } else if (kind === 'pen') {
       sh(); const pg = g.createLinearGradient(0, -3, 0, 3); pg.addColorStop(0, '#e0cc90'); pg.addColorStop(1, '#8a7440'); g.fillStyle = pg; g.beginPath(); g.moveTo(-L / 2, -2.4); g.lineTo(L / 2 - 10, -2.4); g.lineTo(L / 2, 0); g.lineTo(L / 2 - 10, 2.4); g.lineTo(-L / 2, 2.4); g.closePath(); g.fill(); nosh();
       g.fillStyle = '#1a1410'; g.beginPath(); g.moveTo(L / 2 - 6, -1.2); g.lineTo(L / 2, 0); g.lineTo(L / 2 - 6, 1.2); g.fill();   // the inked tip
@@ -370,9 +412,11 @@
     }
   }
 
-  // Repaint each page with a few things left on it, in spots where nothing is drawn.
-  // faces: the page elements; paint(w,h,i) repaints that page's papyrus exactly as before.
+  // Repaint the pages with things left on them, in spots where nothing is drawn. Every kind of item is used
+  // once across all the pages (shuffled, each landing on a random page where it fits); beads turn up several
+  // times. faces: the page elements (null to skip); paint(i) repaints page i's papyrus exactly as before.
   function dressPages(faces, seed, dpr, paint, set) {
+    const r = mulberry32(seed * 13 + 977), pages = [];
     faces.forEach((f, i) => {
       if (!f) return;
       const fr = f.getBoundingClientRect(), cw = fr.width, ch = fr.height, G = 6, nx = Math.ceil(cw / G), ny = Math.ceil(ch / G), occ = new Uint8Array(nx * ny);
@@ -382,20 +426,29 @@
       while ((n = tw.nextNode())) { if (!n.nodeValue.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const rc of rg.getClientRects()) mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); }
       f.querySelectorAll('button,canvas,img,input,.display,.led,.rule,.turn').forEach(el => { const rc = el.getBoundingClientRect(); mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); });
       const free = (x0, y0, x1, y1) => { for (let y = Math.floor(y0 / G); y <= Math.floor(y1 / G); y++) for (let x = Math.floor(x0 / G); x <= Math.floor(x1 / G); x++) { if (x < 0 || y < 0 || x >= nx || y >= ny || occ[y * nx + x]) return false; } return true; };
-      const r = mulberry32(seed * 13 + i * 977), kinds = Object.keys(ITEMS), want = 1 + Math.floor(r() * 2), placed = [];
-      for (let k = 0; k < want; k++) {
-        const kind = kinds[Math.floor(r() * kinds.length)], it = ITEMS[kind];
-        for (let t = 0; t < 80; t++) {
-          const ang = (r() - 0.5) * 0.9, bw = Math.abs(Math.cos(ang)) * it.L + Math.abs(Math.sin(ang)) * it.T, bh = Math.abs(Math.sin(ang)) * it.L + Math.abs(Math.cos(ang)) * it.T;
-          const x = bw / 2 + r() * (cw - bw), y = bh / 2 + r() * (ch - bh);
-          if (free(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)) { placed.push({ kind, x, y, ang }); mark(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2, 12); break; }
-        }
-      }
-      if (!placed.length) return;
-      const c = paint(i), g = c.getContext('2d'); g.__sc = dpr;
-      for (const p of placed) { g.save(); g.scale(dpr, dpr); g.translate(p.x, p.y); g.rotate(p.ang); strew(g, p.kind, r); g.restore(); }
-      set(f, c);
+      pages.push({ f, i, cw, ch, mark, free, placed: [] });
     });
+    if (!pages.length) return;
+    const list = Object.keys(ITEMS).filter(k => k !== 'beads');
+    for (let k = list.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [list[k], list[j]] = [list[j], list[k]]; }
+    const beadCount = 4 + Math.floor(r() * 3);
+    for (let k = 0; k < beadCount; k++) list.splice(Math.floor(r() * (list.length + 1)), 0, 'beads');
+    for (const kind of list) {
+      const it = ITEMS[kind];
+      for (let t = 0; t < 120; t++) {
+        const p = pages[Math.floor(r() * pages.length)];
+        const ang = (r() - 0.5) * 0.9, bw = Math.abs(Math.cos(ang)) * it.L + Math.abs(Math.sin(ang)) * it.T, bh = Math.abs(Math.sin(ang)) * it.L + Math.abs(Math.cos(ang)) * it.T;
+        if (bw > p.cw || bh > p.ch) continue;
+        const x = bw / 2 + r() * (p.cw - bw), y = bh / 2 + r() * (p.ch - bh);
+        if (p.free(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)) { p.placed.push({ kind, x, y, ang }); p.mark(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2, 12); break; }
+      }
+    }
+    for (const p of pages) {
+      if (!p.placed.length) continue;
+      const c = paint(p.i), g = c.getContext('2d'); g.__sc = dpr;
+      for (const q of p.placed) { g.save(); g.scale(dpr, dpr); g.translate(q.x, q.y); g.rotate(q.ang); strew(g, q.kind, r); g.restore(); }
+      set(p.f, c);
+    }
   }
 
   global.TFEgypt = { dressPages, strew, limestone, gorge, papyrus: global.TFRoman.papyrus, faience, ebony, bead, PIGMENT: P };
