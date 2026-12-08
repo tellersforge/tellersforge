@@ -23,61 +23,118 @@
   const chamferBox = (px, py, w, h, ch) => Math.min(px, py, w - px, h - py, (Math.min(px, w - px) + Math.min(py, h - py) - ch) * 0.7071);
 
   // ---------------------------------------------------------------------
-  // 1. STEEL WALL PANELS (whole screen). The wall is built in courses of
-  //    pressed steel panels. Each course has its own height and each panel
-  //    its own width, tone and fittings, so nothing repeats. Panels are
-  //    satin painted grey with a soft brushed grain, a lit top-left bevel
-  //    and a dark lower-right bevel, set apart by dark recessed seams. Some
-  //    courses are light strips: a recessed slot behind a frosted cover,
-  //    glowing cool white, its light spilling onto the panels beside it.
-  //    Some panels carry a vent grille (a row of slots) or a raised plate.
+  // 1. STEEL WALL PANELS (whole screen). The wall is a row of tall narrow
+  //    panels (about 1 : 2.6), stacked in courses. Each panel is one of a
+  //    few common types, arranged the way such sets are built:
+  //      plate  - banded top and bottom (a groove, with a pair of short
+  //               slots at each outer corner), a big raised trapezoid plate
+  //               with two small recesses and a vent trio, a thin bar below;
+  //      split  - two raised trapezoids, mirrored top and bottom, with a
+  //               louvre band between;
+  //      kit    - banded, with long thin vertical recesses on one side and
+  //               raised equipment boxes with tiny lit keys on the other;
+  //      grille - columns of rounded slots lit from behind; each column is
+  //               cut into slots of different lengths, rolled per panel, so
+  //               no two grilles match.
+  //    Each shape is a distance field; its bevel is lit from the top left
+  //    from the field's slope (raised: lit upper-left rim; recessed: the
+  //    reverse). Light from the grilles spills onto the panels beside them.
   // ---------------------------------------------------------------------
-  function wall(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1 }, opt || {});
-    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, grime = Fbm(Math.max(4, Math.round(cw / 220)), Math.max(4, Math.round(ch / 220)), 4, r);
-    // courses: [y0, y1, kind, panels]
-    const rows = []; let y = -r() * 60;
-    while (y < ch) {
-      const light = rows.length > 0 && rows[rows.length - 1].kind !== 'light' && r() < 0.4;
-      const hgt = light ? 18 : 90 + r() * 150, row = { y0: y, y1: y + hgt, kind: light ? 'light' : 'panel', panels: [] };
-      if (!light) { let x = -r() * 120; while (x < cw) { const w = 120 + r() * 260; row.panels.push({ x0: x, x1: x + w, tone: 0.9 + r() * 0.2, vent: r() < 0.18, plate: r() < 0.2, pr: r() }); x += w; } }
-      rows.push(row); y += hgt;
+  const sdBox = (x, y, cx, cy, hw, hh) => { const qx = Math.abs(x - cx) - hw, qy = Math.abs(y - cy) - hh; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); };
+  const sdCap = (x, y, cx, y0, y1, rad) => { const yy = Math.max(y0 + rad, Math.min(y1 - rad, y)); return Math.hypot(x - cx, y - yy) - rad; };
+  const sdTrap = (x, y, cx, y0, y1, w0, w1) => { const t = clamp01((y - y0) / (y1 - y0)), hw = lerp(w0, w1, t) / 2, slope = (w1 - w0) / 2 / (y1 - y0), k = 1 / Math.hypot(1, slope); return Math.max(Math.abs(y - (y0 + y1) / 2) - (y1 - y0) / 2, (Math.abs(x - cx) - hw) * k); };
+  function layout(type, w, h, r) {
+    const S = [], add = (kind, f, bb) => S.push({ kind, f, bb });           // bb: [x0,y0,x1,y1] for skipping
+    const band = () => {
+      for (const yy of [h * 0.1, h * 0.9]) add('groove', (x, y) => Math.abs(y - yy) - 0.7, [0, yy - 3, w, yy + 3]);
+      for (const yy of [h * 0.035, h * 0.065, h * 0.935, h * 0.965]) for (const xx of [w * 0.16, w * 0.84])
+        add('slot', (x, y) => sdBox(x, y, xx, yy, w * 0.07, 1.3), [xx - w * 0.08 - 3, yy - 5, xx + w * 0.08 + 3, yy + 5]);
+    };
+    if (type === 'plate') {
+      band();
+      const y0 = h * 0.2, y1 = h * 0.62 + r() * h * 0.06, wTop = w * (0.5 + r() * 0.1);
+      add('raised', (x, y) => sdTrap(x, y, w / 2, y0, y1, wTop, w * 0.86), [0, y0 - 4, w, y1 + 4]);
+      for (const xx of [w * 0.2, w * 0.8]) add('recess', (x, y) => sdBox(x, y, xx, y1 - h * 0.035, w * 0.08, h * 0.026), [0, y1 - h * 0.08, w, y1 + 2]);
+      for (let k = 0; k < 3; k++) { const xx = w * (0.4 + k * 0.06); add('slot', (x, y) => sdBox(x, y, xx, y1 - h * 0.05, 1.6, h * 0.013), [xx - 5, y1 - h * 0.08, xx + 5, y1 - h * 0.02]); }
+      const yb = h * (0.76 + r() * 0.05); add('recess', (x, y) => sdBox(x, y, w / 2, yb, w * 0.38, 3.2), [0, yb - 7, w, yb + 7]);
+    } else if (type === 'split') {
+      band();
+      const m = h * 0.5, gap = h * 0.05;
+      add('raised', (x, y) => sdTrap(x, y, w / 2, h * 0.17, m - gap, w * 0.55, w * 0.86), [0, h * 0.15, w, m]);
+      add('raised', (x, y) => sdTrap(x, y, w / 2, m + gap, h * 0.83, w * 0.86, w * 0.55), [0, m, w, h * 0.85]);
+      for (let k = 0; k < 5; k++) { const yy = m - gap * 0.7 + k * gap * 0.35; add('slot', (x, y) => sdBox(x, y, w / 2, yy, w * 0.4, 0.9), [0, yy - 3, w, yy + 3]); }
+      for (const yy of [h * 0.36, h * 0.64]) add('recess', (x, y) => sdBox(x, y, w / 2, yy, w * 0.09, h * 0.02), [w * 0.3, yy - h * 0.03, w * 0.7, yy + h * 0.03]);
+    } else if (type === 'kit') {
+      band();
+      const left = r() < 0.5, sx = left ? w * 0.14 : w * 0.86, bx = left ? w * 0.6 : w * 0.4;
+      add('recess', (x, y) => sdBox(x, y, sx, h * 0.33, w * 0.035, h * 0.13), [sx - w * 0.05 - 3, h * 0.18, sx + w * 0.05 + 3, h * 0.48]);
+      add('recess', (x, y) => sdBox(x, y, sx, h * 0.68, w * 0.035, h * 0.16), [sx - w * 0.05 - 3, h * 0.5, sx + w * 0.05 + 3, h * 0.86]);
+      let y = h * 0.17;
+      while (y < h * 0.8) {
+        const bh = h * (0.08 + r() * 0.1), cy = y + bh / 2, yy = y;
+        add('raised', (x, Y) => sdBox(x, Y, bx, cy, w * 0.26, bh / 2), [bx - w * 0.28, yy - 3, bx + w * 0.28, yy + bh + 3]);
+        const nk = 1 + Math.floor(r() * 3);
+        for (let k = 0; k < nk; k++) { const ky = cy + (k - (nk - 1) / 2) * 9, kx = bx + w * 0.12; add(r() < 0.4 ? 'lamp' : 'recess', (x, Y) => sdBox(x, Y, kx, ky, 2.6, 2.6), [kx - 6, ky - 6, kx + 6, ky + 6]); }
+        y += bh + h * 0.03;
+      }
+    } else {                                                                // grille
+      const cols = 5, cw = w * 0.84 / cols, rad = Math.min(cw * 0.3, 5.5);
+      for (let c = 0; c < cols; c++) {
+        const cx = w * 0.08 + cw * (c + 0.5);
+        const cut = [h * 0.035, h * 0.1];                                   // short slots top and bottom, like the bands
+        let y = h * 0.12; const end = h * 0.88;
+        while (y < end - 6) { const len = Math.min(end - y, h * (0.06 + r() * 0.16)); cut.push(y, y + len - rad * 1.6); y += len; }
+        cut.push(h * 0.9, h * 0.965);
+        for (let k = 0; k < cut.length; k += 2) { const y0 = cut[k], y1 = cut[k + 1]; if (y1 - y0 < rad * 2) continue;
+          add('light', (x, Y) => sdCap(x, Y, cx, y0, y1, rad), [cx - rad - 3, y0 - 3, cx + rad + 3, y1 + 3]); }
+      }
+      add('groove', (x, y) => Math.abs(y - h * 0.5) - 0.7, [0, h * 0.5 - 3, w, h * 0.5 + 3]);
     }
-    const lights = rows.filter(o => o.kind === 'light');
+    return S;
+  }
+  function wall(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, glow: [236, 242, 252] }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, grime = Fbm(Math.max(4, Math.round(cw / 220)), Math.max(4, Math.round(ch / 220)), 4, r), Gc = opt.glow;
+    const TYPES = ['plate', 'split', 'kit', 'grille'];
+    const rows = []; let y = -r() * 120;
+    while (y < ch) {
+      const ph = 300 + r() * 40, row = { y0: y, y1: y + ph, panels: [] }; let x = -r() * 110, prev = '';
+      while (x < cw) {
+        const pw = 104 + r() * 26; let t; do { const q = r(); t = q < 0.3 ? 'plate' : q < 0.55 ? 'split' : q < 0.8 ? 'kit' : 'grille'; } while (t === prev && t === 'grille');
+        row.panels.push({ x0: x, x1: x + pw, tone: 0.94 + r() * 0.1, S: layout(t, pw, ph, r), grille: t === 'grille' }); prev = t; x += pw;
+      }
+      rows.push(row); y += ph;
+    }
+    const lit = (f, x, y) => { const e = 0.6; return { d: f(x, y), gx: f(x + e, y) - f(x - e, y), gy: f(x, y + e) - f(x, y - e) }; };
     for (let Y = 0; Y < H; Y++) {
       const py = (Y + 0.5) / sc;
       let row = rows[0]; for (const o of rows) if (py >= o.y0 && py < o.y1) { row = o; break; }
-      // light spill from strips above and below
-      let spill = 0; for (const L of lights) { const dd = py < L.y0 ? L.y0 - py : py > L.y1 ? py - L.y1 : 0; spill += Math.exp(-dd / 45) * (dd > 0 ? 1 : 0); }
       for (let X = 0; X < W; X++) {
         const i = (Y * W + X) * 4, px = (X + 0.5) / sc, u = px / cw, v = py / ch;
-        let col;
-        if (row.kind === 'light') {
-          const e = Math.min(py - row.y0, row.y1 - py);
-          if (e < 2.5) col = [28, 30, 33];                                   // recessed slot walls
-          else { const k = 0.9 + 0.1 * Math.sin(Math.PI * (py - row.y0) / (row.y1 - row.y0)) + pxNoise(X, Y, seed) * 0.02; col = [238 * k, 244 * k, 250 * k]; }
-        } else {
-          let p = row.panels[0]; for (const q of row.panels) if (px >= q.x0 && px < q.x1) { p = q; break; }
-          const lx = px - p.x0, ly = py - row.y0, pw = p.x1 - p.x0, ph = row.y1 - row.y0;
-          const e = Math.min(lx, ly, pw - lx, ph - ly);
-          let k = p.tone * (0.92 + 0.12 * (1 - ly / ph)) * (1 + pxNoise(0, Y, seed + 7) * 0.03 + pxNoise(X, Y, seed + 8) * 0.025) * (0.93 + 0.14 * grime(u, v));
-          if (e < 1.5) k *= 0.25;                                             // seam
-          else if (e < 3.5) { const tl = Math.min(lx, ly) < Math.min(pw - lx, ph - ly); k *= tl ? 1.22 : 0.62; }   // bevel, lit top-left
-          // vent grille: a row of rounded slots in the lower part of the panel
-          if (p.vent && e >= 3.5) {
-            const gx0 = pw * 0.2, gx1 = pw * 0.8, gy0 = ph * 0.62, gy1 = ph * 0.62 + 26;
-            if (lx > gx0 && lx < gx1 && ly > gy0 && ly < gy1) { const sx = ((lx - gx0) % 9); if (sx < 4.5) { k *= (ly - gy0 < 2) ? 0.2 : 0.35; } else if (sx < 5.5) k *= 1.15; }
+        let p = row.panels[0], pi = 0; for (let q = 0; q < row.panels.length; q++) if (px >= row.panels[q].x0 && px < row.panels[q].x1) { p = row.panels[q]; pi = q; break; }
+        const lx = px - p.x0, ly = py - row.y0, pw = p.x1 - p.x0, ph = row.y1 - row.y0;
+        const e = Math.min(lx, ly, pw - lx, ph - ly);
+        let k = p.tone * (0.93 + 0.1 * (1 - ly / ph)) * (1 + pxNoise(X, Y, seed + 8) * 0.02) * (0.94 + 0.12 * grime(u, v));
+        let glow = 0;
+        if (e < 1.4) k *= 0.25;                                                // seam between panels
+        else if (e < 3) k *= (Math.min(lx, ly) < Math.min(pw - lx, ph - ly)) ? 1.15 : 0.7;
+        else for (const sh of p.S) {
+          const bb = sh.bb; if (lx < bb[0] || lx > bb[2] || ly < bb[1] || ly > bb[3]) continue;
+          const L = lit(sh.f, lx, ly), dd = L.d, aa = clamp01(0.5 - dd * sc), slope = -(L.gx + L.gy) * 0.6;
+          if (sh.kind === 'raised') { if (dd < 0 && dd > -2) k *= 1 + slope * 0.35; else if (dd >= 0 && dd < 2.5) k *= 0.82; }
+          else if (sh.kind === 'recess') { if (dd < 0) k *= dd > -2 ? 1 - slope * 0.4 : 0.78; else if (dd < 1) k *= 1 - slope * 0.2; }
+          else if (sh.kind === 'groove') { if (dd < 0.6) k *= 0.55; else if (dd < 1.6 && ly > (bb[1] + bb[3]) / 2) k *= 1.12; }
+          else if (sh.kind === 'slot') { if (dd < 0) k = lerp(k, k * 0.22, aa); else if (dd < 1) k *= 1 - slope * 0.25; }
+          else if (sh.kind === 'lamp' || sh.kind === 'light') {
+            if (dd < 0) glow = Math.max(glow, aa * (0.9 + 0.1 * clamp01(-dd / 3)));
+            else if (dd < 1.2) k *= 0.5;
           }
-          // raised plate: a smaller panel proud of the face
-          if (p.plate && e >= 3.5) {
-            const qx = lx - pw * 0.15, qy = ly - ph * 0.18, qw = pw * 0.7, qh = ph * 0.3, qe = Math.min(qx, qy, qw - qx, qh - qy);
-            if (qe > -1.5 && qe < 0) k *= (qx > qw - 2 || qy > qh - 2) ? 0.55 : 0.8; else if (qe >= 0 && qe < 1.5) k *= (qx < 2 || qy < 2) ? 1.25 : 0.7;
-          }
-          const val = 118 * k;
-          col = [val * 0.98, val, val * 1.03];
-          col = mix(col, [235, 242, 250], clamp01(spill * 0.5));
         }
+        let val = 122 * k, col = [val * 0.94, val * 0.99, val * 1.07];
+        // spill from neighbouring grilles: soft cool light on the face
+        if (!glow) { let sp = 0; for (const q of [row.panels[pi - 1], row.panels[pi + 1], p]) if (q && q.grille) { const dx = px < q.x0 ? q.x0 - px : px > q.x1 ? px - q.x1 : 0; sp += Math.exp(-dx / 30) * 0.18; } col = mix(col, Gc, clamp01(sp)); }
+        if (glow) col = mix(col, Gc, glow);
         d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
       }
     }
