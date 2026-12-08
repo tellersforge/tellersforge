@@ -251,7 +251,7 @@
   // ---------------------------------------------------------------------
   // THINGS LEFT ON THE PAGES. A few small everyday things lie on the papyrus
   // where the page is empty, never over text, buttons or pictures: a sprig
-  // of papyrus with its feathery head, a dried palm leaflet, a reed pen, a
+  // of a kitchen herb (mint, coriander or dill), a reed pen, a
   // scribe's palette (wooden slat, wells of black and red ink, pens in its
   // slot) and a few loose beads. Each lies flat at its own angle with a
   // small soft shadow (it rests on the sheet). Plants and household things
@@ -259,22 +259,46 @@
   // (0,0) along +x; dressPages() finds the empty spots and repaints pages.
   // ---------------------------------------------------------------------
   const ITEMS = {
-    sprig: { L: 92, T: 34 }, leaf: { L: 96, T: 22 }, pen: { L: 84, T: 8 }, palette: { L: 84, T: 20 }, beads: { L: 40, T: 22 }
+    mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, pen: { L: 84, T: 8 }, beads: { L: 40, T: 22 }
   };
   function strew(g, kind, r) {
     const sh = () => { g.shadowColor = 'rgba(40,24,8,0.45)'; g.shadowOffsetX = 1.4 * g.__sc; g.shadowOffsetY = 1.8 * g.__sc; g.shadowBlur = 2.2 * g.__sc; };
     const nosh = () => { g.shadowColor = 'rgba(0,0,0,0)'; };
     g.lineCap = 'round'; g.lineJoin = 'round';
     const L = ITEMS[kind].L;
-    if (kind === 'sprig') {
-      sh(); g.strokeStyle = '#6e7e3c'; g.lineWidth = 2; g.beginPath(); g.moveTo(-L / 2, 2); g.quadraticCurveTo(0, -1, L / 2 - 22, 0); g.stroke(); nosh();
-      const ex = L / 2 - 22;
-      for (let q = 0; q < 34; q++) { const b = (r() - 0.5) * 1.9, l = 12 + r() * 12; g.strokeStyle = `rgba(${118 + r() * 40 | 0},${126 + r() * 30 | 0},${58 + r() * 20 | 0},0.95)`; g.lineWidth = 0.6; g.beginPath(); g.moveTo(ex, 0); g.quadraticCurveTo(ex + Math.cos(b) * l * 0.6, Math.sin(b) * l * 0.6, ex + Math.cos(b) * l, Math.sin(b) * l + (r() - 0.5) * 2); g.stroke(); }
-    } else if (kind === 'leaf') {
-      sh(); g.fillStyle = '#bfa064'; g.beginPath(); g.moveTo(-L / 2, 0); g.quadraticCurveTo(0, -9, L / 2, 0); g.quadraticCurveTo(0, 8, -L / 2, 0); g.fill(); nosh();
-      g.strokeStyle = 'rgba(120,92,50,0.8)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(L / 2, 0); g.stroke();
-      for (let q = 0; q < 14; q++) { const x = -L / 2 + 8 + q * (L - 16) / 14; g.strokeStyle = 'rgba(140,110,60,0.35)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x, -0.5); g.lineTo(x + 5, -5); g.moveTo(x, 0.5); g.lineTo(x + 5, 5); g.stroke(); }
-      g.strokeStyle = 'rgba(255,240,200,0.35)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-L / 2 + 4, -1); g.quadraticCurveTo(0, -7, L / 2 - 4, -1); g.stroke();
+    const stem = (x0, x1, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, 0.6); g.quadraticCurveTo((x0 + x1) / 2, -1.2, x1, 0); g.stroke(); };
+    const tone = (a, b2, c2) => `rgb(${a + (r() - 0.5) * 16 | 0},${b2 + (r() - 0.5) * 16 | 0},${c2 + (r() - 0.5) * 10 | 0})`;
+    if (kind === 'mint') {
+      // a mint sprig: a square stem with pairs of oval, toothed leaves, smaller toward the tip, a little wilted
+      sh(); stem(-L / 2, L / 2 - 4, 1.4, '#5e6e34');
+      for (let q = 0; q < 4; q++) {
+        const x = -L / 2 + 12 + q * 11, sz = 1 - q * 0.17;
+        for (const side of [-1, 1]) {
+          g.save(); g.translate(x, 0); g.rotate(side * (0.9 + (r() - 0.5) * 0.3)); g.fillStyle = tone(84, 110, 52);
+          g.beginPath(); g.ellipse(7 * sz, 0, 7.5 * sz, 3.8 * sz, 0, 0, 7); g.fill(); g.restore();
+        }
+      }
+      nosh();
+      for (let q = 0; q < 4; q++) { const x = -L / 2 + 12 + q * 11, sz = 1 - q * 0.17; for (const side of [-1, 1]) { g.save(); g.translate(x, 0); g.rotate(side * 0.9); g.strokeStyle = 'rgba(40,60,20,0.5)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(0.5, 0); g.lineTo(13 * sz, 0); g.stroke(); g.restore(); } }
+      g.fillStyle = tone(96, 120, 60); g.beginPath(); g.ellipse(L / 2 - 4, 0, 4, 2.6, 0, 0, 7); g.fill();   // the bud at the tip
+    } else if (kind === 'coriander') {
+      // coriander: thin branching stems with small rounded, lobed leaves
+      sh(); stem(-L / 2, L / 2 - 6, 1, '#6a7a3a');
+      for (let q = 0; q < 6; q++) {
+        const x = -L / 2 + 10 + q * 7.5, side = q % 2 ? 1 : -1, ex = x + 6, ey = side * (7 + r() * 4);
+        g.strokeStyle = '#6a7a3a'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x, 0); g.lineTo(ex, ey); g.stroke();
+        for (let l = 0; l < 3; l++) { g.fillStyle = tone(92, 122, 56); g.beginPath(); g.arc(ex + (l - 1) * 2.6, ey + side * (l === 1 ? 2.2 : 0.6), 2.4, 0, 7); g.fill(); }
+      }
+      nosh();
+    } else if (kind === 'dill') {
+      // dill: a hollow stem, thread-fine feathery leaves and a small flat head of yellow flowers
+      sh(); stem(-L / 2, L / 2 - 14, 1.2, '#6a7e40'); nosh();
+      for (let q = 0; q < 5; q++) {
+        const x = -L / 2 + 8 + q * 7, side = q % 2 ? 1 : -1;
+        for (let f2 = 0; f2 < 7; f2++) { const b = side * (0.4 + f2 * 0.16), l = 8 + r() * 5; g.strokeStyle = 'rgba(96,126,64,0.9)'; g.lineWidth = 0.45; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + Math.cos(b) * l * 0.5, Math.sin(b) * l * 0.5, x + Math.cos(b) * l, Math.sin(b) * l); g.stroke(); }
+      }
+      const hx = L / 2 - 14;
+      for (let q = 0; q < 9; q++) { const b = (q - 4) * 0.2, l = 10; g.strokeStyle = '#7a8a40'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(hx, 0); g.lineTo(hx + Math.cos(b) * l, Math.sin(b) * l); g.stroke(); g.fillStyle = tone(206, 176, 60); g.beginPath(); g.arc(hx + Math.cos(b) * l, Math.sin(b) * l, 1.3, 0, 7); g.fill(); }
     } else if (kind === 'pen') {
       sh(); const pg = g.createLinearGradient(0, -3, 0, 3); pg.addColorStop(0, '#e0cc90'); pg.addColorStop(1, '#8a7440'); g.fillStyle = pg; g.beginPath(); g.moveTo(-L / 2, -2.4); g.lineTo(L / 2 - 10, -2.4); g.lineTo(L / 2, 0); g.lineTo(L / 2 - 10, 2.4); g.lineTo(-L / 2, 2.4); g.closePath(); g.fill(); nosh();
       g.fillStyle = '#1a1410'; g.beginPath(); g.moveTo(L / 2 - 6, -1.2); g.lineTo(L / 2, 0); g.lineTo(L / 2 - 6, 1.2); g.fill();   // the inked tip
