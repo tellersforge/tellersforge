@@ -3,15 +3,15 @@
  * porcelain on its saucer, seen from above; a long clay churchwarden pipe; a
  * stick of red sealing wax, its end burnt black; a tortoiseshell snuff box
  * with a silver rim; a pair of round steel spectacles; a gold guinea or two
- * (each once, random page); paste letter wafers (red, green, black) several
+ * (each once, random page); copper halfpennies and silver shillings several
  * times; a cut goose quill and a horn penknife only about a quarter of the
  * time each. Drawn by skins/lib/decor.js (TFDecor.dress).
  */
 (function (global) {
   'use strict';
-  const ITEMS = { tea: { L: 40, T: 40 }, pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 30, T: 18 }, wafer: { L: 10, T: 10 }, quill: { L: 84, T: 16 }, knife: { L: 50, T: 10 } };
+  const ITEMS = { tea: { L: 40, T: 40 }, pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 30, T: 18 }, penny: { L: 16, T: 16 }, quill: { L: 84, T: 16 }, knife: { L: 50, T: 10 } };
   // Danny: decor reads better larger
-  const SIZE = { tea: 2.2, pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, wafer: 1.6, quill: 1.5, knife: 1.5 };
+  const SIZE = { tea: 2.2, pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.5, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
   function paint(g, kind, r) {
@@ -20,33 +20,37 @@
     const nosh = () => { g.shadowColor = 'rgba(0,0,0,0)'; };
     const rad = (x, y, rr, c0, c1, c2) => { const q = g.createRadialGradient(x - rr * 0.4, y - rr * 0.4, 0, x, y, rr); q.addColorStop(0, c0); q.addColorStop(0.5, c1); q.addColorStop(1, c2); return q; };
     const lin = (y0, y1, c0, c1, c2) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, c0); q.addColorStop(0.5, c1); q.addColorStop(1, c2); return q; };
+    // a coin is flat: an even metal field with one broad soft sheen across it (no centre hot spot, which reads as a ball),
+    // a raised rim lit on its upper-left and shaded on its lower-right, a worn bust and legend in low relief.
+    // m = [light, field, sheen, dark, shadow rgb]
+    const GOLD = ['#e2b85a', '#d4a646', '#e8c878', '#b4862c', '110,70,15'], SILVER = ['#dcdcd6', '#bcbcb4', '#ecece6', '#8e8e86', '70,70,66'], COPPER = ['#c8865a', '#a8683e', '#d49a70', '#7a4628', '70,34,14'];
+    const coin = (x, y, R, m) => {
+      // a coin is flat: an even gold field with one broad soft sheen across it (no centre hot spot, which reads as a ball),
+      // a thin edge, and a raised rim lit on its upper-left and shaded on its lower-right
+      sh(); g.fillStyle = m[1]; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); nosh();
+      { const q = g.createLinearGradient(x - R, y - R, x + R, y + R); q.addColorStop(0, m[0]); q.addColorStop(0.42, m[1]); q.addColorStop(0.55, m[2]); q.addColorStop(0.68, m[1]); q.addColorStop(1, m[3]); g.fillStyle = q; g.beginPath(); g.arc(x, y, R - 0.5, 0, 7); g.fill(); }
+      g.lineWidth = 0.9; g.strokeStyle = 'rgba(255,250,225,0.85)'; g.beginPath(); g.arc(x, y, R - 0.9, 2.8, 5.9); g.stroke();
+      g.strokeStyle = `rgba(${m[4]},0.7)`; g.beginPath(); g.arc(x, y, R - 0.9, -0.4, 2.8); g.stroke();
+      g.lineWidth = 0.4; g.strokeStyle = `rgba(${m[4]},0.5)`; g.beginPath(); g.arc(x, y, R - 1.6, 2.8, 5.9); g.stroke();
+      g.strokeStyle = 'rgba(255,250,225,0.5)'; g.beginPath(); g.arc(x, y, R - 1.6, -0.4, 2.8); g.stroke();
+      
+      // the bust: head and shoulders facing right, raised: lit upper-left rim, shaded lower-right
+      const bust = () => { g.beginPath(); g.ellipse(x + 0.3, y - 1.3, 2.1, 2.5, 0, 0, 7); g.moveTo(x - 3, y + 3.6); g.quadraticCurveTo(x, y + 0.4, x + 3, y + 3.6); g.closePath(); };
+      g.fillStyle = 'rgba(255,250,225,0.28)'; g.save(); g.translate(-0.3, -0.3); bust(); g.fill(); g.restore();
+      g.fillStyle = `rgba(${m[4]},0.3)`; g.save(); g.translate(0.3, 0.3); bust(); g.fill(); g.restore();
+      g.fillStyle = m[1]; bust(); g.fill();
+      g.fillStyle = `rgba(${m[4]},0.35)`; for (let a = -2.6; a < 2.7; a += 0.28) if (Math.abs(a) > 0.35) { g.beginPath(); g.arc(x + Math.cos(a - 1.57) * (R - 2), y + Math.sin(a - 1.57) * (R - 2), 0.35, 0, 7); g.fill(); }   // worn legend round the edge
+    };
     g.lineCap = 'round'; g.lineJoin = 'round';
-    if (kind === 'wafer') {
-      // a paste letter wafer: a thin flat disc of coloured flour paste, matte, a faint pressed ring
-      const cols = [['#c4453a', '#9a2a22'], ['#4f7a4a', '#2f5230'], ['#2a2624', '#121010']][Math.floor(r() * 3)], R = 4.2;
-      sh(); g.fillStyle = rad(0, 0, R, cols[0], cols[0], cols[1]); g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); nosh();
-      g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 0.4; g.beginPath(); g.arc(0, 0, R - 1.3, 0.6, 3.8); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.arc(0, 0, R - 1.3, 3.8, 6.9); g.stroke();
+    if (kind === 'penny') {
+      // small change: a copper halfpenny or a silver shilling, lying flat
+      const cu = r() < 0.6; coin(0, 0, cu ? 7.4 : 6, cu ? COPPER : SILVER);
     } else if (kind === 'guinea') {
       // one or two gold guineas: a milled rim, a worn profile bust raised in the field (lit top-left)
       const n = 1 + Math.floor(r() * 2), gap = 8 + r() * 9, dy = (r() - 0.5) * 6;   // two coins lie apart, just touching or one partly over the other (drawn second, so on top)
       for (let q = 0; q < n; q++) {
         const x = (q - (n - 1) / 2) * gap, y = (q - (n - 1) / 2) * dy, R = 7;
-        // a coin is flat: an even gold field with one broad soft sheen across it (no centre hot spot, which reads as a ball),
-        // a thin edge, and a raised rim lit on its upper-left and shaded on its lower-right
-        sh(); g.fillStyle = '#c99a3a'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); nosh();
-        { const q = g.createLinearGradient(x - R, y - R, x + R, y + R); q.addColorStop(0, '#e2b85a'); q.addColorStop(0.42, '#d4a646'); q.addColorStop(0.55, '#e8c878'); q.addColorStop(0.68, '#cfa040'); q.addColorStop(1, '#b4862c'); g.fillStyle = q; g.beginPath(); g.arc(x, y, R - 0.5, 0, 7); g.fill(); }
-        g.lineWidth = 0.9; g.strokeStyle = 'rgba(255,240,190,0.85)'; g.beginPath(); g.arc(x, y, R - 0.9, 2.8, 5.9); g.stroke();
-        g.strokeStyle = 'rgba(110,70,15,0.7)'; g.beginPath(); g.arc(x, y, R - 0.9, -0.4, 2.8); g.stroke();
-        g.lineWidth = 0.4; g.strokeStyle = 'rgba(110,70,15,0.5)'; g.beginPath(); g.arc(x, y, R - 1.6, 2.8, 5.9); g.stroke();
-        g.strokeStyle = 'rgba(255,240,190,0.5)'; g.beginPath(); g.arc(x, y, R - 1.6, -0.4, 2.8); g.stroke();
-        
-        // the bust: head and shoulders facing right, raised: lit upper-left rim, shaded lower-right
-        const bust = () => { g.beginPath(); g.ellipse(x + 0.3, y - 1.3, 2.1, 2.5, 0, 0, 7); g.moveTo(x - 3, y + 3.6); g.quadraticCurveTo(x, y + 0.4, x + 3, y + 3.6); g.closePath(); };
-        g.fillStyle = 'rgba(255,245,200,0.28)'; g.save(); g.translate(-0.3, -0.3); bust(); g.fill(); g.restore();
-        g.fillStyle = 'rgba(100,62,12,0.3)'; g.save(); g.translate(0.3, 0.3); bust(); g.fill(); g.restore();
-        g.fillStyle = 'rgba(212,166,70,0.9)'; bust(); g.fill();
-        g.fillStyle = 'rgba(110,70,15,0.35)'; for (let a = -2.6; a < 2.7; a += 0.28) if (Math.abs(a) > 0.35) { g.beginPath(); g.arc(x + Math.cos(a - 1.57) * (R - 2), y + Math.sin(a - 1.57) * (R - 2), 0.35, 0, 7); g.fill(); }   // worn legend round the edge
+        coin(x, y, R, GOLD);
       }
     } else if (kind === 'wax') {
       // a stick of red sealing wax: square-ish section, a glossy light line along the top face, the used end melted round and burnt black
@@ -116,5 +120,5 @@
       g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(0, -1.4); g.lineTo(18, -1.4); g.stroke();
     }
   }
-  global.TFGeorgianDecor = { items: ITEMS, strew, repeat: 'wafer', repeatN: [3, 4], areaPer: 80000, rare: ['quill', 'knife'], block: '.display,.hero,.keys' };
+  global.TFGeorgianDecor = { items: ITEMS, strew, repeat: 'penny', repeatN: [2, 4], areaPer: 80000, rare: ['quill', 'knife'], block: '.display,.hero,.keys' };
 })(window);
