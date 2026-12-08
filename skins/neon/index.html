@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Alley skin preview</title>
+<meta name="claude:search" content="A preview of the Neon Alley skin for the Teller's Forge Story Guide app: cyberpunk. A sample host screen in a rain-wet megacity back alley at night: wet concrete wall panels lit by neon tube signs, a roller shutter header, smoked polycarbonate panels with hex bolts, backlit mechanical keycap buttons, a holographic foil ID card and LED lamps. Every texture is painted in code from noise, with no picture files.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tilt+Neon&family=Rajdhani:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a back alley in a megacity at night, rain, neon, cheap tech; high tech, low life.
+   IDEA: wet cast concrete panels with neon tube signs (invented glyphs) lighting the wall, a roller shutter header with a neon line, smoked polycarbonate panels with hex bolts, backlit mechanical keycaps, a holographic foil ID card, LED lamps.
+   COLOUR and TYPE: wet grey-black, neon cyan and pink, acid green, amber. Tilt Neon (title), Rajdhani (headings), IBM Plex Sans (text), IBM Plex Mono (card).
+   LAYOUT: shutter header, three panels like the real app, then texture swatches with sources. */
+:root{color-scheme:dark;
+  --desk:#1a1c1f;--ink:#d9dee5;--faded:#8f99a6;--red:#ff5cbf;--cyan:#5ff0ff;
+  --tx-desk:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;
+  background:var(--tx-glow,none) center/cover fixed no-repeat,linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.05),rgba(0,0,0,.3)),var(--desk) var(--tx-desk) center/cover fixed}
+h1,h2,h3{font-family:"Rajdhani",system-ui,sans-serif;font-weight:700;margin:0;line-height:1.2}
+
+/* roller shutter header with a neon tube along its foot; the title in neon */
+.bar{display:flex;align-items:center;gap:14px;padding:20px max(3vw,14px) 24px;position:relative;
+  background:#222 var(--tx-stone,none) 0 0/100% 100%;box-shadow:0 6px 14px rgba(0,0,0,.55)}
+.bar::after{content:"";position:absolute;left:2%;right:2%;bottom:3px;height:4px;border-radius:3px;background:#ffd2ef;
+  box-shadow:0 0 2px 1px #ff4fb5,0 0 10px 3px rgba(255,60,170,.8),0 0 30px 8px rgba(255,60,170,.45)}
+.neon{font-family:"Tilt Neon",sans-serif;font-weight:400;font-size:clamp(26px,3vw,38px);letter-spacing:.03em;color:#e6fdff;
+  text-shadow:0 0 2px #fff,0 0 6px #40e2ff,0 0 14px #40e2ff,0 0 32px rgba(40,226,255,.7)}
+.bar small{color:#aeb7c2;font-size:15px;letter-spacing:.06em;text-transform:uppercase;font-family:"Rajdhani",sans-serif;font-weight:600}
+.bar .sp{flex:1}
+.bar .status{color:#aeb7c2}
+
+.app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);
+  padding:clamp(22px,3vw,36px) max(3vw,14px);max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.app>.col:nth-child(2){grid-column:1/-1;order:-1}}
+@media(max-width:640px){.app{grid-template-columns:minmax(0,1fr)}}
+
+/* smoked polycarbonate panels with hex bolts; each painted at its own size */
+.plate{position:relative;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 8px 12px rgba(0,0,0,.55))}
+.face{padding:30px 34px 32px;position:relative;background:var(--tx-plate,none) 0 0/100% 100% no-repeat}
+.face h2{font-size:26px;margin-bottom:4px;letter-spacing:.06em;text-transform:uppercase;color:#eef2f6}
+.face h3{font-size:15px;margin:18px 0 6px;color:var(--cyan);letter-spacing:.14em;text-transform:uppercase}
+.col{display:grid;gap:clamp(18px,2.2vw,26px)}
+.note{color:var(--faded);font-size:14.5px;margin:4px 0 10px}
+.rule{height:0;border-top:1px solid rgba(0,0,0,.6);border-bottom:1px solid rgba(255,255,255,.07);margin:16px 0}
+.ok{color:var(--cyan);font-weight:600}
+
+/* status marks: LED lamps; lit for On, a dark lens for Off */
+.led{display:inline-block;width:30px;height:32px;margin-right:2px;vertical-align:-11px;background:var(--tx-seal,none) 0 0/100% 100% no-repeat}
+/* backlit mechanical keycaps; the legend shines through in the key's light colour */
+.btn{font:700 16px/1 "Rajdhani",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;min-height:54px;padding:14px 30px 19px;border:0;border-radius:0;cursor:pointer;
+  background:var(--tx-btn,none) 0 0/100% 100% no-repeat;--lc:#5ff0ff;--lg:rgba(40,226,255,.75)}
+.btn.hot{--lc:#ff8ad2;--lg:rgba(255,56,170,.8)}
+.btn>span.lit{font:inherit;letter-spacing:inherit;color:color-mix(in srgb,var(--lc) 45%,#fff);text-shadow:0 0 4px var(--lg),0 0 10px var(--lg)}
+.btn:hover{filter:brightness(1.18)}.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn.sm{min-height:46px;padding:11px 26px 16px;font-size:14.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+/* each fight: its key, then its place; the place drops below the key when there is no room beside it */
+.enc{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.enc .btn{flex:0 0 auto;max-width:100%}
+.enc span{flex:1 1 200px;color:var(--faded);font-size:14.5px;margin-bottom:6px}
+input.find{font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:transparent;border:0;border-bottom:1px solid rgba(95,240,255,.45);padding:6px 4px;width:min(320px,100%)}
+input.find:focus{outline:none;border-bottom-color:var(--red)}
+
+/* hero card: a holographic foil ID card; its keys sit beside it */
+.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:62px repeat(7,48px) 22px;column-gap:14px;align-items:center}
+.display{grid-column:1;grid-row:1/-1;align-self:stretch;
+  background:var(--tx-scr,none) 0 0/100% 100% no-repeat;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 30px;color:#15181e}
+.console>.cell.hd{align-self:end;padding-bottom:4px;padding-right:96px;overflow:hidden}
+.console h3{margin:0;font:600 21px "IBM Plex Mono",monospace;letter-spacing:.02em;color:#101318;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-transform:none}
+.console b{font:600 20px "IBM Plex Mono",monospace;white-space:nowrap}
+.console .cell>span{font:500 18px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+.pm{display:flex;gap:6px}.pm .btn{width:50px;min-height:48px;padding:0 0 5px;font-size:22px}
+.turn{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.07);font-size:16.5px}
+.turn.now{color:var(--red);font-weight:600;box-shadow:inset 3px 0 0 var(--red)}
+.turn small{color:var(--faded);font-weight:400}
+.qr{width:150px;height:150px;image-rendering:pixelated;background:#eef1f4;padding:8px}
+.ai{color:#c4ccd6}
+.tip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin:8px 0;font-size:14.5px}
+.sugg h3{color:var(--red);margin:0 0 4px;font-size:17px}
+
+.band{padding:clamp(20px,3vw,40px) max(3vw,14px) 48px;max-width:1500px;margin:0 auto}
+.band>h2{color:#eef2f6;font-size:clamp(23px,3vw,30px);text-shadow:0 2px 6px rgba(0,0,0,.8);letter-spacing:.05em;text-transform:uppercase}
+.band>p{color:#cfd6de;max-width:70ch;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:22px;margin-top:22px}
+.sw .face{padding:14px 14px 18px}
+.sw canvas{display:block;width:100%;height:170px}
+.sw h3{margin:12px 18px 4px}.sw p{margin:0 18px 8px;font-size:14px}
+.sw a{color:var(--cyan)}
+.status{font-size:13px;margin-left:10px}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <h1 class="neon">Teller's Forge Story Guide</h1><small>Neon Alley skin</small>
+  <span class="sp"></span>
+  <button class="btn sm" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
+</header>
+<main class="app">
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>Eggs Over Sunburn</h2>
+      <div class="ok"><span class="led on"></span>Hosting on your WiFi</div>
+      <div class="row"><button class="btn hot">Pause hosting</button></div>
+      <canvas class="qr" id="qr" width="29" height="29" aria-label="Sample join code"></canvas>
+      <p class="note">Players: scan this with the Teller's Forge app to join.<br>Address: 192.168.0.195:47820</p>
+      <div class="row"><button class="btn">Copy join link</button><button class="btn">Make a new join code</button></div>
+      <div class="rule"></div>
+      <h3>Seats</h3>
+      <p style="margin:0 0 6px">Seat 1: Table screen</p>
+      <div class="row"><button class="btn sm">Make player screen</button><button class="btn sm">Remove</button></div>
+      <div class="rule"></div>
+      <h3>Story</h3>
+      <p class="note" style="margin:0">3 heroes · 11 creatures · 7 encounters · Dice: d20</p>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>Combat</h2>
+      <p class="note">Round 1. Brown bear's turn.</p>
+      <div class="turn now"><span>▸ Brown bear</span><small>healthy</small></div>
+      <div class="turn"><span>Wren</span><small>hurt</small></div>
+      <div class="turn"><span>The Scout Drifter</span><small>healthy</small></div>
+      <div class="turn"><span>The Scout Sniper</span><small>healthy</small></div>
+      <h3>Start a fight</h3>
+      <div class="enc">
+        <button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span>
+        <button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span>
+        <button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span>
+      </div>
+      <h3>Wiki Bestiary</h3>
+      <label class="note" for="find">Find a creature:</label>
+      <input class="find" id="find" placeholder="a name, a kind, or BE-085">
+      <div class="console" id="console"></div>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>AI helper</h2>
+      <p class="note"><span class="led"></span>Not listening</p>
+      <div class="row"><button class="btn">Start listening…</button></div>
+      <p class="ai" style="font-size:15px">Loaded the story's context map: 5 scenes, 3 drawers, 5 roads, 4 encounter cards.</p>
+      <div class="rule"></div>
+      <h3 style="margin-top:0">Scene: Geyser Basins</h3>
+      <p class="note">Open ground of steaming vents and mud pools. Loud hisses every few minutes.</p>
+      <div class="row"><button class="btn sm">Get tips now</button><button class="btn sm">Summarise now</button></div>
+      <div class="tip"><span>Unstable footing near vents could affect movement rolls.</span><button class="btn sm">Done</button></div>
+      <div class="tip"><span>Drakes from the scrub might still be nearby.</span><button class="btn sm">Done</button></div>
+    </div></div>
+    <div class="plate sugg"><div class="face">
+      <h3>AI suggests</h3>
+      <p style="margin:0 0 8px;font-size:15px">Bi-son stampede erupts, forcing a fight or escape through steaming vents.</p>
+      <div class="row"><button class="btn sm hot">Accept</button><button class="btn sm">Edit</button><button class="btn sm">Decline</button></div>
+    </div></div>
+  </div>
+</main>
+
+<section class="band">
+  <h2>The six textures</h2>
+  <p>Each one is painted in code when the app opens, from noise and a seed number. Nothing is a photo. Press New seed at the top to repaint them all.</p>
+  <div class="sw" id="sw"></div>
+</section>
+
+<script src="../lib/textures.js"></script>
+<script src="neon.js"></script>
+<script>
+{
+const T = window.TFTex, N = window.TFNeon;
+const root = document.documentElement.style;
+const SW = [
+  {id:'desk', name:'Alley wall', how:'Precast concrete panels in courses, each its own size, with chamfered edges, dark sealant joints, form-tie holes with a dirty streak run down below each, small air pits, and rain runoff from the joint above; the whole wall wet and dark. Neon tube signs with invented glyphs (no real script) are bolted on; the tubes sit on their own layer above the wall darkening, and their light falls on the wet concrete, stronger along the wet streaks.',
+   src:[['Wikipedia, Architectural concrete','https://en.wikipedia.org/wiki/Architectural_concrete'],['Wikipedia, Neon sign','https://en.wikipedia.org/wiki/Neon_sign'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
+  {id:'stone', name:'Roller shutter', how:'Curled steel slats, each with a lit curl along its top, a gently rounded face and a dark hinge crease. Dull blue-grey paint worn through to grey galvanised steel on the curls, rust blooming in the creases and toward the bottom, dirt run down the slats. A neon tube runs along its foot.',
+   src:[['Wikipedia, Roller shutter','https://en.wikipedia.org/wiki/Roller_shutter'],['Wikipedia, Galvanization','https://en.wikipedia.org/wiki/Galvanization']]},
+  {id:'paper', name:'Smoked polycarbonate', how:'Near-black see-through plastic with a faint cloud in its depth, a polished edge lit at the top left, light entering the top edge, fine scratches and wiping swirls one screen pixel wide (more toward the edges), and a steel hex-socket bolt in each corner.',
+   src:[['Wikipedia, Polycarbonate','https://en.wikipedia.org/wiki/Polycarbonate'],['Wikipedia, Socket cap screw','https://en.wikipedia.org/wiki/Socket_cap_screw']]},
+  {id:'label', name:'Backlit keycaps', how:'A sculpted keycap seen from above: a wider skirt, a smaller dished top face, sides lit or shaded by which way they face. Dark smoked plastic, worn glossy where fingers press. The switch light spills out round the foot of the cap and shines through the legend. No outline: edges show by shading only.',
+   src:[['Wikipedia, Keycap','https://en.wikipedia.org/wiki/Keyboard_technology#Keycaps'],['Wikipedia, Backlit keyboard','https://en.wikipedia.org/wiki/Backlit_keyboard']]},
+  {id:'morocco', name:'Holographic ID card', how:'A laminated card with a holographic foil face: pearly silver with a rainbow that shifts across it (a cosine colour palette) and fine wavy diffraction rings, soft in the middle under the text and stronger toward the edges; a glare band from the lamination; a gold contact chip.',
+   src:[['Inigo Quilez, Palettes','https://iquilezles.org/articles/palettes/'],['Wikipedia, Diffraction grating','https://en.wikipedia.org/wiki/Diffraction_grating'],['Wikipedia, Smart card','https://en.wikipedia.org/wiki/Smart_card']]},
+  {id:'seal', name:'LED lamps', how:'A 5 mm LED in a black bezel. On: a bright lens with a pale hot centre and a little glow. Off: a dark tinted lens with a small reflection, never an empty hole.',
+   src:[['Wikipedia, Light-emitting diode','https://en.wikipedia.org/wiki/Light-emitting_diode']]}
+];
+document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div class="face sw-face"><canvas id="sw-${s.id}" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:12.5px">Sources: ${s.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
+
+const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge','8 / 8'],['Armour','1 / 1'],['Courage','11 / 11'],['Luck','10 / 10']];
+document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
+  stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
+
+document.querySelectorAll('.btn').forEach(b=>{b.innerHTML=`<span class="lit">${b.innerHTML}</span>`;});
+function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#eef1f4';g.fillRect(0,0,29,29);g.fillStyle='#14171c';
+  for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
+  for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#14171c';g.fillRect(x,y,7,7);g.fillStyle='#eef1f4';g.fillRect(x+1,y+1,5,5);g.fillStyle='#14171c';g.fillRect(x+2,y+2,3,3);}}
+
+const wait = () => new Promise(res => setTimeout(res, 16));
+const url = (c, jpg) => c.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.92);
+// large clear PNGs go in as blob links: a huge data URL in a CSS variable can be dropped silently
+const blobs = new WeakMap(), pending = [];
+const blobTex = (el, prop, c) => pending.push(new Promise(res => c.toBlob(b => { const u = URL.createObjectURL(b), old = blobs.get(el); if (old) URL.revokeObjectURL(old); blobs.set(el, u); el.style.setProperty(prop, `url(${u})`); res(); }, 'image/png')));
+function swc(id){const c=document.getElementById(id),dpr=window.devicePixelRatio||1;c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(170*dpr);return c;}
+
+// every panel, key and card is painted at its own size
+function dressAll(seed){
+  const dpr=window.devicePixelRatio||1;
+  document.querySelectorAll('.face').forEach((f,i)=>{
+    const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
+    blobTex(f,'--tx-plate',N.slab(w,h,seed*29+i*131,{scale:dpr}));
+  });
+  document.querySelectorAll('.btn').forEach((b,i)=>{
+    const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
+    b.style.setProperty('--tx-btn',`url(${url(N.keycap(w,h,seed*17+i*101,{scale:dpr,glow:b.classList.contains('hot')?N.NEON.pink:N.NEON.cyan}),false)})`);
+  });
+  document.querySelectorAll('.led').forEach((el,i)=>{
+    el.style.setProperty('--tx-seal',`url(${url(N.led(30,32,seed*41+i*7,{scale:dpr,on:el.classList.contains('on')}),false)})`);
+  });
+  document.querySelectorAll('.display').forEach((el,i)=>{
+    const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
+    blobTex(el,'--tx-scr',N.holo(w,h,seed*7+i,{scale:dpr}));
+  });
+}
+let busy=false, seed=1208;
+async function paint(s){
+  if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
+  const t0=performance.now(), dpr=window.devicePixelRatio||1;
+  drawQR(s); dressAll(s); await Promise.all(pending.splice(0)); await wait();
+  const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
+  root.setProperty('--tx-stone',`url(${url(N.shutter(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
+  const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
+  const desk=N.alley(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); blobTex(document.body,'--tx-glow',desk.glow); await Promise.all(pending.splice(0));
+  { const c=swc('sw-desk'), g=c.getContext('2d'); g.drawImage(desk,0,0); g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,0,c.width,c.height); g.drawImage(desk.glow,0,0); }
+  { const c=swc('sw-stone'); const g=c.getContext('2d'); g.drawImage(N.shutter(c.width,c.height,s+62,{scale:dpr}),0,0); }
+  { const c=swc('sw-paper'), g=c.getContext('2d'); const m=Math.round(12*dpr); g.fillStyle='#2a2d31'; g.fillRect(0,0,c.width,c.height); g.drawImage(N.slab(c.width-2*m,c.height-2*m,s+63,{scale:dpr}),m,m); }
+  { const c=swc('sw-label'), g=c.getContext('2d'); g.fillStyle='#16181c'; g.fillRect(0,0,c.width,c.height);
+    const bw2=Math.round(c.width*0.6), bh2=Math.round(60*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
+    g.drawImage(N.keycap(bw2,bh2,s+64,{scale:dpr}),bx,by);
+    g.font=`700 ${Math.round(17*dpr)}px "Rajdhani",sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.shadowColor='rgba(40,226,255,.8)'; g.shadowBlur=8*dpr; g.fillStyle='#c4f9ff'; g.fillText('ACCEPT',bx+bw2/2,by+bh2/2-2.5*dpr); }
+  { const c=swc('sw-morocco'), g=c.getContext('2d'); g.fillStyle='#16181c'; g.fillRect(0,0,c.width,c.height); const m=Math.round(12*dpr); g.drawImage(N.holo(c.width-2*m,c.height-2*m,s+65,{scale:dpr}),m,m); }
+  { const c=swc('sw-seal'), g=c.getContext('2d'); g.fillStyle='#16181c'; g.fillRect(0,0,c.width,c.height);
+    g.drawImage(N.led(30,32,s+66,{scale:dpr*2,on:true}),c.width/2-80*dpr,50*dpr); g.drawImage(N.led(30,32,s+67,{scale:dpr*2,on:true,col:N.NEON.pink}),c.width/2-30*dpr,50*dpr); g.drawImage(N.led(30,32,s+68,{scale:dpr*2,on:false}),c.width/2+20*dpr,50*dpr); }
+  st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
+}
+document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
+let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>paint(seed),400);});
+document.fonts.ready.then(()=>paint(seed));
+}
+</script>
+</body>
+</html>
