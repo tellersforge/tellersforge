@@ -8,9 +8,9 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { pipe: { L: 104, T: 22 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 134, T: 40 }, knife: { L: 50, T: 10 } };
+  const ITEMS = { pipe: { L: 104, T: 22 }, wax: { L: 52, T: 10 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 134, T: 40 }, knife: { L: 50, T: 10 } };
   // Danny: decor reads better larger
-  const SIZE = { pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.6, knife: 1.5 };
+  const SIZE = { pipe: 1.4, wax: 1.5, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.6, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
   function paint(g, kind, r) {
