@@ -251,7 +251,7 @@
   // ---------------------------------------------------------------------
   // THINGS LEFT ON THE PAGES. A few small everyday things lie on the papyrus
   // where the page is empty, never over text, buttons or pictures: a sprig
-  // of papyrus or a kitchen herb (mint, coriander or dill), garlic cloves, an ear of emmer wheat, a reed pen, a
+  // of papyrus or a kitchen herb (mint, coriander or dill), garlic cloves, leek slices, an ear of emmer wheat, a reed pen, a
   // scribe's palette (wooden slat, wells of black and red ink, pens in its
   // slot) and a few loose beads. Each lies flat at its own angle with a
   // small soft shadow (it rests on the sheet). Plants and household things
@@ -259,7 +259,7 @@
   // (0,0) along +x; dressPages() finds the empty spots and repaints pages.
   // ---------------------------------------------------------------------
   const ITEMS = {
-    papyrus: { L: 70, T: 34 }, mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, garlic: { L: 34, T: 22 }, wheat: { L: 74, T: 20 }, pen: { L: 84, T: 8 }, beads: { L: 40, T: 22 }
+    papyrus: { L: 70, T: 34 }, mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, garlic: { L: 34, T: 22 }, wheat: { L: 74, T: 20 }, leek: { L: 40, T: 22 }, pen: { L: 84, T: 8 }, beads: { L: 40, T: 22 }
   };
   function strew(g, kind, r) {
     const sh = () => { g.shadowColor = 'rgba(40,24,8,0.45)'; g.shadowOffsetX = 1.4 * g.__sc; g.shadowOffsetY = 1.8 * g.__sc; g.shadowBlur = 2.2 * g.__sc; };
@@ -296,6 +296,15 @@
       nosh();
       for (let q = 0; q < n; q++) for (const side of [-1, 1]) {   // awns, thin, drawn after so the shadow stays soft
         const x = 4 + q * 3.6, y = side * 1.8; g.strokeStyle = 'rgba(200,172,110,0.85)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(x + 4, y + side * 1.5); g.lineTo(x + 18 + r() * 4, y + side * (7 + r() * 3)); g.stroke();
+      }
+    } else if (kind === 'leek') {
+      // a few leek slices seen from above: tight rings, white at the heart, pale green toward the outside
+      const n = 3 + Math.floor(r() * 2);
+      for (let q = 0; q < n; q++) {
+        const cx = (q - (n - 1) / 2) * 10 + (r() - 0.5) * 3, cy = (r() - 0.5) * 8, R0 = 5.2 + r() * 1.2;
+        sh(); g.fillStyle = '#e8ecd0'; g.beginPath(); g.arc(cx, cy, R0, 0, 7); g.fill(); nosh();
+        for (let k = 0; k < 5; k++) { const rr = R0 * (1 - k * 0.19); g.strokeStyle = k === 0 ? 'rgba(120,150,80,0.9)' : `rgba(${150 + k * 14},${176 + k * 10},${120 + k * 16},0.75)`; g.lineWidth = k === 0 ? 1.1 : 0.6; g.beginPath(); g.ellipse(cx + (r() - 0.5) * 0.6, cy + (r() - 0.5) * 0.6, rr, rr * (0.92 + r() * 0.08), r(), 0, 7); g.stroke(); }
+        g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(cx - R0 * 0.35, cy - R0 * 0.35, R0 * 0.25, 0, 7); g.fill();   // wet sheen on the cut face
       }
     } else if (kind === 'mint') {
       // a mint sprig: a square stem with pairs of oval, toothed leaves, smaller toward the tip, a little wilted
