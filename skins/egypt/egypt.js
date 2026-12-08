@@ -259,7 +259,7 @@
   // (0,0) along +x; dressPages() finds the empty spots and repaints pages.
   // ---------------------------------------------------------------------
   const ITEMS = {
-    papyrus: { L: 70, T: 34 }, mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, garlic: { L: 34, T: 22 }, wheat: { L: 74, T: 20 }, leek: { L: 40, T: 22 }, leekStalk: { L: 104, T: 22 }, pen: { L: 84, T: 8 }, kohl: { L: 54, T: 16 }, mirror: { L: 70, T: 34 }, comb: { L: 40, T: 30 }, beads: { L: 40, T: 22 }
+    papyrus: { L: 70, T: 34 }, mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, garlic: { L: 34, T: 22 }, wheat: { L: 74, T: 20 }, grain: { L: 50, T: 38 }, leek: { L: 40, T: 22 }, leekStalk: { L: 104, T: 22 }, pen: { L: 84, T: 8 }, kohl: { L: 54, T: 16 }, mirror: { L: 70, T: 34 }, comb: { L: 40, T: 30 }, beads: { L: 40, T: 22 }
   };
   function strew(g, kind, r) {
     const sh = () => { g.shadowColor = 'rgba(40,24,8,0.45)'; g.shadowOffsetX = 1.4 * g.__sc; g.shadowOffsetY = 1.8 * g.__sc; g.shadowBlur = 2.2 * g.__sc; };
@@ -296,6 +296,31 @@
       nosh();
       for (let q = 0; q < n; q++) for (const side of [-1, 1]) {   // awns, thin, drawn after so the shadow stays soft
         const x = 4 + q * 3.6, y = side * 1.8; g.strokeStyle = 'rgba(200,172,110,0.85)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(x + 4, y + side * 1.5); g.lineTo(x + 18 + r() * 4, y + side * (7 + r() * 3)); g.stroke();
+      }
+    } else if (kind === 'grain') {
+      // a small heap of threshed wheat grains with a little chaff mixed in: plump ovals with a crease, piled up in the middle (outer grains drawn
+      // first, centre grains last, so the middle reads as the top of the mound), a few strays rolled away
+      const gs = [];
+      for (let q = 0; q < 120; q++) { const a = r() * 6.283, d = Math.pow(r(), 0.55); gs.push({ x: Math.cos(a) * d * 17, y: Math.sin(a) * d * 12, d }); }
+      for (let q = 0; q < 6; q++) { const a = r() * 6.283, d = 1.15 + r() * 0.5; gs.push({ x: Math.cos(a) * d * 19, y: Math.sin(a) * d * 14, d }); }
+      { const hg = g.createRadialGradient(1.5, 2, 2, 1.5, 2, 18); hg.addColorStop(0, 'rgba(40,24,8,0.3)'); hg.addColorStop(1, 'rgba(40,24,8,0)'); g.fillStyle = hg; g.beginPath(); g.ellipse(1.5, 2, 18, 13, 0, 0, 7); g.fill(); }   // the heap's own soft shade on the page
+      for (let q = 0; q < 14; q++) { const a = r() * 6.283, d = Math.pow(r(), 0.6) * 1.3; gs.push({ x: Math.cos(a) * d * 17, y: Math.sin(a) * d * 12, d, chaff: 1 }); }
+      gs.sort((a, b) => b.d - a.d);
+      for (const k of gs) {
+        if (k.chaff) {   // chaff: thin pale papery husk flakes and short straw bits, tucked in among the grains
+          g.save(); g.translate(k.x, k.y - (1 - Math.min(1, k.d)) * 3); g.rotate(r() * 6.283);
+          if (r() < 0.6) { const l = 2.5 + r() * 2.5; g.fillStyle = `rgba(${226 + r() * 18 | 0},${208 + r() * 16 | 0},${160 + r() * 20 | 0},0.8)`; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -1.6, l, 0.2); g.quadraticCurveTo(0, 0.9, -l, 0); g.fill(); g.strokeStyle = 'rgba(150,120,70,0.35)'; g.lineWidth = 0.25; g.beginPath(); g.moveTo(-l * 0.8, -0.1); g.lineTo(l * 0.8, 0); g.stroke(); }
+          else { const l = 3 + r() * 4; g.strokeStyle = 'rgba(200,170,104,0.9)'; g.lineWidth = 0.55; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, (r() - 0.5) * 0.8); g.stroke(); }
+          g.restore(); continue;
+        }
+        g.save(); g.translate(k.x, k.y - (1 - Math.min(1, k.d)) * 3); g.rotate(r() * 6.283);
+        const lift = 1 - Math.min(1, k.d), base = 0.82 + lift * 0.22 + (r() - 0.5) * 0.12;
+        sh(); g.shadowBlur = 1 * g.__sc; g.shadowOffsetX = 0.6 * g.__sc; g.shadowOffsetY = 0.8 * g.__sc;
+        const kg = g.createLinearGradient(-1.5, -1.5, 1.5, 1.5);
+        kg.addColorStop(0, `rgb(${236 * base | 0},${196 * base | 0},${128 * base | 0})`); kg.addColorStop(1, `rgb(${168 * base | 0},${116 * base | 0},${58 * base | 0})`);
+        g.fillStyle = kg; g.beginPath(); g.ellipse(0, 0, 2.6, 1.5, 0, 0, 7); g.fill(); nosh();
+        g.strokeStyle = 'rgba(110,70,30,0.55)'; g.lineWidth = 0.35; g.beginPath(); g.moveTo(-1.9, 0.1); g.lineTo(1.9, 0.1); g.stroke();
+        g.restore();
       }
     } else if (kind === 'leekStalk') {
       // a whole small leek, the same scale as the slices. The shank is a soft cylinder (lit along its upper
