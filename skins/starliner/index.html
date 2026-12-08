@@ -75,9 +75,10 @@ h1,h2,h3{font-family:"Titillium Web",system-ui,sans-serif;font-weight:700;margin
 .btn.blue>span.tin{color:#f4f6ff;text-shadow:0 0 3px rgba(0,10,60,.8)}
 .btn:hover{filter:brightness(1.15)}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}
-.enc{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
-.enc>.btn{flex:0 0 auto;max-width:100%}
-.enc>span{flex:1 1 200px}
+.enc{display:grid;gap:10px 0}
+.enc>.pair{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.pair>.btn{flex:0 0 auto;max-width:100%}
+.pair>span{flex:1 1 200px}
 .enc span{color:var(--faded);font-size:14px}
 input.find{font:16px "Titillium Web",sans-serif;background:#0b0c0d;color:#ffd9a0;border:1px solid rgba(225,228,232,.6);border-radius:0;box-shadow:inset 0 1px 3px rgba(0,0,0,.8);padding:6px 4px;width:min(320px,100%)}
 input.find:focus{outline:none;border-bottom-color:var(--red)}
@@ -162,9 +163,9 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
       <div class="grp">
         <h3>Start a fight</h3>
         <div class="enc">
-          <button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span>
-          <button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span>
-          <button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span>
+          <div class="pair"><button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span></div>
+          <div class="pair"><button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span></div>
+          <div class="pair"><button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span></div>
         </div>
       </div>
       <div class="grp">
