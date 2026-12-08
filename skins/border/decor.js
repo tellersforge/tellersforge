@@ -130,5 +130,5 @@
     }
   }
 
-  global.TFBorderDecor = { items: ITEMS, strew, repeat: 'round', repeatN: [3, 5], rare: [], prefer: { revolver: { page: 1, x0: 0.74, x1: 0.88, y0: 0.29, y1: 0.36, ang: 0.15 } }, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFBorderDecor = { items: ITEMS, strew, repeat: 'round', repeatN: [3, 5], rare: ['revolver'], prefer: { revolver: { page: 1, x0: 0.74, x1: 0.88, y0: 0.29, y1: 0.36, ang: 0.15 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
