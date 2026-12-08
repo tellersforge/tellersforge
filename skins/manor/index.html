@@ -164,6 +164,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 
 <script src="../lib/textures.js"></script>
 <script src="manor.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, S = window.TFManor;
@@ -225,6 +227,7 @@ async function paint(s){
   { const c=swc('sw-morocco'), g=c.getContext('2d'); const m=Math.round(10*dpr);  g.drawImage(S.mirror(c.width-2*m,c.height-2*m,s+65,{scale:dpr}),m,m); }
   { const c=swc('sw-seal'), g=c.getContext('2d'); g.fillStyle='#e9e1d0'; g.fillRect(0,0,c.width,c.height);
     g.drawImage(S.flame(30,32,s+66,{scale:dpr*2.5,on:true}),c.width/2-90*dpr,40*dpr); g.drawImage(S.flame(30,32,s+68,{scale:dpr*2.5,on:false}),c.width/2+15*dpr,40*dpr); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFManorDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
