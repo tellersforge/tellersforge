@@ -256,7 +256,7 @@
       const e = -sd(px, py), a = clamp01(e * sc + 0.5);
       if (a <= 0) { d[i + 3] = 0; continue; }
       let col = [17, 19, 23].map(q => q + (cloud(u, v) - 0.5) * 10 + pxNoise(X, Y, seed) * 2.5);
-      if (e < 3) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); const lit = -(hx + hy); col = col.map(q => q + lit * 40 * (1 - e / 3)); }
+      if (e < 3) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); const lit = hx + hy; /* hx, hy point inward: the top-left rim is lit, so the edge reads raised */ col = col.map(q => q + lit * 40 * (1 - e / 3)); }
       // light entering at the top edge
       const tg = Math.exp(-py / 2.2) * sstep(0, 0.25, Math.min(u, 1 - u)) * 0.55;
       col = mix(col, ac, tg);
@@ -362,7 +362,7 @@
       const edgeF = 1 - sstep(0, 46, e), s = lerp(0.16, 0.5, edgeF) + line * 0.08;
       let col = mix([200, 204, 212], rb, s).map(q => q * (0.97 + line * 0.05));
       col = col.map(q => q + 26 * Math.exp(-(((u * 0.7 + v) - 0.42) ** 2) / 0.012) + pxNoise(X, Y, seed) * 2);
-      if (e < 2) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); col = col.map(q => q - (hx + hy) * 40 * (1 - e / 2)); }
+      if (e < 2) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); col = col.map(q => q + (hx + hy) * 40 * (1 - e / 2)); }   // top-left rim lit: reads raised
       // gold contact chip
       const ec = sdRound(px, py, chip.x0, chip.y0, chip.x1, chip.y1, 5);
       if (ec < 0.5) {
