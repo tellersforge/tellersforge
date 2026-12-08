@@ -6,10 +6,10 @@
 <title>Roman Villa skin preview</title>
 <meta name="claude:search" content="A preview of the Roman Villa skin for the Teller's Forge Story Guide app: ancient Rome. A sample host screen in the dining room of a Roman town house: a Pompeian-style fresco wall in cinnabar red and ochre, a white marble cornice with cut capitals, papyrus pages, black-and-white mosaic buttons, a wax tablet hero card and coins. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Marcellus&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Architects+Daughter&family=Marcellus+SC&family=Marcellus&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-/* VOICE: the dining room of a Roman town house in the early Empire; warm, ordered, old. Marcellus SC (title, headings), Gentium Book Plus (text), Marcellus (tablet). */
-:root{color-scheme:light;--tx-desk:none;--desk:#7a2a1e;--ink:#2a1c10;--faded:#6a5236;--red:#8a2416;--rule:rgba(90,60,30,.35);--qr-bg:#efe2c4;--bar-bg:#d8d0c0;--head-font:'Marcellus SC',Georgia,serif;--head-weight:400;--body-font:'Gentium Book Plus',Georgia,serif;--btn-font:400 15px/1.1 'Marcellus SC',Georgia,serif;--btn-ls:.08em}
+/* VOICE: the dining room of a Roman town house in the early Empire; warm, ordered, old. Marcellus SC (title, headings), Cinzel bold (buttons, for legibility on the mosaic), Architects Daughter capitals scratched in the wax tablet with V for U as in classical Latin, Gentium Book Plus (text), Marcellus (tablet). */
+:root{color-scheme:light;--tx-desk:none;--desk:#7a2a1e;--ink:#2a1c10;--faded:#6a5236;--red:#8a2416;--rule:rgba(90,60,30,.35);--qr-bg:#efe2c4;--bar-bg:#d8d0c0;--head-font:'Marcellus SC',Georgia,serif;--head-weight:400;--body-font:'Gentium Book Plus',Georgia,serif;--btn-font:800 18px/1.1 'Cinzel',Georgia,serif;--btn-ls:.05em}
 
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:var(--body-size,17px)/1.5 var(--body-font);overflow-x:clip;
@@ -71,11 +71,12 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 .face{padding:34px 36px 32px}
 .face h2{font-size:26px;letter-spacing:.06em}
 .btn{color:#1e1a16;padding:16px 32px}
-.btn>span.lit{color:#1e1a16;background:rgba(236,230,216,.0);text-shadow:0 0 3px rgba(240,236,226,.95),0 0 6px rgba(240,236,226,.8)}
-.console>.cell{color:#e2cfa8;text-shadow:0 1px 0 rgba(0,0,0,.6)}
-.console h3{font:400 24px "Marcellus",serif;color:#efdcb2;letter-spacing:.04em}
-.console b{font:400 22px "Marcellus",serif}
-.console .cell>span{font:400 19px "Marcellus SC",serif;letter-spacing:.06em}
+.btn>span.lit{color:#120e0a;text-shadow:0 0 2px rgba(246,242,232,1),0 0 4px rgba(246,242,232,1),0 0 8px rgba(246,242,232,.9)}
+.console>.cell{color:#2a1e14;text-shadow:-1px -1px 0 rgba(0,0,0,.85),-0.5px -0.5px 1px rgba(0,0,0,.5),1px 1px 0 rgba(196,166,124,.75),1.4px 1.4px 1px rgba(160,130,94,.35)}
+/* letters scratched into the wax with a stylus: same colour as the wax; they read only by their lips, dark on the upper left and lit on the lower right (light from the top left, oblique), so they read pressed in */
+.console h3{font:400 25px "Architects Daughter",cursive;color:#2c2016;letter-spacing:.08em;text-transform:uppercase}
+.console b{font:400 24px "Architects Daughter",cursive;letter-spacing:.06em}
+.console .cell>span{font:400 20px "Architects Daughter",cursive;letter-spacing:.08em;text-transform:uppercase}
 .ai{color:#3a2a18}
 
 </style>
@@ -204,7 +205,7 @@ async function paint(s){
   drawQR(s); dressAll(s); await Promise.all(pending.splice(0)); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-stone',`url(${url(S.cornice(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
-  
+  document.querySelectorAll('.console .cell').forEach(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))n.nodeValue=n.nodeValue.replace(/u/g,'v').replace(/U/g,'V');});
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
   const desk=S.fresco(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); if(desk.glow) blobTex(document.body,'--tx-glow',desk.glow); await Promise.all(pending.splice(0)); await wait();
   { const c=swc('sw-desk'), g=c.getContext('2d'); g.drawImage(desk,0,0); g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,0,c.width,c.height); if(desk.glow) g.drawImage(desk.glow,0,0); }
@@ -213,7 +214,7 @@ async function paint(s){
   { const c=swc('sw-label'), g=c.getContext('2d'); g.fillStyle='#d8c08a'; g.fillRect(0,0,c.width,c.height);
     const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
     g.drawImage(S.mosaic(bw2,bh2,s+64,{scale:dpr,textW:70}),bx,by);
-    g.font=`400 ${Math.round(16*dpr)}px 'Marcellus SC',serif`.replace('DPR',dpr); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#1e1a16'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
+    g.font=`800 ${Math.round(18*dpr)}px 'Cinzel',serif`.replace('DPR',dpr); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#1e1a16'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
   { const c=swc('sw-morocco'), g=c.getContext('2d'); const m=Math.round(10*dpr);  g.drawImage(S.waxTablet(c.width-2*m,c.height-2*m,s+65,{scale:dpr}),m,m); }
   { const c=swc('sw-seal'), g=c.getContext('2d'); g.fillStyle='#d8c08a'; g.fillRect(0,0,c.width,c.height);
     g.drawImage(S.coin(30,32,s+66,{scale:dpr*2.5,on:true}),c.width/2-90*dpr,40*dpr); g.drawImage(S.coin(30,32,s+68,{scale:dpr*2.5,on:false}),c.width/2+15*dpr,40*dpr); }
