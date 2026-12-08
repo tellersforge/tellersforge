@@ -151,5 +151,54 @@
     if (opt.shadow !== false) { g.save(); g.shadowColor = 'rgba(40,26,10,0.45)'; g.shadowOffsetX = 1.3 * px / (g.__sc || 1) * (g.__sc || 1) / px * (g.__sc || 1); g.shadowOffsetY = 1.7 * (g.__sc || 1); g.shadowBlur = 2.2 * (g.__sc || 1); g.drawImage(oc, x0, y0, W / px, H / px); g.restore(); }
     else g.drawImage(oc, x0, y0, W / px, H / px);
   }
-  global.TFDecor = { dress, tube };
+
+  // ---------------------------------------------------------------------
+  // LAYERED SHAPES, painted per pixel (for curved, soft or folded things: a fan's pleats, petals, a gilt mask).
+  // shapes: bottom to top, each f(x, y) -> null (not here) or { c: [r,g,b], h: height in units, m: 'matte' | 'gold'
+  // | 'raw', sp: sheen 0..1, sx: sheen exponent }. The top shape at each pixel is lit from the top left with a normal
+  // taken from its own height field; 'gold' reflects the same simple room the tube uses; 'raw' keeps c as given.
+  // Each shape casts a tight contact shadow on what lies under it, feathered outward, and on the page.
+  // ---------------------------------------------------------------------
+  function layers(g, x0, y0, x1, y1, shapes, opt) {
+    opt = opt || {};
+    const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1, rot = Math.atan2(T.b, T.a), N = shapes.length;
+    const W = Math.ceil((x1 - x0) * px), H = Math.ceil((y1 - y0) * px);
+    const idx = new Int16Array(W * H).fill(-1), hb = new Float32Array(W * H), col = new Float32Array(W * H * 3), mt = new Uint8Array(W * H), spb = new Float32Array(W * H * 2);
+    const Lw = [-0.45, -0.6, 0.66], cr = Math.cos(-rot), sr = Math.sin(-rot), Lm = Math.hypot(...Lw);
+    const L = [(Lw[0] * cr - Lw[1] * sr) / Lm, (Lw[0] * sr + Lw[1] * cr) / Lm, Lw[2] / Lm], sd = Math.hypot(L[0], L[1]), SX = -L[0] / sd, SY = -L[1] / sd;
+    const top = (x, y) => { for (let i = N - 1; i >= 0; i--) if (shapes[i](x, y)) return i; return -1; };
+    const MT = { matte: 0, gold: 1, raw: 2 };
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const x = x0 + (X + 0.5) / px, y = y0 + (Y + 0.5) / px, p = Y * W + X;
+      for (let i = N - 1; i >= 0; i--) { const q = shapes[i](x, y); if (!q) continue;
+        idx[p] = i; hb[p] = q.h || 0; col[p * 3] = q.c[0]; col[p * 3 + 1] = q.c[1]; col[p * 3 + 2] = q.c[2]; mt[p] = MT[q.m || 'matte']; spb[p * 2] = q.sp == null ? 0.1 : q.sp; spb[p * 2 + 1] = q.sx || 10; break; }
+    }
+    const oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+    const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data, lift = opt.lift || 1;
+    const shade = (x, y, i, ks) => { let n = 0; for (const k of ks) { const j = top(x - SX * k * lift, y - SY * k * lift); if (j > i) n++; } return n / ks.length; };
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const p = Y * W + X, i = idx[p], x = x0 + (X + 0.5) / px, y = y0 + (Y + 0.5) / px, o = p * 4;
+      if (i < 0) { const a = 0.5 * shade(x, y, -1, [0.35, 0.7]) + 0.22 * shade(x, y, -1, [1.2, 1.8, 2.5]); if (a > 0) { dd[o] = 46; dd[o + 1] = 30; dd[o + 2] = 12; dd[o + 3] = Math.round(a * 255); } continue; }
+      const same = q => idx[q] === i ? hb[q] : hb[p];
+      const hx = (same(X < W - 1 ? p + 1 : p) - same(X > 0 ? p - 1 : p)) * 0.5 * px, hy = (same(Y < H - 1 ? p + W : p) - same(Y > 0 ? p - W : p)) * 0.5 * px;
+      const nl = Math.hypot(hx, hy, 1), nx = -hx / nl, ny = -hy / nl, nz = 1 / nl;
+      const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), hz = L[2] + 1, hm = Math.hypot(L[0], L[1], hz), hd = Math.max(0, (nx * L[0] + ny * L[1] + nz * hz) / hm);
+      const sh = 0.38 * shade(x, y, i, [0.3, 0.6]) + 0.16 * shade(x, y, i, [1.1, 1.7]);
+      let r0 = col[p * 3], g0 = col[p * 3 + 1], b0 = col[p * 3 + 2];
+      if (mt[p] === 0) { const k = 0.5 + 0.62 * dif, s2 = Math.pow(hd, spb[p * 2 + 1]) * spb[p * 2]; r0 = r0 * k + 255 * s2; g0 = g0 * k + 245 * s2; b0 = b0 * k + 225 * s2; }
+      else if (mt[p] === 1) {
+        // gilding on a mostly flat thing: a warm mid gold facing up, bright where it turns toward the light, deep
+        // where it turns away, a tight hot glint (a flat-facing tube room would read as dull brown here)
+        const tl = (nx * L[0] + ny * L[1]) / Math.max(1e-6, Math.hypot(L[0], L[1])) / Math.max(0.05, Math.hypot(nx, ny) + 0.05), tilt = Math.hypot(nx, ny);
+        const E = 0.36 + 0.42 * dif + 0.55 * Math.max(0, tl) * Math.min(1, tilt * 3) - 0.3 * Math.max(0, -tl) * Math.min(1, tilt * 3) + Math.pow(hd, 60) * 0.9;
+        r0 = r0 * E; g0 = g0 * E; b0 = b0 * E;
+      }
+      const k2 = 1 - sh; dd[o] = Math.min(255, r0 * k2); dd[o + 1] = Math.min(255, g0 * k2); dd[o + 2] = Math.min(255, b0 * k2); dd[o + 3] = 255;
+    }
+    // soften the outline: an edge pixel (a neighbour is bare page) takes part of the page's look
+    for (let Y = 1; Y < H - 1; Y++) for (let X = 1; X < W - 1; X++) { const p = Y * W + X; if (idx[p] < 0) continue; let n = 0; if (idx[p - 1] < 0) n++; if (idx[p + 1] < 0) n++; if (idx[p - W] < 0) n++; if (idx[p + W] < 0) n++; if (n) dd[p * 4 + 3] = 255 - n * 40; }
+    og.putImageData(im, 0, 0);
+    g.drawImage(oc, x0, y0, x1 - x0, y1 - y0);
+  }
+  global.TFDecor = { dress, tube, layers };
 })(window);
