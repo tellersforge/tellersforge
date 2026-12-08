@@ -180,6 +180,14 @@
     const edgeA = Fbm(Math.max(4, Math.round(cw / 14)), Math.max(3, Math.round(ch / 14)), 2, r), edgeB = Fbm(Math.max(6, Math.round(cw / 4)), Math.max(4, Math.round(ch / 4)), 2, r);
     const free = opt.textW == null ? 0 : (cw - opt.textW) / 2 - 4, rivets = opt.rivets || (free >= 12 ? [[5 + free * 0.45, ch / 2], [cw - 5 - free * 0.45, ch / 2]] : []);
     const tx0 = opt.textW == null ? cw : (cw - opt.textW) / 2, tx1 = cw - tx0;
+    const heads = rivets.map(() => {   // each rivet head beaten by hand: a few flat hammer faces, an uneven outline, a dent or two
+      const fac = [], nf = 5 + Math.floor(r() * 3);
+      for (let k = 0; k < nf; k++) { const a = k / nf * 6.283 + r() * 0.6, d = 0.45 + r() * 0.3, x = Math.cos(a) * d, y = Math.sin(a) * d, z = Math.sqrt(Math.max(0.05, 1 - x * x - y * y)) + r() * 0.2; fac.push({ x, y, nx: x * 0.9, ny: y * 0.9, nz: z, lit: 0.6 + r() * 0.4 }); }
+      fac.push({ x: (r() - 0.5) * 0.2, y: (r() - 0.5) * 0.2, nx: (r() - 0.5) * 0.3, ny: (r() - 0.5) * 0.3, nz: 1, lit: 1 });
+      const lob = [[2, r() * 6.3, 0.06 * r()], [3, r() * 6.3, 0.07 * r()], [5, r() * 6.3, 0.04 * r()]];
+      const dents = []; for (let k = 0, n = 1 + Math.floor(r() * 2); k < n; k++) dents.push({ x: (r() - 0.5) * 1.1, y: (r() - 0.5) * 1.1, r: 0.22 + r() * 0.2 });
+      return { fac, lob, dents };
+    });
     // hammer dents: shallow round hollows, fewer and gentler under the words
     const dents = [], nd = Math.round(cw * ch / 120);
     for (let k = 0; k < nd; k++) {
@@ -241,9 +249,16 @@
       // rivet heads are separate pieces of iron: painted on their own (own colour, own dome light, own glint), never
       // carrying the plate's dents, hairlines or sheen
       { const RR = opt.rivetR || 3.2;
-        for (const [rx, ry] of rivets) { const dx = px - rx, dy = py - ry, q = Math.hypot(dx, dy); if (q > RR) continue;
-          const nx = dx / RR, ny = dy / RR, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), L = clamp01((-nx - ny) * 0.55 + nz * 0.6);
-          const spec = Math.pow(clamp01(1 - Math.hypot(nx + 0.38, ny + 0.42) / 0.32), 2);
+        for (let ri = 0; ri < rivets.length; ri++) { const [rx, ry] = rivets[ri], hd = heads[ri], dx = px - rx, dy = py - ry, q = Math.hypot(dx, dy), an = Math.atan2(dy, dx);
+          const edgeR = RR * (1 + hd.lob.reduce((acc, [f, ph, am]) => acc + am * Math.sin(an * f + ph), 0));   // hammered head: not a true circle
+          if (q > edgeR) continue;
+          // beaten, faceted dome: each pixel takes the flat face of its nearest hammer blow, blended a little with the dome
+          let best = 1e9, fn = null; for (const fc of hd.fac) { const e = (dx / RR - fc.x) ** 2 + (dy / RR - fc.y) ** 2; if (e < best) { best = e; fn = fc; } }
+          const dnx = dx / edgeR, dny = dy / edgeR, dnz = Math.sqrt(Math.max(0, 1 - dnx * dnx - dny * dny));
+          let nx = lerp(dnx, fn.nx, 0.7), ny = lerp(dny, fn.ny, 0.7), nz = lerp(dnz, fn.nz, 0.7); const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+          let L = clamp01((-nx - ny) * 0.55 + nz * 0.6);
+          for (const dt of hd.dents) { const e = Math.hypot(dx / RR - dt.x, dy / RR - dt.y) / dt.r; if (e < 1) L *= 1 - 0.35 * (1 - e) * clamp01((dx / RR - dt.x + dy / RR - dt.y) * -2 + 0.5); }
+          const spec = 0.6 * fn.lit * Math.pow(clamp01((-nx - ny) * 0.7 + nz * 0.4 - 0.55) / 0.45, 2);
           const base = [46, 44, 46].map(v => v + pxNoise(X, Y, seed + 77) * 6);
           for (let q2 = 0; q2 < 3; q2++) col[q2] = (base[q2] * (0.45 + 1.05 * L) + spec * [150, 152, 158][q2]) / k;
           } }
