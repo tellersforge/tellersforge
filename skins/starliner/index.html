@@ -46,8 +46,13 @@ h1,h2,h3{font-family:"Titillium Web",system-ui,sans-serif;font-weight:700;margin
 .grp{position:relative;border:1.5px solid rgba(225,228,232,.82);padding:12px 14px;margin-top:14px}
 .grp+.grp{margin-top:12px}
 .face>.grp:first-child{margin-top:0}
+/* blinking dead lamps: the lit sprite fades in and out slowly and out of step (a bulb warms and cools, so no hard cut) */
+.blink{position:absolute;background:0 0/100% 100% no-repeat;pointer-events:none;animation:blinkS 1.6s infinite linear}
+@keyframes blinkS{0%,6%{opacity:1}12%,52%{opacity:0}58%,100%{opacity:1}}
+@keyframes blinkL{0%,30%{opacity:1}36%,58%{opacity:0}64%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.blink{animation:none}}
 /* dead (decorative) controls: lamps, toggles, levers, knobs and jewels that do nothing, like a dressed set panel */
-.deco{height:96px;padding:0;background:var(--tx-deco,none) 0 0/100% 100% no-repeat}
+.deco{height:96px;padding:0;position:relative;overflow:hidden;background:var(--tx-deco,none) 0 0/100% 100% no-repeat}
 
 /* status marks: square indicator lamps; lit green for On, a dark lens for Off */
 .led{display:inline-block;width:30px;height:32px;margin-right:2px;vertical-align:-12px;background:var(--tx-seal,none) 0 0/100% 100% no-repeat}
@@ -256,7 +261,11 @@ function dressAll(seed){
   });
   document.querySelectorAll('.deco').forEach((el,i)=>{
     const w=Math.round(el.clientWidth*dpr), h=Math.round(el.clientHeight*dpr); if(w<8||h<8)return;
-    blobTex(el,'--tx-deco',S.deco(w,h,seed*53+i*17,{scale:dpr}));
+    const dc=S.deco(w,h,seed*53+i*17,{scale:dpr}); blobTex(el,'--tx-deco',dc);
+    el.querySelectorAll('.blink').forEach(n=>n.remove());
+    for(const b of dc.blinks){ const n=document.createElement('i'); n.className='blink';
+      n.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background-image:url(${b.c.toDataURL()});animation-duration:${b.period.toFixed(2)}s;animation-delay:-${(b.phase*b.period).toFixed(2)}s;--duty:${b.duty}`;
+      n.style.animationName=b.duty>0.5?'blinkL':'blinkS'; el.appendChild(n); }
   });
   document.querySelectorAll('.led').forEach((el,i)=>{
     el.style.setProperty('--tx-seal',`url(${url(S.lamp(30,32,seed*41+i*7,{scale:dpr,on:el.classList.contains('on'),color:el.classList.contains('on')?'amber':'red'}),false)})`);
