@@ -48,32 +48,34 @@
     const cw = W / sc, ch = H / sc, ST = 26;                                   // stile / rail width
     const grain = Fbm(Math.max(20, Math.round(cw / 4)), Math.max(3, Math.round(ch / 300)), 3, r), fleck = Fbm(Math.max(20, Math.round(cw / 6)), Math.max(30, Math.round(ch / 14)), 2, r), tone = Fbm(Math.max(4, Math.round(cw / 150)), Math.max(4, Math.round(ch / 150)), 4, r);
     const grainH = Fbm(Math.max(3, Math.round(cw / 300)), Math.max(20, Math.round(ch / 4)), 3, r);
-    const rows = []; let y = -r() * 60;
-    while (y < ch) { const h = 240 + r() * 60, cells = []; let x = -r() * 80; while (x < cw) { const w = 110 + r() * 50; cells.push({ x, w, n: 3 + Math.floor(r() * 2), sharp: 0.6 + r() * 0.35, curl: 0.12 + r() * 0.06, ph: r() * 0.3 }); x += w; } rows.push({ y, h, cells }); y += h; }
-    // height map
+    // Joinery is made to a pattern: every panel the same size and every fold the same pitch (a fold is never
+    // stretched or squeezed to fit). The run of panels is centred on the wall; whatever is left over at
+    // the ends is taken up by a wider end stile, and at the bottom by a plain base rail, as a joiner would.
+    const pitch = 22, nF = 4, PW = nF * pitch + ST, PH = 268;                 // panel cell incl. one stile/rail width
+    const cols = Math.max(1, Math.floor((cw - ST) / PW)), x0 = (cw - cols * PW) / 2;
+    const top = Math.min(100, ch * 0.1), rowsN = Math.max(1, Math.floor((ch - top - ST) / PH)), y0 = top + ST / 2;   // the run starts below the header; a frieze rail above it, a base rail below
+    const curl = []; for (let k = 0; k < cols * rowsN; k++) curl.push({ curl: 0.1 + r() * 0.03, ph: 0, sharp: 0.7 + r() * 0.1 });
     const hgt = new Float32Array(W * H), kind = new Uint8Array(W * H);
-    let ri = 0;
     for (let Y = 0; Y < H; Y++) {
-      const py = (Y + 0.5) / sc; while (ri < rows.length - 1 && py >= rows[ri].y + rows[ri].h) ri++;
-      const row = rows[ri], ly = py - row.y; let ci = 0;
+      const py = (Y + 0.5) / sc, ry = Math.floor((py - y0) / PH), ly = py - y0 - ry * PH;
       for (let X = 0; X < W; X++) {
-        const k = Y * W + X, px = (X + 0.5) / sc;
-        while (ci < row.cells.length - 1 && px >= row.cells[ci].x + row.cells[ci].w) ci++;
-        const cell = row.cells[ci], lx = px - cell.x;
-        const ex = Math.min(lx, cell.w - lx), ey = Math.min(ly, row.h - ly), e = Math.min(ex, ey);
-        if (e < ST / 2) {
-          // frame: stile or rail, with a moulded ovolo at its inner edge
-          const t = e / (ST / 2);
+        const k = Y * W + X, px = (X + 0.5) / sc, cx = Math.floor((px - x0) / PW), lx = px - x0 - cx * PW;
+        const inGrid = cx >= 0 && cx < cols && ry >= 0 && ry < rowsN;
+        // inside a cell the panel sits from ST/2 .. PW-ST/2 (half a stile on each side, so neighbours share a full stile)
+        const ex = inGrid ? Math.min(lx, PW - lx) : -1, ey = inGrid ? Math.min(ly, PH - ly) : -1;
+        if (!inGrid || Math.min(ex, ey) < ST / 2) {
+          // frame: stile, rail, wide end stile or base rail; the moulded ovolo runs only round the panel openings
+          if (!inGrid) { hgt[k] = 10.6; kind[k] = 1; continue; }             // end stile / base rail: plain, flush with the frame face
+          const t = Math.min(ex, ey) / (ST / 2);
           hgt[k] = 10 + Math.sin(t * Math.PI) * 1.5 - sstep(0.75, 1, t) * 3; kind[k] = ex < ey ? 1 : 2;
         } else {
-          // linenfold panel: folds across, curled ends top and bottom
-          const pw = cell.w - ST, ph2 = row.h - ST, u = (lx - ST / 2) / pw, v = (ly - ST / 2) / ph2;
-          const f = (u * cell.n + cell.ph) % 1, fold = Math.pow(Math.abs(Math.sin(f * Math.PI)), cell.sharp);
-          const endT = Math.min(v, 1 - v), cut = cell.curl * (0.6 + 0.4 * Math.abs(Math.cos(f * Math.PI)));   // the fold ends curve, deeper on the ridges
+          const c = curl[ry * cols + cx], pw = PW - ST, ph2 = PH - ST, u = (lx - ST / 2) / pw, v = (ly - ST / 2) / ph2;
+          const f = ((lx - ST / 2) / pitch + c.ph) % 1, fold = Math.pow(Math.abs(Math.sin(f * Math.PI)), c.sharp);
+          const endT = Math.min(v, 1 - v), cut = c.curl * (0.6 + 0.4 * Math.abs(Math.cos(f * Math.PI)));
           let hh = 4 + fold * 11;
           if (endT < cut) hh = lerp(1.5, hh, sstep(cut * 0.55, cut, endT));
           const sunk = Math.min(ex, ey) - ST / 2; hh -= sstep(4, 0, sunk) * 2;
-          hgt[k] = hh; kind[k] = 0;
+          hgt[k] = hh; kind[k] = 0; void u;
         }
       }
     }
@@ -103,6 +105,16 @@
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc, grain = Fbm(Math.max(3, Math.round(cw / 300)), Math.max(10, Math.round(ch / 4)), 3, r), fleck = Fbm(Math.max(10, Math.round(cw / 14)), Math.max(10, Math.round(ch / 6)), 2, r), tone = Fbm(4, 2, 3, r);
     const crinkle = Fbm(Math.max(20, Math.round(cw / 3)), Math.max(10, Math.round(ch / 3)), 3, r, 0.6), span = 150 + r() * 40, drop = 12, top0 = ch - 22;
+    const pebble = Fbm(Math.max(40, Math.round(cw / 1.6)), Math.max(8, Math.round(ch / 1.6)), 2, r), drapeN = Fbm(Math.max(8, Math.round(cw / 30)), 3, 3, r);
+    const hemW = px => (drapeN(px / cw, 0.7) - 0.5) * 3;
+    const crepeH = (px, py) => {
+      const s = (px % span) / span, sag = Math.sin(s * Math.PI) * drop, topE = top0 - 4 - sag * 0.15, bot = top0 + 8 + sag;
+      const dep = clamp01((py - topE) / (bot - topE));
+      // folds fan from the pins (s = 0 and 1) and open toward the hem; each span has its own fold count
+      const q = (s - 0.5) / (0.3 + 0.7 * dep), nf = 5 + Math.floor((Math.floor(px / span) * 7 + seed) % 3);
+      const folds = 0.5 + 0.5 * Math.sin(q * nf * Math.PI + (drapeN(px / cw, dep) - 0.5) * 2.5);
+      return folds * 0.75 + pebble(px / cw, py / ch) * 0.45;
+    };
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
       let col = oakColour(grain(u, v), fleck(u, v), tone(u, v), X, Y, seed);
@@ -110,13 +122,21 @@
       const t = py / ch; let k = 1;
       if (t < 0.12) k = 1.35 - t * 2; else if (t < 0.16) k = 0.6; else if (t < 0.5) k = 0.75 + 0.35 * Math.sin((t - 0.16) / 0.34 * Math.PI); else if (t < 0.55) k = 0.5; else if (t < 0.66) k = 0.7 + 0.6 * Math.sin((t - 0.55) / 0.11 * Math.PI) * (t < 0.6 ? 1 : 0.5); else k = 0.85;
       col = col.map(q => q * k);
-      // crepe swag along the foot: scallops pinned every span
-      const s = (px % span) / span, sag = Math.sin(s * Math.PI) * drop, bottom = top0 + 6 + sag + (pxNoise(Math.floor(px), 3, seed) * 0.6);
-      if (py > top0 - sag * 0.2 && py < bottom) {
-        const cr = crinkle(u, v), fold = Math.sin(px * 0.35 + cr * 6 + sag * 0.3) * 0.5 + 0.5;
-        col = [18, 16, 18].map(q => q * (0.8 + fold * 0.5 + (cr - 0.5) * 0.6) + pxNoise(X, Y, seed + 1) * 3);
-        if (bottom - py < 1.5) col = col.map(q => q * 0.6);
-      } else if (py >= bottom && py < bottom + 4) col = col.map(q => q * (0.55 + 0.45 * (py - bottom) / 4));   // its shadow
+      // crepe swag along the foot, pinned every span. Two scales of texture:
+      //  - the drape: soft folds that fan out from each pin and open toward the sagging hem;
+      //  - the crepe itself: a fine, pebbly crinkle (hard-twist silk), matte, its peaks a dull grey.
+      // Both go into one height map, lit from the top left; nothing is drawn as an outline.
+      const s = (px % span) / span, sag = Math.sin(s * Math.PI) * drop, topE = top0 - 4 - sag * 0.15, bottom = top0 + 8 + sag + hemW(px);
+      if (py > topE && py < bottom) {
+        const hL = crepeH(px - 0.5 / sc, py - 0.5 / sc), hR = crepeH(px + 0.5 / sc, py + 0.5 / sc), h0 = crepeH(px, py);
+        const lit = (hR - hL) * 1.6 * sc;                                      // >0 where the cloth faces the top left
+        const depth = (py - topE) / (bottom - topE);
+        let L = 0.75 + Math.max(-0.5, Math.min(0.7, lit)) + (h0 - 0.5) * 0.35;
+        L *= 0.85 + 0.15 * Math.sin(depth * Math.PI);                          // the swag rounds forward in the middle
+        col = [22, 20, 23].map(q => q * L + pxNoise(X, Y, seed + 1) * 2);
+        if (bottom - py < 1.2) col = col.map(q => q * 0.7);                    // the hem turns under
+        if (py - topE < 1.5) col = col.map(q => q * 0.6);
+      } else if (py >= bottom && py < bottom + 5) col = col.map(q => q * (0.5 + 0.5 * (py - bottom) / 5));   // its shadow on the wood
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
