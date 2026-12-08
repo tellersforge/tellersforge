@@ -167,5 +167,5 @@
     }
   }
 
-  global.TFOfficeDecor = { items: ITEMS, strew, repeat: 'clip', repeatN: [3, 5], rare: [], prefer: { ashtray: { page: 0, x0: 0.7, x1: 0.82, y0: 0.24, y1: 0.38, ang: 0.6 }, lens: { page: 1, x0: 0.45, x1: 0.55, y0: 0.02, y1: 0.12, ang: 0.08 }, photo: { page: 1, x0: 0.84, x1: 0.95, y0: 0.01, y1: 0.1, ang: 0.2 }, key: { page: 0, x0: 0.76, x1: 0.92, y0: 0.54, y1: 0.64, ang: 0.3 }, revolver: { page: 2, x0: 0.55, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.3 }, pen: { page: 1, x0: 0.6, x1: 0.97, y0: 0.45, y1: 0.58, ang: 0.3 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
+  global.TFOfficeDecor = { items: ITEMS, strew, repeat: 'clip', repeatN: [3, 5], rare: ['revolver'], prefer: { ashtray: { page: 0, x0: 0.7, x1: 0.82, y0: 0.24, y1: 0.38, ang: 0.6 }, lens: { page: 1, x0: 0.45, x1: 0.55, y0: 0.02, y1: 0.12, ang: 0.08 }, photo: { page: 1, x0: 0.84, x1: 0.95, y0: 0.01, y1: 0.1, ang: 0.2 }, key: { page: 0, x0: 0.76, x1: 0.92, y0: 0.54, y1: 0.64, ang: 0.3 }, revolver: { page: 2, x0: 0.55, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.3 }, pen: { page: 1, x0: 0.6, x1: 0.97, y0: 0.45, y1: 0.58, ang: 0.3 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
