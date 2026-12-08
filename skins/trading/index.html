@@ -179,6 +179,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 <script src="../lib/textures.js"></script>
 <script src="../imperial/imperial.js"></script>
 <script src="trading.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, X = window.TFImp, TR = window.TFTrade;
@@ -258,6 +260,7 @@ async function paint(s){
     [[0,'#fdeaa0'],[.16,'#f9d878'],[.3,'#c29037'],[.46,'#8b6424'],[.6,'#9f722b'],[.72,'#ca983d'],[.84,'#f7da7e'],[1,'#f8c661']].forEach(([o,c])=>gg.addColorStop(o,c));
     g.fillStyle=gg; g.fillText('Accept',bx+bw2/2,ty); }
   { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr,base:'#4a3020',crease:'#36231a',leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.75,feather:1.5}}),0,0); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFTradingDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});

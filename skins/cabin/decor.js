@@ -70,72 +70,7 @@
     g.restore();
     prof(); g.lineWidth = 0.25; g.strokeStyle = 'rgba(29,20,8,0.5)'; g.stroke();
   }
-  // ---------------------------------------------------------------------
-  // SWEPT TUBE, painted per pixel (Danny 2026-12-08: the pistol's wood read flat, its steel as plastic, its brass as
-  // flat yellow). A part is a spine (a list of points) with a radius along it; each pixel finds its nearest spot on
-  // the spine, so it knows how far along it is and where across the rounded section it sits; from that a normal.
-  //  walnut: grain lines running along the spine, bent by noise, pores, darker heartwood streaks, an oiled satin
-  //    sheen, darker toward the edges of the rounded section;
-  //  steel / brass: a metal is mostly what it reflects, so the reflected direction samples a simple room (bright
-  //    sky band above a hard horizon, dark floor), tinted by the metal; fine polishing lines along the spine; brass
-  //    gets warm tarnish in patches. Lit from the top left like everything else.
-  // ---------------------------------------------------------------------
-  function tube(g, pts, radAt, mat, r, opt) {
-    opt = opt || {};
-    const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1, rot = Math.atan2(T.b, T.a);
-    const n = pts.length, cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    const len = cum[n - 1]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    pts.forEach((p, i) => { const rr = radAt(cum[i] / len) + 1; x0 = Math.min(x0, p[0] - rr); y0 = Math.min(y0, p[1] - rr); x1 = Math.max(x1, p[0] + rr); y1 = Math.max(y1, p[1] + rr); });
-    const W = Math.ceil((x1 - x0) * px), H = Math.ceil((y1 - y0) * px), oc = document.createElement('canvas'); oc.width = W; oc.height = H;
-    const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data;
-    // light in the part's own frame (the item may be turned on the page)
-    const Lw = [-0.45, -0.6, 0.66], c = Math.cos(-rot), sn = Math.sin(-rot), Lm = Math.hypot(...Lw), L = [(Lw[0] * c - Lw[1] * sn) / Lm, (Lw[0] * sn + Lw[1] * c) / Lm, Lw[2] / Lm];
-    const hs = (i, j) => { let q = Math.imul(i * 374761393 + j * 668265263 + 977, 1274126177); q ^= q >>> 13; q = Math.imul(q, 1103515245); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
-    const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); return (hs(i, j) * (1 - ux) + hs(i + 1, j) * ux) * (1 - uy) + (hs(i, j + 1) * (1 - ux) + hs(i + 1, j + 1) * ux) * uy; };
-    const off = r() * 500, flat = opt.flat || 0;
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const x = x0 + (X + 0.5) / px, y = y0 + (Y + 0.5) / px;
-      let best = 1e9, bi = 0, bt = 0;
-      for (let i = 0; i < n - 1; i++) { const ax = pts[i][0], ay = pts[i][1], bx = pts[i + 1][0] - ax, by = pts[i + 1][1] - ay, l2 = bx * bx + by * by || 1e-6; let t = ((x - ax) * bx + (y - ay) * by) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = x - ax - bx * t, dy = y - ay - by * t, d = dx * dx + dy * dy; if (d < best) { best = d; bi = i; bt = t; } }
-      const ax = pts[bi][0], ay = pts[bi][1], bx = pts[bi + 1][0] - ax, by = pts[bi + 1][1] - ay, bl = Math.hypot(bx, by) || 1e-6, tx = bx / bl, ty = by / bl;
-      const s = (cum[bi] + bt * bl) / len, R = radAt(s), dx = x - ax - bx * bt, dy = y - ay - by * bt, side = dx * -ty + dy * tx, ad = Math.abs(side);
-      // ends are rounded (a hemisphere), so a part never stops in a square cut
-      const endCap = (bi === 0 && bt === 0) || (bi === n - 2 && bt === 1), rd = Math.hypot(dx, dy);
-      if (endCap ? rd > R : ad > R) continue;
-      const aa = Math.min(1, (R - (endCap ? rd : ad)) * px), u = side / R;
-      let nx, ny, nz;
-      if (endCap) { nx = dx / R; ny = dy / R; nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * (1 - flat) + flat; }
-      else { const w = Math.sqrt(Math.max(0, 1 - u * u)) * (1 - flat) + flat; nx = -ty * u; ny = tx * u; nz = w; }
-      { const m = Math.hypot(nx, ny, nz); nx /= m; ny /= m; nz /= m; }
-      const along = s * len, dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-      let cr, cg, cb;
-      if (mat === 'walnut') {
-        const wob = (vn(along * 0.25 + off, u * 2) - 0.5) * 2.2 + (vn(along * 0.08 + off, 3) - 0.5) * 3;
-        const gl = Math.abs(Math.sin((u * 3.2 + wob) * Math.PI)), line = Math.pow(1 - gl, 6), streak = vn(along * 0.05 + off, u * 1.5 + 9);
-        const pore = hs(Math.floor(along * 3), Math.floor((u + 1) * R * 3)) < 0.06 ? 0.75 : 1;
-        let k = (0.95 - 0.42 * line) * (0.75 + 0.45 * streak) * pore;
-        cr = 112 * k; cg = 66 * k; cb = 34 * k;
-        const hz = L[2] + 1, hm = Math.hypot(L[0], L[1], hz), sp = Math.pow(Math.max(0, (nx * L[0] + ny * L[1] + nz * hz) / hm), 22) * 0.32;
-        const sh2 = 0.42 + 0.75 * dif; cr = cr * sh2 + 255 * sp; cg = cg * sh2 + 230 * sp; cb = cb * sh2 + 190 * sp;
-      } else {
-        // reflected view direction; the room: a bright sky band above, a hard horizon, a dark warm floor
-        const ry = 2 * nz * ny, rz = 2 * nz * nz - 1, rx = 2 * nz * nx, lit = -(rx * L[0] + ry * L[1]) * 0.5 + 0.5;
-        const hor = ry + 0.15 * rz;
-        let E = hor < -0.25 ? 1.15 - 0.45 * Math.min(1, (-hor - 0.25) / 0.6) : hor < -0.15 ? 1.15 - (hor + 0.25) / 0.1 * 1.0 : 0.15 + 0.2 * Math.max(0, Math.min(1, hor * 1.5)) * (hor > 0.55 ? 0.4 : 1);
-        E = E * (0.55 + 0.65 * lit) + 0.04;
-        const hz = L[2] + 1, hm = Math.hypot(L[0], L[1], hz); E += Math.pow(Math.max(0, (nx * L[0] + ny * L[1] + nz * hz) / hm), 60) * 0.9;   // the sun's own hot glint
-        const tint = mat === 'brass' ? [255, 214, 136] : [196, 204, 214], tar = mat === 'brass' ? Math.max(0, vn(along * 0.3 + off, u * 2 + 4) - 0.45) * 1.4 : 0;
-        const brush = 0.94 + 0.06 * hs(Math.floor(along * 0.5), Math.floor((u + 1) * R * px * 0.9));
-        cr = tint[0] * E * brush; cg = tint[1] * E * brush; cb = tint[2] * E * brush;
-        if (tar > 0) { cr = cr * (1 - tar * 0.5) + 120 * tar * 0.5; cg = cg * (1 - tar * 0.5) + 96 * tar * 0.5; cb = cb * (1 - tar * 0.5) + 52 * tar * 0.5; }
-        const edge = 1 - 0.4 * Math.pow(Math.abs(u), 6); cr *= edge; cg *= edge; cb *= edge;
-      }
-      const o = (Y * W + X) * 4; dd[o] = Math.min(255, cr); dd[o + 1] = Math.min(255, cg); dd[o + 2] = Math.min(255, cb); dd[o + 3] = 255 * aa;
-    }
-    og.putImageData(im, 0, 0);
-    if (opt.shadow !== false) { g.save(); g.shadowColor = 'rgba(40,26,10,0.45)'; g.shadowOffsetX = 1.3 * px / (g.__sc || 1) * (g.__sc || 1) / px * (g.__sc || 1); g.shadowOffsetY = 1.7 * (g.__sc || 1); g.shadowBlur = 2.2 * (g.__sc || 1); g.drawImage(oc, x0, y0, W / px, H / px); g.restore(); }
-    else g.drawImage(oc, x0, y0, W / px, H / px);
-  }
+  const tube = (...a) => global.TFDecor.tube(...a);   // the swept-tube painter lives in skins/lib/decor.js
   function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
   function paint(g, kind, r) {
     const sc = g.__sc || 1;
