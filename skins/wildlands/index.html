@@ -179,6 +179,8 @@ input.find:focus{outline:none;border-bottom-color:var(--rust)}
 
 <script src="../lib/textures.js"></script>
 <script src="wildlands.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, X = window.TFWild;
@@ -279,6 +281,8 @@ async function paint(s){
   // paint the wall at the screen's real resolution (window size x pixel ratio), so it is never stretched
   const dpr=window.devicePixelRatio||1, W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
   const wall=X.barnBoards(W,H,s+3,{scale:dpr}); root.setProperty('--tx-wall',`url(${url(wall,true)})`); fit(wall,'sw-wall');
+  // salvage lying on the cards (Danny: every skin gets decor that fits its setting)
+  await document.fonts.ready; TFDecor.dress([...document.querySelectorAll('.app .paper')], s, TFWildDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
