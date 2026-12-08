@@ -27,11 +27,15 @@
       for (let q = 0; q < n; q++) {
         g.save(); g.translate((r() - 0.5) * 10, (q - (n - 1) / 2) * 7 + (r() - 0.5) * 2); g.rotate((r() - 0.5) * 0.9);
         const L = 14 + r() * 4, w = 2.6;
-        sh(); g.fillStyle = lin(-w, w, '#f4dc94', '#c49a44', '#6a4e1a'); g.beginPath(); g.roundRect(-L / 2, -w, L, w * 2, 0.8); g.fill(); nosh();
-        g.fillStyle = lin(-w - 0.5, w + 0.5, '#e6c47a', '#a8802e', '#5a4014'); g.fillRect(-L / 2 - 1, -w - 0.5, 1.6, w * 2 + 1);
+        // the Tavern Table brass: muted brass colour, a sharp sheen (bright band, hard drop to dark, soft rise) and fine brushed hairlines
+        const bg = g.createLinearGradient(0, -w, 0, w);
+        [[0, '#6e5418'], [0.1, '#e8d496'], [0.24, '#d6bc6c'], [0.4, '#a8873a'], [0.47, '#4e3a10'], [0.7, '#7a5e22'], [0.92, '#a88a40'], [1, '#5a4414']].forEach(([o, c]) => bg.addColorStop(o, c));
+        sh(); g.fillStyle = bg; g.beginPath(); g.roundRect(-L / 2, -w, L, w * 2, 0.8); g.fill(); nosh();
+        g.lineWidth = 0.18; for (let h = 0; h < 9; h++) { const yy = -w + 0.3 + r() * (w * 2 - 0.6), x0 = -L / 2 + r() * L * 0.5; g.strokeStyle = r() < 0.5 ? 'rgba(255,240,200,0.35)' : 'rgba(40,26,4,0.35)'; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 + 2 + r() * L * 0.5, yy); g.stroke(); }
+        g.fillStyle = lin(-w - 0.5, w + 0.5, '#dcc57e', '#8e6e2a', '#4a3810'); g.fillRect(-L / 2 - 1, -w - 0.5, 1.6, w * 2 + 1);
         g.fillStyle = 'rgba(60,40,12,0.5)'; g.fillRect(-L / 2 + 0.8, -w, 0.6, w * 2);
         g.fillStyle = '#2a1e10'; g.beginPath(); g.ellipse(L / 2, 0, 0.9, w * 0.8, 0, 0, 7); g.fill();
-        g.fillStyle = 'rgba(80,90,60,0.35)'; g.beginPath(); g.ellipse(-L / 6 + r() * 4, w * 0.3, 2, 1, 0, 0, 7); g.fill();
+        g.fillStyle = 'rgba(60,64,40,0.4)'; g.beginPath(); g.ellipse(-L / 6 + r() * 4, w * 0.45, 2.2, 0.9, 0, 0, 7); g.fill();
         g.restore();
       }
     } else if (kind === 'dogtag') {
@@ -75,7 +79,8 @@
     } else if (kind === 'compass') {
       // a brass pocket compass: a round case with a ring at the top, a domed glass, a cream dial with N mark and a red-and-white needle
       sh(); g.strokeStyle = '#a07a2e'; g.lineWidth = 2; g.beginPath(); g.arc(-16, 0, 3.6, 0, 7); g.stroke(); nosh();
-      sh(); g.fillStyle = rad(0, 0, 14, '#f4d88a', '#b48a36', '#5e4214'); g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); nosh();
+      sh(); { const cg = g.createLinearGradient(-10, -10, 10, 10); [[0, '#e8d496'], [0.3, '#c9ac5c'], [0.46, '#8a6a22'], [0.52, '#4e3a10'], [0.8, '#7a5e22'], [1, '#a88a40']].forEach(([o, c]) => cg.addColorStop(o, c)); g.fillStyle = cg; } g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); nosh();
+      g.lineWidth = 0.18; for (let h = 0; h < 40; h++) { const a = r() * 6.283, rr = 10.6 + r() * 2.2; g.strokeStyle = r() < 0.5 ? 'rgba(255,240,200,0.3)' : 'rgba(40,26,4,0.3)'; g.beginPath(); g.arc(0, 0, rr, a, a + 0.3 + r() * 0.5); g.stroke(); }
       g.fillStyle = '#efe6cc'; g.beginPath(); g.arc(0, 0, 10.2, 0, 7); g.fill();
       g.strokeStyle = 'rgba(40,30,20,0.6)'; g.lineWidth = 0.5; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, l = k % 4 === 0 ? 2.4 : 1.2; g.beginPath(); g.moveTo(Math.cos(a) * 9.6, Math.sin(a) * 9.6); g.lineTo(Math.cos(a) * (9.6 - l), Math.sin(a) * (9.6 - l)); g.stroke(); }
       g.fillStyle = '#3a2a18'; g.font = 'bold 4px sans-serif'; g.textAlign = 'center'; g.fillText('N', -5.4, 1.4);
@@ -90,7 +95,7 @@
       sh(); g.fillStyle = rad(-5, 0, 7, '#b4aea4', '#7a706a', '#3e3632'); hexp(-5, 0, 6.6); g.fill(); nosh();
       speck(-11, 1, -5, 5, 10, 'rgba(140,70,30,0.45)', 0.9);
       g.fillStyle = '#2a2420'; g.beginPath(); g.arc(-5, 0, 2.8, 0, 7); g.fill(); g.strokeStyle = 'rgba(200,196,190,0.6)'; g.lineWidth = 0.5; g.beginPath(); g.arc(-5, 0, 2.8, 0.2, 3.1); g.stroke();
-      sh(); g.fillStyle = rad(9, 1, 6, '#d4d2cc', '#9a968e', '#5a5650'); g.beginPath(); g.arc(9, 1, 5.6, 0, 7); g.arc(9, 1, 2.4, 0, 7, true); g.fill(); nosh();
+      sh(); g.fillStyle = rad(9, 1, 6, '#d4d2cc', '#9a968e', '#5a5650'); g.beginPath(); g.arc(9, 1, 5.6, 0, Math.PI * 2); g.moveTo(11.4, 1); g.arc(9, 1, 2.4, 0, Math.PI * 2); g.fill('evenodd'); nosh();
     } else if (kind === 'hook') {
       // a steel fish hook with a barb, tied to a short curl of fishing line
       g.strokeStyle = 'rgba(230,230,220,0.75)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-6, 0); g.bezierCurveTo(-14, -8, -22, 6, -14, 6); g.bezierCurveTo(-8, 6, -18, -4, -23, -2); g.stroke();
