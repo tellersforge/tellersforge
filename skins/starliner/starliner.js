@@ -1,15 +1,13 @@
-/* Teller's Forge skin textures: "Star Liner" (space opera).
- * Mood only (the big space-opera films and games); nothing is copied from
- * them. The private lounge of a noble house's star liner: clean, costly,
- * engineered. Carbon-fibre wall panels under clear coat, a heat-tinted
- * titanium header band, matte white ceramic panels, anodized cobalt keys
- * with diamond-cut edges, a smoked glass plate lit along its edge, and
- * glowing crystals for status.
+/* Teller's Forge skin textures: "Star Liner" (space opera, galactic empire).
+ * Mood only (the big space-opera films); no look, names, symbols, lettering
+ * or art is copied from them. The bridge of a capital warship: grey steel
+ * wall panels with recessed light strips, a glossy dark deck band, satin
+ * grey steel console panels, chunky square keys, black readout displays and
+ * square indicator lamps.
  * Uses ../lib/textures.js. See SOURCES.md.
  * Every painter takes real screen pixels (W, H) plus opt.scale
- * (devicePixelRatio); light from the top left; no visible repeats beyond
- * what the material itself has (a weave is a repeat by nature, so tone,
- * resin and sheen vary across it).
+ * (devicePixelRatio); light from the top left; no visible repeating tiles:
+ * panel sizes, tones and fittings are rolled per panel.
  */
 (function (global) {
   'use strict';
@@ -21,160 +19,93 @@
   const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   const pxNoise = (X, Y, s) => { let n = Math.imul(X, 0x27d4eb2d) ^ Math.imul(Y + 0x9e37, 0x165667b1) ^ s; n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296 - 0.5; };
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  // signed distance to a box with chamfered (cut) corners; positive inside
+  const chamferBox = (px, py, w, h, ch) => Math.min(px, py, w - px, h - py, (Math.min(px, w - px) + Math.min(py, h - py) - ch) * 0.7071);
 
   // ---------------------------------------------------------------------
-  // 1. CARBON-FIBRE WALL (whole screen). 2/2 twill: each tow (a flat
-  //    bundle of fibres) passes over two and under two, so the visible tows
-  //    step diagonally. Fibres are glossy along their length and dull
-  //    across, so tows running one way catch the light and the crossing
-  //    tows stay dark: the familiar shimmer. Each tow is slightly rounded,
-  //    darker at its edges where it dives under; a fine streak runs along
-  //    each fibre. Over it all a clear-coat with a broad soft glare.
-  //    Panels are separated by thin recessed seams.
+  // 1. STEEL WALL PANELS (whole screen). The wall is built in courses of
+  //    pressed steel panels. Each course has its own height and each panel
+  //    its own width, tone and fittings, so nothing repeats. Panels are
+  //    satin painted grey with a soft brushed grain, a lit top-left bevel
+  //    and a dark lower-right bevel, set apart by dark recessed seams. Some
+  //    courses are light strips: a recessed slot behind a frosted cover,
+  //    glowing cool white, its light spilling onto the panels beside it.
+  //    Some panels carry a vent grille (a row of slots) or a raised plate.
   // ---------------------------------------------------------------------
-  function carbon(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, tow: 7, panelW: 560, panelH: 380 }, opt || {});
-    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, P = opt.tow;
-    const tone = Fbm(Math.max(4, Math.round(cw / 200)), Math.max(4, Math.round(ch / 200)), 4, r), resin = Fbm(Math.max(10, Math.round(cw / 40)), Math.max(10, Math.round(ch / 40)), 3, r);
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      const ti = Math.floor(px / P), tj = Math.floor(py / P), fx = px / P - ti, fy = py / P - tj;
-      const ph = (((ti + tj) % 4) + 4) % 4, warpUp = ph < 2;              // 2/2 twill: which tow is on top here
-      // a float spans two cells: 'along' runs 0..1 over the whole float, so the tow dives under only at its ends
-      const across = warpUp ? fx : fy, along = warpUp ? (ph + fy) / 2 : (ph - 2 + fx) / 2;
-      const round = Math.sin(Math.PI * across);                           // tow rounded, dark where it dives under
-      const dive = sstep(0, 0.12, along) * sstep(1, 0.88, along);
-      // anisotropic sheen: vertical tows (warp) lit by the light from the top left more than horizontal ones
-      const sheen = warpUp ? 1 : 0.42;
-      const fibre = pxNoise(warpUp ? X : 0, warpUp ? 0 : Y, seed + (warpUp ? 1 : 2)) * 0.12 + pxNoise(X, Y, seed + 3) * 0.04;
-      let k = (0.35 + 0.65 * round * (0.6 + 0.4 * dive)) * sheen * (1 + fibre);
-      k *= 0.85 + 0.3 * tone(u, v) + (resin(u, v) - 0.5) * 0.1;
-      let val = 16 + 96 * k;
-      // clear coat glare, broad and soft, from the top left
-      const glare = Math.exp(-Math.pow((u * 0.65 + v * 0.35 - 0.3) / 0.3, 2)) * 26;
-      val += glare;
-      let col = [val, val * 1.01, val * 1.05];
-      // panel seams: a recessed dark line with a lit lower-right lip
-      const ox = ((px % opt.panelW) + opt.panelW) % opt.panelW, oy = ((py % opt.panelH) + opt.panelH) % opt.panelH;
-      const sd = Math.min(ox, oy);
-      if (sd < 1.2) col = col.map(x => x * 0.25); else if (sd < 2.2) col = col.map(x => x * 1.25);
-      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
-    return c;
-  }
-
-  // ---------------------------------------------------------------------
-  // 2. HEAT-TINTED TITANIUM BAND (header, its own size). Brushed titanium
-  //    whose surface oxide grew in the heat of a weld or an engine run: the
-  //    oxide's thickness sets its colour by thin-film interference, running
-  //    straw, gold, bronze, purple, blue, then pale again. The tint wanders
-  //    along the band in soft patches. Fine horizontal brushing on top.
-  // ---------------------------------------------------------------------
-  const TEMPER = [[176, 178, 182], [196, 176, 120], [188, 140, 70], [150, 88, 72], [104, 70, 128], [58, 92, 168], [96, 150, 196], [176, 178, 182]];
-  function temper(t) { t = clamp01(t) * (TEMPER.length - 1); const i = Math.min(TEMPER.length - 2, Math.floor(t)); return mix(TEMPER[i], TEMPER[i + 1], t - i); }
-  function titanium(W, H, seed, opt) {
+  function wall(W, H, seed, opt) {
     opt = Object.assign({ scale: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, heat = Fbm(Math.max(4, Math.round(cw / 180)), 3, 4, r), heat2 = Fbm(Math.max(8, Math.round(cw / 40)), 4, 2, r);
-    // one or two hot spots (where a weld ran); the oxide bands lie round them in rough ellipses
-    const spots = [[r() * 0.5 + 0.25, 0.4 + r() * 0.2, 0.09 + r() * 0.05]]; if (r() < 0.7) spots.push([spots[0][0] > 0.5 ? r() * 0.2 + 0.05 : r() * 0.2 + 0.75, 0.5, 0.05 + r() * 0.03]);
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      let t = 0;                                                         // oxide thickness: thickest at the hot spot
-      for (const [hx, hy, sp] of spots) { const dd = Math.hypot((u - hx) / sp, (v - hy) * ch / cw / sp * 6) + (heat(u, v) - 0.5) * 0.9 + (heat2(u, v) - 0.5) * 0.15; t = Math.max(t, clamp01(1 - dd * 0.32)); }
-      let col = temper(t);
-      const brush = pxNoise(0, Y, seed + 5) * 0.1 + pxNoise(Math.floor(X / (3 * sc)), Y, seed + 6) * 0.05;
-      const shade = 0.82 + 0.25 * (1 - v) + brush;
-      if (py < 1.5) col = col.map(x => x * 1.3); else if (py > ch - 2) col = col.map(x => x * 0.45);
-      d[i] = col[0] * shade; d[i + 1] = col[1] * shade; d[i + 2] = col[2] * shade; d[i + 3] = 255;
+    const cw = W / sc, ch = H / sc, grime = Fbm(Math.max(4, Math.round(cw / 220)), Math.max(4, Math.round(ch / 220)), 4, r);
+    // courses: [y0, y1, kind, panels]
+    const rows = []; let y = -r() * 60;
+    while (y < ch) {
+      const light = rows.length > 0 && rows[rows.length - 1].kind !== 'light' && r() < 0.4;
+      const hgt = light ? 18 : 90 + r() * 150, row = { y0: y, y1: y + hgt, kind: light ? 'light' : 'panel', panels: [] };
+      if (!light) { let x = -r() * 120; while (x < cw) { const w = 120 + r() * 260; row.panels.push({ x0: x, x1: x + w, tone: 0.9 + r() * 0.2, vent: r() < 0.18, plate: r() < 0.2, pr: r() }); x += w; } }
+      rows.push(row); y += hgt;
     }
-    g.putImageData(im, 0, 0);
-    return c;
-  }
-
-  // ---------------------------------------------------------------------
-  // 3. MATTE CERAMIC PANEL (pages, each its own size). A white technical
-  //    ceramic: dead-flat finish with a very fine grain and the odd darker
-  //    speck, a little cooler toward the edges, and a recessed panel line
-  //    set in from the edge (dark groove, lit lip below and right).
-  // ---------------------------------------------------------------------
-  function ceramic(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: [232, 233, 229], inset: 7 }, opt || {});
-    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, tone = Fbm(4, 4, 4, r), Bc = opt.base, ins = opt.inset, rad = opt.radius || 14;
-    const rsd = (px, py) => { const qx = Math.abs(px - cw / 2) - (cw / 2 - rad), qy = Math.abs(py - ch / 2) - (ch / 2 - rad); return rad - (Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0)); };
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      let k = 1 + (tone(u, v) - 0.5) * 0.04 + pxNoise(X, Y, seed) * 0.018;
-      if (pxNoise(X, Y, seed + 1) > 0.4997) k *= 0.85;                      // odd speck
-      const e = rsd(px, py);
-      k *= 0.97 + 0.03 * sstep(0, 40, e);
-      const gd = Math.abs(e - ins);                                       // panel line
-      k *= 1 - 0.26 * clamp01(1 - gd / 0.7); if (e > ins + 0.5 && e < ins + 1.6) k *= 1.03;
-      let col = [Bc[0] * k, Bc[1] * k, Bc[2] * k * 1.01];
-      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
-    return c;
-  }
-
-  // ---------------------------------------------------------------------
-  // 4. ANODIZED COBALT KEYS (each button, its own size). Bead-blasted
-  //    aluminium, anodized deep cobalt: a fine even sparkle-matte surface
-  //    (dye takes slightly unevenly), a diamond-cut chamfer round the edge
-  //    that shows bright bare metal on the lit top-left and dimmer on the
-  //    bottom-right, and a soft shadow under the key.
-  // ---------------------------------------------------------------------
-  function anodized(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: [34, 62, 138] }, opt || {});
-    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, m = 1.6, rad = Math.min(7, ch / 2 - m), dye = Fbm(4, 2, 3, r), Bc = opt.base;
-    const sdf = (px, py) => { const qx = Math.abs(px - cw / 2) - (cw / 2 - m - rad), qy = Math.abs(py - ch / 2) - (ch / 2 - m - rad); return rad - (Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0)); };
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      const e = sdf(px, py), a = clamp01(e * sc + 0.5), sA = 0.45 * clamp01((sdf(px - 0.8, py - 1.6) + 1.5) / 2.5);
-      if (a <= 0) { d[i] = 4; d[i + 1] = 6; d[i + 2] = 12; d[i + 3] = 255 * sA; continue; }
-      let col;
-      if (e < 1.4) {                                                      // diamond-cut chamfer: bare aluminium
-        const lit = clamp01(0.5 - ((px - cw / 2) / cw + (py - ch / 2) / ch) * 0.9);
-        const val = 120 + 120 * lit;
-        col = [val, val * 1.01, val * 1.04];
-      } else {
-        const k = (0.85 + 0.25 * (1 - v) + (dye(u, v) - 0.5) * 0.08) * (1 + pxNoise(X, Y, seed) * 0.12);
-        col = [Bc[0] * k, Bc[1] * k, Bc[2] * k];
+    const lights = rows.filter(o => o.kind === 'light');
+    for (let Y = 0; Y < H; Y++) {
+      const py = (Y + 0.5) / sc;
+      let row = rows[0]; for (const o of rows) if (py >= o.y0 && py < o.y1) { row = o; break; }
+      // light spill from strips above and below
+      let spill = 0; for (const L of lights) { const dd = py < L.y0 ? L.y0 - py : py > L.y1 ? py - L.y1 : 0; spill += Math.exp(-dd / 45) * (dd > 0 ? 1 : 0); }
+      for (let X = 0; X < W; X++) {
+        const i = (Y * W + X) * 4, px = (X + 0.5) / sc, u = px / cw, v = py / ch;
+        let col;
+        if (row.kind === 'light') {
+          const e = Math.min(py - row.y0, row.y1 - py);
+          if (e < 2.5) col = [28, 30, 33];                                   // recessed slot walls
+          else { const k = 0.9 + 0.1 * Math.sin(Math.PI * (py - row.y0) / (row.y1 - row.y0)) + pxNoise(X, Y, seed) * 0.02; col = [238 * k, 244 * k, 250 * k]; }
+        } else {
+          let p = row.panels[0]; for (const q of row.panels) if (px >= q.x0 && px < q.x1) { p = q; break; }
+          const lx = px - p.x0, ly = py - row.y0, pw = p.x1 - p.x0, ph = row.y1 - row.y0;
+          const e = Math.min(lx, ly, pw - lx, ph - ly);
+          let k = p.tone * (0.92 + 0.12 * (1 - ly / ph)) * (1 + pxNoise(0, Y, seed + 7) * 0.03 + pxNoise(X, Y, seed + 8) * 0.025) * (0.93 + 0.14 * grime(u, v));
+          if (e < 1.5) k *= 0.25;                                             // seam
+          else if (e < 3.5) { const tl = Math.min(lx, ly) < Math.min(pw - lx, ph - ly); k *= tl ? 1.22 : 0.62; }   // bevel, lit top-left
+          // vent grille: a row of rounded slots in the lower part of the panel
+          if (p.vent && e >= 3.5) {
+            const gx0 = pw * 0.2, gx1 = pw * 0.8, gy0 = ph * 0.62, gy1 = ph * 0.62 + 26;
+            if (lx > gx0 && lx < gx1 && ly > gy0 && ly < gy1) { const sx = ((lx - gx0) % 9); if (sx < 4.5) { k *= (ly - gy0 < 2) ? 0.2 : 0.35; } else if (sx < 5.5) k *= 1.15; }
+          }
+          // raised plate: a smaller panel proud of the face
+          if (p.plate && e >= 3.5) {
+            const qx = lx - pw * 0.15, qy = ly - ph * 0.18, qw = pw * 0.7, qh = ph * 0.3, qe = Math.min(qx, qy, qw - qx, qh - qy);
+            if (qe > -1.5 && qe < 0) k *= (qx > qw - 2 || qy > qh - 2) ? 0.55 : 0.8; else if (qe >= 0 && qe < 1.5) k *= (qx < 2 || qy < 2) ? 1.25 : 0.7;
+          }
+          const val = 118 * k;
+          col = [val * 0.98, val, val * 1.03];
+          col = mix(col, [235, 242, 250], clamp01(spill * 0.5));
+        }
+        d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
       }
-      const oa = a + sA * (1 - a), f = a / oa;
-      d[i] = lerp(4, col[0], f); d[i + 1] = lerp(6, col[1], f); d[i + 2] = lerp(12, col[2], f); d[i + 3] = 255 * oa;
     }
     g.putImageData(im, 0, 0);
     return c;
   }
 
   // ---------------------------------------------------------------------
-  // 5. SMOKED GLASS PLATE (hero card, its own size). A thick smoked glass
-  //    plate lit along its top and bottom edges from inside the frame: the
-  //    light travels in the glass and leaks out at fine etched lines (a
-  //    star-chart grid) and at the polished edges. Faint reflection of the
-  //    room across the upper left. Never a repeating texture.
+  // 2. DECK BAND (header, its own size). Glossy dark grey deck plating: a
+  //    near-black polished face that reads from its reflections, a broad
+  //    soft sheen across the upper part, very faint plate joints, and a
+  //    recessed light strip along the bottom edge.
   // ---------------------------------------------------------------------
-  function glass(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, glow: [90, 200, 230], grid: 28 }, opt || {});
+  function deck(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, Gc = opt.glow, cloud = Fbm(3, 3, 3, r);
+    const cw = W / sc, ch = H / sc, cloud = Fbm(Math.max(3, Math.round(cw / 300)), 2, 3, r);
+    const joints = []; let x = r() * 200; while (x < cw) { joints.push(x); x += 260 + r() * 240; }
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      const edgeGlow = Math.exp(-py / 30) + Math.exp(-(ch - py) / 30);    // light entering at top and bottom
-      let col = [10 + 6 * cloud(u, v), 14 + 6 * cloud(u, v), 18 + 8 * cloud(u, v)];
-      col = mix(col, Gc, edgeGlow * 0.25);
-      const gx = Math.abs(((px - cw * 0.5) % opt.grid + opt.grid) % opt.grid - opt.grid / 2), gy = Math.abs(((py - ch * 0.5) % opt.grid + opt.grid) % opt.grid - opt.grid / 2);
-      const line = Math.max(clamp01(1 - (opt.grid / 2 - gx) * sc / 1.2), clamp01(1 - (opt.grid / 2 - gy) * sc / 1.2)) * (0.1 + 0.45 * edgeGlow);
-      col = mix(col, Gc, line);
-      const refl = sstep(0.6, 0, u * 0.6 + v) * 10;
-      col = col.map(x => x + refl);
-      const e = Math.min(px, py, cw - px, ch - py);
-      if (e < 1.2) col = mix(col, [200, 230, 240], 0.5);                 // polished edge
+      let val = 30 + 10 * cloud(u, v) + pxNoise(X, Y, seed) * 2;
+      val += 26 * Math.exp(-Math.pow((v - 0.22) / 0.16, 2)) * (0.7 + 0.3 * cloud(u * 2, v));   // sheen band
+      for (const j of joints) { const dx = Math.abs(px - j); if (dx < 0.8) val *= 0.5; else if (dx < 1.8 && px > j) val *= 1.2; }
+      let col = [val * 0.97, val, val * 1.04];
+      const sb = ch - py;                                                    // light strip along the bottom
+      if (sb < 4) col = sb < 1 ? [24, 26, 28] : [228, 236, 245];
+      else col = mix(col, [200, 215, 230], Math.exp(-(sb - 4) / 5) * 0.35);
+      if (py < 1) col = col.map(q => q * 1.6);
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
@@ -182,28 +113,127 @@
   }
 
   // ---------------------------------------------------------------------
-  // 6. STATUS CRYSTAL (status mark, 30 x 32 area). A small faceted crystal
-  //    set in a titanium collar. On: glowing cyan from within, facets lit
-  //    unevenly, a halo. Off: dark clear crystal with one glint.
+  // 3. CONSOLE PANEL (pages, each its own size). Satin light-grey painted
+  //    steel with cut (chamfered) corners. Fine even grain, a lit top-left
+  //    bevel and a dark lower-right bevel, a recessed line set in from the
+  //    edge, and a flush hex-socket screw in each corner, clear of text.
+  //    Returned on a clear background so the cut corners show the wall.
   // ---------------------------------------------------------------------
-  function crystal(w, h, seed, opt) {
+  function panel(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, base: [200, 203, 207], cut: 14 }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, tone = Fbm(4, 4, 4, r), Bc = opt.base, cut = opt.cut, ins = 9;
+    const screws = [[13, 13], [cw - 13, 13], [13, ch - 13], [cw - 13, ch - 13]].map(([sx, sy]) => [sx, sy, r() * Math.PI]);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
+      const e = chamferBox(px, py, cw, ch, cut), a = clamp01(e * sc);
+      if (a <= 0) { d[i + 3] = 0; continue; }
+      let k = (0.96 + 0.06 * (1 - v)) * (1 + (tone(u, v) - 0.5) * 0.05 + pxNoise(X, Y, seed) * 0.02);
+      if (e < 2.5) { const tl = (px + py) < (cw - px + ch - py); k *= tl ? 1.12 : 0.7; }
+      const gd = Math.abs(chamferBox(px, py, cw, ch, cut + 4) - ins);
+      if (gd < 0.7) k *= 0.74; else if (gd < 1.6 && chamferBox(px, py, cw, ch, cut + 4) > ins) k *= 1.05;
+      let col = [Bc[0] * k, Bc[1] * k, Bc[2] * k];
+      for (const [sx, sy, rot] of screws) {
+        const dx = px - sx, dy = py - sy, rr = Math.hypot(dx, dy);
+        if (rr < 4.2) {
+          if (rr > 3.4) col = col.map(q => q * ((dx + dy) < 0 ? 0.6 : 1.12));                // countersink rim
+          else { const lit = 0.85 + 0.25 * (-(dx + dy) / 4); col = [168 * lit, 171 * lit, 176 * lit];
+            const ang = Math.atan2(dy, dx) - rot, hex = rr * Math.cos(((ang % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6);
+            if (hex < 1.6) col = col.map(q => q * 0.35); }
+        }
+      }
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // ---------------------------------------------------------------------
+  // 4. SQUARE KEYS (each button, its own size). Chunky dark grey keys of
+  //    moulded composite: a flat matte top with a fine grain, a broad lit
+  //    bevel on the top and left, a dark bevel bottom and right, sitting in
+  //    a black recess with a shadow below. Cut corners, never round.
+  // ---------------------------------------------------------------------
+  function key(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, base: [62, 67, 74] }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, Bc = opt.base, bev = 3, tone = Fbm(3, 2, 2, r);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
+      const e = chamferBox(px, py, cw, ch, 5), a = clamp01(e * sc);
+      if (a <= 0) { d[i + 3] = 0; continue; }
+      let col;
+      if (e < 1) col = [10, 11, 13];                                          // recess edge
+      else if (e < 1 + bev) {
+        const top = py - 1 < bev + 0.5, left = px - 1 < bev + 0.5, bot = ch - py - 1 < bev + 0.5, right = cw - px - 1 < bev + 0.5;
+        const k = top ? 1.55 : left ? 1.3 : bot ? 0.45 : right ? 0.6 : 1;
+        col = Bc.map(q => q * k);
+      } else {
+        const k = (0.95 + 0.1 * (1 - v)) * (1 + (tone(u, v) - 0.5) * 0.06 + pxNoise(X, Y, seed) * 0.05);
+        col = Bc.map(q => q * k);
+      }
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // ---------------------------------------------------------------------
+  // 5. READOUT DISPLAY (hero card, its own size). A near-black display set
+  //    deep in the console: a dark steel bezel lit on its lower-right inner
+  //    edge, a black screen with a very faint glow in its colour toward the
+  //    centre and a faint glass reflection at the top left. No grid, no
+  //    repeating pattern.
+  // ---------------------------------------------------------------------
+  function display(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, glow: [120, 220, 150] }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const cw = W / sc, ch = H / sc, Gc = opt.glow, cloud = Fbm(3, 3, 3, r), bz = 6;
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
+      const e = chamferBox(px, py, cw, ch, 10), a = clamp01(e * sc);
+      if (a <= 0) { d[i + 3] = 0; continue; }
+      let col;
+      if (e < bz) {
+        const tl = (px + py) < (cw - px + ch - py), k = e < 1.2 ? (tl ? 1.4 : 0.6) : e > bz - 1.2 ? (tl ? 0.4 : 1.5) : 1;
+        col = [52 * k, 55 * k, 60 * k];
+      } else {
+        const cx = (u - 0.5) * 2, cy = (v - 0.5) * 2, glow = Math.exp(-(cx * cx + cy * cy) * 1.2) * 0.07;
+        col = [6 + 4 * cloud(u, v), 8 + 4 * cloud(u, v), 8 + 4 * cloud(u, v)];
+        col = mix(col, Gc, glow);
+        col = col.map(q => q + sstep(0.55, 0, u * 0.7 + v) * 9 + pxNoise(X, Y, seed) * 1.5);
+        if (e < bz + 3) col = col.map(q => q * (0.5 + 0.5 * (e - bz) / 3));   // inner shadow under the bezel
+      }
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // ---------------------------------------------------------------------
+  // 6. INDICATOR LAMP (status mark, 30 x 32 area). A square lamp lens in a
+  //    steel bezel. On: lit green from behind, brightest in the middle,
+  //    with a faint glow round the bezel. Off: a dark red-tinted lens with
+  //    one small glint (a real lamp that is off still shows its lens).
+  // ---------------------------------------------------------------------
+  function lamp(w, h, seed, opt) {
     opt = Object.assign({ scale: 1, on: false }, opt || {});
     const sc = opt.scale, W = Math.round(w * sc), H = Math.round(h * sc), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cx = w / 2, cy = h / 2, Rc = 8.5, Rg = 5.8;
+    const cx = w / 2, cy = h / 2, Rb = 8, Rl = 5.5;
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, dx = px - cx, dy = py - cy, rr = Math.hypot(dx, dy);
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, dx = px - cx, dy = py - cy, m = Math.max(Math.abs(dx), Math.abs(dy));
       let col = [0, 0, 0], a = 0;
-      if (opt.on && rr < 15) { a = Math.pow(1 - rr / 15, 2) * 0.55; col = [90, 210, 240]; }
-      const hexR = Math.max(Math.abs(dx) * 0.866 + Math.abs(dy) * 0.5, Math.abs(dy));      // hexagonal collar and stone
-      if (hexR < Rc + 0.5) {
-        const ab = clamp01(Rc + 0.5 - hexR), lit = 0.55 + 0.45 * (-(dx + dy) / Rc);
-        let cc = [150 * lit, 152 * lit, 158 * lit];
-        if (hexR < Rg + 0.5) {
-          const ag = clamp01(Rg + 0.5 - hexR), facet = Math.floor((Math.atan2(dy, dx) + Math.PI) / (Math.PI / 3)) % 6;
-          const fk = [1.15, 0.8, 0.95, 0.7, 1.05, 0.88][facet] * (0.7 + 0.3 * (1 - hexR / Rg));
-          const gc = opt.on ? [110 * fk + 40, 225 * fk, 245 * fk] : [26 * fk, 38 * fk, 46 * fk];
-          if (Math.hypot(dx + 2, dy + 2.2) < 1.1) { gc[0] = 235; gc[1] = 250; gc[2] = 255; }
-          cc = mix(cc, gc, ag);
+      if (opt.on && m < 14) { a = Math.pow(1 - m / 14, 2) * 0.5; col = [110, 240, 140]; }
+      if (m < Rb + 0.5) {
+        const ab = clamp01(Rb + 0.5 - m);
+        const edge = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1.3 : 0.6) : (dy < 0 ? 1.4 : 0.55);
+        let cc = [96 * edge, 100 * edge, 106 * edge];
+        if (m < Rb - 1 && m >= Rl + 0.5) cc = [40, 42, 46];
+        if (m < Rl + 0.5) {
+          const al = clamp01(Rl + 0.5 - m), cen = 1 - Math.hypot(dx, dy) / (Rl * 1.42);
+          let lc = opt.on ? [90 + 130 * cen, 200 + 55 * cen, 110 + 100 * cen] : [52 + 14 * cen, 16, 16];
+          if (dx > -4 && dx < -2.4 && dy > -4 && dy < -2.6) lc = opt.on ? [235, 255, 240] : [150, 120, 120];
+          cc = mix(cc, lc, al);
         }
         col = mix(col, cc, ab); a = a + (1 - a) * ab;
       }
@@ -213,5 +243,5 @@
     return c;
   }
 
-  global.TFStar = { carbon, titanium, ceramic, anodized, glass, crystal };
+  global.TFStar = { wall, deck, panel, key, display, lamp };
 })(window);

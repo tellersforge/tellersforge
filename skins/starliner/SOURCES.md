@@ -1,16 +1,16 @@
 # Star Liner: sources
 
-Space opera, far future. The private lounge of a noble house's star liner. The big space-opera films and games are a mood reference only; no look, names, symbols or art are copied from them.
+Space opera, far future: the bridge of a capital warship in a galactic empire. The big space-opera films are a mood reference only; no look, names, symbols, lettering or art is copied from them.
 
 Every texture is painted in code (`starliner.js`, `TFStar`) from noise and a seed, using the shared library in `../lib/textures.js`.
 
 | Texture | How it is made | Sources |
 |---|---|---|
-| Carbon-fibre wall | 2/2 twill: each tow floats over two and under two, so tows step diagonally. Fibres shine along their length and stay dull across, so one direction catches the light. Tows are rounded and dive under at the ends of each float. Clear-coat glare; recessed panel seams. | [Twill](https://en.wikipedia.org/wiki/Twill), [Carbon-fiber reinforced polymer](https://en.wikipedia.org/wiki/Carbon-fiber_reinforced_polymer), [Inigo Quilez, fBm](https://iquilezles.org/articles/fbm) |
-| Heat-tinted titanium band | Oxide thickness round one or two hot spots sets the colour by thin-film interference: straw, gold, bronze, purple, blue, pale. Fine horizontal brushing. | [Thin-film interference](https://en.wikipedia.org/wiki/Thin-film_interference), [Titanium](https://en.wikipedia.org/wiki/Titanium) |
-| Matte ceramic panels | Dead-flat white with very fine grain, rare specks, a rounded recessed panel line. | [Ceramic engineering](https://en.wikipedia.org/wiki/Ceramic_engineering) |
-| Anodized cobalt keys | Bead-blasted, dyed aluminium with a bright diamond-cut chamfer, lit from the top left. | [Anodizing](https://en.wikipedia.org/wiki/Anodizing), [Abrasive blasting](https://en.wikipedia.org/wiki/Abrasive_blasting) |
-| Edge-lit smoked glass | Light enters at top and bottom and leaks out at an etched grid and the polished edge; faint room reflection. | [Total internal reflection](https://en.wikipedia.org/wiki/Total_internal_reflection), [Light guide](https://en.wikipedia.org/wiki/Light_guide) |
-| Status crystals | Faceted stone in a hexagonal titanium collar; lit cyan with a halo for On, dark with one glint for Off. | [Gemstone cut](https://en.wikipedia.org/wiki/Gemstone#Cut) |
+| Steel wall panels | Pressed steel panels in courses; each course and panel rolls its own size, tone and fittings (vent grille, raised plate). Satin paint, brushed grain, lit top-left bevels, dark seams. Recessed light-strip courses spill cool light onto nearby panels. | [Inigo Quilez, fBm](https://iquilezles.org/articles/fbm), [Sheet metal](https://en.wikipedia.org/wiki/Sheet_metal), [Cove lighting](https://en.wikipedia.org/wiki/Cove_lighting) |
+| Deck band | Glossy dark plating read from its reflections: soft sheen band, faint joints, light strip along the foot. | [Specular reflection](https://en.wikipedia.org/wiki/Specular_reflection) |
+| Console panels | Satin grey steel with cut corners, bevels, recessed inset line, flush hex-socket corner screws clear of text. | [Chamfer](https://en.wikipedia.org/wiki/Chamfer), [Hex key](https://en.wikipedia.org/wiki/Hex_key) |
+| Square keys | Dark grey moulded keys with broad lit top/left and dark bottom/right bevels, in a black recess, cut corners. | [Keyboard technology](https://en.wikipedia.org/wiki/Keyboard_technology) |
+| Readout display | Near-black screen deep in a steel bezel, inner shadow, faint green glow, faint glass reflection. No grid. | [Bezel](https://en.wikipedia.org/wiki/Bezel) |
+| Indicator lamps | Square lens in a steel bezel; lit green for On, dark red lens with a glint for Off. | [Pilot light](https://en.wikipedia.org/wiki/Pilot_light_(electrical)) |
 
-Fonts (Google Fonts, SIL Open Font License): Audiowide, Exo 2.
+Fonts (Google Fonts, SIL Open Font License): Oxanium, Titillium Web.
