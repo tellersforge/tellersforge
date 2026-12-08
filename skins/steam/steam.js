@@ -92,7 +92,7 @@
     // the cylinder shading stays, plus tarnish spots; then a crisp highlight line where the round pipe catches the light
     const brushOn = (x, y, w, h, along, k) => {
       const L = Math.max(4, Math.round(along ? w : h)), D = Math.max(4, Math.round(along ? h : w));
-      const bt = T.brass(L, D, seed + 401 + k * 37, { hi: '#bcbcbc', lo: '#4a4a4a', tarnish: '#505048', tarnishAmt: 0.25, stroke: Math.round(30 * sc), strength: 0.5 });
+      const bt = T.brass(L, D, seed + 401 + k * 37, { hi: '#bcbcbc', lo: '#4a4a4a', tarnish: '#505048', tarnishAmt: 0.25, stroke: Math.round(8 * sc), strength: 0.42 });
       // patina: soft dull green-brown patches (a coarse noise grid scaled up smoothly), heavier toward the shaded side
       const pc = canvas(Math.max(2, Math.ceil(L / (10 * sc))), Math.max(2, Math.ceil(D / (6 * sc)))), pg = pc.getContext('2d'), pim = pg.createImageData(pc.width, pc.height), pr = mulberry32(seed + 911 + k * 13), pn = Fbm(Math.max(2, Math.round(pc.width / 6)), 2, 3, pr);
       for (let yy = 0; yy < pc.height; yy++) for (let xx = 0; xx < pc.width; xx++) { const q = (yy * pc.width + xx) * 4, a = sstep(0.5, 0.7, pn(xx / pc.width, yy / pc.height) + (yy / pc.height) * 0.12); pim.data[q] = 96; pim.data[q + 1] = 118; pim.data[q + 2] = 84; pim.data[q + 3] = 255 * a * 0.5; }
@@ -106,8 +106,10 @@
     const glc = canvas(W, H), gg = glc.getContext('2d');   // highlights also go on a clear layer laid above the room darkening, so polished brass shines
     const pipes = [];
     const nh = 1 + (r() < 0.5 ? 1 : 0), nv = 1 + (r() < 0.4 ? 1 : 0);
-    for (let k = 0; k < nh; k++) pipes.push({ h: true, at: ch * (0.18 + r() * 0.7), R: 11 + r() * 6 });
-    for (let k = 0; k < nv; k++) pipes.push({ h: false, at: cw * (0.08 + r() * 0.84), R: 10 + r() * 6 });
+    // parallel pipes keep well apart (never doubled up side by side): at least a third of the wall between them
+    const place = (h, a, b) => { for (let t = 0; t < 40; t++) { const at = (h ? ch : cw) * (a + r() * b); if (pipes.every(p => p.h !== h || Math.abs(p.at - at) > (h ? ch : cw) * 0.33)) return at; } return null; };
+    for (let k = 0; k < nh; k++) { const at = place(true, 0.18, 0.7); if (at !== null) pipes.push({ h: true, at, R: 11 + r() * 6 }); }
+    for (let k = 0; k < nv; k++) { const at = place(false, 0.08, 0.84); if (at !== null) pipes.push({ h: false, at, R: 10 + r() * 6 }); }
     for (const p of pipes) {
       g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = S(10); g.shadowOffsetX = S(4); g.shadowOffsetY = S(7);
       const gr = p.h ? g.createLinearGradient(0, S(p.at - p.R), 0, S(p.at + p.R)) : g.createLinearGradient(S(p.at - p.R), 0, S(p.at + p.R), 0); brassStops(gr, true);
@@ -185,7 +187,7 @@
   function brassBand(W, H, seed, opt) {
     opt = Object.assign({ scale: 1 }, opt || {});
     const sc = opt.scale, cw = W / sc, ch = H / sc, c = canvas(W, H), g = c.getContext('2d');
-    g.drawImage(T.brass(W, H, seed, { hi: '#d9b864', lo: '#5e4414', tarnish: '#4a5034', tarnishAmt: 0.7, stroke: Math.round(30 * sc), strength: 0.42 }), 0, 0);
+    g.drawImage(T.brass(W, H, seed, { hi: '#d9b864', lo: '#5e4414', tarnish: '#4a5034', tarnishAmt: 0.7, stroke: Math.round(8 * sc), strength: 0.3 }), 0, 0);
     const im = g.getImageData(0, 0, W, H), d = im.data, RS = 34;
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, top = py, bot = ch - py;
