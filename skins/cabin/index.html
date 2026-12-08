@@ -70,7 +70,7 @@ input.find{font:16px "Libre Caslon Text",serif;color:var(--ink);background:trans
 input.find:focus{outline:none;border-bottom-color:var(--red)}
 
 /* hero card: the ship's log, brown leather stained with dried salt water, tooled in gold; its keys sit beside it */
-.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:48px repeat(7,36px) 14px;column-gap:14px;align-items:center}
+.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(48px,auto) repeat(7,minmax(36px,auto)) 14px;column-gap:14px;align-items:center}
 .display{grid-column:1;grid-row:1/-1;align-self:stretch;border-radius:2px;
   background:var(--tx-scr,none) 0 0/100% 100% no-repeat,#4a3020;
   box-shadow:inset 0 1px 3px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.45)}
@@ -248,7 +248,7 @@ let busy=false, seed=1207;
 async function paint(s){
   if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
   const t0=performance.now(), dpr=window.devicePixelRatio||1;
-  drawQR(s); dressAll(s); await wait();
+  drawQR(s); TFTex.fitText(); dressAll(s); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-board',`url(${url(X.nameBoard(bw,bh,s+61,{scale:dpr}),true)})`);
   const rp=document.querySelector('.rope'), rw=Math.round(rp.offsetWidth*dpr), rh=Math.round(rp.offsetHeight*dpr);
