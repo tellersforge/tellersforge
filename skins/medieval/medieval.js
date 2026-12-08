@@ -36,10 +36,13 @@
   // a rose-head nail or rivet: hammered to four facets, the two toward the light lit
   function roseHead(dx, dy, rad) {                                          // a domed hand-set rivet head
     const rr = Math.sqrt(dx * dx + dy * dy);
-    if (rr > rad + 1.2) return 1;
-    if (rr > rad) return dx + dy > 0 ? 0.55 : 0.85;                           // shadow falls lower right
+    if (rr > rad) {                                                           // a soft cast shadow, deepest close in, thrown to the lower right (Danny: more shadow)
+      const so = Math.hypot(dx - rad * 0.32, dy - rad * 0.4) - rad;
+      if (so > 2.2) return rr > rad + 0.8 ? 1 : 0.8;
+      return (0.3 + 0.7 * sstep(0, 2.2, so)) * (rr < rad + 0.8 ? 0.85 : 1);
+    }
     const nx = dx / rad, ny = dy / rad;
-    return 1.05 - (nx + ny) * 0.42 + (nx * nx + ny * ny < 0.12 && nx < 0 && ny < 0 ? 0.35 : 0);
+    return 1.08 - (nx + ny) * 0.55 + (nx * nx + ny * ny < 0.12 && nx < 0 && ny < 0 ? 0.4 : 0);
   }
 
   // 1. COURSED RUBBLE WALL (whole screen): roughly squared field stones laid
