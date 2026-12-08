@@ -262,14 +262,14 @@
 
 
   // ---------------------------------------------------------------------
-  // 7. PAGE DECOR. Things left on the hides after the feast, in free spots:
-  //    an ear of barley, a juniper sprig with berries, a heather twig,
-  //    hazelnuts, a raven feather, a gnawed rib (each once, random page);
-  //    knucklebones (sheep astragali, the gaming pieces) several times; a
-  //    bronze arrowhead, a bone needle and a bronze knife only about a
-  //    quarter of the time each. Never over text or buttons.
+  // 7. PAGE DECOR. What a warlord's hall is about: war, plunder and the
+  //    feast. Each once, on a random page: a gold torc, a bronze arm ring,
+  //    hacksilver, a lump of amber, sling stones, a bronze arrowhead, a
+  //    bronze knife, a string of wolf fangs, an ear of barley, a gnawed rib.
+  //    Knucklebones (gaming pieces) several times; a bone needle only about
+  //    a quarter of the time. Never over text or buttons.
   // ---------------------------------------------------------------------
-  const ITEMS = { barley: { L: 80, T: 24 }, juniper: { L: 58, T: 30 }, heather: { L: 56, T: 22 }, hazel: { L: 36, T: 22 }, feather: { L: 74, T: 18 }, rib: { L: 64, T: 14 }, knuckles: { L: 34, T: 20 }, arrowhead: { L: 32, T: 12 }, needle: { L: 50, T: 6 }, knife: { L: 74, T: 12 } };
+  const ITEMS = { barley: { L: 80, T: 24 }, torc: { L: 46, T: 44 }, armring: { L: 36, T: 28 }, sling: { L: 36, T: 20 }, fang: { L: 44, T: 30 }, amber: { L: 18, T: 14 }, hacksilver: { L: 34, T: 22 }, rib: { L: 64, T: 14 }, knuckles: { L: 34, T: 20 }, arrowhead: { L: 32, T: 12 }, needle: { L: 50, T: 6 }, knife: { L: 74, T: 12 } };
   function strew(g, kind, r) {
     const sc = g.__sc || 1;
     const sh = () => { g.shadowColor = 'rgba(40,22,8,0.45)'; g.shadowOffsetX = 1.4 * sc; g.shadowOffsetY = 1.8 * sc; g.shadowBlur = 2.2 * sc; };
@@ -321,6 +321,39 @@
         for (const side of [-1, 1]) { if (r() < 0.03) continue; g.strokeStyle = side < 0 ? `rgba(${30 + r() * 20 | 0},${38 + r() * 20 | 0},${48 + r() * 24 | 0},0.9)` : 'rgba(20,18,20,0.92)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + w * 0.55, y0 + side * w); g.stroke(); }
       }
       g.strokeStyle = 'rgba(200,190,170,0.5)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(-L / 2 + 12, -0.4); g.stroke();
+    } else if (kind === 'torc') {
+      // plunder: a gold torc, a heavy twisted neck ring left open at the front, with knobbed ends; the twist catches the light
+      sh(); g.strokeStyle = '#8a6420'; g.lineWidth = 4.2; g.beginPath(); g.ellipse(0, 0, 19, 17, 0, -1.25, 4.39); g.stroke(); nosh();
+      for (let a = -1.25; a < 4.39; a += 0.09) { const x = Math.cos(a) * 19, y = Math.sin(a) * 17, lit = 0.5 + 0.5 * Math.cos(a + 2.36); g.strokeStyle = `rgba(${236 + lit * 19 | 0},${196 + lit * 40 | 0},${96 + lit * 80 | 0},${0.5 + lit * 0.45})`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - Math.sin(a) * 1.6 - Math.cos(a) * 1.6, y + Math.cos(a) * 1.6 - Math.sin(a) * 1.6); g.lineTo(x + Math.sin(a) * 1.6 + Math.cos(a) * 1.6, y - Math.cos(a) * 1.6 + Math.sin(a) * 1.6); g.stroke(); }
+      for (const a of [-1.25, 4.39]) { const x = Math.cos(a) * 19, y = Math.sin(a) * 17; sh(); const tg = g.createRadialGradient(x - 1.2, y - 1.2, 0, x, y, 3.6); tg.addColorStop(0, '#fff0b0'); tg.addColorStop(0.5, '#d8a840'); tg.addColorStop(1, '#7a5418'); g.fillStyle = tg; g.beginPath(); g.arc(x, y, 3.6, 0, 7); g.fill(); nosh(); }
+    } else if (kind === 'armring') {
+      // a bronze arm ring: a flat band wound in a spiral of two and a half turns, dark bronze with bright worn high spots
+      for (let k = 0; k < 3; k++) { sh(); g.strokeStyle = k === 1 ? '#a87a3c' : '#8a5e2a'; g.lineWidth = 2.6; g.beginPath(); g.ellipse(k * 1.6 - 1.6, k * 0.8, 15, 11, 0, k === 2 ? 0 : 0, k === 2 ? 3.4 : 6.283); g.stroke(); nosh(); }
+      g.strokeStyle = 'rgba(250,214,150,0.6)'; g.lineWidth = 0.7; g.beginPath(); g.ellipse(0, 0, 15, 11, 0, 3.4, 4.9); g.stroke();
+    } else if (kind === 'sling') {
+      // sling stones: two or three smooth river pebbles of grey and brown, rounded, lit top-left
+      const n = 2 + Math.floor(r() * 2);
+      for (let q = 0; q < n; q++) { const x = (q - (n - 1) / 2) * 11 + (r() - 0.5) * 3, y = (r() - 0.5) * 6, rx = 4.2 + r() * 1.2, ry = 3.4 + r(); sh(); const c0 = r() < 0.5 ? [150, 146, 138] : [142, 120, 96]; const sg = g.createRadialGradient(x - rx * 0.4, y - ry * 0.4, 0, x, y, rx); sg.addColorStop(0, `rgb(${c0[0] + 50},${c0[1] + 50},${c0[2] + 50})`); sg.addColorStop(0.6, `rgb(${c0})`); sg.addColorStop(1, `rgb(${c0.map(v => v * 0.6 | 0)})`); g.fillStyle = sg; g.beginPath(); g.ellipse(x, y, rx, ry, r() * 3, 0, 7); g.fill(); nosh(); }
+    } else if (kind === 'fang') {
+      // a trophy: three wolf fangs bored and strung on a leather thong, the thong lying in a loose curve
+      g.strokeStyle = '#4a2c16'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-21, -10); g.bezierCurveTo(-14, 10, 12, 10, 21, -9); g.stroke();
+      for (let q = 0; q < 3; q++) { const t = 0.32 + q * 0.18, x = -21 * (1 - t) ** 3 + 3 * (1 - t) ** 2 * t * -14 + 3 * (1 - t) * t * t * 12 + t ** 3 * 21, y = -10 * (1 - t) ** 3 + 3 * (1 - t) ** 2 * t * 10 + 3 * (1 - t) * t * t * 10 + t ** 3 * -9;
+        g.save(); g.translate(x, y + 1); g.rotate((q - 1) * 0.35); sh(); g.fillStyle = lin(-2, 2, '#fbf2dc', '#e2d0a6', '#b49a6a'); g.beginPath(); g.moveTo(-2.4, 0); g.quadraticCurveTo(-2.2, 7, 0.6, 11); g.quadraticCurveTo(2.6, 6, 2.4, 0); g.closePath(); g.fill(); nosh(); g.fillStyle = '#3a2210'; g.beginPath(); g.arc(0, 1.2, 0.7, 0, 7); g.fill(); g.restore(); }
+    } else if (kind === 'amber') {
+      // a lump of raw amber from the northern trade: a rounded nugget, honey gold, lit from inside, a little cloudy
+      sh(); const ag = g.createRadialGradient(-1.6, -1.4, 0, 0, 0, 7); ag.addColorStop(0, '#ffd68a'); ag.addColorStop(0.5, '#d88a1e'); ag.addColorStop(1, '#7a3a08'); g.fillStyle = ag;
+      g.beginPath(); g.moveTo(-6, -1); g.quadraticCurveTo(-5, -6, 1, -5.6); g.quadraticCurveTo(7, -4, 6.4, 1); g.quadraticCurveTo(5, 5.6, -1, 5); g.quadraticCurveTo(-6.6, 4, -6, -1); g.fill(); nosh();
+      g.fillStyle = 'rgba(255,250,220,0.7)'; g.beginPath(); g.ellipse(-2.4, -2.6, 1.6, 0.8, -0.5, 0, 7); g.fill();
+    } else if (kind === 'hacksilver') {
+      // hacksilver: loot paid out by weight, bits of silver ring and bar chopped with an axe, grey-white with dark tarnish
+      const n = 3 + Math.floor(r() * 2);
+      for (let q = 0; q < n; q++) {
+        g.save(); g.translate((r() - 0.5) * 22, (r() - 0.5) * 10); g.rotate(r() * 6.28); sh();
+        g.fillStyle = lin(-2, 2, '#f0eee6', '#b8b4aa', '#6a665e');
+        if (q % 2) { g.beginPath(); g.moveTo(-5, -1.8); g.lineTo(5.4, -2.2); g.lineTo(4.4, 2); g.lineTo(-5.6, 1.6); g.closePath(); g.fill(); }
+        else { g.lineWidth = 2.4; g.strokeStyle = g.fillStyle; g.lineCap = 'butt'; g.beginPath(); g.arc(0, 4, 6, -2.4, -0.7); g.stroke(); g.lineCap = 'round'; }
+        nosh(); g.restore();
+      }
     } else if (kind === 'rib') {
       // a gnawed rib bone: a gently curved flat bone, ivory going brown at the ends, tooth marks and a broken end
       sh(); g.strokeStyle = '#d8c49a'; g.lineWidth = 5; g.beginPath(); g.moveTo(-L / 2 + 2, 2); g.quadraticCurveTo(0, -5, L / 2 - 2, 1); g.stroke(); nosh();
@@ -373,7 +406,7 @@
       pages.push({ f, i, cw, ch, mark, free, placed: [] });
     });
     if (!pages.length) return;
-    const IMPL = ['arrowhead', 'needle', 'knife'];   // implements turn up only about a quarter of the time each
+    const IMPL = ['needle'];   // implements turn up only about a quarter of the time each
     const list = Object.keys(ITEMS).filter(k => k !== 'knuckles' && (!IMPL.includes(k) || r() < 0.25));
     for (let k = list.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [list[k], list[j]] = [list[j], list[k]]; }
     const knuckleCount = 4 + Math.floor(r() * 3);
