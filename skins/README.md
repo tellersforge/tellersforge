@@ -16,6 +16,7 @@ Every texture is painted in code at load time from noise. No picture files.
 | [Medieval Hall](medieval/) | Middle Ages | coursed rubble-stone wall with sandy lime mortar, oak beam with beaten wrought-iron straps, vellum, beaten wrought-iron buttons with struck silver letters, wool tapestry hero card, wax seals | Approved 2026-12-07 |
 | [Investigator's Office](office/) | 1920s (cosmic horror) | damask wallpaper with water stains, frosted glass door panel with gilt letters, typing bond, typewriter key buttons, manila case folder hero card, Bakelite pilot lamps | Approved 2026-12-07 |
 | [Star Liner](starliner/) | far future (space opera) | carbon-fibre twill wall panels under clear coat, heat-tinted titanium band, matte white ceramic panels, anodized cobalt keys with diamond-cut edges, edge-lit smoked glass hero plate with an etched grid, faceted status crystals | First preview 2026-12-08 |
+| [Gothic Haven](gothic/) | Modern day (gothic horror) | black marble, black lacquer band with silver beads, ivory mourning card, garnet cabochon buttons, maroon leather hero card, candles | Approved 2026-12-07 |
 
 In the Story Guide app (2026-12-07): all three skins are built in. The app uses Kotlin copies of these painters (`story-guide-screen/shared/src/commonMain/kotlin/org/tellersforge/screen/skin/`), checked pixel by pixel against the JavaScript; its browser page uses the JavaScript files here as they are. **Keep the two in step:** when a painter here changes, change its Kotlin copy too.
 
