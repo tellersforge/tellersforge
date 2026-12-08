@@ -8,7 +8,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { scroll: { L: 56, T: 24 }, apple: { L: 32, T: 35 }, bread: { L: 36, T: 32 }, candle: { L: 54, T: 12 }, purse: { L: 40, T: 30 }, die: { L: 11, T: 11 }, dagger: { L: 66, T: 16 } };
+  const ITEMS = { scroll: { L: 56, T: 24 }, apple: { L: 32, T: 35 }, bread: { L: 36, T: 32 }, candle: { L: 44, T: 18 }, purse: { L: 40, T: 30 }, die: { L: 11, T: 11 }, dagger: { L: 66, T: 16 } };
   const SIZE = { scroll: 1.4, apple: 1.4, bread: 1.4, candle: 1.4, purse: 1.4, die: 2.0, dagger: 1.35 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   const lay = (...a) => global.TFDecor.layers(...a);
@@ -18,7 +18,7 @@
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   // colour ramps, deep shadow .. highlight: shade moves along the ramp so it warms instead of going grey
   const VELLUM = [[120, 92, 54], [170, 140, 96], [214, 192, 150], [236, 222, 188], [250, 244, 224]];
-  const WAX = [[104, 64, 20], [150, 104, 44], [194, 148, 80], [222, 186, 122], [246, 226, 178]];
+  const WAX = [[128, 104, 70], [182, 158, 118], [226, 208, 172], [242, 232, 206], [254, 250, 236]];
   const CRUST = [[64, 32, 12], [112, 60, 24], [162, 100, 44], [204, 146, 78], [234, 200, 142]];
   const BONE = [[120, 104, 78], [170, 154, 122], [214, 202, 172], [236, 228, 206], [252, 248, 236]];
   const LEATHER = [[48, 28, 14], [82, 50, 26], [116, 76, 42], [148, 104, 64], [184, 146, 104]];
@@ -91,17 +91,17 @@
     } else if (kind === 'candle') {
       // a hand-dipped beeswax candle lying on its side: a slightly uneven cylinder, the melted tip hollowed round a
       // black wick, a few drips set hard down one side, the base end cut flat
-      const HL = 23, R0 = 3.4;
+      const HL = 17, R0 = 5;
       const cand = (x, y) => {
         if (x < -HL - 0.6 || x > HL + 1.5) return null; const R = R0 * (1 + 0.03 * Math.sin(x * 0.4 + off)) * (x > HL - 2 ? 1 - 0.25 * sst(HL - 2, HL + 1.5, x) : 1);
-        let drip = 0, de = 1; for (const [dx, dl, dw] of [[HL - 5, 1.8, 2.2], [HL - 11, 1.2, 1.6], [HL - 17, 0.8, 1.4]]) { const e = ((x - dx) / dw) ** 2 + ((y - R + 0.6) / dl) ** 2; if (y > 0 && e < 1) { drip = 1; de = Math.min(de, e); } }
+        let drip = 0, de = 1; for (const [dx, dl, dw] of [[HL - 3, 2.2, 2.2], [HL - 8, 1.4, 1.6], [HL - 13, 0.9, 1.4]]) { const e = ((x - dx) / dw) ** 2 + ((y - R + 0.6) / dl) ** 2; if (y > 0 && e < 1) { drip = 1; de = Math.min(de, e); } }
         if (Math.abs(y) > R && !drip) return null; const u = Math.max(-1, Math.min(1, y / R));
-        let t = 0.52 + 0.05 * vn(x * 0.5 + off, y) - 0.05 * Math.sin(x * 2.2) * 0.3;
-        if (x > HL - 1) { const cr = Math.hypot((x - HL - 0.6) / 1.2, y / (R * 0.8)); if (cr < 1) t -= 0.25 * (1 - cr); }
+        let t = 0.55 + 0.04 * vn(x * 0.5 + off, y);
+        if (x > HL - 2) { const cr = Math.hypot((x - HL) / 1.6, y / (R * 0.75)); if (cr < 1) t -= 0.35 * (1 - cr); }
         const hc = 3.2 * Math.sqrt(Math.max(0, 1 - u * u)); return { c: [0, 0, 0], rp: WAX, t, h: drip ? Math.max(hc, 1.6 * Math.sqrt(1 - de)) : hc, sp: 0.3, sx: 16 };
       };
-      const wick = (x, y) => { const [d] = seg([[HL, 0], [HL + 2.2, -0.4], [HL + 3.2, -1.6]], x, y); return d < 0.45 ? { c: [26, 20, 16], h: 3.4, sp: 0.2 } : null; };
-      lay(g, -26, -6, 28, 10, [cand, wick]);
+      const wick = (x, y) => { const [d, t] = seg([[HL - 0.5, 0], [HL + 2.6, -0.3], [HL + 4.2, -2]], x, y); return d < 0.65 ? { c: t > 0.75 ? [10, 8, 8] : [44, 36, 30], h: 5.2, sp: 0.2 } : null; };
+      lay(g, -20, -8, 24, 10, [cand, wick]);
     } else if (kind === 'purse') {
       // a leather drawstring purse lying on its side: a soft round body (soft leather, Danny's rule), the neck
       // gathered into tight folds where the cord pulls it shut, the mouth frilled out, the cord ends trailing
