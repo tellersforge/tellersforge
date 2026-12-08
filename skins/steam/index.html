@@ -68,7 +68,9 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 .console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 30px;color:#cdd3da;text-shadow:0 -1px 0 rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.12)}
 .console>.cell.hd{align-self:end;padding-bottom:2px;overflow:hidden}
 .console h3{margin:0;font:700 23px "Cinzel Decorative",serif;color:#e8d7a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-transform:none;letter-spacing:.01em}
-.console b{font:700 20px "Courier Prime",monospace;white-space:nowrap;color:#f4f0e4;padding:3px 9px;border-radius:2px;letter-spacing:.06em;text-shadow:none;
+/* each value is its own two-digit counter; the slash is engraved on the steel between them */
+.console b{display:flex;align-items:center;gap:8px;font:700 20px "Courier Prime",monospace;white-space:nowrap}
+.console b>i{font-style:normal;color:#f4f0e4;padding:3px 7px;border-radius:2px;letter-spacing:.12em;text-shadow:none;
   background:linear-gradient(180deg,#050505 0%,#2a2a2a 22%,#3a3a3a 50%,#2a2a2a 78%,#050505 100%);box-shadow:inset 0 2px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.18),0 -1px 0 rgba(0,0,0,.6)}
 .console .cell>span{font:700 15px "Josefin Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .pm{display:flex;gap:6px}.pm .btn{width:46px;min-height:44px;padding:0;font-size:22px}
@@ -189,7 +191,7 @@ document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div cla
 
 const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge','8 / 8'],['Armour','1 / 1'],['Courage','11 / 11'],['Luck','10 / 10']];
 document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
-  stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
+  stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v.split(' / ').map(x=>`<i>${x.padStart(2,'0')}</i>`).join('/')}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
 
 document.querySelectorAll('.btn').forEach(b=>{b.innerHTML=`<span class="lit">${b.innerHTML}</span>`;});
 function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#eef3fb';g.fillRect(0,0,29,29);g.fillStyle='#13284a';
