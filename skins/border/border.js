@@ -223,7 +223,7 @@
       if (inner < 0) {
         // pine frame, its rounded outer edge lit top-left; mitred look from which side is nearer
         col = [wd[i], wd[i + 1], wd[i + 2]];
-        if (e < 3) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); col = col.map(q => q * (1 - (hx + hy) * 0.5 * (1 - e / 3))); }
+        if (e < 3) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); col = col.map(q => q * (1 + (hx + hy) * 0.5 * (1 - e / 3))); }   // top-left rim lit: reads raised
         if (inner > -2.5) { const upperLeft = Math.min(px, py) < Math.min(cw - px, ch - py); col = col.map(q => q * (upperLeft ? 0.62 : 1.15)); }  // the frame's inner lip
       } else {
         col = [sd2[i], sd2[i + 1], sd2[i + 2]];
