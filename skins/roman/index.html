@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Architects+Daughter&family=Marcellus+SC&family=Marcellus&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-/* VOICE: the dining room of a Roman town house in the early Empire; warm, ordered, old. Marcellus SC (title, headings), Cinzel bold (buttons, for legibility on the mosaic), Architects Daughter capitals scratched in the wax tablet with V for U as in classical Latin, Gentium Book Plus (text), Marcellus (tablet). */
+/* VOICE: the dining room of a Roman town house in the early Empire; warm, ordered, old. Marcellus SC (title, headings), Cinzel bold (buttons, for legibility on the mosaic), Architects Daughter capitals scratched in the wax tablet, Gentium Book Plus (text), Marcellus (tablet). */
 :root{color-scheme:light;--tx-desk:none;--desk:#7a2a1e;--ink:#2a1c10;--faded:#6a5236;--red:#8a2416;--rule:rgba(90,60,30,.35);--qr-bg:#efe2c4;--bar-bg:#d8d0c0;--head-font:'Marcellus SC',Georgia,serif;--head-weight:400;--body-font:'Gentium Book Plus',Georgia,serif;--btn-font:800 18px/1.1 'Cinzel',Georgia,serif;--btn-ls:.05em}
 
 *{box-sizing:border-box;min-width:0}
@@ -215,7 +215,6 @@ async function paint(s){
   drawQR(s); TFTex.fitText(); dressAll(s); await Promise.all(pending.splice(0)); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-stone',`url(${url(S.cornice(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
-  document.querySelectorAll('.console .cell').forEach(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))n.nodeValue=n.nodeValue.replace(/u/g,'v').replace(/U/g,'V');});
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
   const desk=S.fresco(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); if(desk.glow) blobTex(document.body,'--tx-glow',desk.glow); await Promise.all(pending.splice(0)); await wait();
   { const c=swc('sw-desk'), g=c.getContext('2d'); g.drawImage(desk,0,0); g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,0,c.width,c.height); if(desk.glow) g.drawImage(desk.glow,0,0); }
