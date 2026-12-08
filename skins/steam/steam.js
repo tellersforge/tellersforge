@@ -187,7 +187,7 @@
   function brassBand(W, H, seed, opt) {
     opt = Object.assign({ scale: 1 }, opt || {});
     const sc = opt.scale, cw = W / sc, ch = H / sc, c = canvas(W, H), g = c.getContext('2d');
-    g.drawImage(T.brass(W, H, seed, { hi: '#c9ac68', lo: '#5e4818', tarnish: '#4a4a34', tarnishAmt: 0.35, stroke: Math.round(8 * sc), strength: 0.22 }), 0, 0);
+    g.drawImage(T.brass(W, H, seed, { tarnishAmt: 0.35, stroke: Math.round(14 * sc), strength: 0.22 }), 0, 0); // the Tavern Table brass (Danny: every flat brass surface)
     const im = g.getImageData(0, 0, W, H), d = im.data, RS = 34, rr = mulberry32(seed + 5);
     // sheen: polished brass mirrors the room, so it shows a few broad soft bright areas along the band (windows, lamps)
     // with soft darker stretches between; brighter toward the top of the band (it faces the light a little)
