@@ -83,5 +83,5 @@
     }
   }
 
-  global.TFRomanDecor = { items: ITEMS, strew, repeat: 'olive', repeatN: [4, 6], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFRomanDecor = { items: ITEMS, strew, repeat: 'olive', repeatN: [4, 6], rare: ['stylus'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
