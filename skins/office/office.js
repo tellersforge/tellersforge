@@ -83,20 +83,35 @@
     for (let k = 0; k < nT; k++) {
       const atSeam = r() < 0.6 && rolls.length > 1, ro = rolls[1 + Math.floor(r() * (rolls.length - 1))] || rolls[0];
       const ang = atSeam ? (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * 0.5 : r() * Math.PI * 2;   // hole opens away from the hinge, this way
-      const ax0 = atSeam ? ro.x : cw * (0.08 + r() * 0.84), ay0 = ch * (0.05 + r() * 0.85), big = r(), hl = 22 + big * big * 100;
+      const ax0 = atSeam ? ro.x : cw * (0.08 + r() * 0.84), ay0 = ch * (0.05 + r() * 0.85), big = r(), hl = 9 + big * big * 26;
       const hx = -Math.sin(ang), hy = Math.cos(ang), nx = Math.cos(ang), ny = Math.sin(ang);      // hinge direction, opening normal
       const A = [ax0 - hx * hl / 2, ay0 - hy * hl / 2], B = [ax0 + hx * hl / 2, ay0 + hy * hl / 2];
-      const depth = hl * (0.6 + r() * 1.0) + 10, tips = 1 + Math.floor(r() * 4), poly = [A];
+      const depth = hl * (0.45 + r() * 0.6) + 4, tips = 1 + Math.floor(r() * 4), poly = [A];
       for (let q = 1; q <= tips; q++) {                    // ragged far edge: 1 to 3 tip points
         const tt = q / (tips + 1) + (r() - 0.5) * 0.25, dd = depth * (0.35 + r() * 0.9);
         poly.push([A[0] + (B[0] - A[0]) * tt + nx * dd, A[1] + (B[1] - A[1]) * tt + ny * dd]);
       }
       poly.push(B);
-      const lift = r() < 0.8 ? -(0.14 + r() * 0.36) : 0.2 + r() * 0.2;   // folded back past the hinge, or still hanging over the hole
+      const tipPts = poly.slice(1, -1);
+      { // torn paper never tears straight: walk each torn edge in ~1.2 px steps, pushed in and out by
+        // layers of wobble (long wander, medium bites, fine fibre ragging), pinned at the corners
+        const rag = [poly[0]];
+        for (let q = 1; q < poly.length; q++) {
+          const p0 = poly[q - 1], p1 = poly[q], ex = p1[0] - p0[0], ey = p1[1] - p0[1], L = Math.hypot(ex, ey) || 1, en = [-ey / L, ex / L];
+          const ph = [r() * 6.3, r() * 6.3], n = Math.max(2, Math.round(L / 1.2));
+          for (let j = 1; j <= n; j++) {
+            const t = j / n, taper = Math.sin(Math.PI * t), sl = t * L;
+            const off = taper * (Math.sin(sl / 7 + ph[0]) * 1.9 + Math.sin(sl / 2.6 + ph[1]) * 0.9) + (j < n ? (r() - 0.5) * 1.1 : 0);
+            rag.push([p0[0] + ex * t + en[0] * off, p0[1] + ey * t + en[1] * off]);
+          }
+        }
+        poly.length = 0; poly.push(...rag);
+      }
+      const lift = r() < 0.8 ? -(0.25 + r() * 0.35) : 0.2 + r() * 0.15;   // folded back past the hinge, or still hanging over the hole
       const cracks = [];
-      for (const tp of poly.slice(1, -1).concat(r() < 0.6 ? [A] : [], r() < 0.6 ? [B] : [])) {
-        let x = tp[0], y = tp[1], a2 = ang + (r() - 0.5) * 1.6; const pts = [[x, y]], n = 3 + Math.floor(r() * 6);
-        for (let q = 0; q < n; q++) { a2 += (r() - 0.5) * 1.1; const L = 5 + r() * 12; x += Math.cos(a2) * L; y += Math.sin(a2) * L; pts.push([x, y]); }
+      for (const tp of tipPts.concat(r() < 0.6 ? [A] : [], r() < 0.6 ? [B] : [])) {
+        let x = tp[0], y = tp[1], a2 = ang + (r() - 0.5) * 1.6; const pts = [[x, y]], n = 4 + Math.floor(r() * 10);
+        for (let q = 0; q < n; q++) { a2 += (r() - 0.5) * 1.3; const L = 1.5 + r() * 3.5; x += Math.cos(a2) * L; y += Math.sin(a2) * L; pts.push([x, y]); }
         cracks.push(pts);
       }
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -104,6 +119,7 @@
       const reach = depth * 1.4 * Math.abs(lift) + 8;
       tears.push({ A, B, poly, hx, hy, nx, ny, lift, cracks, s: r() * 9, box: [x0 - reach, y0 - reach, x1 + reach, y1 + reach] });
     }
+    if (opt.debug) opt.debug.tears = tears;
     const inPoly = (poly, x, y) => { let c2 = false; for (let a2 = 0, b2 = poly.length - 1; a2 < poly.length; b2 = a2++) { const [xa, ya] = poly[a2], [xb, yb] = poly[b2]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) c2 = !c2; } return c2; };
     const segD = (x, y, a2, b2) => { const dx = b2[0] - a2[0], dy = b2[1] - a2[1], t = clamp01(((x - a2[0]) * dx + (y - a2[1]) * dy) / (dx * dx + dy * dy || 1)); return Math.hypot(x - a2[0] - dx * t, y - a2[1] - dy * t); };
     const polyD = (poly, x, y) => { let m2 = 1e9; for (let a2 = 0, b2 = poly.length - 1; a2 < poly.length; b2 = a2++) m2 = Math.min(m2, segD(x, y, poly[b2], poly[a2])); return inPoly(poly, x, y) ? m2 : -m2; };
@@ -153,25 +169,37 @@
         // cracks: a fine dark split with a pale torn fibre edge on its lit side
         let cd = 1e9; for (const cr of te.cracks) for (let q = 1; q < cr.length; q++) cd = Math.min(cd, segD(px, py, cr[q - 1], cr[q]));
         if (cd < 0.5) k *= 0.68; else if (cd < 1.2) k *= 1.06;
-        // hole: jagged far edges (the hinge edge stays clean)
+        // hole: the torn outline itself is ragged (built into the polygon); the wall side and the
+        // peeled flap share that one outline, and both show the same thin fibrous torn fringe
         const sH = (px - te.A[0]) * te.nx + (py - te.A[1]) * te.ny, tH = (px - te.A[0]) * te.hx + (py - te.A[1]) * te.hy;
-        const jag = (sw(u * 9 + te.s, v * 9) - 0.5) * 3 + (pxNoise(Math.round(px * 0.7), Math.round(py * 0.7), seed + 9)) * 1.2;
-        const hd = polyD(te.poly, px, py) + (sH > 1.5 ? jag : 0);
-        if (hd > 0) {                                     // bare plaster with old paste, darker toward the torn edge
+        const hd = polyD(te.poly, px, py);
+        const fr = 0.45 + sw(px / 7 + te.s, py / 7) * 0.9;          // fringe width varies pixel to pixel: torn fibres
+        if (hd > 0) {                                     // bare plaster with old paste; a hairline of shadow from the paper's thickness
           const pl = 1 + pxNoise(X, Y, seed + 7) * 0.08 + (mottle(u * 3, v * 3) - 0.5) * 0.15;
-          col = mix([126, 120, 106], [118, 100, 66], sstep(0.5, 0.8, sw(u * 5 + te.s, v * 5)) * 0.6);
-          k = pl * (0.72 + 0.28 * sstep(0, 5, hd));
-        } else if (hd > -1.4) k *= 1.25;                   // torn edge: the paper's pale core shows as a thin white fringe
+          col = mix([126, 120, 106], [118, 100, 66], sstep(0.5, 0.8, sw(px / 40 + te.s, py / 40)) * 0.6);
+          k = pl * (0.8 + 0.2 * sstep(0, 1.6, hd));
+        } else if (hd > -fr) { col = mix(col, [214, 206, 184], 0.55); k = Math.max(k, 0.95); }   // torn edge: the paper's pale core
         // the flap: points of the hole folded over the hinge, foreshortened by the lift
         const src = sH / te.lift;
         if (src > 0 && (te.lift < 0 ? sH < 0 : sH > 0)) {
           const qx = te.A[0] + te.hx * tH + te.nx * src, qy = te.A[1] + te.hy * tH + te.ny * src;
-          if (polyD(te.poly, qx, qy) > 0) {
-            // rolled, not flat: shaded like a curling sheet, dark in the fold, brightest where it faces the light, darker again at the tip
-            const t2 = clamp01(Math.abs(sH) / (Math.abs(te.lift) * 60)), faceL = clamp01(0.5 - (te.nx + te.ny) * 0.35 * Math.sign(-te.lift));
-            col = [212, 202, 176];
-            k = (0.55 + 0.5 * Math.sin(Math.PI * Math.min(1, t2 * 1.4 + 0.12)) * (0.7 + 0.5 * faceL)) * (1 + pxNoise(X, Y, seed + 8) * 0.05);
-            continue;
+          const fd = polyD(te.poly, qx, qy) * Math.abs(te.lift);              // distance to the torn edge, measured on screen
+          if (fd > -0.5) {
+            // the back of old wallpaper: never clean. Yellowed rag paper with visible fibres, brown blotches
+            // of dried paste, and grey crumbs of plaster still stuck to it. Rolled, not flat: dark in the
+            // fold, brightest where it faces the light, darker again at the tip.
+            const t2 = clamp01(Math.abs(sH) / (Math.abs(te.lift) * 30)), faceL = clamp01(0.5 - (te.nx + te.ny) * 0.35 * Math.sign(-te.lift));
+            const fx = Math.round(qx * 1.3), fy = Math.round(qy * 1.3);
+            let bc = [196, 182, 148];
+            bc = mix(bc, [150, 118, 74], sstep(0.45, 0.72, sw(qx / 26 + te.s, qy / 26)) * 0.65);                // dried paste
+            bc = mix(bc, [176, 160, 124], (mottle(qx / cw * 4, qy / ch * 4) - 0.5) * 1.2 + 0.3);               // uneven yellowing
+            if (pxNoise(fx, fy, seed + 21) > 0.46) bc = mix(bc, [150, 146, 134], 0.7);                         // plaster crumbs
+            const fib = pxNoise(Math.round(qx * 2), Math.round(qy * 0.6), seed + 8) * 0.07 + pxNoise(X, Y, seed + 8) * 0.04;
+            let fk = (0.62 + 0.42 * Math.sin(Math.PI * Math.min(1, t2 * 1.4 + 0.12)) * (0.7 + 0.5 * faceL)) * (1 + fib);
+            if (fd < fr * 0.9) { bc = mix(bc, [222, 214, 192], 0.5); fk = Math.max(fk, 0.95); }             // same torn fringe as the wall side
+            const al = clamp01((fd + 0.5) * sc);                                                               // anti-aliased torn outline
+            col = mix([col[0] * k, col[1] * k, col[2] * k], [bc[0] * fk, bc[1] * fk, bc[2] * fk], al); k = 1;
+            if (al >= 1) continue;
           }
         }
         // shadow the lifted flap throws, down and to the right

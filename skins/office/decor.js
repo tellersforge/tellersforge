@@ -8,7 +8,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { lens: { L: 62, T: 28 }, ashtray: { L: 34, T: 34 }, photo: { L: 34, T: 28 }, pen: { L: 52, T: 8 }, key: { L: 46, T: 16 }, clip: { L: 12, T: 6 }, revolver: { L: 56, T: 30 } };
+  const ITEMS = { lens: { L: 62, T: 28 }, ashtray: { L: 34, T: 34 }, photo: { L: 34, T: 28 }, pen: { L: 52, T: 8 }, key: { L: 46, T: 16 }, clip: { L: 12, T: 6 }, revolver: { L: 46, T: 31 } };
   const SIZE = { lens: 1.5, ashtray: 1.85, photo: 1.6, pen: 1.4, key: 1.35, clip: 1.6, revolver: 1.4 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   const lay = (...a) => global.TFDecor.layers(...a);
@@ -115,20 +115,57 @@
       const clip = (x, y) => { const [d] = seg(pts, x, y); if (d > 0.42) return null; const u = d / 0.42; return { c: NICKEL, h: 1 + Math.sqrt(1 - u * u) * 0.6, m: 'gold' }; };
       lay(g, -7, -3.5, 7, 3.5, [clip]);
     } else if (kind === 'revolver') {
-      // a revolver from the side: blued steel barrel with a front sight, a fluted cylinder, the frame, hammer and
-      // trigger in their guard, and a walnut grip with fine checkering
-      const steel = (h) => ({ c: BLUED, h, m: 'gold' });
-      const barrel = (x, y) => (x > 2 && x < 28 && y > -2.6 && y < 1.4) ? steel(2.4 * Math.sqrt(Math.max(0, 1 - ((y + 0.6) / 2) ** 2)) + 1) : (x > 25.5 && x < 27.2 && y > -3.6 && y <= -2.6 ? steel(1.4) : null);
-      const cyl = (x, y) => { if (x < -7 || x > 3 || y < -4.6 || y > 3.6) return null; const flute = Math.abs(((y + 4.6) % 2.4) - 1.2) < 0.45 && x > -5.5 && x < 1.5; return steel(3.2 * Math.sqrt(Math.max(0, 1 - ((y + 0.5) / 4.3) ** 2)) + 1 - (flute ? 0.9 : 0)); };
-      const FR = [[-12, -4.2], [-7, -4.2], [-7, 3.6], [-1, 3.6], [-1, 4.8], [-9, 5.6], [-12, 5]];
-      const frame = (x, y) => inPoly(FR, x, y) ? steel(2.2) : null;
-      const hammer = (x, y) => inPoly([[-12, -4], [-14.5, -6.8], [-13.4, -7.2], [-10.5, -4.2]], x, y) ? steel(2) : null;
-      const guard = (x, y) => { const d = Math.hypot(x + 5.5, (y - 5) * 1.1); return d > 3 && d < 3.9 && y > 4.4 ? steel(1.8) : null; };
-      const trig = (x, y) => inPoly([[-5.4, 4.6], [-4.4, 4.6], [-5.6, 8], [-6.2, 7.6]], x, y) ? steel(1.6) : null;
-      const GP = [[-12, 4.6], [-8.6, 5.4], [-12.6, 14.2], [-17.6, 14.6], [-17.4, 12.4], [-14.6, 6]];
-      const grip = (x, y) => { if (!inPoly(GP, x, y)) return null; const chk = Math.abs(Math.sin((x + y) * 3.1) * Math.sin((x - y) * 3.1)) < 0.25 && inPoly([[-12.4, 6.4], [-10.4, 6.8], [-13.4, 12.8], [-16, 13], [-15.8, 11.4]], x, y);
-        return { c: [0, 0, 0], rp: WALNUT, t: 0.5 + 0.08 * vn(x * 0.8 + off, y * 0.3) - (chk ? 0.15 : 0), h: 2 + 0.6 * Math.sin((x + 15) * 0.6), sp: 0.3, sx: 20 }; };
-      lay(g, -20, -9, 30, 16, [guard, trig, grip, frame, hammer, barrel, cyl]);
+      // a revolver from the side, built to the real proportions of a 1920s police .38 with a 4 inch barrel:
+      // measured in inches (muzzle to the right, bore axis at y 0), then scaled. Cylinder 1.6 long and 1.45
+      // across, its axis below the bore; 4 inch barrel with the thin ejector rod under it; grip about 3 inches
+      // long raked back about 105 degrees; trigger in an oval guard.
+      // Blued steel painted per Danny's method: navy-charcoal base (never black), round parts get a narrow
+      // cool-white specular strip in their upper third with a dark core shadow right below and a faint bounce
+      // at the bottom; flat parts a broad soft sheen; lathe-polish noise blurred along the length; 1 px light
+      // lines on upper machined edges; holster wear on the muzzle, cylinder front edge and sight top;
+      // near-black gaps where cylinder meets frame (the layer shadows add the rest of the crevice dark).
+      const S = 5.4, dome = (d, r) => S * 0.12 * Math.sqrt(Math.max(0, 1 - (d / r) ** 2)), I = (fn) => (x, y) => fn(x / S + 3.9, y / S + 1.6);
+      const BASE = [28, 34, 43], EDGE = [142, 155, 174], WEAR = [184, 192, 204], GAP = [7, 8, 10];
+      const RAMP = [[-1, [70, 80, 98]], [-0.8, [40, 48, 60]], [-0.58, [44, 52, 66]], [-0.5, [220, 230, 242]], [-0.4, [64, 74, 92]], [-0.22, [28, 34, 43]], [0.1, [11, 14, 18]], [0.55, [22, 27, 35]], [0.84, [50, 58, 72]], [1, [22, 26, 32]]];
+      const ramp = (v) => { for (let k = 1; k < RAMP.length; k++) if (v <= RAMP[k][0]) { const [a0, c0] = RAMP[k - 1], [a1, c1] = RAMP[k]; return mix(c0, c1, Math.min(1, Math.max(0, (v - a0) / (a1 - a0)))); } return RAMP[RAMP.length - 1][1]; };
+      const polish = (x, y) => (vn(x * 1.5 + off, y * 40) - 0.5) * 12 + (hs(Math.round(x * 30), Math.round(y * 60)) - 0.5) * 5;
+      const out = (c, x, y, h) => { const p = polish(x, y); return { c: [c[0] + p, c[1] + p, c[2] + p * 1.1], h: h || 1, m: 'raw' }; };
+      const round = (x, y, v) => out(ramp(v), x, y, 2);                       // v: -1 top edge .. +1 bottom edge of a round part
+      const flat = (x, y, P) => {                                                 // a flat side plate: broad soft sheen, lit top edge, dark bottom edge
+        let c = mix(BASE, [60, 70, 88], 0.55 * Math.max(0, Math.cos((x * 0.55 + y * 0.9 - 1.4) * 1.6)) ** 2);
+        if (!inPoly(P, x, y - 0.035)) c = EDGE; else if (!inPoly(P, x, y + 0.035)) c = mix(c, GAP, 0.6);
+        return out(c, x, y, 1.4); };
+      const barrel = I((x, y) => { if (!(x > 3.88 && x < 7.9 && Math.abs(y) < 0.28)) return null; const q = round(x, y, y / 0.28);
+        if (x > 7.84) q.c = mix(q.c, WEAR, 0.65); return q; });
+      const rod = I((x, y) => { if (!(x > 3.88 && x < 6.3 && y > 0.29 && y < 0.49)) return null; const q = round(x, y, (y - 0.39) / 0.1);
+        if (x > 6.05 && Math.sin(x * 60) > 0.3) q.c = mix(q.c, GAP, 0.5); return q; });     // knurled tip
+      const sight = I((x, y) => { if (!(y < -0.26 && ((x - 7.62) / 0.2) ** 2 + ((y + 0.27) / 0.22) ** 2 < 1)) return null;
+        const top = ((x - 7.62) / 0.2) ** 2 + ((y - 0.03 + 0.27) / 0.22) ** 2 >= 1; return out(top ? WEAR : mix(BASE, [52, 60, 76], 0.4), x, y, 1.3); });
+      const cyl = I((x, y) => { if (x < 2.3 || x > 3.9) return null; const e = Math.min(x - 2.3, 3.9 - x), dy = y - 0.47; if (Math.abs(dy) > 0.72) return null;
+        if (e < 0.035) return out(GAP, x, y, 0.5);                                           // gap between cylinder and frame
+        const q = round(x, y, dy / 0.72);
+        for (const o of [-0.44, 0, 0.44]) {                                                  // flutes: rounded ends, dark under the top lip, cool lit lower curve
+          const fx = Math.max(0, 2.62 - x, x - 3.5), fd = Math.hypot(fx * 1.4, dy - o);
+          if (fd < 0.085) { const t = (dy - o) / 0.085; q.c = fx > 0 && fd > 0.06 ? mix(q.c, GAP, 0.5) : t < -0.55 ? GAP : mix([12, 15, 20], [96, 110, 132], Math.max(0, (t + 0.55) / 1.3) ** 1.5); }
+        }
+        if (x > 3.83) q.c = mix(q.c, WEAR, 0.55);                                            // front edge rubbed bright
+        return q; });
+      const FR = [[1.05, 0.4], [1.1, -0.1], [1.3, -0.38], [1.65, -0.46], [4.05, -0.46], [4.05, 0.3], [3.95, 0.55], [3.95, 1.42], [2.4, 1.5], [2.3, 1.62], [1.4, 1.0]];
+      const frame = I((x, y) => inPoly(FR, x, y) ? flat(x, y, FR) : null);
+      const GS = [[1.25, -0.25], [1.0, 0.2], [0.78, 0.7], [0.6, 1.3], [0.46, 2.0], [0.36, 2.7], [0.3, 3.3], [0.3, 3.6], [0.4, 3.8], [0.7, 3.9], [1.1, 3.92], [1.4, 3.85], [1.55, 3.6], [1.65, 3.0], [1.8, 2.4], [2.0, 1.95], [2.3, 1.62], [2.4, 1.5]];
+      const gstrap = I((x, y) => inPoly(GS, x, y) ? flat(x, y, GS) : null);
+      const GP = [[1.05, 0.72], [0.85, 1.1], [0.7, 1.6], [0.58, 2.2], [0.5, 2.8], [0.45, 3.3], [0.47, 3.6], [0.62, 3.75], [1.05, 3.78], [1.33, 3.7], [1.45, 3.48], [1.55, 2.95], [1.7, 2.4], [1.88, 2.0], [2.12, 1.72], [1.38, 1.1]];
+      const GC = [[1.25, 1.3], [1.78, 1.88], [1.6, 2.4], [1.42, 3.0], [1.32, 3.42], [0.68, 3.42], [0.66, 2.8], [0.76, 2.1], [0.92, 1.6]];
+      const grip = I((x, y) => { if (!inPoly(GP, x, y)) return null;
+        const u = (x * 0.966 + y * 0.259) * 22, v = (-x * 0.259 + y * 0.966) * 22, chk = inPoly(GC, x, y) && Math.abs(Math.sin(u + v) * Math.sin(u - v)) < 0.22;
+        const sd = Math.hypot(x - 1.1, y - 2.5); if (sd < 0.11) return out(sd > 0.08 ? GAP : mix(BASE, EDGE, 0.5 - (y - 2.5) * 3), x, y, 1.9);   // grip screw, dark ring round it
+        return { c: [0, 0, 0], rp: WALNUT, t: 0.5 + 0.1 * vn(x * 4 + off, y * 1.2) - (chk ? 0.16 : 0) - (sd < 0.16 ? 0.2 : 0), h: 1.6 + dome(x - (1.5 - 0.27 * (y - 1.2)), 0.62), sp: 0.3, sx: 20 }; });
+      const HM = [[1.34, -0.3], [1.22, -0.52], [1.02, -0.68], [0.8, -0.72], [0.72, -0.62], [0.88, -0.5], [1.0, -0.3], [1.08, -0.05]];
+      const hammer = I((x, y) => { if (!inPoly(HM, x, y)) return null; const q = flat(x, y, HM); if (y < -0.5 && Math.sin(x * 70) > 0.4) q.c = mix(q.c, GAP, 0.6); return q; });   // checkered spur
+      const guard = I((x, y) => { const d = Math.hypot((x - 3.05) / 0.72, (y - 1.45) / 0.6), w = 0.17 / 0.62; if (!(y > 1.45 && d > 1 - w && d < 1)) return null; return round(x, y, ((d - (1 - w / 2)) / (w / 2)) * -1); });
+      const TG = [[2.95, 1.45], [3.17, 1.45], [3.04, 1.8], [2.8, 2.02], [2.68, 1.95], [2.86, 1.74]];
+      const trig = I((x, y) => inPoly(TG, x, y) ? flat(x, y, TG) : null);
+      lay(g, -23, -14, 23, 17, [guard, trig, gstrap, frame, grip, hammer, rod, barrel, sight, cyl]);
     }
   }
 
