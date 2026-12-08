@@ -32,13 +32,20 @@
       const n = 1 + Math.floor(r() * 2);
       for (let q = 0; q < n; q++) {
         const x = (q - (n - 1) / 2) * 13 + (r() - 0.5) * 2, y = (r() - 0.5) * 4, R = 7;
-        sh(); g.fillStyle = rad(x, y, R, '#fbe7a4', '#d6a93e', '#80581a'); g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); nosh();
-        g.strokeStyle = 'rgba(110,70,15,0.55)'; g.lineWidth = 0.35; for (let a = 0; a < 6.28; a += 0.21) { g.beginPath(); g.moveTo(x + Math.cos(a) * (R - 0.2), y + Math.sin(a) * (R - 0.2)); g.lineTo(x + Math.cos(a) * (R - 1), y + Math.sin(a) * (R - 1)); g.stroke(); }
+        // a coin is flat: an even gold field with one broad soft sheen across it (no centre hot spot, which reads as a ball),
+        // a thin edge, and a raised rim lit on its upper-left and shaded on its lower-right
+        sh(); g.fillStyle = '#c99a3a'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); nosh();
+        { const q = g.createLinearGradient(x - R, y - R, x + R, y + R); q.addColorStop(0, '#e2b85a'); q.addColorStop(0.42, '#d4a646'); q.addColorStop(0.55, '#e8c878'); q.addColorStop(0.68, '#cfa040'); q.addColorStop(1, '#b4862c'); g.fillStyle = q; g.beginPath(); g.arc(x, y, R - 0.5, 0, 7); g.fill(); }
+        g.lineWidth = 0.9; g.strokeStyle = 'rgba(255,240,190,0.85)'; g.beginPath(); g.arc(x, y, R - 0.9, 2.8, 5.9); g.stroke();
+        g.strokeStyle = 'rgba(110,70,15,0.7)'; g.beginPath(); g.arc(x, y, R - 0.9, -0.4, 2.8); g.stroke();
+        g.lineWidth = 0.4; g.strokeStyle = 'rgba(110,70,15,0.5)'; g.beginPath(); g.arc(x, y, R - 1.6, 2.8, 5.9); g.stroke();
+        g.strokeStyle = 'rgba(255,240,190,0.5)'; g.beginPath(); g.arc(x, y, R - 1.6, -0.4, 2.8); g.stroke();
+        
         // the bust: head and shoulders facing right, raised: lit upper-left rim, shaded lower-right
         const bust = () => { g.beginPath(); g.ellipse(x + 0.3, y - 1.3, 2.1, 2.5, 0, 0, 7); g.moveTo(x - 3, y + 3.6); g.quadraticCurveTo(x, y + 0.4, x + 3, y + 3.6); g.closePath(); };
         g.fillStyle = 'rgba(255,245,200,0.28)'; g.save(); g.translate(-0.3, -0.3); bust(); g.fill(); g.restore();
         g.fillStyle = 'rgba(100,62,12,0.3)'; g.save(); g.translate(0.3, 0.3); bust(); g.fill(); g.restore();
-        g.fillStyle = 'rgba(214,168,66,0.85)'; bust(); g.fill();
+        g.fillStyle = 'rgba(212,166,70,0.9)'; bust(); g.fill();
         g.fillStyle = 'rgba(110,70,15,0.35)'; for (let a = -2.6; a < 2.7; a += 0.28) if (Math.abs(a) > 0.35) { g.beginPath(); g.arc(x + Math.cos(a - 1.57) * (R - 2), y + Math.sin(a - 1.57) * (R - 2), 0.35, 0, 7); g.fill(); }   // worn legend round the edge
       }
     } else if (kind === 'wax') {
