@@ -38,7 +38,7 @@ h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;font-weight:600;margin:0;l
 
 /* aluminium panels, each painted for its own size, screwed down at the corners */
 .plate{position:relative;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 8px 12px rgba(0,0,0,.45))}
-.face{padding:30px 30px 28px;position:relative;border-radius:12px;background:var(--alu) var(--tx-plate,none) 0 0/100% 100% no-repeat}
+.face{padding:30px 30px 28px;position:relative;border-radius:12px;background:#a06e44 var(--tx-plate,none) 0 0/100% 100% no-repeat}
 .face h2{font-size:20px;margin-bottom:6px}
 .face h3{font-size:14.5px;margin:18px 0 6px;color:#2c3338}
 .col{display:grid;gap:clamp(18px,2.2vw,26px)}
@@ -264,7 +264,7 @@ function fit(src, id){const c=document.getElementById(id),dpr=window.devicePixel
   const g=c.getContext('2d');g.drawImage(src,0,0,Math.min(src.width,c.width),Math.min(src.height,c.height),0,0,Math.min(src.width,c.width),Math.min(src.height,c.height));}
 
 // one panel, painted at its exact size; repainted when its size changes (else the frame stretches out of line)
-function paintFace(f,sd){const dpr=window.devicePixelRatio||1,w=Math.round(f.offsetWidth*dpr),h=Math.round(f.offsetHeight*dpr);if(w<8||h<8)return;
+function paintFace(f,sd){const dpr=window.devicePixelRatio||1,r=f.getBoundingClientRect(),w=Math.ceil(r.width*dpr)+2,h=Math.ceil(r.height*dpr)+2;if(w<8||h<8)return;
   f._sd=sd; if(f._sz===w+'x'+h)return; f._sz=w+'x'+h;
   const c=X.moulded(w,h,sd,{scale:dpr,roll:6,band:[0,15],groove:-99});   // Danny: off-white moulded panels, caramel frame
   f.style.setProperty('--tx-plate',`url(${url(c,true)})`);}
