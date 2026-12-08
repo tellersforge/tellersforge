@@ -259,7 +259,7 @@
   // (0,0) along +x; dressPages() finds the empty spots and repaints pages.
   // ---------------------------------------------------------------------
   const ITEMS = {
-    papyrus: { L: 70, T: 34 }, mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, garlic: { L: 34, T: 22 }, wheat: { L: 74, T: 20 }, leek: { L: 40, T: 22 }, pen: { L: 84, T: 8 }, beads: { L: 40, T: 22 }
+    papyrus: { L: 70, T: 34 }, mint: { L: 58, T: 26 }, coriander: { L: 56, T: 30 }, dill: { L: 62, T: 30 }, garlic: { L: 34, T: 22 }, wheat: { L: 74, T: 20 }, leek: { L: 40, T: 22 }, leekStalk: { L: 104, T: 22 }, pen: { L: 84, T: 8 }, beads: { L: 40, T: 22 }
   };
   function strew(g, kind, r) {
     const sh = () => { g.shadowColor = 'rgba(40,24,8,0.45)'; g.shadowOffsetX = 1.4 * g.__sc; g.shadowOffsetY = 1.8 * g.__sc; g.shadowBlur = 2.2 * g.__sc; };
@@ -297,6 +297,19 @@
       for (let q = 0; q < n; q++) for (const side of [-1, 1]) {   // awns, thin, drawn after so the shadow stays soft
         const x = 4 + q * 3.6, y = side * 1.8; g.strokeStyle = 'rgba(200,172,110,0.85)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(x + 4, y + side * 1.5); g.lineTo(x + 18 + r() * 4, y + side * (7 + r() * 3)); g.stroke();
       }
+    } else if (kind === 'leekStalk') {
+      // a whole small leek at the same scale as the slices: a white shank with a tuft of roots, turning pale then
+      // darker blue-green where the flat leaves part and fan out
+      const x0 = -L / 2 + 6, xw = x0 + 46, x1 = L / 2;
+      sh();
+      const lg = g.createLinearGradient(x0, 0, xw + 14, 0); lg.addColorStop(0, '#f0f0de'); lg.addColorStop(0.7, '#dfe8c0'); lg.addColorStop(1, '#8aa860'); g.fillStyle = lg;
+      g.beginPath(); g.moveTo(x0, -5); g.lineTo(xw + 14, -5.6); g.lineTo(xw + 14, 5.6); g.lineTo(x0, 5); g.quadraticCurveTo(x0 - 3, 0, x0, -5); g.fill();
+      for (const [dy, ang, len] of [[-3, -0.16, 1], [0, 0.02, 0.92], [3, 0.18, 0.85]]) {
+        g.fillStyle = tone(76, 112, 80); g.beginPath(); g.moveTo(xw + 10, dy - 2.6); g.lineTo(xw + 10 + Math.cos(ang) * (x1 - xw - 10) * len, dy + Math.sin(ang) * (x1 - xw) * len - 2.2); g.lineTo(xw + 10 + Math.cos(ang) * (x1 - xw - 10) * len, dy + Math.sin(ang) * (x1 - xw) * len + 2.2); g.lineTo(xw + 10, dy + 2.6); g.fill();
+      }
+      nosh();
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 + 2, -3); g.lineTo(xw + 10, -3.4); g.stroke();   // sheen along the shank
+      for (let q = 0; q < 12; q++) { const b = Math.PI + (r() - 0.5) * 1.6, l = 4 + r() * 5; g.strokeStyle = 'rgba(200,184,150,0.9)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(x0 - 1, (r() - 0.5) * 4); g.lineTo(x0 - 1 + Math.cos(b) * l, Math.sin(b) * l); g.stroke(); }   // roots
     } else if (kind === 'leek') {
       // a few leek slices seen from above: tight rings, white at the heart, pale green toward the outside
       const n = 3 + Math.floor(r() * 2);
