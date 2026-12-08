@@ -113,34 +113,42 @@
   }
 
   // ---------------------------------------------------------------------
-  // 3. CONSOLE PANEL (pages, each its own size). Satin light-grey painted
-  //    steel with cut (chamfered) corners. Fine even grain, a lit top-left
-  //    bevel and a dark lower-right bevel, a recessed line set in from the
-  //    edge, and a flush hex-socket screw in each corner, clear of text.
+  // 3. CONSOLE PANEL (pages, each its own size). A chunky satin grey steel
+  //    frame with cut corners and a screw in each corner, holding a matte
+  //    black face plate (fine grain, faint scuffs) that sits a step below
+  //    the frame: the frame's inner edge is lit on the lower right, shaded
+  //    on the upper left, and the face has a soft shadow under the frame.
   //    Returned on a clear background so the cut corners show the wall.
   // ---------------------------------------------------------------------
   function panel(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: [200, 203, 207], cut: 14 }, opt || {});
+    opt = Object.assign({ scale: 1, frame: [150, 154, 159], cut: 16, fw: 12 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, tone = Fbm(4, 4, 4, r), Bc = opt.base, cut = opt.cut, ins = 9;
-    const screws = [[13, 13], [cw - 13, 13], [13, ch - 13], [cw - 13, ch - 13]].map(([sx, sy]) => [sx, sy, r() * Math.PI]);
+    const cw = W / sc, ch = H / sc, tone = Fbm(4, 4, 4, r), scuff = Fbm(Math.max(6, Math.round(cw / 25)), Math.max(6, Math.round(ch / 25)), 3, r), Fc = opt.frame, cut = opt.cut, fw = opt.fw;
+    const screws = [[fw / 2 + 4, fw / 2 + 4], [cw - fw / 2 - 4, fw / 2 + 4], [fw / 2 + 4, ch - fw / 2 - 4], [cw - fw / 2 - 4, ch - fw / 2 - 4]].map(([sx, sy]) => [sx, sy, r() * Math.PI]);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
       const e = chamferBox(px, py, cw, ch, cut), a = clamp01(e * sc);
       if (a <= 0) { d[i + 3] = 0; continue; }
-      let k = (0.96 + 0.06 * (1 - v)) * (1 + (tone(u, v) - 0.5) * 0.05 + pxNoise(X, Y, seed) * 0.02);
-      if (e < 2.5) { const tl = (px + py) < (cw - px + ch - py); k *= tl ? 1.12 : 0.7; }
-      const gd = Math.abs(chamferBox(px, py, cw, ch, cut + 4) - ins);
-      if (gd < 0.7) k *= 0.74; else if (gd < 1.6 && chamferBox(px, py, cw, ch, cut + 4) > ins) k *= 1.05;
-      let col = [Bc[0] * k, Bc[1] * k, Bc[2] * k];
-      for (const [sx, sy, rot] of screws) {
-        const dx = px - sx, dy = py - sy, rr = Math.hypot(dx, dy);
-        if (rr < 4.2) {
-          if (rr > 3.4) col = col.map(q => q * ((dx + dy) < 0 ? 0.6 : 1.12));                // countersink rim
-          else { const lit = 0.85 + 0.25 * (-(dx + dy) / 4); col = [168 * lit, 171 * lit, 176 * lit];
-            const ang = Math.atan2(dy, dx) - rot, hex = rr * Math.cos(((ang % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6);
-            if (hex < 1.6) col = col.map(q => q * 0.35); }
+      const tl = Math.min(px, py) < Math.min(cw - px, ch - py);
+      let col;
+      if (e < fw) {                                                          // grey frame
+        let k = (0.95 + 0.08 * (1 - v)) * (1 + (tone(u, v) - 0.5) * 0.05 + pxNoise(X, Y, seed) * 0.025);
+        if (e < 2) k *= tl ? 1.2 : 0.62;                                     // outer bevel, lit top-left
+        else if (e > fw - 1.6) k *= tl ? 0.55 : 1.25;                         // inner step down to the face
+        col = Fc.map(q => q * k);
+        for (const [sx, sy, rot] of screws) {
+          const dx = px - sx, dy = py - sy, rr = Math.hypot(dx, dy);
+          if (rr < 3.6) {
+            if (rr > 2.9) col = Fc.map(q => q * ((dx + dy) < 0 ? 0.55 : 1.15));
+            else { const lit = 0.9 + 0.25 * (-(dx + dy) / 3.5); col = [182 * lit, 185 * lit, 190 * lit];
+              const ang = Math.atan2(dy, dx) - rot, hex = rr * Math.cos(((ang % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6);
+              if (hex < 1.3) col = col.map(q => q * 0.35); }
+          }
         }
+      } else {                                                               // matte black face
+        let val = 20 + 4 * tone(u * 2, v * 2) + pxNoise(X, Y, seed + 3) * 3 + Math.max(0, scuff(u, v) - 0.72) * 18;
+        val *= 0.55 + 0.45 * sstep(fw, fw + 5, e);                            // shadow under the frame
+        col = [val, val * 1.02, val * 1.05];
       }
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
     }
@@ -149,28 +157,38 @@
   }
 
   // ---------------------------------------------------------------------
-  // 4. SQUARE KEYS (each button, its own size). Chunky dark grey keys of
-  //    moulded composite: a flat matte top with a fine grain, a broad lit
-  //    bevel on the top and left, a dark bevel bottom and right, sitting in
-  //    a black recess with a shadow below. Cut corners, never round.
+  // 4. BACKLIT BUTTONS (each button, its own size). A big flat frosted
+  //    acrylic cap in a simple shape (rectangle with a small cut corner),
+  //    lit from behind by a small INCANDESCENT bulb, not an LED: the light
+  //    is warm, brightest over the bulb and falling off softly toward the
+  //    edges, and toward the hot centre the colour washes out toward
+  //    yellow-white (a red lens glows orange-white in the middle, deep red
+  //    at its edge). Where the bulb sits is rolled per button, so no two
+  //    glow alike. Thin dark gap, then a grey bezel ring.
+  //    opt.color: 'white' (warm cream), 'red', 'blue', 'amber'.
   // ---------------------------------------------------------------------
-  function key(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: [62, 67, 74] }, opt || {});
+  const LENS = { white: { edge: [238, 222, 188], hot: [255, 246, 222] }, red: { edge: [205, 36, 22], hot: [255, 160, 110] },
+                 blue: { edge: [40, 74, 200], hot: [150, 175, 255] }, amber: { edge: [196, 112, 18], hot: [255, 222, 150] } };
+  function lit(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, color: 'white', bright: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, Bc = opt.base, bev = 3, tone = Fbm(3, 2, 2, r);
+    const cw = W / sc, ch = H / sc, L = LENS[opt.color] || LENS.white, bez = 2.2, gap = 1.2;
+    const bx = cw * (0.42 + r() * 0.16), by = ch * (0.4 + r() * 0.2), spread = Math.max(cw, ch * 2.2) * (0.55 + r() * 0.15);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      const e = chamferBox(px, py, cw, ch, 5), a = clamp01(e * sc);
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
+      const e = chamferBox(px, py, cw, ch, 4), a = clamp01(e * sc);
       if (a <= 0) { d[i + 3] = 0; continue; }
       let col;
-      if (e < 1) col = [10, 11, 13];                                          // recess edge
-      else if (e < 1 + bev) {
-        const top = py - 1 < bev + 0.5, left = px - 1 < bev + 0.5, bot = ch - py - 1 < bev + 0.5, right = cw - px - 1 < bev + 0.5;
-        const k = top ? 1.55 : left ? 1.3 : bot ? 0.45 : right ? 0.6 : 1;
-        col = Bc.map(q => q * k);
-      } else {
-        const k = (0.95 + 0.1 * (1 - v)) * (1 + (tone(u, v) - 0.5) * 0.06 + pxNoise(X, Y, seed) * 0.05);
-        col = Bc.map(q => q * k);
+      if (e < bez) { const tl = Math.min(px, py) < Math.min(cw - px, ch - py); const k = tl ? 1.15 : 0.6; col = [128 * k, 131 * k, 136 * k]; }
+      else if (e < bez + gap) col = [8, 8, 9];
+      else {
+        const dd = Math.hypot((px - bx) / spread, (py - by) / (spread * 0.6));
+        const glow = Math.exp(-dd * dd * 2.2) * opt.bright;                 // bulb's warm hot spot, soft falloff
+        const k = 0.8 + 0.2 * glow;
+        col = mix(L.edge, L.hot, clamp01(glow * 0.85)).map(q => q * k);
+        const ee = e - bez - gap;
+        if (ee < 2) col = col.map(q => q * (0.75 + 0.125 * ee));             // lens edge, a touch darker
+        col = col.map(q => q * (1 + pxNoise(X, Y, seed) * 0.03));            // frosting
       }
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
     }
@@ -195,7 +213,7 @@
       if (a <= 0) { d[i + 3] = 0; continue; }
       let col;
       if (e < bz) {
-        const tl = (px + py) < (cw - px + ch - py), k = e < 1.2 ? (tl ? 1.4 : 0.6) : e > bz - 1.2 ? (tl ? 0.4 : 1.5) : 1;
+        const tl = Math.min(px, py) < Math.min(cw - px, ch - py), k = e < 1.2 ? (tl ? 1.4 : 0.6) : e > bz - 1.2 ? (tl ? 0.4 : 1.5) : 1;
         col = [52 * k, 55 * k, 60 * k];
       } else {
         const cx = (u - 0.5) * 2, cy = (v - 0.5) * 2, glow = Math.exp(-(cx * cx + cy * cy) * 1.2) * 0.07;
@@ -211,28 +229,29 @@
   }
 
   // ---------------------------------------------------------------------
-  // 6. INDICATOR LAMP (status mark, 30 x 32 area). A square lamp lens in a
-  //    steel bezel. On: lit green from behind, brightest in the middle,
-  //    with a faint glow round the bezel. Off: a dark red-tinted lens with
-  //    one small glint (a real lamp that is off still shows its lens).
+  // 6. INDICATOR LAMP (status mark, 30 x 32 area). A round frosted lens in
+  //    a grey bezel, with an incandescent pea bulb behind it. On: warm
+  //    light, a hot yellow-white centre fading to the lens colour, a soft
+  //    warm halo on the panel. Off: the lens still shows, dark and dull,
+  //    with one glint from the room light.
   // ---------------------------------------------------------------------
   function lamp(w, h, seed, opt) {
-    opt = Object.assign({ scale: 1, on: false }, opt || {});
+    opt = Object.assign({ scale: 1, on: false, color: 'red' }, opt || {});
     const sc = opt.scale, W = Math.round(w * sc), H = Math.round(h * sc), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cx = w / 2, cy = h / 2, Rb = 8, Rl = 5.5;
+    const cx = w / 2, cy = h / 2, Rb = 8, Rl = 6, L = LENS[opt.color] || LENS.red;
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, dx = px - cx, dy = py - cy, m = Math.max(Math.abs(dx), Math.abs(dy));
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, dx = px - cx, dy = py - cy, rr = Math.hypot(dx, dy);
       let col = [0, 0, 0], a = 0;
-      if (opt.on && m < 14) { a = Math.pow(1 - m / 14, 2) * 0.5; col = [110, 240, 140]; }
-      if (m < Rb + 0.5) {
-        const ab = clamp01(Rb + 0.5 - m);
-        const edge = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1.3 : 0.6) : (dy < 0 ? 1.4 : 0.55);
-        let cc = [96 * edge, 100 * edge, 106 * edge];
-        if (m < Rb - 1 && m >= Rl + 0.5) cc = [40, 42, 46];
-        if (m < Rl + 0.5) {
-          const al = clamp01(Rl + 0.5 - m), cen = 1 - Math.hypot(dx, dy) / (Rl * 1.42);
-          let lc = opt.on ? [90 + 130 * cen, 200 + 55 * cen, 110 + 100 * cen] : [52 + 14 * cen, 16, 16];
-          if (dx > -4 && dx < -2.4 && dy > -4 && dy < -2.6) lc = opt.on ? [235, 255, 240] : [150, 120, 120];
+      if (opt.on && rr < 15) { a = Math.pow(1 - rr / 15, 2) * 0.45; col = mix(L.edge, L.hot, 0.4); }
+      if (rr < Rb + 0.5) {
+        const ab = clamp01(Rb + 0.5 - rr), tl = (dx + dy) < 0;
+        let cc = rr > Rl + 0.8 ? [128 * (tl ? 1.2 : 0.6), 131 * (tl ? 1.2 : 0.6), 136 * (tl ? 1.2 : 0.6)] : [8, 8, 9];
+        if (rr < Rl + 0.5) {
+          const al = clamp01(Rl + 0.5 - rr), t = rr / Rl;
+          let lc;
+          if (opt.on) { const glow = Math.exp(-t * t * 2.4); lc = mix(L.edge, L.hot, glow).map(q => q * (0.7 + 0.3 * glow)); }
+          else lc = L.edge.map(q => q * (0.22 + 0.06 * (1 - t)));
+          if (Math.hypot(dx + 2.2, dy + 2.4) < 1) lc = opt.on ? [255, 250, 235] : [130, 120, 115];
           cc = mix(cc, lc, al);
         }
         col = mix(col, cc, ab); a = a + (1 - a) * ab;
@@ -243,5 +262,5 @@
     return c;
   }
 
-  global.TFStar = { wall, deck, panel, key, display, lamp };
+  global.TFStar = { wall, deck, panel, lit, display, lamp, LENS };
 })(window);
