@@ -8,7 +8,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { pipe: { L: 104, T: 22 }, wax: { L: 52, T: 10 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 166, T: 29 }, knife: { L: 50, T: 10 } };
+  const ITEMS = { pipe: { L: 104, T: 22 }, wax: { L: 52, T: 10 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 166, T: 31 }, knife: { L: 50, T: 10 } };
   // Danny: decor reads better larger
   const SIZE = { pipe: 1.4, wax: 1.5, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.5, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
@@ -116,16 +116,16 @@
       // shaft (narrow leading edge, broad trailing edge), fine barbs sweeping toward the tip, a couple of splits where
       // the barbs have parted, soft down at the base; the bare barrel cut to a nib, wet with ink, and a dribble of ink
       // run off the nib onto the paper. The bottle: square green glass seen from above, ink in its neck.
-      g.save(); g.translate(-50, 2);
+      g.save(); g.translate(-50, -1);
       // the dribble of ink: a blot on the paper right under the nib, a lighter glossy rim, a few flecks thrown off
-      const nx = -12, ny = 8;
+      const nx = -15, ny = 6.2;   // just under the nib (X0 = -14)
       g.fillStyle = 'rgba(14,14,30,0.9)'; g.beginPath(); g.ellipse(nx - 1.5, ny + 1.2, 3.6, 2.8, 0.25, 0, 7); g.fill();
       g.beginPath(); g.ellipse(nx + 1.4, ny + 0.4, 1.6, 1.2, 0, 0, 7); g.fill();
       for (const [dx, dy, rr] of [[-6.4, 3.4, 0.8], [-5, -2.6, 0.55], [1.5, 4.4, 0.5], [-8.2, 0.4, 0.4]]) { g.beginPath(); g.arc(nx + dx, ny + dy, rr, 0, 7); g.fill(); }
       g.strokeStyle = 'rgba(150,160,210,0.45)'; g.lineWidth = 0.5; g.beginPath(); g.ellipse(nx - 1.5, ny + 1.2, 3.1, 2.3, 0.25, 3.5, 4.9); g.stroke();
       // the feather
       const X0 = -14, X1 = 123,   // 40% longer (Danny)
-        sh0 = x => -0.02 * (x - X0) - 0.0001 * (x - X0) * (x - X0);     // shaft curves gently up toward the tip
+        sh0 = x => 4 - 0.02 * (x - X0) - 0.0001 * (x - X0) * (x - X0);     // shaft curves gently up toward the tip
       const prof = x => { const t = (x - 4) / (X1 - 4); return t < 0 ? 0 : t > 1 ? 0 : Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.7) / 2), 0.7) * Math.sqrt(1 - Math.pow(Math.max(0, t - 0.55) / 0.45, 2)); };
       // the vane, painted pixel by pixel at screen resolution (Danny: the feather needs to read as a feather):
       // every barb is its own strand leaving the shaft at a slant toward the tip, each with its own tone and its
@@ -134,7 +134,7 @@
       // a goose primary along the trailing edge; loose down at the base. A soft drop shadow under it.
       {
         const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1;              // device px per unit here
-        const ux0 = 2, ux1 = X1 + 6, uy0 = -12, uy1 = 16, W = Math.ceil((ux1 - ux0) * px), H = Math.ceil((uy1 - uy0) * px);
+        const ux0 = 2, ux1 = X1 + 6, uy0 = -8, uy1 = 20, W = Math.ceil((ux1 - ux0) * px), H = Math.ceil((uy1 - uy0) * px);
         const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data;
         const hsh = n => { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
         const seedB = Math.floor(r() * 1e6), SP = 0.55, SL = 0.62;            // barb spacing along the shaft; slant (units along per unit out)
@@ -175,7 +175,7 @@
       g.fillStyle = '#121220'; g.beginPath(); g.moveTo(X0 - 1, sh0(X0) + 0.2); g.lineTo(X0 + 4, sh0(X0) - 0.9); g.lineTo(X0 + 4, sh0(X0) + 0.9); g.closePath(); g.fill();
       // ink bottle: square clear glass (faint green), seen from above; the ink shows dark through the glass body,
       // a thick bright rim on the lit sides, a short round neck with the ink surface in it; its cork lies beside it
-      const bx = X0 + 6, by = -5, B = 11;   // the bottle stands on the end of the quill: the nib lies under it (Danny)
+      const bx = X0 + 2, by = -6.5, B = 8.5;   // the bottle stands just above the nib on screen; the nib and its blot show below it (Danny)
       sh(); g.fillStyle = 'rgba(196,214,196,0.55)'; g.beginPath(); g.roundRect(bx - B, by - B, 2 * B, 2 * B, 4.5); g.fill(); nosh();
       g.fillStyle = 'rgba(18,22,34,0.82)'; g.beginPath(); g.roundRect(bx - B + 2.4, by - B + 2.4, 2 * B - 3.6, 2 * B - 3.6, 3); g.fill();
       g.strokeStyle = 'rgba(235,248,235,0.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx - B + 1, by + B - 5); g.lineTo(bx - B + 1, by - B + 4); g.quadraticCurveTo(bx - B + 1, by - B + 1, bx - B + 4, by - B + 1); g.lineTo(bx + B - 5, by - B + 1); g.stroke();
