@@ -167,11 +167,11 @@
     const Lw = [-0.45, -0.6, 0.66], cr = Math.cos(-rot), sr = Math.sin(-rot), Lm = Math.hypot(...Lw);
     const L = [(Lw[0] * cr - Lw[1] * sr) / Lm, (Lw[0] * sr + Lw[1] * cr) / Lm, Lw[2] / Lm], sd = Math.hypot(L[0], L[1]), SX = -L[0] / sd, SY = -L[1] / sd;
     const top = (x, y) => { for (let i = N - 1; i >= 0; i--) if (shapes[i](x, y)) return i; return -1; };
-    const MT = { matte: 0, gold: 1, raw: 2 };
+    const MT = { matte: 0, gold: 1, raw: 2 }, rpb = new Array(W * H), tb = new Float32Array(W * H);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const x = x0 + (X + 0.5) / px, y = y0 + (Y + 0.5) / px, p = Y * W + X;
       for (let i = N - 1; i >= 0; i--) { const q = shapes[i](x, y); if (!q) continue;
-        idx[p] = i; hb[p] = q.h || 0; col[p * 3] = q.c[0]; col[p * 3 + 1] = q.c[1]; col[p * 3 + 2] = q.c[2]; mt[p] = MT[q.m || 'matte']; spb[p * 2] = q.sp == null ? 0.1 : q.sp; spb[p * 2 + 1] = q.sx || 10; break; }
+        idx[p] = i; hb[p] = q.h || 0; col[p * 3] = q.c[0]; col[p * 3 + 1] = q.c[1]; col[p * 3 + 2] = q.c[2]; mt[p] = MT[q.m || 'matte']; if (q.rp) { rpb[p] = q.rp; tb[p] = q.t; } spb[p * 2] = q.sp == null ? 0.1 : q.sp; spb[p * 2 + 1] = q.sx || 10; break; }
     }
     const oc = document.createElement('canvas'); oc.width = W; oc.height = H;
     const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data, lift = opt.lift || 1;
@@ -193,6 +193,10 @@
         const E = 0.36 + 0.42 * dif + 0.55 * Math.max(0, tl) * Math.min(1, tilt * 3) - 0.3 * Math.max(0, -tl) * Math.min(1, tilt * 3) + Math.pow(hd, 60) * 0.9;
         r0 = r0 * E; g0 = g0 * E; b0 = b0 * E;
       }
+      // a colour ramp (deep crevice .. rim highlight): light and shadow move along the ramp instead of darkening the
+      // colour, so a yellow petal's shade warms to amber rather than going grey (Danny's rose painting method)
+      if (rpb[p]) { const R2 = rpb[p], n2 = R2.length - 1, s3 = Math.pow(hd, spb[p * 2 + 1]) * spb[p * 2]; let t = Math.min(1, Math.max(0, tb[p] + (dif - 0.62) * 0.85 - sh * 1.1)) * n2; if (!(t >= 0)) t = n2 / 2; const k0 = Math.min(n2 - 1, Math.floor(t)), f = t - k0;
+        for (let c = 0; c < 3; c++) dd[o + c] = Math.min(255, R2[k0][c] + (R2[k0 + 1][c] - R2[k0][c]) * f + 255 * s3); dd[o + 3] = 255; continue; }
       const k2 = 1 - sh; dd[o] = Math.min(255, r0 * k2); dd[o + 1] = Math.min(255, g0 * k2); dd[o + 2] = Math.min(255, b0 * k2); dd[o + 3] = 255;
     }
     // soften the outline: an edge pixel (a neighbour is bare page) takes part of the page's look

@@ -1,6 +1,6 @@
 /* Baroque Court page decor (a Saxon court, Dresden, c. 1710-60).
  * Things left lying on the court's papers, each drawn from the view that reads at a glance: an open painted fan
- * on ivory sticks, a gilt masquerade half-mask with silk ribbons, a red rose lying on its side, two playing cards
+ * on ivory sticks, a gilt masquerade half-mask with silk ribbons, a yellow rose lying on its side, two playing cards
  * (each once, random page); loose rose petals several times; a gilt hand mirror only about a quarter of the time.
  * Painted per pixel by skins/lib/decor.js (TFDecor.layers): every curved or folded part has its own height field,
  * so it is lit from the top left and casts tight shadows on the page and on what lies under it.
@@ -8,7 +8,7 @@
 (function (global) {
   'use strict';
   const ITEMS = { fan: { L: 72, T: 40 }, mask: { L: 84, T: 34 }, rose: { L: 86, T: 34 }, cards: { L: 46, T: 44 }, petal: { L: 12, T: 11 }, mirror: { L: 62, T: 30 } };
-  const SIZE = { fan: 1.3, mask: 1.2, rose: 1.25, cards: 1.2, petal: 1.5, mirror: 1.25 };
+  const SIZE = { fan: 1.3, mask: 1.2, rose: 1.38, cards: 1.2, petal: 1.5, mirror: 1.25 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   const lay = (...a) => global.TFDecor.layers(...a);
   const hs = (i, j) => { let q = Math.imul(i * 374761393 + j * 668265263 + 977, 1274126177); q ^= q >>> 13; q = Math.imul(q, 1103515245); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
@@ -16,6 +16,9 @@
   const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const GOLD = [255, 212, 128];
+  // Danny's rose palettes: yellow petals shade toward warm amber, never grey; leaves and stem sage-olive
+  const YEL = [[184, 107, 20], [224, 155, 36], [247, 198, 67], [252, 226, 124], [255, 247, 194]];
+  const GRN = [[44, 56, 32], [63, 82, 48], [92, 110, 70], [126, 148, 102], [168, 186, 140]];
 
   function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
 
@@ -87,26 +90,41 @@
       };
       lay(g, -44, -14, 44, 22, [rib(-1), rib(1), mask]);
     } else if (kind === 'rose') {
-      // a red rose lying on its side: the bloom seen in profile (a cup of petals opening to the left, rolled lips
-      // catching the light, darker deep inside), green sepals under it, a thorned stem and two serrated leaves
-      // the bloom in profile, base at x = 0, opening to the left: petals as arches standing in a cup, back/inner
-      // ones taller and peeking over the front/outer ones; each top edge curls back into a lit lip
-      const P = [[0, 17, 3.2], [-3.2, 15.5, 6.5], [3.4, 15, 6.5], [-2.4, 13, 8], [3, 12.5, 8], [-4.2, 10, 8.5], [4.6, 9.4, 8], [0.4, 8, 9]]
-        .map(([b0, A, w], k) => ({ b0: (b0 + (r() - 0.5) * 0.8) * 1.25, A: (A + (r() - 0.5) * 1.2) * 1.25, w: w * 1.25, k }));
-      const cupW = a => 2.6 + 10.2 * Math.sqrt(Math.max(0, a) / 21);
-      const petal = (Q) => (x, y) => {
-        const a = -x, b = y; if (a < 0 || a > Q.A + 1 || Math.abs(b) > cupW(a)) return null;
-        const db = b - Q.b0, wa = Q.w * (0.5 + 0.5 * sst(0, Q.A * 0.6, a)); if (Math.abs(db) > wa) return null;
-        const top = Q.A - db * db * (Q.A * 0.42) / (Q.w * Q.w); if (a > top) return null;
-        const e = top - a, lip = sst(1.4, 0.2, e), under = Math.exp(-Math.pow((e - 1.9) / 0.6, 2)), across = db / wa;
-        let c = mix([176, 20, 40], [84, 4, 18], 0.55 * sst(Q.A * 0.6, 0, a) + 0.15 * Q.k / 7 * 0);
-        if (Q.k === 0) c = mix(c, [110, 8, 24], 0.5);
-        c = mix(c, [222, 70, 88], 0.6 * lip); c = mix(c, [90, 6, 20], 0.35 * under);
-        c = mix(c, [140, 12, 30], 0.2 * vn(x * 1.3 + off, y * 1.3 + Q.k * 5));
-        return { c, h: 1.6 * Math.sqrt(Math.max(0, 1 - across * across)) + 1.1 * lip - 0.4 * under + Q.k * 0.8, sp: 0.2, sx: 10 };
+      // a yellow rose lying on its side, its face turned a little toward us, thin green sepals curling back along the stem, a thorned stem and two serrated leaves
+      // the bloom, three-quarter view (a rose lying on its side, its face turned a little up toward us): the open
+      // face is a foreshortened ellipse at the left end with the petals wound in a spiral inside it, each petal edge
+      // curling up into a lit lip with a deep crevice where it tucks behind the next; the cup behind it is wrapped in
+      // broad outer petals with soft overlaps, warmer and deeper toward the base (Danny's rose painting method)
+      const CX = -13, RX = 7.5, RY = 12, BASE = 4, ph = r() * 6.28, sw = 2.6 + r() * 0.5;
+      const Hb = x => { const t = (x - CX) / (BASE - CX); return t < 0 ? RY : RY * Math.pow(Math.max(0, 1 - Math.pow(t, 1.6)), 0.8) + 2.4 * t; };
+      const body = (x, y) => {
+        if (x > BASE + 0.5) return null; if (x < CX && ((x - CX) / (RX + 0.6)) ** 2 + (y / RY) ** 2 > 1) return null; const H = Hb(x); if (Math.abs(y) > H) return null;
+        const yy = y / H, edges = [-0.42 + 0.02 * (x - CX), 0.36 - 0.015 * (x - CX)];
+        let t = 0.6 - 0.22 * sst(CX + 6, BASE, x);
+        const fade = sst(BASE - 1, CX + 4, x); for (const e of edges) { const d = yy - e; if (d > 0 && d < 0.16) t -= 0.28 * (1 - d / 0.16) * fade; if (d < 0 && d > -0.06) t += 0.12 * fade; }
+        const rimX = CX + RX * Math.sqrt(Math.max(0, 1 - (y / RY) ** 2)); t += 0.3 * sst(rimX + 2.5, rimX + 0.3, x);
+        if (yy > 0.75) t += 0.12 * sst(0.75, 1, yy);   // white bounced up off the page onto the lowest edge
+        t += 0.03 * Math.sin(yy * 22 + vn(x * 0.3 + off, 2) * 3) ;
+        return { c: [0, 0, 0], rp: YEL, t, h: 2.6 * Math.sqrt(Math.max(0, 1 - yy * yy)), sp: 0.1, sx: 10 };
       };
-      const petals = P.map(petal);
-      const sepal = (x, y) => { for (const sg of [-1, 1]) { const dx = x - 1.5, dy = y - sg * (3.2 + (-dx) * 0.35); const u = -dx / 8, v = dy / (1.6 * Math.max(0, 1 - u)); if (u > 0 && u < 1 && Math.abs(v) < 1) return { c: [62, 96, 44], h: 0.6 * (1 - v * v) + 12, sp: 0.1 }; } return null; };
+      const face = (x, y) => {
+        const u = (x - CX) / RX, v = y / RY, ph0 = Math.atan2(v, u), rho0 = Math.hypot(u, v);
+        const edge = 1 + 0.07 * Math.cos(ph0 * 5 + ph) + 0.03 * Math.cos(ph0 * 9 + ph * 2); if (rho0 > edge) return null;
+        const rho = rho0 / edge;
+        if (rho < 0.13) return { c: [0, 0, 0], rp: YEL, t: 0.04 + rho, h: -0.6, sp: 0.05 };
+        const q = rho * sw - (ph0 + Math.PI) / (2 * Math.PI) + 0.08 * Math.sin(ph0 * 3 + ph), band = Math.floor(q), f = q - band;
+        // each turn of the spiral is several petals: where one petal's edge lies over the next there is a lit edge on
+        // the upper one and a soft shadow on the lower
+        const np = 3 + Math.min(2, Math.max(0, band)), ga = (ph0 + Math.PI) / (2 * Math.PI) * np + band * 0.37 + 0.15 * Math.sin(rho * 6 + ph), gf = ga - Math.floor(ga);
+        const over = sst(0.08, 0.0, gf), tuck = sst(0.9, 1, gf);
+        const lip = sst(0.6, 0.95, f), crev = sst(0.25, 0.02, f);
+        let t = 0.44 + 0.2 * f + 0.3 * lip - 0.36 * crev - 0.3 * sst(0.45, 0.12, rho) + 0.1 * sst(0.85, 1, rho) + 0.12 * over - 0.2 * tuck * (1 - lip);
+        t += 0.03 * vn(x * 0.8 + off, y * 0.8);
+        return { c: [0, 0, 0], rp: YEL, t, h: 1.2 * rho + 0.9 * f + 0.5 * lip - 0.4 * crev + 0.3 * over + 1.5, sp: 0.12, sx: 9 };
+      };
+      const hip = (x, y) => { const d = Math.hypot((x - BASE - 1) / 2.6, y / 2.3); return d < 1 ? { c: [0, 0, 0], rp: GRN, t: 0.5, h: 1.6 * Math.sqrt(1 - d * d) + 2, sp: 0.2, sx: 12 } : null; };
+      const petals = [body, face, hip];
+      const sepal = (x, y) => { for (const sg of [-1, 1]) { const dx = x - 1, dy = y - sg * (1.6 + dx * 0.3 + dx * dx * 0.06); const u = (dx + 2.5) / 9, v = dy / (2.4 * Math.sqrt(Math.max(0, u)) * Math.max(0, 1 - u) + 1e-3); if (u > 0 && u < 1 && Math.abs(v) < 1) return { c: [0, 0, 0], rp: GRN, t: 0.45, h: 0.6 * (1 - v * v) + 4, sp: 0.1 }; } return null; };
       const stemPts = []; for (let k = 0; k <= 24; k++) { const t = k / 24; stemPts.push([1 + t * 60, 0.6 + Math.sin(t * 2.4) * 2.6]); }
       const stem = (x, y) => {
         if (x < -1 || x > 63) return null; let best = 1e9, bt = 0;
@@ -115,17 +133,17 @@
         // thorns: small hooked triangles on alternate sides
         for (const [tp, sg] of [[0.22, -1], [0.41, 1], [0.63, -1], [0.82, 1]]) { const k = Math.floor(tp * 24), [ax, ay] = stemPts[k]; const lx = x - ax, ly = (y - ay) * sg; if (ly > 0 && ly < 3.2 && Math.abs(lx + ly * 0.5) < 1.3 * (1 - ly / 3.2)) return { c: [150, 92, 60], h: 1.2, sp: 0.2 }; }
         if (d > w) return null; const u = d / w;
-        return { c: mix([70, 112, 48], [96, 130, 62], vn(bt * 40 + off, 1)), h: 1.3 * Math.sqrt(1 - u * u), sp: 0.25, sx: 14 };
+        return { c: [0, 0, 0], rp: GRN, t: 0.5 + 0.06 * vn(bt * 40 + off, 1), h: 1.3 * Math.sqrt(1 - u * u), sp: 0.25, sx: 14 };
       };
       const leaf = (bx, by, ang, len, wd) => (x, y) => {
         const c0 = Math.cos(ang), s0 = Math.sin(ang), dx = x - bx, dy = y - by, a = (dx * c0 + dy * s0) / len, b = -dx * s0 + dy * c0;
         if (a < 0 || a > 1) return null; let w = wd * Math.pow(Math.sin(Math.PI * Math.pow(a, 0.85)), 0.8);
         const tooth = 1 - 0.09 * Math.abs(Math.sin(a * len * 2.2)); w *= tooth; if (Math.abs(b) > w) return null; const u = b / Math.max(0.01, w);
         const vein = Math.exp(-Math.pow(Math.abs(b) / 0.35, 2)), lat = Math.exp(-Math.pow(((a * len - Math.abs(b) * 0.8) % 3.2) - 1.6, 2) * 3) * 0.3;
-        return { c: mix(mix([52, 92, 40], [84, 118, 56], 0.5 * vn(x * 0.5 + off, y * 0.5)), [130, 156, 92], 0.6 * vein + lat), h: 1 * (1 - u * u) + 0.4 * vein - 0.2 * lat, sp: 0.2, sx: 12 };
+        return { c: [0, 0, 0], rp: GRN, t: 0.42 + 0.1 * vn(x * 0.5 + off, y * 0.5) + 0.28 * vein + 0.12 * lat, h: 1 * (1 - u * u) + 0.4 * vein - 0.2 * lat, sp: 0.2, sx: 12 };
       };
       const shapes = [leaf(26, 1.5, -1.05, 15, 5), leaf(44, 3, 0.95, 13, 4.4), stem, ...petals, sepal];
-      lay(g, -25, -18, 66, 22, shapes);
+      lay(g, -24, -17, 66, 20, shapes);
     } else if (kind === 'cards') {
       // two playing cards, one over the other: the seven of hearts under the ace of spades (pips only, no letters or
       // numbers, Danny), plain aged pasteboard
@@ -154,7 +172,7 @@
       };
       lay(g, -24, -24, 24, 24, [card(-5, 2, -0.22, tex('7', 'h', true)), card(6, -2, 0.18, tex('A', 's', false))], { lift: 0.6 });
     } else if (kind === 'petal') {
-      // one loose rose petal: a broad rounded petal, cupped, its rim curled up and catching the light, paler and
+      // one loose yellow rose petal: a broad rounded petal, cupped, its rim curled up and catching the light, paler and
       // a little yellow at the base where it held the flower
       const a0 = r() * 6.28, sq = 0.85 + r() * 0.2;
       const pet = (x, y) => {
@@ -164,10 +182,8 @@
         const notch = u < -0.9 + 0.07 * Math.exp(-((v / 0.25) ** 2)); if (notch) return null;
         const av = Math.abs(v) / Math.max(0.01, hw); if (av > 1) return null;
         const rim = Math.max(sst(0.7, 1, av), sst(-0.6, -0.95, u));
-        let c = mix([196, 26, 48], [150, 12, 34], 0.5 * vn(x * 0.9 + a0, y * 0.9));
-        c = mix(c, [232, 196, 170], 0.65 * sst(0.5, 1, u)); c = mix(c, [226, 70, 90], 0.4 * rim);
-        const vein = 0.08 * Math.max(0, Math.sin((v * 6 + u * 0.5) * 3)) * (1 - av);
-        return { c: c.map(q => q * (1 - vein)), h: 1.1 * rim + 0.6 * av * av, sp: 0.22, sx: 12 };
+        const vein = Math.max(0, Math.sin((v * 6 + u * 0.5) * 3)) * (1 - av);
+        return { c: [0, 0, 0], rp: YEL, t: 0.5 + 0.4 * rim + 0.18 * sst(0.5, 1, u) - 0.08 * (1 - av) + 0.06 * vn(x * 0.9 + a0, y * 0.9) - 0.04 * vein, h: 1.1 * rim + 0.6 * av * av, sp: 0.12, sx: 12 };
       };
       g.rotate(a0); lay(g, -7, -7, 7, 7, [pet]);
     } else if (kind === 'mirror') {
@@ -194,5 +210,5 @@
     }
   }
 
-  global.TFBaroqueDecor = { items: ITEMS, strew, repeat: 'petal', repeatN: [4, 6], rare: [], prefer: { fan: { page: 0, x0: 0.72, x1: 0.82, y0: 0.22, y1: 0.36, ang: 0.4 }, rose: { page: 1, x0: 0.45, x1: 0.95, y0: 0.02, y1: 0.12, ang: 0.1 }, mask: { page: 0, x0: 0.5, x1: 0.95, y0: 0.66, y1: 0.78, ang: 0.15 }, cards: { page: 2, x0: 0.6, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.4 }, mirror: { page: 1, x0: 0.55, x1: 0.97, y0: 0.47, y1: 0.58, ang: 0.3 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
+  global.TFBaroqueDecor = { items: ITEMS, strew, repeat: 'petal', repeatN: [4, 6], rare: [], prefer: { fan: { page: 0, x0: 0.72, x1: 0.82, y0: 0.22, y1: 0.36, ang: 0.4 }, rose: { page: 1, x0: 0.4, x1: 0.95, y0: 0.02, y1: 0.12, ang: 0.06 }, mask: { page: 0, x0: 0.5, x1: 0.95, y0: 0.66, y1: 0.78, ang: 0.15 }, cards: { page: 2, x0: 0.6, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.4 }, mirror: { page: 1, x0: 0.55, x1: 0.97, y0: 0.47, y1: 0.58, ang: 0.3 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
