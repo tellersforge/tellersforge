@@ -20,6 +20,9 @@
   'use strict';
   const mulberry32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
+  // Danny: never too many items in one place. Each page holds at most one item per
+  // opt.areaPer square CSS px (default 110000, about 330 x 330), and items keep
+  // opt.gap px (default 70) of clear space between them; what doesn't fit is left out.
   function dress(faces, seed, opt) {
     const dpr = global.devicePixelRatio || 1, r = mulberry32(seed * 13 + 977), pages = [];
     const ITEMS = opt.items, strew = opt.strew, rare = opt.rare || [], rareP = opt.rareP == null ? 0.25 : opt.rareP;
@@ -35,7 +38,7 @@
       while ((n = tw.nextNode())) { if (!n.nodeValue.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const rc of rg.getClientRects()) mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); }
       f.querySelectorAll('button,canvas,img,svg,input,select,textarea,.display,.led,.rule,.turn,.btn,.lifted,.hero,.qr' + (opt.block ? ',' + opt.block : '')).forEach(el => { const rc = el.getBoundingClientRect(); mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); });
       const free = (x0, y0, x1, y1) => { for (let y = Math.floor(y0 / G); y <= Math.floor(y1 / G); y++) for (let x = Math.floor(x0 / G); x <= Math.floor(x1 / G); x++) { if (x < 0 || y < 0 || x >= nx || y >= ny || occ[y * nx + x]) return false; } return true; };
-      pages.push({ f, cw, ch, mark, free, placed: [] });
+      pages.push({ f, cw, ch, mark, free, placed: [], cap: Math.max(1, Math.floor(cw * ch / (opt.areaPer || 110000))) });
     });
     if (!pages.length) return;
     const list = Object.keys(ITEMS).filter(k => k !== opt.repeat && (!rare.includes(k) || r() < rareP));
@@ -44,11 +47,12 @@
     for (const kind of list) {
       const it = ITEMS[kind];
       for (let t = 0; t < 120; t++) {
-        const p = pages[Math.floor(r() * pages.length)];
+        const open = pages.filter(q => q.placed.length < q.cap); if (!open.length) break;
+        const p = open[Math.floor(r() * open.length)];
         const ang = (r() - 0.5) * 0.9, bw = Math.abs(Math.cos(ang)) * it.L + Math.abs(Math.sin(ang)) * it.T, bh = Math.abs(Math.sin(ang)) * it.L + Math.abs(Math.cos(ang)) * it.T;
         if (bw > p.cw || bh > p.ch) continue;
         const x = bw / 2 + r() * (p.cw - bw), y = bh / 2 + r() * (p.ch - bh);
-        if (p.free(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)) { p.placed.push({ kind, x, y, ang }); p.mark(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2, 12); break; }
+        if (p.free(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)) { p.placed.push({ kind, x, y, ang }); p.mark(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2, opt.gap == null ? 70 : opt.gap); break; }
       }
     }
     for (const p of pages) {
