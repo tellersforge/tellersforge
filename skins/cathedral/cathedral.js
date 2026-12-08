@@ -91,7 +91,7 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
               const inner = Math.min(dl, dr, dO);
               if (inner > -0.5) stone = true;
             }
-            if (stone) { const lit = dOut > -2 ? 1.18 : 0.9; col = [96 * lit, 88 * lit, 80 * lit]; }
+            if (stone) { const lit = dOut > -2 ? 1.18 : 0.9; col = [80 * lit, 74 * lit, 68 * lit]; }
             else {
               const wu = u + (warp(u, v) - 0.5) * 0.012, wv = v + (warp(u + 0.3, v) - 0.5) * 0.012, cl = glassCells(wu, wv);
               const lead = clamp01(1 - (cl.f2 - cl.f1) * 26 / 1.6 * 0.5);
@@ -107,9 +107,9 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
               const bright = 0.75 + 0.35 * pieceTone(u, v) + (cl.id - 0.5) * 0.25;
               const bar = Math.abs(((py - b.top) % 46) - 23) > 22 ? 1 : 0;                              // iron saddle bars
               const opaque = Math.max(sstep(0.35, 0.6, lead), bar, ring && Math.abs(md - mr * 0.92) > 1.4 ? 1 : 0);
-              gcol = pal.map(q => Math.min(255, q * bright * 1.15));
+              gcol = mix(pal.map(q => q * bright), [70, 62, 70], 0.3);                    // softened toward the room (Danny: lower contrast)
               glow = 1 - opaque;
-              col = mix(gcol, [12, 10, 9], opaque);
+              col = mix(gcol, [22, 19, 17], opaque * 0.85);
             }
           }
         }
@@ -124,12 +124,12 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
           const sp = Math.exp(-dOut / 40) * 0.12; col = mix(col, GLASS[b.pal], sp);
         }
         d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-        if (glow > 0) { gd[i] = gcol[0]; gd[i + 1] = gcol[1]; gd[i + 2] = gcol[2]; gd[i + 3] = 255 * glow * 0.92; }
+        if (glow > 0) { gd[i] = gcol[0]; gd[i + 1] = gcol[1]; gd[i + 2] = gcol[2]; gd[i + 3] = 255 * glow * 0.72; }
       }
     }
     g.putImageData(im, 0, 0);
     const sharp = canvas(W, H); sharp.getContext('2d').putImageData(gim, 0, 0);
-    gg.filter = `blur(${Math.round(6 * sc)}px)`; gg.globalAlpha = 0.5; gg.drawImage(sharp, 0, 0);
+    gg.filter = `blur(${Math.round(6 * sc)}px)`; gg.globalAlpha = 0.35; gg.drawImage(sharp, 0, 0);
     gg.filter = 'none'; gg.globalAlpha = 1; gg.drawImage(sharp, 0, 0);
     c.glow = gl;
     return c;
