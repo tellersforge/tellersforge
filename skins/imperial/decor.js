@@ -1,17 +1,16 @@
 /* Georgian Study page decor (an English gentleman's study, 1700s).
- * Things left lying on the laid paper: a dish of tea in blue-and-white
- * porcelain on its saucer, seen from above; a long clay churchwarden pipe; a
+ * Things left lying on the laid paper: a cut goose quill; a long clay churchwarden pipe; a
  * stick of red sealing wax, its end burnt black; a tortoiseshell snuff box
  * with a silver rim; a pair of round steel spectacles; a gold guinea or two
  * (each once, random page); copper halfpennies and silver shillings several
- * times; a cut goose quill and a horn penknife only about a quarter of the
- * time each. Drawn by skins/lib/decor.js (TFDecor.dress).
+ * times; a horn penknife only about a quarter of the time. (Danny dropped the
+ * dish of tea; its painter is kept below but unused.) Drawn by skins/lib/decor.js (TFDecor.dress).
  */
 (function (global) {
   'use strict';
-  const ITEMS = { tea: { L: 40, T: 40 }, pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 84, T: 16 }, knife: { L: 50, T: 10 } };
+  const ITEMS = { pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 84, T: 16 }, knife: { L: 50, T: 10 } };
   // Danny: decor reads better larger
-  const SIZE = { tea: 2.2, pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.5, knife: 1.5 };
+  const SIZE = { pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.5, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
   function paint(g, kind, r) {
@@ -120,5 +119,5 @@
       g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(0, -1.4); g.lineTo(18, -1.4); g.stroke();
     }
   }
-  global.TFGeorgianDecor = { items: ITEMS, strew, repeat: 'penny', repeatN: [2, 4], areaPer: 80000, rare: ['quill', 'knife'], block: '.display,.hero,.keys' };
+  global.TFGeorgianDecor = { items: ITEMS, strew, repeat: 'penny', repeatN: [2, 4], areaPer: 80000, rare: ['knife'], block: '.display,.hero,.keys' };
 })(window);
