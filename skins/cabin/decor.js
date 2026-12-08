@@ -132,18 +132,37 @@
       g.fillStyle = lin(-4.4, 4.4, '#2e4a22', '#14281a'); g.fillRect(27, -4.4, 3, 8.8);
       g.fillStyle = lin(-3, 3, '#c8a274', '#a47c4c', '#6e4e2c'); g.beginPath(); g.roundRect(30, -2.8, 6, 5.6, 1.4); g.fill();
       g.fillStyle = 'rgba(200,240,190,0.45)'; g.fillRect(16, -3.2, 10, 0.8);
-      g.save(); body(); g.clip();
-      // the weave: stakes run along the bottle, weavers go round it; where a weaver passes over a stake it shows, else the stake shows
-      const SW = 2.2, WW = 1.8;
-      for (let x = -31; x < 15; x += WW) for (let y = -15; y < 15; y += SW) {
-        const ix = Math.round((x + 31) / WW), iy = Math.round((y + 15) / SW), over = (ix + iy) % 2 === 0, v = 0.82 + r() * 0.3;
-        const bulge = Math.sqrt(Math.max(0, 1 - Math.pow((y) / 14, 2)));          // the round body: darker toward its top and bottom edges
-        const k = v * (0.55 + 0.5 * bulge) * (y < 0 ? 1.05 : 0.9);
-        if (over) { const q = g.createLinearGradient(0, y, 0, y + SW); q.addColorStop(0, `rgb(${236 * k | 0},${200 * k | 0},${128 * k | 0})`); q.addColorStop(0.5, `rgb(${206 * k | 0},${166 * k | 0},${98 * k | 0})`); q.addColorStop(1, `rgb(${130 * k | 0},${98 * k | 0},${52 * k | 0})`); g.fillStyle = q; g.fillRect(x, y + 0.15, WW + 0.1, SW - 0.3); }
-        else { const q = g.createLinearGradient(x, 0, x + WW, 0); q.addColorStop(0, `rgb(${212 * k | 0},${174 * k | 0},${104 * k | 0})`); q.addColorStop(1, `rgb(${120 * k | 0},${90 * k | 0},${48 * k | 0})`); g.fillStyle = q; g.fillRect(x + 0.15, y, WW - 0.3, SW + 0.1); }
+      // the weave, painted per pixel so it wraps the round body (Danny: it read as a flat texture): the body is an
+      // ellipsoid lying along x; each pixel finds its spot on the surface (angle round the bottle, distance along it),
+      // so strands crowd together toward the silhouette; stakes run along, weavers go round, over and under; each
+      // strand is a rounded cane, so its own curve and the body's curve both feed the normal lit from the top left
+      {
+        const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1, CX = -8, A = 22, B = 14;
+        const W = Math.ceil(2 * A * px), H = Math.ceil(2 * B * px), oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+        const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data, Lv = [-0.45, -0.6, 0.66], Lm = Math.hypot(...Lv), L = Lv.map(q => q / Lm);
+        const hsh = n => { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
+        const sd0 = Math.floor(r() * 1e6), NA = 26, NR = 30;                      // strands along the length; weavers round the full circumference
+        for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+          const u = ((X + 0.5) / px - A) / A, v = ((Y + 0.5) / px - B) / B, q = 1 - u * u - v * v; if (q <= 0) continue;
+          const z = Math.sqrt(q), rr = Math.sqrt(1 - u * u) || 1e-3;
+          const th = Math.atan2(v, z), al = Math.asin(Math.max(-1, Math.min(1, u)));     // round the bottle; along it
+          const fa = (al / Math.PI + 0.5) * NA, fr = (th / Math.PI + 0.5) * NR / 2;
+          const ia = Math.floor(fa), ir = Math.floor(fr), ta = fa - ia, tr = fr - ir, over = (ia + ir) % 2 === 0;
+          // which strand is on top here, and where across its width we are (0..1)
+          const t = over ? tr : ta, cane = Math.sin(Math.PI * t), dn = Math.cos(Math.PI * t) * 0.55;
+          // body normal, tilted across the strand by its rounded section
+          let nx = u, ny = v, nz = z;
+          if (over) { ny += dn * rr * 0.6; } else { nx += dn * 0.6; }
+          const nm = Math.hypot(nx, ny, nz); nx /= nm; ny /= nm; nz /= nm;
+          const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), hx = L[0], hy = L[1], hz = L[2] + 1, hm = Math.hypot(hx, hy, hz);
+          const spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hm), 18) * 0.25;
+          const tone = 0.85 + 0.25 * hsh((over ? ir * 977 : ia * 131 + 5000) + sd0), gap = 0.35 + 0.65 * Math.pow(cane, 0.5);   // dark where strands dive under
+          const k = tone * gap * (0.28 + 0.85 * dif) * (0.75 + 0.25 * z);
+          const o = (Y * W + X) * 4, edge = Math.min(1, q * 60);
+          dd[o] = Math.min(255, 214 * k + 255 * spec); dd[o + 1] = Math.min(255, 172 * k + 235 * spec); dd[o + 2] = Math.min(255, 100 * k + 190 * spec); dd[o + 3] = 255 * edge;
+        }
+        og.putImageData(im, 0, 0); g.drawImage(oc, CX - A, -B, 2 * A, 2 * B);
       }
-      g.fillStyle = 'rgba(40,24,8,0.35)'; g.beginPath(); g.ellipse(-8, 6, 22, 9, 0, 0, 3.14); g.fill();             // shade on the lower half
-      g.restore();
       // the twisted rim where the weave ends at the shoulder
       g.strokeStyle = '#8a6a36'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(11, 0, 2.4, 6.4, 0, 0, 7); g.stroke();
       g.strokeStyle = 'rgba(240,210,150,0.7)'; g.lineWidth = 0.5; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; g.beginPath(); g.moveTo(11 + Math.cos(a) * 2.4, Math.sin(a) * 6.4); g.lineTo(11 + Math.cos(a + 0.4) * 2.4, Math.sin(a + 0.4) * 6.4); g.stroke(); }
