@@ -335,7 +335,21 @@
       tube(g, [[-4, -2.6], [46, -2.6]], t => 2.1 - 0.25 * t, 'steel', r);
       tube(g, [[43, -2.6], [46.5, -2.6]], () => 2.5, 'brass', r, { shadow: false });
       tube(g, [[-33, 10.2], [-32.4, 9.8]], () => 3.6, 'brass', r, { shadow: false });
-      tube(g, [[-11, -0.6], [2, -0.6]], () => 2.4, 'steel', r, { flat: 0.75 });
+      // the lock plate: a flat piece of steel polished nearly to a mirror (Danny). A flat mirror shows the room above it
+      // with sharp edges: a cool dim field, a hard-edged bright window band crossing it on the diagonal, a thin
+      // softer second reflection; its rounded bevel shows a bright lit upper edge and a dark lower edge
+      { const plate = () => { g.beginPath(); g.moveTo(-12.5, -0.6); g.bezierCurveTo(-12.5, -3.2, -10, -3.1, -6, -3); g.lineTo(1.5, -2.8); g.quadraticCurveTo(4.6, -1.6, 5.6, -0.4); g.quadraticCurveTo(4.6, 0.9, 1.5, 1.7); g.lineTo(-6, 1.9); g.bezierCurveTo(-10, 2, -12.5, 2, -12.5, -0.6); g.closePath(); };
+        sh(); g.fillStyle = '#5a636c'; plate(); g.fill(); nosh();
+        g.save(); plate(); g.clip();
+        const q = g.createLinearGradient(-12, -3, -4, 4); q.addColorStop(0, '#9aa6b2'); q.addColorStop(1, '#4a525c'); g.fillStyle = q; g.fillRect(-13, -4, 20, 8);
+        const wx = -6 + (r() - 0.5) * 4;
+        g.fillStyle = 'rgba(248,252,255,0.95)'; g.beginPath(); g.moveTo(wx, -4); g.lineTo(wx + 2.6, -4); g.lineTo(wx - 0.6, 4); g.lineTo(wx - 3.2, 4); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(230,238,246,0.5)'; g.beginPath(); g.moveTo(wx + 3.6, -4); g.lineTo(wx + 4.3, -4); g.lineTo(wx + 1.1, 4); g.lineTo(wx + 0.4, 4); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(20,24,30,0.35)'; g.fillRect(-13, 1.1, 20, 3);                                  // the dark floor seen in the lower part
+        g.restore();
+        g.lineWidth = 0.35; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.moveTo(-12.2, -1); g.bezierCurveTo(-12, -2.9, -10, -2.8, -6, -2.75); g.lineTo(1.5, -2.55); g.stroke();
+        g.strokeStyle = 'rgba(16,20,26,0.75)'; g.beginPath(); g.moveTo(5.3, -0.4); g.quadraticCurveTo(4.4, 0.7, 1.5, 1.45); g.lineTo(-6, 1.65); g.bezierCurveTo(-10, 1.75, -12.2, 1.8, -12.3, -0.2); g.stroke();
+        for (const [sx, sy] of [[-9.6, -0.5], [2.4, -0.5]]) { g.fillStyle = '#7c8690'; g.beginPath(); g.arc(sx, sy, 0.8, 0, 7); g.fill(); g.strokeStyle = 'rgba(20,24,30,0.7)'; g.lineWidth = 0.25; g.beginPath(); g.moveTo(sx - 0.6, sy); g.lineTo(sx + 0.6, sy); g.stroke(); } }
       tube(g, curve([-6, 2.4], [-9, 8], [-4, 9], [0, 2.4], 10), () => 0.65, 'brass', r);
       tube(g, curve([-8.5, -1.5], [-12, -5], [-10, -8.5], [-6.6, -8.6], 10), t => 1 - 0.3 * t, 'steel', r);       // the cock
       tube(g, [[-0.6, -3.4], [0.4, -8]], () => 0.7, 'steel', r);                                                      // the frizzen
