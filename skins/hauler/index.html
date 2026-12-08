@@ -268,7 +268,7 @@ function dressPlates(seed){
   const dpr=window.devicePixelRatio||1;
   document.querySelectorAll('.face').forEach((f,i)=>{
     const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
-    const c=X.moulded(w,h,seed*29+i*131,{scale:dpr,roll:6,band:[6,15],groove:-99});   // Danny: off-white moulded panels, not brushed aluminium
+    const c=X.moulded(w,h,seed*29+i*131,{scale:dpr,roll:6,band:[0,15],groove:-99});   // Danny: off-white moulded panels, not brushed aluminium
     f.style.setProperty('--tx-plate',`url(${url(c,true)})`);
   });
   document.querySelectorAll('.display').forEach((el,i)=>{

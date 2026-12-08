@@ -183,7 +183,7 @@
         const lit = (ox * Lx + oy * Ly) * dh, tt = clamp01(0.55 + 0.45 * lit + (hgt - 0.6) * 0.25 + (peelA(u, v) - 0.5) * 0.08);
         const C0 = hex(opt.bandCol[0]), C1 = hex(opt.bandCol[1]), C2 = hex(opt.bandCol[2]);
         let bc = tt < 0.5 ? C0.map((q, n) => lerp(q, C1[n], tt * 2)) : C1.map((q, n) => lerp(q, C2[n], (tt - 0.5) * 2 * 0.7));
-        const seam = Math.min(e - b0, b1 - e);                                    // a dark tuck where the vinyl meets the moulding
+        const seam = b0 <= 0 ? b1 - e : Math.min(e - b0, b1 - e);                                    // a dark tuck where the vinyl meets the moulding
         if (seam < 0.8) bc = bc.map(q => q * (0.45 + 0.55 * clamp01(seam / 0.8)));
         const aa = clamp01((e - b0 + 0.6) / 0.6) * clamp01((b1 + 0.6 - e) / 0.6);
         col = col.map((q, n) => lerp(q, bc[n] * (1 + pxNoise(X, Y) * 0.02), aa));
