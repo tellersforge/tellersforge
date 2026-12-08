@@ -176,6 +176,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 <script src="../imperial/imperial.js"></script>
 <script src="../trading/trading.js"></script>
 <script src="border.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, B = window.TFBorder;
@@ -252,6 +254,7 @@ async function paint(s){
     g.font=`700 ${Math.round(30*dpr)}px "Cabin Sketch",cursive`; g.fillStyle='#f2f1ec'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('Whiskey 2 bits',c.width/2,c.height/2); }
   { const c=swc('sw-seal'), g=c.getContext('2d');
     g.drawImage(B.chip(30,32,s+66,{scale:dpr*2,on:true}),c.width/2-70*dpr,50*dpr); g.drawImage(B.chip(30,32,s+68,{scale:dpr*2,on:false}),c.width/2+10*dpr,50*dpr); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFBorderDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
