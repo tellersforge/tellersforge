@@ -8,7 +8,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 134, T: 40 }, knife: { L: 50, T: 10 } };
+  const ITEMS = { pipe: { L: 104, T: 22 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 134, T: 40 }, knife: { L: 50, T: 10 } };
   // Danny: decor reads better larger
   const SIZE = { pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.6, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
@@ -60,13 +60,19 @@
       g.strokeStyle = 'rgba(255,200,190,0.55)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-23, -2.4); g.lineTo(20, -2.4); g.stroke();
       g.fillStyle = 'rgba(120,20,14,0.9)'; g.beginPath(); g.arc(26.5, 2.5, 1.1, 0, 7); g.fill();          // a drip that fell off the hot end
     } else if (kind === 'pipe') {
-      // a long white clay churchwarden pipe: a slim stem, the bowl at one end with a dark charred rim and ash inside
-      sh(); g.strokeStyle = '#ece6da'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-50, 0); g.quadraticCurveTo(0, -2.5, 38, -1); g.stroke();
-      g.fillStyle = lin(-5, 6, '#f6f2ea', '#e2dacb', '#b8ad98'); g.beginPath(); g.ellipse(43, 0, 6.2, 5.2, 0.15, 0, 7); g.fill(); nosh();
-      g.fillStyle = '#3a2e26'; g.beginPath(); g.ellipse(43.5, -0.3, 4.2, 3.4, 0.15, 0, 7); g.fill();
-      g.fillStyle = 'rgba(150,140,128,0.8)'; g.beginPath(); g.ellipse(44, 0.2, 2.4, 1.8, 0.15, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-48, -0.7); g.quadraticCurveTo(0, -3.1, 36, -1.7); g.stroke();
-      g.strokeStyle = 'rgba(120,96,70,0.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-50, 0); g.lineTo(-47, -0.1); g.stroke();   // stained mouthpiece
+      // a long white clay churchwarden pipe lying on its side (Danny couldn't read it from straight above): the slim
+      // stem curving a little, the bowl in profile, a tapered cup leaning forward from the stem with the small heel
+      // spur under it, its mouth showing as a dark charred ellipse; matte white clay, a soft lit top edge, a stained mouthpiece
+      sh(); g.strokeStyle = '#ece6da'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-50, 1); g.quadraticCurveTo(0, -1.5, 34, 1); g.stroke(); nosh();
+      const bowl = () => { g.beginPath(); g.moveTo(31, -0.2); g.bezierCurveTo(35, -1.5, 37, -6, 38.5, -13); g.lineTo(48.5, -13.5); g.bezierCurveTo(48, -6, 44, 1, 38, 2.6); g.lineTo(36.5, 4.4); g.lineTo(34.6, 2.6); g.quadraticCurveTo(32.5, 2.4, 31, 2.2); g.closePath(); };
+      sh(); g.fillStyle = '#e8e2d4'; bowl(); g.fill(); nosh();
+      g.save(); bowl(); g.clip();
+      const q = g.createLinearGradient(36, 0, 49, 0); q.addColorStop(0, 'rgba(255,255,250,0.5)'); q.addColorStop(0.35, 'rgba(255,255,250,0.1)'); q.addColorStop(1, 'rgba(120,108,90,0.35)'); g.fillStyle = q; g.fillRect(28, -16, 24, 22);
+      g.restore();
+      g.fillStyle = '#3a2e26'; g.beginPath(); g.ellipse(43.5, -13.2, 5, 1.4, -0.03, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(90,70,56,0.5)'; g.lineWidth = 0.5; g.beginPath(); g.ellipse(43.5, -13.2, 5.2, 1.6, -0.03, 0, 7); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-48, 0.3); g.quadraticCurveTo(0, -2.6, 32, 0); g.stroke();
+      g.strokeStyle = 'rgba(120,96,70,0.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-50, 1); g.lineTo(-47, 0.8); g.stroke();   // stained mouthpiece
     } else if (kind === 'snuff') {
       // a snuff box, seen from above: an oblong box with rounded corners in a polished silver mount, the lid panel
       // of tortoiseshell (deep translucent amber with soft dark-brown flames and streaks, not spots), the hinge
