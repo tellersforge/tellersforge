@@ -29,9 +29,9 @@
       g.strokeStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.arc(0, 0, R - 1.3, 3.8, 6.9); g.stroke();
     } else if (kind === 'guinea') {
       // one or two gold guineas: a milled rim, a worn profile bust raised in the field (lit top-left)
-      const n = 1 + Math.floor(r() * 2);
+      const n = 1 + Math.floor(r() * 2), gap = 8 + r() * 9, dy = (r() - 0.5) * 6;   // two coins lie apart, just touching or one partly over the other (drawn second, so on top)
       for (let q = 0; q < n; q++) {
-        const x = (q - (n - 1) / 2) * 13 + (r() - 0.5) * 2, y = (r() - 0.5) * 4, R = 7;
+        const x = (q - (n - 1) / 2) * gap, y = (q - (n - 1) / 2) * dy, R = 7;
         // a coin is flat: an even gold field with one broad soft sheen across it (no centre hot spot, which reads as a ball),
         // a thin edge, and a raised rim lit on its upper-left and shaded on its lower-right
         sh(); g.fillStyle = '#c99a3a'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); nosh();
