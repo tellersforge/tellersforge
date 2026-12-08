@@ -95,6 +95,9 @@
   function wall(W, H, seed, opt) {
     opt = Object.assign({ scale: 1, glow: [236, 242, 252] }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    // the lit slots also go on a separate clear layer (c.glow) that the page lays OVER its darkening,
+    // so the backlight stays far brighter than the room light
+    const gl = canvas(W, H), gg = gl.getContext('2d'), gim = gg.createImageData(W, H), gd = gim.data;
     const cw = W / sc, ch = H / sc, grime = Fbm(Math.max(4, Math.round(cw / 220)), Math.max(4, Math.round(ch / 220)), 4, r), Gc = opt.glow;
     const TYPES = ['plate', 'split', 'kit', 'grille'];
     const rows = []; let y = -r() * 120;
@@ -134,11 +137,17 @@
         let val = 122 * k, col = [val * 0.94, val * 0.99, val * 1.07];
         // spill from neighbouring grilles: soft cool light on the face
         if (!glow) { let sp = 0; for (const q of [row.panels[pi - 1], row.panels[pi + 1], p]) if (q && q.grille) { const dx = px < q.x0 ? q.x0 - px : px > q.x1 ? px - q.x1 : 0; sp += Math.exp(-dx / 30) * 0.18; } col = mix(col, Gc, clamp01(sp)); }
-        if (glow) col = mix(col, Gc, glow);
+        if (glow) { col = mix(col, Gc, glow); gd[i] = Gc[0]; gd[i + 1] = Gc[1]; gd[i + 2] = Gc[2]; gd[i + 3] = 255 * glow; }
         d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
       }
     }
     g.putImageData(im, 0, 0);
+    // glow layer: the sharp slots plus a soft bloom round them
+    const sharp = canvas(W, H); sharp.getContext('2d').putImageData(gim, 0, 0);
+    gg.filter = `blur(${Math.round(7 * sc)}px)`; gg.globalAlpha = 0.85; gg.drawImage(sharp, 0, 0);
+    gg.filter = `blur(${Math.round(2 * sc)}px)`; gg.globalAlpha = 0.9; gg.drawImage(sharp, 0, 0);
+    gg.filter = 'none'; gg.globalAlpha = 1; gg.drawImage(sharp, 0, 0);
+    c.glow = gl;
     return c;
   }
 

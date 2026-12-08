@@ -17,7 +17,7 @@
   --tx-desk:none}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip;
-  background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.05),rgba(0,0,0,.25)),linear-gradient(165deg,rgba(220,235,255,.05),rgba(0,0,0,0) 35%,rgba(0,0,0,.25)),var(--desk) var(--tx-desk) center/cover fixed}
+  background:var(--tx-glow,none) center/cover fixed no-repeat,linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.05),rgba(0,0,0,.25)),linear-gradient(165deg,rgba(220,235,255,.05),rgba(0,0,0,0) 35%,rgba(0,0,0,.25)),var(--desk) var(--tx-desk) center/cover fixed}
 h1,h2,h3{font-family:"Titillium Web",system-ui,sans-serif;font-weight:700;margin:0;line-height:1.2}
 
 /* glossy dark deck band with a light strip along its foot */
@@ -274,7 +274,7 @@ async function paint(s){
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-stone',`url(${url(S.deck(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
-  const desk=S.wall(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`);
+  const desk=S.wall(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); blobTex(document.body,'--tx-glow',desk.glow); await Promise.all(pending.splice(0));
   fit(desk,'sw-desk');
   { const c=swc('sw-stone'); const g=c.getContext('2d'); g.drawImage(S.deck(c.width,c.height,s+62,{scale:dpr}),0,0);
     g.font=`700 ${Math.round(26*dpr)}px "Oxanium",sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#e6ebf0'; g.fillText('STAR LINER',c.width/2,c.height/2); }
