@@ -45,6 +45,13 @@
     const kick = ch - (46 + r() * 10), topRail = -4;
     const screens = []; let x = -r() * 140; while (x < cw) { const w = 170 + r() * 50; const cols = Math.max(2, Math.round((w - 20) / 34)), rows = Math.max(4, Math.round((kick - topRail - 20) / 46)); screens.push({ x, w, cols, rows, patches: [] }); x += w; }
     for (const s of screens) for (let n = 0; n < (r() < 0.6 ? 1 : 0) + (r() < 0.25 ? 1 : 0); n++) s.patches.push([Math.floor(r() * s.cols), Math.floor(r() * s.rows)]);
+    // fusuma: here and there a pair of opaque sliding panels (black lacquered frame, warm paper) stands among the shoji,
+    // one ink-wash landscape (suibokuga) running across both panels of a pair
+    const groups = [];
+    for (let k = 1 + Math.floor(r() * 2); k + 1 < screens.length; k += 4 + Math.floor(r() * 2)) {
+      const gp = { x0: screens[k].x, x1: screens[k + 1].x + screens[k + 1].w, ridge: [Fbm(3, 1, 3, r), Fbm(4, 1, 3, r), Fbm(5, 1, 3, r)], near: Fbm(3, 1, 2, r), cun: Fbm(Math.max(8, Math.round((screens[k].w * 2) / 10)), 10, 3, r), bleed: Fbm(Math.max(20, Math.round(screens[k].w / 2)), 40, 2, r), shift: r() };
+      screens[k].fus = screens[k + 1].fus = gp; screens[k].hand = 1; screens[k + 1].hand = -1; groups.push(gp);
+    }
     const stile = 10, rail = 10, bar = 2.6;
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
@@ -57,7 +64,42 @@
         let si = 0; while (si < screens.length - 1 && px >= screens[si + 1].x) si++;
         const s = screens[si], lx = px - s.x, ly = py - topRail, ih = kick - topRail;
         const inStile = lx < stile || lx > s.w - stile, inRail = ly < rail || ly > ih - rail;
-        if (inStile || inRail) {
+        if (s.fus) {
+          const fs = 9;   // frame width
+          const inF = lx < fs || lx > s.w - fs || ly < fs || ly > ih - fs;
+          if (inF) {
+            // black lacquered frame: a soft gloss, lit on the upper-left faces, darker on the lower-right
+            col = [30, 24, 20].map(q => q * (0.92 + (woodN(u, v) - 0.5) * 0.15) + pxNoise(X, Y, seed) * 2);
+            const ex = Math.min(lx, s.w - lx), ey = Math.min(ly, ih - ly);
+            if (ex < 0.8) col = col.map(q => q * 0.5);
+            else if ((lx < fs && lx < 2.2) || (ly < fs && ly < 2.2 && ex > 0.8)) col = col.map(q => q + 26);
+            else if ((s.w - lx < fs && s.w - lx > fs - 1.4) || (ly < fs && ly > fs - 1.4)) col = col.map(q => q * 0.6);
+            else if ((lx < fs && lx > fs - 1.4) || (ih - ly < fs && ih - ly > fs - 1.4)) col = col.map(q => q + 16);
+            if (ey >= fs) col = col.map((q, k) => q + sstep(0.6, 0.2, v) * 10);   // broad soft sheen on the upper stiles
+          } else {
+            // warm torinoko paper (not lit through), with the ink landscape painted on it
+            const gp = s.fus, gx = (px - gp.x0) / (gp.x1 - gp.x0), gv = (ly - fs) / (ih - 2 * fs);
+            let L = 0.97 + (form(u, v) - 0.5) * 0.06 + (fib(u, v) - 0.5) * 0.04;
+            let paper = [232, 220, 192].map(q => q * L);
+            // three ranges, far to near: peaks dark at the top, dissolving downward into mist; bleed at the edges; texture strokes (cun)
+            const layers = [[0.30, 0.20, 0.2, 0.16], [0.52, 0.22, 0.4, 0.13], [0.8, 0.14, 0.75, 0.1]];
+            let ink = 0;
+            for (let k = 0; k < 3; k++) {
+              const [base, amp, tone, mist] = layers[k];
+              const n = gp.ridge[k](gx * 0.7 + gp.shift * 0.25, 0.5);
+              let ridge = base - amp * Math.pow(clamp01((n - 0.3) / 0.45), 1.6) + (gp.bleed(gx, gv) - 0.5) * 0.012;
+              if (k === 2) ridge += sstep(0.62, 0.38, gp.near(gx * 0.7 + gp.shift * 0.25, 0.5)) * 0.3;   // the foreground rocks rise on only part of the width, sloping down to open water
+              if (gv < ridge) continue;
+              const dep = gv - ridge;
+              let dk = tone * (1 - sstep(0, mist, dep)) * (0.7 + 0.6 * (gp.cun(gx, gv) - 0.5));
+              dk *= sstep(0, 0.006, dep) * 0.6 + 0.4 + 0.25 * (1 - sstep(0, 0.012, dep));   // the edge of the wash a touch darker (ink pools at the edge)
+              ink = ink * (1 - clamp01(dk * 1.3)) + clamp01(dk);   // nearer washes lie over the farther ones
+            }
+            ink = clamp01(ink) * 0.82;
+            col = mix(paper, [40, 38, 36], ink).map(q => q + pxNoise(X, Y, seed + 9) * 2);
+            glow = 0.32 * L;
+          }
+        } else if (inStile || inRail) {
           col = hinoki(u, v, inStile ? woodN(u, v) : woodH(u, v), X, Y, seed);
           // frame edges: lit on the upper-left faces, dark on the lower-right faces (raised); a dark meeting line between screens
           const el = inStile ? Math.min(lx, s.w - lx) : 99;
@@ -96,6 +138,36 @@
       if (glow > 0) { gd[i] = col[0] * 1.15; gd[i + 1] = col[1] * 1.12; gd[i + 2] = col[2] * 1.05; gd[i + 3] = 255 * glow; }
     }
     g.putImageData(im, 0, 0); gg.putImageData(gim, 0, 0);
+    // on each fusuma: a few pines on the nearer ridges (soft ink dots and short strokes) and a round recessed bronze pull
+    for (const s of screens) {
+      if (!s.fus) continue;
+      const fs = 9, ih = kick - topRail, gp = s.fus;
+      g.save(); g.scale(sc, sc); g.beginPath(); g.rect(s.x + fs, topRail + fs, s.w - 2 * fs, ih - 2 * fs); g.clip();
+      const tr = mulberry32(Math.floor(gp.shift * 1e6) + Math.floor(s.x));
+      for (let t = 0; t < 4; t++) {
+        const k = t < 2 ? 2 : 1, gx = (s.x + fs + tr() * (s.w - 2 * fs) - gp.x0) / (gp.x1 - gp.x0);
+        const [base, amp] = [[0.30, 0.20], [0.50, 0.22], [0.78, 0.16]][k];
+        const n = gp.ridge[k](gx * 0.7 + gp.shift * 0.25, 0.5);
+        const ridge = base - amp * Math.pow(clamp01((n - 0.3) / 0.45), 1.6);
+        if (k === 2 && gp.near(gx * 0.7 + gp.shift * 0.25, 0.5) < 0.6) continue;   // no trees standing on open water
+        const tx = gp.x0 + gx * (gp.x1 - gp.x0), ty = topRail + fs + ridge * (ih - 2 * fs) + 2, th = (k === 2 ? 26 : 15) * (0.8 + tr() * 0.4), a = k === 2 ? 0.75 : 0.45;
+        g.strokeStyle = `rgba(40,38,36,${a})`; g.lineCap = 'round'; g.lineWidth = k === 2 ? 1.6 : 1; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + (tr() - 0.5) * 4, ty - th / 2, tx + (tr() - 0.5) * 3, ty - th); g.stroke();
+        for (let q = 0; q < 4; q++) {   // foliage: flat soft ink pads, layered, wider low down
+          const fy = ty - th * (0.35 + q * 0.2), fw = (k === 2 ? 9 : 5.5) * (1.1 - q * 0.22);
+          const rg = g.createRadialGradient(tx, fy, 0, tx, fy, fw); rg.addColorStop(0, `rgba(40,38,36,${a * 0.85})`); rg.addColorStop(0.7, `rgba(40,38,36,${a * 0.5})`); rg.addColorStop(1, 'rgba(40,38,36,0)');
+          g.fillStyle = rg; g.beginPath(); g.ellipse(tx + (tr() - 0.5) * 3, fy, fw, fw * 0.38, (tr() - 0.5) * 0.3, 0, 7); g.fill();
+        }
+      }
+      g.restore();
+      // hikite: a round bronze pull set into the paper near the panel's outer edge, recessed (dark top-left rim, lit lower-right)
+      const hx = s.hand > 0 ? s.x + 26 : s.x + s.w - 26, hy = topRail + ih * 0.52, hr = 8;
+      g.save(); g.scale(sc, sc);
+      const rim = g.createLinearGradient(hx - hr, hy - hr, hx + hr, hy + hr); rim.addColorStop(0, '#3a2a16'); rim.addColorStop(1, '#c49a58');
+      g.fillStyle = rim; g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.fill();
+      const well = g.createRadialGradient(hx + 1.5, hy + 1.5, 0, hx, hy, hr - 1.6); well.addColorStop(0, '#6e5230'); well.addColorStop(1, '#2a1e10');
+      g.fillStyle = well; g.beginPath(); g.arc(hx, hy, hr - 1.6, 0, 7); g.fill();
+      g.restore();
+    }
     c.glow = gl;
     return c;
   }
@@ -329,5 +401,138 @@
     return c;
   }
 
-  global.TFWa = { shoji, beam, washi, negoro, makie, indigo, andon };
+
+  // ---------------------------------------------------------------------
+  // 7. PAGE DECOR. Small ink paintings (suibokuga) brushed onto the washi
+  //    in free spots: bamboo, plum branch, pine, orchid. Each is used once,
+  //    on a random page. Loose plum petals lie on the pages several times;
+  //    a brush and an ink stick turn up only now and then (about a quarter
+  //    of the time each). Never over text or buttons.
+  // ---------------------------------------------------------------------
+  const INK = 1.5, ITEMS = { bamboo: { L: 96, T: 66 }, plum: { L: 108, T: 66 }, pine: { L: 90, T: 57 }, orchid: { L: 108, T: 54 }, maple: { L: 36, T: 34 }, petals: { L: 30, T: 20 }, brush: { L: 92, T: 10 }, inkstick: { L: 48, T: 14 } };
+  function strew(g, kind, r) {
+    const sc = g.__sc || 1;
+    const sh = () => { g.shadowColor = 'rgba(40,28,14,0.4)'; g.shadowOffsetX = 1.2 * sc; g.shadowOffsetY = 1.6 * sc; g.shadowBlur = 2 * sc; };
+    const nosh = () => { g.shadowColor = 'rgba(0,0,0,0)'; };
+    const ink = a => `rgba(30,28,27,${a})`;
+    // a brush stroke along a quadratic path: wide where pressed, tapering at both ends; ink soaked into the paper (multiply)
+    const stroke = (x0, y0, cx, cy, x1, y1, w, a, taper) => {
+      // one filled outline: sample the path, offset each side by the half-width, so the ink is even inside the stroke
+      const n = 40, L = [], R = [];
+      for (let q = 0; q <= n; q++) {
+        const t = q / n, mt = 1 - t, x = mt * mt * x0 + 2 * mt * t * cx + t * t * x1, y = mt * mt * y0 + 2 * mt * t * cy + t * t * y1;
+        const dx = 2 * mt * (cx - x0) + 2 * t * (x1 - cx), dy = 2 * mt * (cy - y0) + 2 * t * (y1 - cy), dl = Math.hypot(dx, dy) || 1;
+        const ww = w * (taper ? Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.04)), 0.8) : 1 - t * 0.35) / 2;
+        L.push([x - dy / dl * ww, y + dx / dl * ww]); R.push([x + dy / dl * ww, y - dx / dl * ww]);
+      }
+      g.fillStyle = ink(a); g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const p of L) g.lineTo(p[0], p[1]); for (let q = R.length - 1; q >= 0; q--) g.lineTo(R[q][0], R[q][1]); g.closePath(); g.fill();
+    };
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    if (kind === 'bamboo' || kind === 'plum' || kind === 'pine' || kind === 'orchid') {
+      g.save(); g.globalCompositeOperation = 'multiply'; g.scale(INK, INK); g.filter = `blur(${0.25 * sc}px)`;   // a touch of bleed into the fibres
+      if (kind === 'bamboo') {
+        // a slanting culm in two segments (pale wash, darker node marks), and a spray of dark tapered leaves off one node
+        const L = 30;
+        for (const [a0, a1] of [[-L, -1.2], [1.2, L]]) stroke(a0, 0, (a0 + a1) / 2, -0.3, a1, 0, 3.6, 0.3, false);
+        stroke(-1.5, -2.4, -0.5, 0, -1.5, 2.4, 1.4, 0.8, false);
+        const nl = 4 + Math.floor(r() * 2);   // leaves hang down and away from the node
+        for (let q = 0; q < nl; q++) { const an = 0.15 + q * 0.38 + (r() - 0.5) * 0.25, l = 16 + r() * 8; stroke(0, -1, Math.cos(an) * l * 0.5, Math.sin(an) * l * 0.5 - 2, Math.cos(an) * l, Math.sin(an) * l, 3.8, 0.75, true); }
+      } else if (kind === 'plum') {
+        // an angular old branch in dry brush (broken streaks), a twig off it, and a few blossoms: five pale petals round a dark dot
+        const pts = [[-34, 6], [-12, 2], [4, -6], [30, -4]];
+        for (let k = 0; k < 3; k++) for (let b = 0; b < 4; b++) { const o = (b - 1.5) * 0.9; stroke(pts[k][0], pts[k][1] + o, (pts[k][0] + pts[k + 1][0]) / 2, (pts[k][1] + pts[k + 1][1]) / 2 + o + (r() - 0.5), pts[k + 1][0], pts[k + 1][1] + o, 1.1, 0.4 + r() * 0.3, false); }
+        stroke(4, -6, 10, -14, 14, -20, 1.4, 0.6, true);
+        const bl = [[-10, -1], [16, -8], [14, -20], [30, -9], [-24, 9]];
+        for (const [bx, by] of bl) {
+          if (r() < 0.2) continue;
+          for (let k = 0; k < 5; k++) { const an = k * 1.2566 + r() * 0.3; g.fillStyle = 'rgba(70,60,58,0.22)'; g.beginPath(); g.arc(bx + Math.cos(an) * 2.4, by + Math.sin(an) * 2.4, 2, 0, 7); g.fill(); }
+          g.fillStyle = ink(0.85); g.beginPath(); g.arc(bx, by, 0.7, 0, 7); g.fill();
+        }
+      } else if (kind === 'pine') {
+        // a short branch with two or three fans of needles: fine strokes radiating from a point, dark at the base
+        stroke(-28, 6, -6, 4, 22, -4, 2.2, 0.6, true);
+        const fans = [[-10, 4], [8, 0], [22, -4]];
+        for (const [fx, fy] of fans) for (let q = 0; q < 14; q++) { const an = -Math.PI + q / 13 * Math.PI + (r() - 0.5) * 0.15, l = 9 + r() * 4; stroke(fx, fy, fx + Math.cos(an) * l * 0.5, fy + Math.sin(an) * l * 0.5, fx + Math.cos(an) * l, fy + Math.sin(an) * l, 0.7, 0.7, true); }
+      } else {
+        // orchid: three or four long thin leaves that swell and twist as they sweep, one crossing the others, and a small flower
+        const nl = 3 + Math.floor(r() * 2);
+        for (let q = 0; q < nl; q++) { const ex = 20 + r() * 16, ey = -10 + q * 6 + (r() - 0.5) * 4; stroke(-32, 6, -6 + (r() - 0.5) * 10, -14 + q * 5, ex, ey, 2.2, 0.8, true); }
+        for (let k = 0; k < 4; k++) { const an = -2.4 + k * 0.6; stroke(-6, -4, -6 + Math.cos(an) * 3, -4 + Math.sin(an) * 3, -6 + Math.cos(an) * 6, -4 + Math.sin(an) * 6, 2.2, 0.28, true); }
+        g.fillStyle = ink(0.85); g.beginPath(); g.arc(-6, -4, 0.8, 0, 7); g.fill();
+      }
+      g.restore();
+    } else if (kind === 'petals') {
+      // two to four loose plum petals: pale pink, rounded with a small notch at the tip, curling a touch (lit edge, faint vein)
+      const n = 2 + Math.floor(r() * 3);
+      for (let q = 0; q < n; q++) {
+        g.save(); g.translate((r() - 0.5) * 20, (r() - 0.5) * 10); g.rotate(r() * 6.28);
+        sh(); const pg = g.createRadialGradient(-1, -1, 0, 0, 0, 4); pg.addColorStop(0, '#fbeef0'); pg.addColorStop(1, '#e8b8c2'); g.fillStyle = pg;
+        g.beginPath(); g.moveTo(0, 3.6); g.bezierCurveTo(-4.6, 2, -4, -3.6, -0.8, -3.4); g.lineTo(0, -2.6); g.lineTo(0.8, -3.4); g.bezierCurveTo(4, -3.6, 4.6, 2, 0, 3.6); g.fill(); nosh();
+        g.strokeStyle = 'rgba(200,140,150,0.5)'; g.lineWidth = 0.3; g.beginPath(); g.moveTo(0, 3); g.lineTo(0, -1.8); g.stroke();
+        g.restore();
+      }
+    } else if (kind === 'maple') {
+      // one fallen maple leaf: seven pointed lobes, deep red going to orange, fine veins, a short stalk
+      g.scale(1.4, 1.4);
+      sh(); g.fillStyle = '#b0381e'; g.beginPath();
+      for (let k = 0; k < 7; k++) { const an = -Math.PI / 2 + (k - 3) * 0.62, l = 10 - Math.abs(k - 3) * 1.6; const a2 = an + 0.31; g.lineTo(Math.cos(an) * l, Math.sin(an) * l + 2); g.lineTo(Math.cos(a2) * l * 0.42, Math.sin(a2) * l * 0.42 + 2); }
+      g.closePath(); g.fill(); nosh();
+      const mg = g.createRadialGradient(0, 2, 0, 0, 2, 10); mg.addColorStop(0, 'rgba(230,120,40,0.55)'); mg.addColorStop(1, 'rgba(230,120,40,0)'); g.fillStyle = mg; g.fill();
+      g.strokeStyle = 'rgba(110,24,12,0.6)'; g.lineWidth = 0.35;
+      for (let k = 0; k < 7; k++) { const an = -Math.PI / 2 + (k - 3) * 0.62, l = 9 - Math.abs(k - 3) * 1.6; g.beginPath(); g.moveTo(0, 2); g.lineTo(Math.cos(an) * l, Math.sin(an) * l + 2); g.stroke(); }
+      g.strokeStyle = '#7a2a14'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 2); g.quadraticCurveTo(1, 7, 3, 10); g.stroke();
+    } else if (kind === 'brush') {
+      // a writing brush (fude): a bamboo handle with node marks, a dark band, and a tapering black hair tip still glossy with ink
+      sh(); const hg = g.createLinearGradient(0, -2.4, 0, 2.4); hg.addColorStop(0, '#e2c890'); hg.addColorStop(0.5, '#c8a466'); hg.addColorStop(1, '#8a6a3a'); g.fillStyle = hg;
+      g.beginPath(); g.roundRect(-46, -2.2, 72, 4.4, 2); g.fill();
+      g.fillStyle = '#1e1a16'; g.beginPath(); g.moveTo(26, -2.6); g.quadraticCurveTo(40, -2.6, 46, 0); g.quadraticCurveTo(40, 2.6, 26, 2.6); g.fill(); nosh();
+      g.fillStyle = '#3a2412'; g.fillRect(22, -2.4, 4, 4.8);
+      g.strokeStyle = 'rgba(110,80,40,0.6)'; g.lineWidth = 0.5; for (const x of [-30, -6]) { g.beginPath(); g.moveTo(x, -2.2); g.lineTo(x, 2.2); g.stroke(); }
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(29, -1.4); g.quadraticCurveTo(38, -1.6, 43, -0.3); g.stroke();
+    } else if (kind === 'inkstick') {
+      // an ink stick (sumi): a black pressed bar, worn at an angle at one end from grinding, a thin gold line round its face
+      sh(); g.fillStyle = '#1c1a19'; g.beginPath(); g.moveTo(-23, -5.5); g.lineTo(21, -5.5); g.lineTo(24, 5.5); g.lineTo(-23, 5.5); g.closePath(); g.fill(); nosh();
+      const sg = g.createLinearGradient(0, -5.5, 0, 5.5); sg.addColorStop(0, 'rgba(255,255,255,0.12)'); sg.addColorStop(0.4, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fill();
+      g.strokeStyle = 'rgba(214,176,96,0.8)'; g.lineWidth = 0.5; g.strokeRect(-20, -3, 36, 6);
+      g.fillStyle = 'rgba(60,58,56,0.9)'; g.beginPath(); g.moveTo(21, -5.5); g.lineTo(24, 5.5); g.lineTo(22.5, 5.5); g.lineTo(20, -5.5); g.fill();
+    }
+  }
+
+  function dressPages(faces, seed, dpr, paint, set) {
+    const r = mulberry32(seed * 13 + 977), pages = [];
+    faces.forEach((f, i) => {
+      if (!f) return;
+      const fr = f.getBoundingClientRect(), cw = fr.width, ch = fr.height, G = 6, nx = Math.ceil(cw / G), ny = Math.ceil(ch / G), occ = new Uint8Array(nx * ny);
+      const mark = (x0, y0, x1, y1, pad) => { for (let y = Math.max(0, Math.floor((y0 - pad) / G)); y < Math.min(ny, Math.ceil((y1 + pad) / G)); y++) for (let x = Math.max(0, Math.floor((x0 - pad) / G)); x < Math.min(nx, Math.ceil((x1 + pad) / G)); x++) occ[y * nx + x] = 1; };
+      mark(0, 0, cw, 26, 0); mark(0, ch - 22, cw, ch, 0); mark(0, 0, 26, ch, 0); mark(cw - 26, 0, cw, ch, 0);   // keep off the ragged edges
+      const tw = document.createTreeWalker(f, NodeFilter.SHOW_TEXT); let n;
+      while ((n = tw.nextNode())) { if (!n.nodeValue.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const rc of rg.getClientRects()) mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); }
+      f.querySelectorAll('button,canvas,img,input,.display,.led,.rule,.turn').forEach(el => { const rc = el.getBoundingClientRect(); mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); });
+      const free = (x0, y0, x1, y1) => { for (let y = Math.floor(y0 / G); y <= Math.floor(y1 / G); y++) for (let x = Math.floor(x0 / G); x <= Math.floor(x1 / G); x++) { if (x < 0 || y < 0 || x >= nx || y >= ny || occ[y * nx + x]) return false; } return true; };
+      pages.push({ f, i, cw, ch, mark, free, placed: [] });
+    });
+    if (!pages.length) return;
+    const IMPL = ['brush', 'inkstick'];   // implements turn up only about a quarter of the time each
+    const list = Object.keys(ITEMS).filter(k => k !== 'petals' && (!IMPL.includes(k) || r() < 0.25));
+    for (let k = list.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [list[k], list[j]] = [list[j], list[k]]; }
+    const petalCount = 4 + Math.floor(r() * 3);
+    for (let k = 0; k < petalCount; k++) list.splice(Math.floor(r() * (list.length + 1)), 0, 'petals');
+    for (const kind of list) {
+      const it = ITEMS[kind];
+      for (let t = 0; t < 120; t++) {
+        const p = pages[Math.floor(r() * pages.length)];
+        const ang = (r() - 0.5) * 0.9, bw = Math.abs(Math.cos(ang)) * it.L + Math.abs(Math.sin(ang)) * it.T, bh = Math.abs(Math.sin(ang)) * it.L + Math.abs(Math.cos(ang)) * it.T;
+        if (bw > p.cw || bh > p.ch) continue;
+        const x = bw / 2 + r() * (p.cw - bw), y = bh / 2 + r() * (p.ch - bh);
+        if (p.free(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)) { p.placed.push({ kind, x, y, ang }); p.mark(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2, 12); break; }
+      }
+    }
+    for (const p of pages) {
+      if (!p.placed.length) continue;
+      const c = paint(p.i), g = c.getContext('2d'); g.__sc = dpr;
+      for (const q of p.placed) { g.save(); g.scale(dpr, dpr); g.translate(q.x, q.y); g.rotate(q.ang); strew(g, q.kind, r); g.restore(); }
+      set(p.f, c);
+    }
+  }
+  global.TFWa = { shoji, beam, washi, negoro, makie, indigo, andon, strew, dressPages, ITEMS };
 })(window);

@@ -6,10 +6,10 @@
 <title>Tea House skin preview</title>
 <meta name="claude:search" content="A preview of the Tea House skin for the Teller's Forge Story Guide app: Edo-period Japan. A sample host screen in the guest room of a tea house: shoji screens lit from behind, a dark cedar beam with bronze nail covers, washi paper pages, black lacquer buttons with sprinkled gold (maki-e), an indigo cotton hero panel with white sashiko stitches, and small paper lamps. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Old+Mincho:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Old+Mincho:wght@400;700&family=Yuji+Boku&display=swap" rel="stylesheet">
 <style>
-/* VOICE: the guest room of an Edo tea house; quiet, light, plain wood and paper. Shippori Mincho (title, headings, buttons), Zen Old Mincho (text). */
-:root{color-scheme:light;--tx-desk:none;--desk:#cfc6b0;--ink:#231a12;--faded:#6a5a46;--red:#9a2c1c;--rule:rgba(90,70,50,.3);--qr-bg:#f2ece0;--bar-bg:#3a2618;--head-font:'Shippori Mincho',Georgia,serif;--head-weight:700;--body-font:'Zen Old Mincho',Georgia,serif;--btn-font:500 16px/1.1 'Shippori Mincho',Georgia,serif;--btn-ls:.06em}
+/* VOICE: the guest room of an Edo tea house; quiet, light, plain wood and paper. Yuji Boku brush lettering (title, headings), Shippori Mincho (buttons), Zen Old Mincho (text). */
+:root{color-scheme:light;--tx-desk:none;--desk:#cfc6b0;--ink:#231a12;--faded:#6a5a46;--red:#9a2c1c;--rule:rgba(90,70,50,.3);--qr-bg:#f2ece0;--bar-bg:#3a2618;--head-font:'Yuji Boku','Shippori Mincho',Georgia,serif;--head-weight:400;--body-font:'Zen Old Mincho',Georgia,serif;--btn-font:500 16px/1.1 'Shippori Mincho',Georgia,serif;--btn-ls:.06em}
 
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:var(--body-size,17px)/1.5 var(--body-font);overflow-x:clip;
@@ -66,14 +66,14 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 
 
 .bar{padding:18px max(3vw,14px) 20px}
-.bar h1{font-family:"Shippori Mincho",serif;font-weight:500;font-size:clamp(24px,2.8vw,34px);letter-spacing:.08em;color:#ece4d2;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.bar h1{font-family:"Yuji Boku","Shippori Mincho",serif;font-weight:400;font-size:clamp(26px,3vw,36px);letter-spacing:.04em;color:#ece4d2;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .bar small,.bar .status{color:#d6c8ae}
 .face{padding:34px 36px 32px}
 .face h2{font-size:24px;letter-spacing:.02em}
 .btn{color:#e6c97e;padding:16px 32px}
 .btn>span.lit{color:#e6c97e;text-shadow:0 1px 1px rgba(0,0,0,.7)}
 .console>.cell{color:#e8e2d6;text-shadow:0 1px 1px rgba(0,0,0,.6);padding:0 40px}
-.console h3{font:500 24px "Shippori Mincho",serif;color:#f2ece2;letter-spacing:.04em}
+.console h3{font:400 26px "Yuji Boku","Shippori Mincho",serif;color:#f2ece2;letter-spacing:.04em}
 .console b{font:500 22px "Shippori Mincho",serif}
 .console .cell>span{font:500 18px "Shippori Mincho",serif;letter-spacing:.05em}
 .ai{color:#3a2a18}
@@ -203,8 +203,8 @@ async function paint(s){
   const t0=performance.now(), dpr=window.devicePixelRatio||1;
   drawQR(s); dressAll(s); await Promise.all(pending.splice(0)); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
-  root.setProperty('--tx-stone',`url(${url(S.beam(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
-  
+  root.setProperty('--tx-stone',`url(${url(S.beam(bw,bh,s+61,{scale:dpr,clearLeft:Math.round(document.querySelector(".bar small").getBoundingClientRect().right+12)}),true)})`); await wait();
+  { const faces=[...document.querySelectorAll(".face")]; S.dressPages(faces.map(f=>f.classList.contains("sw-face")?null:f), s, dpr, i=>{const f=faces[i]; return S.washi(Math.round(f.offsetWidth*dpr),Math.round(f.offsetHeight*dpr),s*29+i*131,{scale:dpr});}, (f,c)=>blobTex(f,"--tx-plate",c)); await Promise.all(pending.splice(0)); }
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
   const desk=S.shoji(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); if(desk.glow) blobTex(document.body,'--tx-glow',desk.glow); await Promise.all(pending.splice(0)); await wait();
   { const c=swc('sw-desk'), g=c.getContext('2d'); g.drawImage(desk,0,0); g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,0,c.width,c.height); if(desk.glow) g.drawImage(desk.glow,0,0); }
