@@ -110,9 +110,10 @@
     const crepeH = (px, py) => {
       const s = (px % span) / span, sag = Math.sin(s * Math.PI) * drop, topE = top0 - 4 - sag * 0.15, bot = top0 + 8 + sag;
       const dep = clamp01((py - topE) / (bot - topE));
-      // folds fan from the pins (s = 0 and 1) and open toward the hem; each span has its own fold count
-      const q = (s - 0.5) / (0.3 + 0.7 * dep), nf = 5 + Math.floor((Math.floor(px / span) * 7 + seed) % 3);
-      const folds = 0.5 + 0.5 * Math.sin(q * nf * Math.PI + (drapeN(px / cw, dep) - 0.5) * 2.5);
+      // a swag hung from two pins falls in folds that run sideways, each following the sag curve, stacked
+      // top to bottom; they crowd together toward the pins where the band narrows. Each span has its own count.
+      const nf = 3 + Math.floor((Math.floor(px / span) * 7 + seed) % 2);
+      const folds = 0.5 + 0.5 * Math.sin(dep * nf * Math.PI * 2 + (drapeN(px / cw, dep) - 0.5) * 1.6);
       return folds * 0.75 + pebble(px / cw, py / ch) * 0.45;
     };
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
@@ -123,7 +124,7 @@
       if (t < 0.12) k = 1.35 - t * 2; else if (t < 0.16) k = 0.6; else if (t < 0.5) k = 0.75 + 0.35 * Math.sin((t - 0.16) / 0.34 * Math.PI); else if (t < 0.55) k = 0.5; else if (t < 0.66) k = 0.7 + 0.6 * Math.sin((t - 0.55) / 0.11 * Math.PI) * (t < 0.6 ? 1 : 0.5); else k = 0.85;
       col = col.map(q => q * k);
       // crepe swag along the foot, pinned every span. Two scales of texture:
-      //  - the drape: soft folds that fan out from each pin and open toward the sagging hem;
+      //  - the drape: soft folds running sideways along the sag, stacked down the swag;
       //  - the crepe itself: a fine, pebbly crinkle (hard-twist silk), matte, its peaks a dull grey.
       // Both go into one height map, lit from the top left; nothing is drawn as an outline.
       const s = (px % span) / span, sag = Math.sin(s * Math.PI) * drop, topE = top0 - 4 - sag * 0.15, bottom = top0 + 8 + sag + hemW(px);
