@@ -12,6 +12,64 @@
   const ITEMS = { spyglass: { L: 112, T: 18 }, compass: { L: 34, T: 34 }, rum: { L: 74, T: 30 }, shell: { L: 30, T: 30 }, pearls: { L: 50, T: 30 }, key: { L: 50, T: 18 }, coin: { L: 18, T: 18 }, pistol: { L: 96, T: 30 } };
   const SIZE = { spyglass: 1.6, compass: 1.6, rum: 1.6, shell: 1.6, pearls: 1.5, key: 1.5, coin: 1.5, pistol: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
+  // ---------------------------------------------------------------------
+  // POLISHED BRASS CYLINDER: the Patriot UI casing method (as for the
+  // Wildlands cartridge cases; Danny 2026-12-08: use it for the spyglass).
+  // A turned profile [x0, x1, r0, r1, kind]; polished brass drawn as
+  // reflection bands along the length from a fitted environment map, lit by
+  // a light at infinity (upper left) for the item's own angle on the page;
+  // drawn tarnished, then polished again through rubbed-clean patches; short
+  // scratches as a light line with a dark twin; a dark outline. 'leather'
+  // sections take the same lighting but matte and dark.
+  // ---------------------------------------------------------------------
+  const SPY = [[-57, -55, 3.8, 3.8, 'ring'], [-55, -40, 3.2, 3.2, 'tube'], [-40, -37, 4.8, 4.8, 'ring'], [-37, -14, 4.2, 4.2, 'tube'], [-14, -11, 5.8, 5.8, 'ring'],
+    [-11, 18, 5.2, 5.2, 'tube'], [18, 22, 7.6, 7.6, 'ring'], [22, 48, 7, 7, 'leather'], [48, 50, 7.6, 7.6, 'ring'], [50, 53, 7.6, 8.2, 'ring'], [53, 57, 8.2, 8.2, 'ring']];
+  const TINT = { tube: [279, 244, 180], ring: [262, 224, 168], leather: [120, 80, 52] }, GAIN = { tube: 1, ring: 0.88, leather: 0.62 };
+  const TARNISH_K = 0.5, MATTE_PHOTO = 0.4, ENV_BASE = 0.611, NSAMP = 25;
+  const ENV = [[-0.66, 0.21, 0.25], [0.716, 0.426, -0.802], [0.361, 0.618, 0.761], [-1.95, 0.501, 0.311]].map(([o, w, s]) => [o, w / (1 + 1.8 * MATTE_PHOTO), s]);
+  const SUN = (() => { const v = [-0.5, -0.62, 0.9], m = Math.hypot(...v); return v.map(c => c / m); })();
+  function brassCyl(g, SEC, r, sc) {
+    const RM = Math.max(...SEC.map(q => Math.max(q[2], q[3]))) + 0.5, X0 = SEC[0][0], X1 = SEC[SEC.length - 1][1];
+    const T = g.getTransform(), a = -Math.atan2(T.b, T.a), m0 = 0.2 + 0.2 * r();
+    const L = [SUN[0] * Math.cos(a) - SUN[1] * Math.sin(a), SUN[0] * Math.sin(a) + SUN[1] * Math.cos(a), SUN[2]];
+    const phiL = Math.atan2(L[1], L[2]), along = 1 - 0.45 * L[0] * L[0], gs = (x, w) => Math.exp(-(x * x) / (2 * w * w));
+    const grad = (sec, rr, mBase) => {
+      const [x0, x1, r0, r1, kind] = sec, slope = (r1 - r0) / (x1 - x0), tint = TINT[kind], lea = kind === 'leather';
+      const matte = lea ? 1 : Math.min(1, TARNISH_K * mBase), wk = 1 + 1.8 * matte * (lea ? 2 : 1), gk = GAIN[kind] * (1 - 0.15 * (matte - TARNISH_K * MATTE_PHOTO));
+      const tilt = Math.atan(-slope), turn = 1 + 0.9 * Math.sin(tilt) * Math.sign(L[0]) * Math.min(1, Math.abs(L[0]) * 2.2);
+      const q = g.createLinearGradient(0, -RM, 0, RM);
+      for (let j = 0; j < NSAMP; j++) {
+        const yv = (2 * RM * j / (NSAMP - 1) - RM) / rr, th = Math.asin(Math.max(-0.999, Math.min(0.999, yv)));
+        const Ny = Math.sin(th) * Math.cos(tilt), Nz = Math.cos(th) * Math.cos(tilt), phi = Math.atan2(2 * Ny * Nz, 2 * Nz * Nz - 1);
+        let E = ENV_BASE + 0.02 * matte; for (const [off, w, s] of ENV) E += (lea ? 0.35 : 1) * s * gs(phi - phiL - off, w * wk);
+        const edge = 1 - 0.55 * Math.pow(1 - Math.abs(Math.cos(th)), 2), v = Math.max(0.05, Math.min(1.25, E * gk * along * Math.max(0.25, turn) * edge));
+        const c = tint.map(t => Math.round(Math.min(255, t * v))), hz = (!lea && mBase) ? matte * 0.18 : 0;
+        q.addColorStop(j / (NSAMP - 1), `rgb(${Math.round(c[0] * (1 - hz))},${Math.round(c[1] * (1 - hz * 1.1))},${Math.round(c[2] * (1 - hz * 1.5))})`);
+      }
+      return q;
+    };
+    const prof = () => { g.beginPath(); g.moveTo(X0, -SEC[0][2]); for (const [x0, x1, r0, r1] of SEC) { g.lineTo(x0, -r0); g.lineTo(x1, -r1); } for (let k = SEC.length - 1; k >= 0; k--) { const [x0, x1, r0, r1] = SEC[k]; g.lineTo(x1, r1); g.lineTo(x0, r0); } g.closePath(); };
+    const secShape = q => { g.beginPath(); g.moveTo(q[0], -q[2]); g.lineTo(q[1], -q[3]); g.lineTo(q[1], q[3]); g.lineTo(q[0], q[2]); g.closePath(); };
+    const bands = mBase => { for (const q of SEC) { if (mBase === 0 && q[4] === 'leather') continue; g.save(); secShape(q); g.clip(); g.fillStyle = grad(q, (q[2] + q[3]) / 2, mBase); g.fillRect(q[0] - 0.3, -RM, q[1] - q[0] + 0.6, 2 * RM); g.restore(); } };
+    g.save(); g.shadowColor = 'rgba(30,18,4,0.5)'; g.shadowBlur = 2.4 * sc; g.shadowOffsetX = 1.6 * sc; g.shadowOffsetY = 2 * sc; prof(); g.fillStyle = '#3a2a10'; g.fill(); g.restore();
+    g.save(); prof(); g.clip();
+    bands(m0);
+    g.save(); g.beginPath();
+    for (let k = 0; k < 14; k++) g.ellipse(X0 + r() * (X1 - X0), (r() - 0.5) * 2 * RM, 2 + r() * 6, 1 + r() * 3, (r() - 0.5) * 0.4, 0, Math.PI * 2);
+    g.clip(); bands(0); g.restore();
+    const lw = 0.2;
+    for (let k = 0; k < 8; k++) {
+      const x = X0 + 4 + r() * (X1 - X0 - 8), y = (r() - 0.5) * 1.6 * RM, ln = 2 + r() * 9, an = (r() < 0.65 ? (r() - 0.5) * 12 : 40 + r() * 100) * Math.PI / 180, o = 0.3 + r() * 0.4;
+      if (x > 22 && x < 48) continue;                                          // no scratches in the leather
+      const x2 = x + Math.cos(an) * ln, y2 = y + Math.sin(an) * ln;
+      g.lineWidth = lw; g.strokeStyle = `rgba(251,240,208,${o})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+      g.strokeStyle = `rgba(42,29,10,${o * 0.6})`; g.beginPath(); g.moveTo(x + 0.12, y + 0.3); g.lineTo(x2 + 0.12, y2 + 0.3); g.stroke();
+    }
+    // the joints: a fine dark line where each section meets the next (a turned step)
+    g.strokeStyle = 'rgba(40,28,8,0.55)'; g.lineWidth = 0.25; for (let k = 1; k < SEC.length; k++) { const q = SEC[k]; if (Math.abs(q[2] - SEC[k - 1][3]) > 0.1) { g.beginPath(); g.moveTo(q[0], -Math.max(q[2], SEC[k - 1][3])); g.lineTo(q[0], Math.max(q[2], SEC[k - 1][3])); g.stroke(); } }
+    g.restore();
+    prof(); g.lineWidth = 0.25; g.strokeStyle = 'rgba(29,20,8,0.5)'; g.stroke();
+  }
   function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
   function paint(g, kind, r) {
     const sc = g.__sc || 1;
@@ -42,16 +100,13 @@
     if (kind === 'coin') {
       const g1 = r() < 0.45; coin(0, 0, g1 ? 6.6 : 7.2, g1 ? GOLD : SILVER);
     } else if (kind === 'spyglass') {
-      // a brass spyglass lying on its side, drawn out: the wide barrel wrapped in dark leather, then two narrower
-      // polished draw tubes, a ring at each joint, the eyepiece cap; the big objective lens shows at the wide end
-      const tube = (x0, x1, h, cols) => { g.fillStyle = lin(-h, h, ...cols); g.fillRect(x0, -h, x1 - x0, 2 * h); };
-      const BR = ['#7a5a1e', '#f6e2a0', '#d6aa4a', '#9a7426', '#5a3e10'];
-      sh(); tube(-12, 22, 4, BR); tube(-38, -10, 5, BR); tube(20, 52, 7, ['#2a1a10', '#6a4a30', '#4a3020', '#2a1a10', '#180e08']); nosh();
-      tube(-54, -36, 3.2, BR);                                                               // eyepiece tube
-      tube(48, 56, 8, BR); tube(18, 22, 7.6, BR); tube(-12, -9, 5.6, BR); tube(-38, -35, 5.6, BR);   // rings at the joints
-      g.fillStyle = lin(-3.6, 3.6, '#6a4a16', '#e8d08a', '#8a6620'); g.beginPath(); g.roundRect(-57, -3.6, 4, 7.2, 1.2); g.fill();
-      g.fillStyle = 'rgba(120,170,190,0.55)'; g.beginPath(); g.ellipse(56.4, 0, 1.2, 6.6, 0, 0, 7); g.fill();       // the objective lens glints
-      g.strokeStyle = 'rgba(30,20,10,0.35)'; g.lineWidth = 0.4; for (let x = 24; x < 48; x += 3) { g.beginPath(); g.moveTo(x, -7); g.lineTo(x + 1.5, 7); g.stroke(); }   // stitched leather seams
+      // a brass spyglass lying on its side, drawn out: eyepiece, two draw tubes, the leather-wrapped barrel, the
+      // objective cell; brass painted by the Patriot casing method (see brassCyl below), the leather matte
+      brassCyl(g, SPY, r, sc);
+      g.save(); g.beginPath(); g.rect(22, -7, 26, 14); g.clip();
+      g.strokeStyle = 'rgba(20,12,6,0.4)'; g.lineWidth = 0.35; for (let x = 24; x < 48; x += 2.6) { g.beginPath(); g.moveTo(x, -7); g.lineTo(x + 1.2, 7); g.stroke(); }   // the leather's stitched wrap
+      g.restore();
+      g.fillStyle = 'rgba(110,160,180,0.5)'; g.beginPath(); g.ellipse(56.6, 0, 0.9, 6.4, 0, 0, 7); g.fill();       // the objective lens glints
     } else if (kind === 'compass') {
       // a brass pocket compass from above: a round case (Tavern brass colour), a cream card with N S E W points,
       // a blued needle with a red north end, a glass glint, a little hinge ring
