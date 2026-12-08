@@ -187,15 +187,21 @@
   function brassBand(W, H, seed, opt) {
     opt = Object.assign({ scale: 1 }, opt || {});
     const sc = opt.scale, cw = W / sc, ch = H / sc, c = canvas(W, H), g = c.getContext('2d');
-    g.drawImage(T.brass(W, H, seed, { hi: '#d9b864', lo: '#5e4414', tarnish: '#4a5034', tarnishAmt: 0.7, stroke: Math.round(8 * sc), strength: 0.3 }), 0, 0);
-    const im = g.getImageData(0, 0, W, H), d = im.data, RS = 34;
+    g.drawImage(T.brass(W, H, seed, { hi: '#c9ac68', lo: '#5e4818', tarnish: '#4a4a34', tarnishAmt: 0.35, stroke: Math.round(8 * sc), strength: 0.22 }), 0, 0);
+    const im = g.getImageData(0, 0, W, H), d = im.data, RS = 34, rr = mulberry32(seed + 5);
+    // sheen: polished brass mirrors the room, so it shows a few broad soft bright areas along the band (windows, lamps)
+    // with soft darker stretches between; brighter toward the top of the band (it faces the light a little)
+    const lobes = []; for (let x = -rr() * 300; x < cw + 300; x += 260 + rr() * 320) lobes.push({ x, w: 90 + rr() * 110, a: 0.5 + rr() * 0.5 });
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, top = py, bot = ch - py;
       let k = 0.85;
       if (top < 4) k *= 1 + (1 - top / 4) * 0.45; else if (bot < 5) k *= 1 - (1 - bot / 5) * 0.6;
       const ky = top < ch / 2 ? 9 : ch - 9, kx = (Math.floor(px / RS) + 0.5) * RS, rm = rivet(px - kx, py - ky, 3.4);
       if (rm !== null) k *= rm;
-      d[i] *= k; d[i + 1] *= k; d[i + 2] *= k;
+      let sh = 0; for (const L of lobes) sh += L.a * Math.exp(-((px - L.x) * (px - L.x)) / (2 * L.w * L.w));
+      sh = Math.min(1, sh) * (0.75 + 0.25 * (1 - py / ch));
+      const dark = 0.82 + 0.18 * sh;
+      d[i] = d[i] * k * dark + sh * 70; d[i + 1] = d[i + 1] * k * dark + sh * 60; d[i + 2] = d[i + 2] * k * dark + sh * 34;
     }
     g.putImageData(im, 0, 0);
     return c;
