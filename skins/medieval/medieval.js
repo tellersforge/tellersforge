@@ -224,7 +224,7 @@
       // small sharp glints on slopes that face the light (dent rims, edges)
       const glint = Math.pow(sstep(0.72, 1, lit), 2);
       const sh = Math.min(0.75, high * band * 0.42 + glint * 0.55 + high * sstep(0.55, 0.85, lit) * 0.15);
-      for (const [rx, ry] of rivets) k *= roseHead(px - rx, py - ry, opt.rivetR || 3.2);
+      for (const [rx, ry] of rivets) { const q = Math.hypot(px - rx, py - ry); if (q > (opt.rivetR || 3.2)) k *= roseHead(px - rx, py - ry, opt.rivetR || 3.2); }   // outside the head only: its cast shadow on the plate
       // Danny: halfway between the earlier faint sheen (shA, grey 150) and the stronger one (sh, grey-silver 168)
       const shA = sstep(1.55, 2.2, Hm[j]) * (0.55 + 0.45 * scl(px / cw * 1.7, py / ch * 1.3)) * sstep(0.55, 0.85, lit) * 0.3;
       const mix = (cv, a, b) => (lerp(cv * k, a, shA) + lerp(cv * k, b, sh)) / 2 / k;
@@ -238,6 +238,15 @@
         const sx = (AL + ((pxNoise(7, RW, seed + 23) + 0.5) * 64 | 0)) / sc, hair = pxNoise(sx / 6 | 0, RW, seed + 22) * 0.75 + pxNoise(sx / 3 | 0, RW, seed + 24) * 0.25;
         const grey = (col[0] + col[1] + col[2]) / 3;
         for (let q = 0; q < 3; q++) col[q] = lerp(col[q], grey * [0.96, 1.0, 1.08][q], 0.3) * (1 - dip * 0.1) + (lobe * [30, 33, 38][q] * lift + hair * 15 * (0.6 + 0.4 * lift)) / k; }
+      // rivet heads are separate pieces of iron: painted on their own (own colour, own dome light, own glint), never
+      // carrying the plate's dents, hairlines or sheen
+      { const RR = opt.rivetR || 3.2;
+        for (const [rx, ry] of rivets) { const dx = px - rx, dy = py - ry, q = Math.hypot(dx, dy); if (q > RR) continue;
+          const nx = dx / RR, ny = dy / RR, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), L = clamp01((-nx - ny) * 0.55 + nz * 0.6);
+          const spec = Math.pow(clamp01(1 - Math.hypot(nx + 0.38, ny + 0.42) / 0.32), 2);
+          const base = [46, 44, 46].map(v => v + pxNoise(X, Y, seed + 77) * 6);
+          for (let q2 = 0; q2 < 3; q2++) col[q2] = (base[q2] * (0.45 + 1.05 * L) + spec * [150, 152, 158][q2]) / k;
+          } }
       const oa = a + sA * (1 - a), f = a / oa;                                 // plate over its shadow
       d[i] = lerp(12, col[0] * k, f); d[i + 1] = lerp(8, col[1] * k, f); d[i + 2] = lerp(4, col[2] * k, f); d[i + 3] = 255 * oa;
     }
