@@ -197,7 +197,7 @@
     const sc = opt.scale, r = mulberry32(seed), cw = W / sc, ch = H / sc, fr = opt.fr;
     const wood = T.oakTable(W, H, seed + 4, { scale: sc, oneBoard: true, light: [206, 170, 120], dark: [158, 120, 76], ringDepth: 0.35, fibre: 0.4, size: 0.6 });
     const wd = wood.getContext('2d').getImageData(0, 0, W, H).data, c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const sheen = Fbm(Math.max(4, Math.round(cw / 40)), Math.max(10, Math.round(ch / 6)), 3, r), tone = Fbm(3, 3, 4, r);
+    const und = Fbm(Math.max(2, Math.round(cw / 150)), Math.max(2, Math.round(ch / 150)), 2, r), tone = Fbm(3, 3, 4, r);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
       const e = Math.min(px, py, cw - px, ch - py), a = clamp01(e * sc + 0.5), inner = e - fr;
@@ -208,18 +208,20 @@
         if (e < 3) col = col.map(q => q * (upperLeft ? 1.15 : 0.7));                       // outer edge: lit on top, reads raised
         if (inner > -2.5) col = col.map(q => q * (upperLeft ? 0.6 : 1.12));                 // inner lip into the sunk bed: dark on top
       } else {
-        col = [44, 32, 20].map(q => q * (0.9 + (tone(u, v) - 0.5) * 0.3));
-        col = mix(col, [104, 86, 62], sstep(0.55, 0.8, sheen(u, v)) * 0.25);
+        // dark beeswax, smoothed flat with the stylus's spatula end: a gently uneven surface (large, soft
+        // undulations) whose slopes facing the light pick up a broad, soft sheen; no streaks, no residue
+        col = [46, 34, 22].map(q => q * (0.94 + (tone(u, v) - 0.5) * 0.12));
+        const dd = 3 / Math.max(cw, ch), slope = (und(u + dd, v + dd) - und(u - dd, v - dd)) * 5;   // >0 facing the top left
+        const lobe = Math.exp(-((u - 0.3) * (u - 0.3) * 3 + (v - 0.25) * (v - 0.25) * 5));             // the window's reflection, broad
+        const sh = clamp01(0.25 + slope) * lobe;
+        col = mix(col, [118, 98, 74], sh * 0.55);
+        col = col.map(q => q * (1 + slope * 0.06) + pxNoise(X >> 1, Y >> 1, seed + 2) * 2.5);   // fine tooth of the wax
         if (inner < 5) col = col.map(q => q * (upperLeft ? 0.55 + 0.45 * inner / 5 : 1));
         col = col.map(q => q + pxNoise(X, Y, seed) * 3);
       }
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
     }
     g.putImageData(im, 0, 0);
-    // rubbed-out writing: faint short scratches
-    g.save(); g.beginPath(); g.rect((fr + 4) * sc, (fr + 4) * sc, W - (fr + 4) * 2 * sc, H - (fr + 4) * 2 * sc); g.clip();
-    for (let k = 0; k < Math.round(cw * ch / 700); k++) { const x = fr + r() * (cw - 2 * fr), y = fr + r() * (ch - 2 * fr), len = 3 + r() * 9, ang = (r() - 0.5) * 3; g.strokeStyle = `rgba(150,124,90,${0.05 + r() * 0.06})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x * sc, y * sc); g.lineTo((x + Math.cos(ang) * len) * sc, (y + Math.sin(ang) * len) * sc); g.stroke(); }
-    g.restore();
     return c;
   }
 
