@@ -71,5 +71,5 @@
     }
   }
 
-  global.TFCathDecor = { items: ITEMS, strew, repeat: 'casing', repeatN: [3, 5], rare: [], prefer: { key: { page: 1, x0: 0.76, x1: 0.95, y0: 0.27, y1: 0.36, ang: 0.4 }, knife: { page: 1, x0: 0.5, x1: 0.62, y0: 0.01, y1: 0.06, ang: 0.15 } }, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFCathDecor = { items: ITEMS, strew, repeat: 'casing', repeatN: [3, 5], rare: ['knife'], prefer: { key: { page: 1, x0: 0.76, x1: 0.95, y0: 0.27, y1: 0.36, ang: 0.4 }, knife: { page: 1, x0: 0.5, x1: 0.62, y0: 0.01, y1: 0.06, ang: 0.15 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
