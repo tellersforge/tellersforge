@@ -179,6 +179,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 <script src="../lib/textures.js"></script>
 <script src="../imperial/imperial.js"></script>
 <script src="cabin.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, X = window.TFCabin;
@@ -263,6 +265,7 @@ async function paint(s){
     const gl=g.createLinearGradient(0,by,0,by+bh2); [[0,'rgba(255,250,225,.42)'],[.38,'rgba(255,246,205,.28)'],[.47,'rgba(255,240,190,.04)'],[.52,'rgba(0,0,0,.16)'],[.8,'rgba(0,0,0,.04)'],[1,'rgba(255,240,200,.12)']].forEach(([o,c2])=>gl.addColorStop(o,c2)); g.fillStyle=gl; g.fillRect(bx,by,bw2,bh2);
     g.fillStyle='rgba(255,240,190,.55)'; g.fillText('Accept',bx+bw2/2,by+bh2/2+dpr); g.fillStyle='#3a2a10'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
   { const c=swc('sw-log'); c.getContext('2d').drawImage(X.logCover(c.width,c.height,s+65,{scale:dpr}),0,0); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFCabinDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
