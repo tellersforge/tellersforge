@@ -156,5 +156,5 @@
     }
   }
 
-  global.TFMedievalDecor = { items: ITEMS, strew, repeat: 'die', repeatN: [3, 4], rare: [], prefer: { bread: { page: 0, x0: 0.72, x1: 0.82, y0: 0.24, y1: 0.38, ang: 0.4 }, apple: { page: 0, x0: 0.78, x1: 0.9, y0: 0.52, y1: 0.62, ang: 0.4 }, candle: { page: 1, x0: 0.45, x1: 0.95, y0: 0.02, y1: 0.12, ang: 0.08 }, purse: { page: 2, x0: 0.55, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.4 }, scroll: { page: 0, x0: 0.5, x1: 0.95, y0: 0.66, y1: 0.8, ang: 0.15 }, dagger: { page: 1, x0: 0.55, x1: 0.97, y0: 0.46, y1: 0.58, ang: 0.3 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
+  global.TFMedievalDecor = { items: ITEMS, strew, repeat: 'die', repeatN: [3, 4], rare: ['dagger'], prefer: { bread: { page: 0, x0: 0.72, x1: 0.82, y0: 0.24, y1: 0.38, ang: 0.4 }, apple: { page: 0, x0: 0.78, x1: 0.9, y0: 0.52, y1: 0.62, ang: 0.4 }, candle: { page: 1, x0: 0.45, x1: 0.95, y0: 0.02, y1: 0.12, ang: 0.08 }, purse: { page: 2, x0: 0.55, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.4 }, scroll: { page: 0, x0: 0.5, x1: 0.95, y0: 0.66, y1: 0.8, ang: 0.15 }, dagger: { page: 1, x0: 0.55, x1: 0.97, y0: 0.46, y1: 0.58, ang: 0.3 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
