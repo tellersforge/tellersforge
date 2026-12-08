@@ -413,7 +413,7 @@
   }
 
   // Repaint the pages with things left on them, in spots where nothing is drawn. Every kind of item is used
-  // once across all the pages (shuffled, each landing on a random page where it fits); beads turn up several
+  // once across all the pages (shuffled, each landing on a random page where it fits; implements only ~25% of the time); beads turn up several
   // times. faces: the page elements (null to skip); paint(i) repaints page i's papyrus exactly as before.
   function dressPages(faces, seed, dpr, paint, set) {
     const r = mulberry32(seed * 13 + 977), pages = [];
@@ -429,7 +429,8 @@
       pages.push({ f, i, cw, ch, mark, free, placed: [] });
     });
     if (!pages.length) return;
-    const list = Object.keys(ITEMS).filter(k => k !== 'beads');
+    const IMPL = ['pen', 'kohl', 'mirror', 'comb'];   // implements turn up only about a quarter of the time each
+    const list = Object.keys(ITEMS).filter(k => k !== 'beads' && (!IMPL.includes(k) || r() < 0.25));
     for (let k = list.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [list[k], list[j]] = [list[j], list[k]]; }
     const beadCount = 4 + Math.floor(r() * 3);
     for (let k = 0; k < beadCount; k++) list.splice(Math.floor(r() * (list.length + 1)), 0, 'beads');
