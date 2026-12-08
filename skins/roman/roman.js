@@ -236,15 +236,35 @@
     const sc = opt.scale, W = Math.round(w * sc), H = Math.round(h * sc), r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cx = w / 2 - 0.5, cy = h / 2 - 0.8, R = 10.5 + r() * 0.6, relief = Fbm(3, 3, 3, r);
     const hi = opt.on ? [252, 222, 120] : [140, 104, 64], lo = opt.on ? [150, 104, 26] : [58, 42, 26];
+    // the portrait: a lean laureate head in profile facing right, as on Roman coins of the late Republic.
+    // Drawn as a silhouette, softened into a low relief height map, then lit from the top left.
+    const hm = canvas(W, H), hg = hm.getContext('2d'), F = (R - 4.4) * sc, ox = cx * sc - F * 0.05, oy = cy * sc + F * 0.02;
+    const P = (x, y) => [ox + x * F, oy + y * F];
+    hg.filter = `blur(${Math.max(0.5, 0.5 * sc)}px)`;
+    hg.fillStyle = '#808080';
+    hg.beginPath();
+    [[-0.3, 1.0], [-0.42, 0.5], [-0.56, 0.05], [-0.52, -0.32], [-0.32, -0.62], [-0.05, -0.74], [0.22, -0.66], [0.38, -0.45], [0.44, -0.22], [0.5, -0.1], [0.6, 0.06], [0.48, 0.14], [0.53, 0.25], [0.45, 0.31], [0.5, 0.43], [0.4, 0.55], [0.2, 0.6], [0.16, 1.0]].forEach(([x, y], k) => { const [X, Y] = P(x, y); k ? hg.lineTo(X, Y) : hg.moveTo(X, Y); });
+    hg.closePath(); hg.fill();
+    hg.fillStyle = '#c0c0c0';                                                // the laurel wreath, higher relief: leaves along a band
+    for (let k = 0; k <= 7; k++) { const t = k / 7, [X, Y] = P(lerp(-0.5, 0.26, t), lerp(-0.02, -0.58, t) - Math.sin(t * Math.PI) * 0.12); hg.beginPath(); hg.ellipse(X, Y, F * 0.11, F * 0.055, -0.6 - t * 0.4, 0, 7); hg.fill(); }
+    { const [X, Y] = P(-0.56, 0.05); hg.fillRect(X - F * 0.2, Y, F * 0.18, F * 0.06); hg.fillRect(X - F * 0.18, Y + F * 0.1, F * 0.14, F * 0.05); }   // the wreath ties
+    hg.fillStyle = '#a8a8a8'; { const [X, Y] = P(0.02, 0.12); hg.beginPath(); hg.ellipse(X, Y, F * 0.08, F * 0.12, 0, 0, 7); hg.fill(); }   // ear
+    const hd = hg.getImageData(0, 0, W, H).data, hAt = (X, Y) => hd[(Math.min(H - 1, Math.max(0, Y)) * W + Math.min(W - 1, Math.max(0, X))) * 4] / 255;
+    const k1 = Math.max(1, Math.round(sc * 0.7));
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, dx = (X + 0.5) / sc - cx, dy = (Y + 0.5) / sc - cy, rr = Math.hypot(dx, dy);
       const sh = 0.5 * clamp01((R + 2 - Math.hypot(dx - 1, dy - 1.6)) / 3);
       if (rr > R + 0.5) { d[i] = 10; d[i + 1] = 6; d[i + 2] = 2; d[i + 3] = 255 * sh; continue; }
       const a = clamp01((R - rr) * sc + 0.5), lit = clamp01(0.5 - (dx + dy) / (R * 2.6));
       let t = 0.35 + lit * 0.5;
-      if (rr > R - 1.6) t = dx + dy < 0 ? 0.95 : 0.15;                                   // raised rim
+      if (rr > R - 1.6) t = 0.55 - (dx + dy) / rr * 0.42;                                // raised rim: bright toward the top left, fading round to dark
       else if (Math.abs(rr - (R - 3)) < 0.7 && Math.sin(Math.atan2(dy, dx) * 22) > 0) t += 0.25;   // beaded ring
-      else if (rr < R - 4.5) { const hgt = relief((dx / R + 1) / 2, (dy / R + 1) / 2); t += (hgt - 0.5) * 0.6 * (1 - rr / R); }
+      else if (rr < R - 3.7) {
+        const hgt = relief((dx / R + 1) / 2, (dy / R + 1) / 2); t += (hgt - 0.5) * 0.15 - 0.08;   // the field sits a little darker (toned) than the rubbed relief
+        const h0 = hAt(X, Y), slope = (hAt(X + k1, Y + k1) - hAt(X - k1, Y - k1)) * 2.0 / (k1 / sc);   // >0 on slopes facing the top left: bright (raised)
+        t += h0 * 0.3 + Math.max(-0.45, Math.min(0.5, slope)) * 0.9;
+        t -= (hgt - 0.5) * 0.25 * h0;                                         // wear on the high spots of the portrait
+      }
       let col = mix(lo, hi, clamp01(t)).map(q => q + pxNoise(X, Y, seed) * 6);
       if (!opt.on) col = mix(col, [60, 80, 60], 0.12);                                   // a little green patina on the bronze
       const oa = a + sh * (1 - a), f = a / oa;
