@@ -162,37 +162,38 @@
   }
 
   // ---------------------------------------------------------------------
-  // 4. SADDLE LEATHER BUTTON (each button, its own size). Vegetable-tanned
-  //    tooling leather in a warm tan, darkened by hands and oil toward the
-  //    middle, with a fine soft grain (kept soft, per Danny's leather rule),
-  //    and burnished edges: rounded over, slicked dark and glossy, lit on
-  //    the top-left curve. No outline: the edge shows by its roll and a
-  //    soft cast shadow only.
+  // 4. SADDLE LEATHER STRIP (each button, its own size), Danny's idea: a
+  //    flat strip of vegetable-tanned leather cut from the hide with a
+  //    knife, not a raised button. Each edge is near straight but not
+  //    quite: it leans a little, wanders slowly, and has a faint chatter
+  //    from the blade, and no two edges match. The strip lies flat, so
+  //    there is no dome or bevel: the raw cut edge shows as a thin pale
+  //    fibrous line (the flesh side lighter than the grain), with a soft
+  //    shadow where the strip's thickness lifts it off the paper. Warm tan,
+  //    darker where hands rub the middle, a fine soft grain.
   // ---------------------------------------------------------------------
   function saddle(W, H, seed, opt) {
     opt = Object.assign({ scale: 1, base: [168, 112, 62] }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc, m = 3, tone = Fbm(4, 2, 4, r), grain = Cells(Math.max(8, Math.round(cw / 2.6)), Math.max(4, Math.round(ch / 2.6)), 0.9, r);
     const base = opt.base.map(q => q * (0.94 + r() * 0.12));
-    const sd = (px, py) => sdRound(px, py, m, m - 1, cw - m, ch - m - 1, 5);
+    // one knife cut per side: a slight lean, a slow wander, a faint chatter
+    const cut = (len, amp) => { const lean = (r() - 0.5) * 1.6, ph = r() * 6.3, f = 1 + r() * 1.5, ph2 = r() * 6.3; return t => lean * (t / len - 0.5) + Math.sin(t / len * f * 3.14 + ph) * amp + Math.sin(t * 0.9 + ph2) * 0.12 + Math.sin(t * 2.3 + ph) * 0.06; };
+    const cT = cut(cw, 0.5), cB = cut(cw, 0.5), cL = cut(ch, 0.35), cR = cut(ch, 0.35);
+    const inside = (px, py) => Math.min(px - (m + cL(py)), (cw - m + cR(py)) - px, py - (m - 1 + cT(px)), (ch - m - 1 + cB(px)) - py);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
-      const e = -sd(px, py), a = clamp01(e * sc + 0.5);
-      const shA = 0.5 * clamp01((-sd(px - 1.2, py - 2) + 2.5) / 3.5);
-      if (a <= 0) { d[i] = 20; d[i + 1] = 12; d[i + 2] = 6; d[i + 3] = 255 * shA; continue; }
+      const e = inside(px, py), a = clamp01(e * sc + 0.5);
+      const shA = 0.42 * clamp01((inside(px - 0.8, py - 1.4) + 1.6) / 2.2);
+      if (a <= 0) { d[i] = 22; d[i + 1] = 13; d[i + 2] = 6; d[i + 3] = 255 * shA; continue; }
       const cxn = (u - 0.5) * 2, cyn = (v - 0.5) * 2, hand = Math.exp(-(cxn * cxn * 1.3 + cyn * cyn * 1.6));
-      let col = base.map(q => q * (0.9 + (tone(u, v) - 0.5) * 0.25) * (1 - hand * 0.12));
+      let col = base.map(q => q * (0.92 + (tone(u, v) - 0.5) * 0.25) * (1 - hand * 0.1));
       const gr = grain(u, v), pit = sstep(0.0, 0.12, gr.f2 - gr.f1);
       col = col.map(q => q * (0.965 + 0.035 * pit) + pxNoise(X, Y, seed) * 3);
-      // burnished edge: rolls over, dark and glossy
-      if (e < 4) {
-        const t = 1 - e / 4, hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5);
-        col = mix(col, [70, 38, 18], t * 0.75);
-        col = col.map(q => q * (1 - (hx + hy) * 0.9 * t));
-        const gloss = sstep(0.4, 0.9, t) * clamp01(-(hx + hy)) * 0.5; col = mix(col, [236, 196, 150], gloss * 0.35);
-      }
+      // raw knife-cut edge: a thin pale, fibrous line, a touch brighter where it faces the light
+      if (e < 1.3) { const litSide = px - (m + cL(py)) === e || py - (m - 1 + cT(px)) === e; col = mix(col, [214, 170, 120].map(q => q * (litSide ? 1.04 : 0.9) + pxNoise(X, Y, seed + 4) * 16), 0.6 * (1 - e / 1.3)); }
       const oa = a + shA * (1 - a), f = a / oa;
-      d[i] = lerp(20, col[0], f); d[i + 1] = lerp(12, col[1], f); d[i + 2] = lerp(6, col[2], f); d[i + 3] = 255 * oa;
+      d[i] = lerp(22, col[0], f); d[i + 1] = lerp(13, col[1], f); d[i + 2] = lerp(6, col[2], f); d[i + 3] = 255 * oa;
     }
     g.putImageData(im, 0, 0);
     return c;
