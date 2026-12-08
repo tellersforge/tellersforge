@@ -179,12 +179,12 @@
       // padded caramel vinyl band set into the frame (Danny: cream and caramel on the frame bevel): pillowed
       // between its two seams, so it rolls down at both sides; lit from the top left like the rim
       if (opt.band && e > opt.band[0] - 0.6 && e < opt.band[1] + 0.6) {
-        const [b0, b1] = opt.band, m = (e - b0) / (b1 - b0), hgt = Math.sin(Math.PI * clamp01(m)), dh = Math.cos(Math.PI * clamp01(m));
+        const [b0, b1] = opt.band, m = b0 <= 0 ? Math.min(1, (e - b0) / (b1 - b0) * 2) * 0.5 : (e - b0) / (b1 - b0), hgt = Math.sin(Math.PI * clamp01(m)), dh = Math.cos(Math.PI * clamp01(m));
         const lit = (ox * Lx + oy * Ly) * dh, tt = clamp01(0.55 + 0.45 * lit + (hgt - 0.6) * 0.25 + (peelA(u, v) - 0.5) * 0.08);
         const C0 = hex(opt.bandCol[0]), C1 = hex(opt.bandCol[1]), C2 = hex(opt.bandCol[2]);
         let bc = tt < 0.5 ? C0.map((q, n) => lerp(q, C1[n], tt * 2)) : C1.map((q, n) => lerp(q, C2[n], (tt - 0.5) * 2 * 0.7));
         const seam = b0 <= 0 ? b1 - e : Math.min(e - b0, b1 - e);                                    // a dark tuck where the vinyl meets the moulding
-        if (seam < 0.8) bc = bc.map(q => q * (0.45 + 0.55 * clamp01(seam / 0.8)));
+        if (seam < 0.8) bc = bc.map(q => q * ((b0 <= 0 ? 0.8 : 0.45) + (b0 <= 0 ? 0.2 : 0.55) * clamp01(seam / 0.8)));  // outer-only roll (Danny: no inner bevel): just a faint tuck at the page
         const aa = clamp01((e - b0 + 0.6) / 0.6) * clamp01((b1 + 0.6 - e) / 0.6);
         col = col.map((q, n) => lerp(q, bc[n] * (1 + pxNoise(X, Y) * 0.02), aa));
       }
