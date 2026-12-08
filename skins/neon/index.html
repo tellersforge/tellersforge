@@ -177,6 +177,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 
 <script src="../lib/textures.js"></script>
 <script src="neon.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, N = window.TFNeon;
@@ -251,6 +253,7 @@ async function paint(s){
   { const c=swc('sw-morocco'), g=c.getContext('2d'); g.fillStyle='#16181c'; g.fillRect(0,0,c.width,c.height); const m=Math.round(12*dpr); g.drawImage(N.holo(c.width-2*m,c.height-2*m,s+65,{scale:dpr}),m,m); }
   { const c=swc('sw-seal'), g=c.getContext('2d'); g.fillStyle='#16181c'; g.fillRect(0,0,c.width,c.height);
     g.drawImage(N.led(30,32,s+66,{scale:dpr*2,on:true}),c.width/2-80*dpr,50*dpr); g.drawImage(N.led(30,32,s+67,{scale:dpr*2,on:true,col:N.NEON.pink}),c.width/2-30*dpr,50*dpr); g.drawImage(N.led(30,32,s+68,{scale:dpr*2,on:false}),c.width/2+20*dpr,50*dpr); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFNeonDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
