@@ -9,7 +9,11 @@
 (function (global) {
   'use strict';
   const ITEMS = { die: { L: 26, T: 26 }, quill: { L: 84, T: 16 }, key: { L: 46, T: 16 }, ring: { L: 18, T: 18 }, vial: { L: 40, T: 14 }, candle: { L: 26, T: 18 }, hops: { L: 36, T: 26 }, coins: { L: 30, T: 18 }, dagger: { L: 84, T: 14 }, pipe: { L: 62, T: 14 }, ale: { L: 62, T: 44 } };
-  function strew(g, kind, r) {
+  // Danny: the decor reads better larger; the ale tankard 3-4 times its first size
+  const SIZE = { die: 1.6, quill: 1.5, key: 1.6, ring: 1.4, vial: 1.6, candle: 1.7, hops: 1.6, coins: 1.4, dagger: 1.4, pipe: 1.5, ale: 3.4 };
+  for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
+  function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
+  function paint(g, kind, r) {
     const sc = g.__sc || 1;
     const sh = () => { g.shadowColor = 'rgba(50,28,8,0.45)'; g.shadowOffsetX = 1.4 * sc; g.shadowOffsetY = 1.8 * sc; g.shadowBlur = 2.2 * sc; };
     const nosh = () => { g.shadowColor = 'rgba(0,0,0,0)'; };
