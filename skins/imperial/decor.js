@@ -138,26 +138,41 @@
       // the feather
       const X0 = -14, X1 = 84, sh0 = x => -0.045 * (x - X0) - 0.0003 * (x - X0) * (x - X0);     // shaft curves gently up toward the tip
       const prof = x => { const t = (x - 4) / (X1 - 4); return t < 0 ? 0 : t > 1 ? 0 : Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.7) / 2), 0.7) * Math.sqrt(1 - Math.pow(Math.max(0, t - 0.55) / 0.45, 2)); };
-      const split = [18 + r() * 20, 46 + r() * 22];
-      g.save(); sh();
-      g.fillStyle = '#f2eee4'; g.beginPath(); g.moveTo(4, sh0(4));
-      for (let x = 4; x <= X1; x += 1) g.lineTo(x + 3 * prof(x), sh0(x) - 6 * prof(x));
-      for (let x = X1; x >= 4; x -= 1) g.lineTo(x + 5 * prof(x), sh0(x) + 12 * prof(x));
-      g.closePath(); g.fill(); g.restore(); nosh();
-      // barbs: fine lines from the shaft out and toward the tip, slightly darker grey-white, parting at the splits
-      for (let x = 4; x < X1; x += 0.7) {
-        const p0 = prof(x); if (p0 <= 0) continue;
-        for (const side of [-1, 1]) {
-          const W = side < 0 ? 6 * p0 : 12 * p0, gap = split.some(q => Math.abs(x - q) < 0.9) && (side > 0) === (x > 40);
-          if (gap) continue;
-          const c = 180 + r() * 50 | 0; g.strokeStyle = `rgba(${c - 8},${c - 10},${c - 18},0.8)`; g.lineWidth = 0.4;
-          g.beginPath(); g.moveTo(x, sh0(x)); g.quadraticCurveTo(x + W * 0.25, sh0(x) + side * W * 0.6, x + W * (side < 0 ? 0.5 : 0.42) + (r() - 0.5) * 0.6, sh0(x) + side * W * (0.92 + r() * 0.14)); g.stroke();
+      // the vane, painted pixel by pixel at screen resolution (Danny: the feather needs to read as a feather):
+      // every barb is its own strand leaving the shaft at a slant toward the tip, each with its own tone and its
+      // own length, so the outer edge is ragged; two or three splits where barbs have parted into a V; the vane
+      // is cupped, so it is lit near the shaft and falls a little darker toward its edges, with the grey wash of
+      // a goose primary along the trailing edge; loose down at the base. A soft drop shadow under it.
+      {
+        const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1;              // device px per unit here
+        const ux0 = 2, ux1 = X1 + 6, uy0 = -12, uy1 = 16, W = Math.ceil((ux1 - ux0) * px), H = Math.ceil((uy1 - uy0) * px);
+        const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data;
+        const hsh = n => { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
+        const seedB = Math.floor(r() * 1e6), SP = 0.55, SL = 0.62;            // barb spacing along the shaft; slant (units along per unit out)
+        const splits = [[14 + r() * 18, 1], [40 + r() * 18, -1], [58 + r() * 16, 1]];     // [position, side]
+        for (let Y = 0; Y < H; Y++) for (let Xp = 0; Xp < W; Xp++) {
+          const x = ux0 + (Xp + 0.5) / px, y = uy0 + (Y + 0.5) / px, d = y - sh0(x), side = d < 0 ? -1 : 1, ad = Math.abs(d);
+          const x0 = x - ad * SL;                                                  // where this barb leaves the shaft
+          const pr = prof(x0); if (pr <= 0) continue;
+          const bi = Math.floor(x0 / SP) * 2 + (side > 0 ? 1 : 0), bf = x0 / SP - Math.floor(x0 / SP);
+          const wmax = (side < 0 ? 7 : 12.5) * pr * (0.9 + 0.16 * hsh(bi + seedB));   // each barb its own length: a ragged edge
+          let a = Math.min(1, (wmax - ad) * px);                                   // soft end of the barb
+          if (a <= 0) continue;
+          for (const [sx, ss] of splits) if (ss === side) { const gw = 0.12 + 0.9 * Math.pow(ad / wmax, 1.4); if (Math.abs(x0 - sx) < gw * 0.5 && ad > 1) a *= Math.min(1, Math.abs(x0 - sx) / (gw * 0.5)) * 0.25; }
+          const groove = 0.9 + 0.1 * Math.sin(Math.PI * bf);                     // a fine dark line between neighbouring barbs
+          const tone = 0.9 + 0.1 * hsh(bi * 7 + seedB), t = ad / (side < 0 ? 7 : 12.5);
+          let k = tone * groove * (1.05 - 0.12 * t) * (side < 0 ? 0.94 : 1);
+          let R = 242 * k, G = 238 * k, B = 228 * k;
+          if (side > 0 && t > 0.45) { const gw = Math.min(1, (t - 0.45) / 0.4) * 0.3; R -= 46 * gw; G -= 46 * gw; B -= 40 * gw; }   // grey trailing edge
+          if (ad < 0.9) a *= 0.0;                                                  // the shaft is drawn over this
+          if (x0 < 10) a *= 0.55 + 0.45 * hsh(Math.floor(x * 9) + Math.floor(y * 3) * 131 + seedB);   // downy, broken base
+          const o = (Y * W + Xp) * 4; dd[o] = R; dd[o + 1] = G; dd[o + 2] = B; dd[o + 3] = 255 * Math.max(0, a);
         }
+        og.putImageData(im, 0, 0);
+        sh(); g.drawImage(oc, ux0, uy0, W / px, H / px); nosh();
       }
-      // a soft grey wash toward the trailing edge, as goose primaries have
-      g.fillStyle = 'rgba(150,146,136,0.18)'; g.beginPath(); for (let x = 10; x <= X1 - 4; x += 2) g.lineTo(x + 5 * prof(x), sh0(x) + 12 * prof(x)); for (let x = X1 - 4; x >= 10; x -= 2) g.lineTo(x + 3 * prof(x), sh0(x) + 7 * prof(x)); g.closePath(); g.fill();
-      // down at the base of the vane
-      g.strokeStyle = 'rgba(236,232,222,0.7)'; g.lineWidth = 0.4; for (let k = 0; k < 18; k++) { const x = 3 + r() * 9, sd = r() < 0.5 ? -1 : 1; g.beginPath(); g.moveTo(x, sh0(x)); g.quadraticCurveTo(x + 2 + r() * 2, sh0(x) + sd * (2 + r() * 3), x + 1 + r() * 4, sh0(x) + sd * (4 + r() * 4)); g.stroke(); }
+      // loose down at the base of the vane
+      g.strokeStyle = 'rgba(240,236,226,0.7)'; g.lineWidth = 0.35; for (let k = 0; k < 22; k++) { const x = 3 + r() * 8, sd = r() < 0.5 ? -1 : 1; g.beginPath(); g.moveTo(x, sh0(x)); g.quadraticCurveTo(x + 2 + r() * 2, sh0(x) + sd * (2 + r() * 3), x + 1 + r() * 4, sh0(x) + sd * (4 + r() * 5)); g.stroke(); }
       // the shaft: a bare horn-coloured barrel, then the rachis tapering to the tip
       g.strokeStyle = '#d8ccb0'; g.lineWidth = 1.7; g.beginPath(); g.moveTo(X0, sh0(X0)); for (let x = X0; x <= 6; x += 2) g.lineTo(x, sh0(x)); g.stroke();
       g.strokeStyle = 'rgba(255,255,245,0.7)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(X0 + 3, sh0(X0) - 0.5); g.lineTo(5, sh0(5) - 0.5); g.stroke();
