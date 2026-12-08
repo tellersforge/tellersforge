@@ -290,7 +290,7 @@
   function steelPlate(W, H, seed, opt) {
     opt = Object.assign({ scale: 1 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-    const cw = W / sc, ch = H / sc, brush = Fbm(Math.max(2, Math.round(cw / 200)), Math.max(40, Math.round(ch / 1.5)), 2, r), oil = Fbm(3, 3, 4, r);
+    const cw = W / sc, ch = H / sc, brush = Fbm(Math.max(6, Math.round(cw / 24)), Math.max(40, Math.round(ch / 1.5)), 2, r), oil = Fbm(3, 3, 4, r);
     const sd = (px, py) => sdRound(px, py, 0.5, 0.5, cw - 0.5, ch - 0.5, 8), corners = [[13, 13], [cw - 13, 13], [13, ch - 13], [cw - 13, ch - 13]];
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
@@ -301,7 +301,7 @@
       // gentle metal reflectivity: a broad soft band of the room's light across the plate from the top left, then a soft
       // darker dip below it (large soft areas only, no smears); fine brushed hairlines along the plate
       { const t = u * 0.55 + v * 0.45 + (oil(u, v) - 0.5) * 0.05, lobe = Math.exp(-((t - 0.3) * (t - 0.3)) / 0.012), dip = Math.exp(-((t - 0.5) * (t - 0.5)) / 0.02);
-        const hair = pxNoise(0, Y, seed + 21) * 0.6 + pxNoise(X >> 5, Y, seed + 22) * 0.4;
+        const sx = (X + ((pxNoise(7, Y, seed + 23) + 0.5) * 64 | 0)) / sc, hair = pxNoise(sx / 6 | 0, Y, seed + 22) * 0.75 + pxNoise(sx / 3 | 0, Y, seed + 24) * 0.25;   // short strokes, about 6 px, staggered row to row
         col = col.map((q, k) => q * (1 - dip * 0.1) + lobe * [34, 38, 44][k] + hair * 7); }
       if (e < 3) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); col = col.map(q => q * (1 + (hx + hy) * 0.7 * (1 - e / 3))); }   // hx, hy point inward: the top-left rim is lit, so the edge reads raised
       for (const [rx, ry] of corners) { const rm = rivet(px - rx, py - ry, 4.2); if (rm !== null) { col = Math.hypot(px - rx, py - ry) < 4.2 ? [190, 150, 70].map(q => q * rm * 0.8) : col.map(q => q * rm); } }
