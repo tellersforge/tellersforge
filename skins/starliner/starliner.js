@@ -333,5 +333,71 @@
     return c;
   }
 
-  global.TFStar = { wall, deck, panel, lit, display, lamp, LENS };
+  // ---------------------------------------------------------------------
+  // 7. DEAD CONTROLS (decorative strip, its own size). The non-working
+  //    hardware a set panel is dressed with, in a row: a bank of small
+  //    square lamps (incandescent, some off), bat-handle toggle switches on
+  //    hex nuts, a slide lever in a slot, a knurled rotary knob with a
+  //    printed scale, and a pair of lit jewels in true regular shapes. The
+  //    mix and order are rolled per strip. Drawn with canvas paths and
+  //    gradients on a clear background; light from the top left.
+  // ---------------------------------------------------------------------
+  function deco(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1 }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d');
+    const cw = W / sc, ch = H / sc, cy = ch / 2, cols = ['white', 'red', 'blue', 'amber'];
+    g.scale(sc, sc);
+    const steel = (x0, y0, x1, y1, a = '#e6e9ec', b = '#6d737a') => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
+    const bulb = (x, y, rad, col, on, sq) => {
+      const L = LENS[col]; g.save();
+      g.fillStyle = '#08090a'; sq ? g.fillRect(x - rad - 1.5, y - rad - 1.5, 2 * rad + 3, 2 * rad + 3) : (g.beginPath(), g.arc(x, y, rad + 1.5, 0, 7), g.fill());
+      const gr = g.createRadialGradient(x - rad * 0.15, y - rad * 0.1, 0, x, y, rad * 1.3);
+      const rgb = a => `rgb(${a.map(Math.round).join(',')})`;
+      if (on) { gr.addColorStop(0, rgb(L.hot)); gr.addColorStop(0.55, rgb(mix(L.hot, L.edge, 0.6))); gr.addColorStop(1, rgb(L.edge.map(q => q * 0.8))); g.shadowColor = rgb(L.edge); g.shadowBlur = 8 * sc; }
+      else { gr.addColorStop(0, rgb(L.edge.map(q => q * 0.3))); gr.addColorStop(1, rgb(L.edge.map(q => q * 0.16))); }
+      g.fillStyle = gr; sq ? g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad) : (g.beginPath(), g.arc(x, y, rad, 0, 7), g.fill());
+      g.restore();
+    };
+    const mods = {
+      lamps(x) { const n = 3 + Math.floor(r() * 3), s = 22, gap = 8, rows = ch > 70 ? 2 : 1;
+        for (let k = 0; k < n; k++) for (let j = 0; j < rows; j++) bulb(x + 8 + k * (s + gap) + s / 2, cy + (j - (rows - 1) / 2) * (s + gap), s / 2, cols[Math.floor(r() * 4)], r() < 0.75, true);
+        return n * (s + gap) + 10; },
+      toggles(x) { const n = 2 + Math.floor(r() * 3);
+        for (let k = 0; k < n; k++) { const tx = x + 16 + k * 26, up = r() < 0.5;
+          g.fillStyle = steel(tx - 8, cy - 8, tx + 8, cy + 8); g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(tx + 8 * Math.cos(a * Math.PI / 3), cy + 8 * Math.sin(a * Math.PI / 3)); g.fill();
+          g.fillStyle = '#2b2e32'; g.beginPath(); g.arc(tx, cy, 4, 0, 7); g.fill();
+          const ty = up ? cy - 20 : cy + 20; g.strokeStyle = steel(tx - 3, 0, tx + 3, 0, '#f2f4f6', '#7b8188'); g.lineWidth = 4.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(tx, cy); g.lineTo(tx, ty); g.stroke();
+          g.fillStyle = steel(tx - 4, ty - 4, tx + 4, ty + 4, '#ffffff', '#8a9097'); g.beginPath(); g.arc(tx, ty, 4, 0, 7); g.fill(); }
+        return n * 26 + 8; },
+      lever(x) { const lx = x + 22, h = ch - 18, pos = 0.15 + r() * 0.7, hy = cy - h / 2 + h * pos;
+        g.fillStyle = '#060707'; g.fillRect(lx - 4, cy - h / 2, 8, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(lx + 4, cy - h / 2, 1, h);
+        for (let k = 0; k <= 4; k++) { g.fillStyle = 'rgba(225,228,232,.8)'; g.fillRect(lx + 9, cy - h / 2 + k * h / 4 - 0.6, k % 2 ? 4 : 7, 1.2); }
+        g.fillStyle = steel(lx - 14, hy - 6, lx - 14, hy + 6); g.fillRect(lx - 14, hy - 6, 28, 12); g.fillStyle = '#b3261e'; g.fillRect(lx - 14, hy - 6, 6, 12);
+        return 52; },
+      knob(x) { const kx = x + 34, R = Math.min(24, ch / 2 - 12);
+        for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.75 + k * 0.15); g.strokeStyle = 'rgba(225,228,232,.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(kx + Math.cos(a) * (R + 3), cy + Math.sin(a) * (R + 3)); g.lineTo(kx + Math.cos(a) * (R + (k % 5 ? 6 : 8)), cy + Math.sin(a) * (R + (k % 5 ? 6 : 8))); g.stroke(); }
+        g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 4 * sc; g.shadowOffsetY = 2 * sc; g.fillStyle = steel(kx - R, cy - R, kx + R, cy + R); g.beginPath(); g.arc(kx, cy, R, 0, 7); g.fill(); g.restore();
+        for (let k = 0; k < 36; k++) { const a = k * Math.PI / 18; g.strokeStyle = k % 2 ? 'rgba(0,0,0,.25)' : 'rgba(255,255,255,.2)'; g.lineWidth = 1; g.beginPath(); g.moveTo(kx + Math.cos(a) * (R - 3), cy + Math.sin(a) * (R - 3)); g.lineTo(kx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
+        g.fillStyle = steel(kx - R, cy - R, kx + R, cy + R, '#cfd3d7', '#8b9198'); g.beginPath(); g.arc(kx, cy, R - 4, 0, 7); g.fill();
+        const a = Math.PI * (0.75 + r() * 1.5); g.strokeStyle = '#141618'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(kx + Math.cos(a) * 4, cy + Math.sin(a) * 4); g.lineTo(kx + Math.cos(a) * (R - 6), cy + Math.sin(a) * (R - 6)); g.stroke();
+        return 70; },
+      jewels(x) { const n = 2 + Math.floor(r() * 2), rad = 13;
+        for (let k = 0; k < n; k++) { const jx = x + 19 + k * 36, col = cols[Math.floor(r() * 4)], on = r() < 0.8, sides = r() < 0.5 ? 6 : 8;
+          const path = (R) => { g.beginPath(); for (let a = 0; a < sides; a++) { const t = a * 2 * Math.PI / sides + (sides === 8 ? Math.PI / 8 : 0); g.lineTo(jx + R * Math.cos(t), cy + R * Math.sin(t)); } g.closePath(); };
+          g.fillStyle = steel(jx - 12, cy - 12, jx + 12, cy + 12, '#c3c7cc', '#585e65'); path(rad + 3.5); g.fill(); g.fillStyle = '#08090a'; path(rad + 1); g.fill();
+          g.save(); path(rad); g.clip(); bulb(jx, cy, rad + 2, col, on, true); g.restore(); }
+        return n * 36 + 6; }
+    };
+    // each kind of control at most once per strip, in a rolled order; stop when the next will not fit
+    const names = Object.keys(mods); for (let k = names.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [names[k], names[j]] = [names[j], names[k]]; }
+    const need = { lamps: 125, toggles: 100, lever: 52, knob: 70, jewels: 112 }; let x = 6, first = true;
+    for (const m of names) {
+      if (x + need[m] > cw - 6) continue;
+      if (!first) { g.fillStyle = 'rgba(225,228,232,.35)'; g.fillRect(x - 6, 8, 1, ch - 16); }
+      x += mods[m](x) + 12; first = false;
+    }
+    return c;
+  }
+
+  global.TFStar = { wall, deck, panel, lit, display, lamp, deco, LENS };
 })(window);

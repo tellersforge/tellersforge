@@ -46,6 +46,8 @@ h1,h2,h3{font-family:"Titillium Web",system-ui,sans-serif;font-weight:700;margin
 .grp{position:relative;border:1.5px solid rgba(225,228,232,.82);padding:12px 14px;margin-top:14px}
 .grp+.grp{margin-top:12px}
 .face>.grp:first-child{margin-top:0}
+/* dead (decorative) controls: lamps, toggles, levers, knobs and jewels that do nothing, like a dressed set panel */
+.deco{height:96px;padding:0;background:var(--tx-deco,none) 0 0/100% 100% no-repeat}
 
 /* status marks: square indicator lamps; lit green for On, a dark lens for Off */
 .led{display:inline-block;width:30px;height:32px;margin-right:2px;vertical-align:-12px;background:var(--tx-seal,none) 0 0/100% 100% no-repeat}
@@ -127,6 +129,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
         <h3>Story</h3>
         <p class="note" style="margin:0">3 heroes · 11 creatures · 7 encounters · Dice: d20</p>
       </div>
+      <div class="grp deco" aria-hidden="true"></div>
     </div></div>
   </div>
 
@@ -140,6 +143,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
         <div class="turn"><span>The Scout Drifter</span><small>healthy</small></div>
         <div class="turn"><span>The Scout Sniper</span><small>healthy</small></div>
       </div>
+      <div class="grp deco" aria-hidden="true"></div>
       <div class="grp">
         <h3>Start a fight</h3>
         <div class="enc">
@@ -172,6 +176,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
         <div class="tip"><span>Unstable footing near vents could affect movement rolls.</span><button class="btn sm blue oct">Done</button></div>
         <div class="tip"><span>Drakes from the scrub might still be nearby.</span><button class="btn sm blue oct">Done</button></div>
       </div>
+      <div class="grp deco" aria-hidden="true"></div>
     </div></div>
     <div class="plate sugg"><div class="face">
       <div class="grp">
@@ -184,7 +189,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 </main>
 
 <section class="band">
-  <h2>The six textures</h2>
+  <h2>The seven textures</h2>
   <p>Each one is painted in code when the app opens, from noise and a seed number. Nothing is a photo. Press New seed at the top to repaint them all.</p>
   <div class="sw" id="sw"></div>
 </section>
@@ -208,6 +213,9 @@ const SW = [
    src:[['Wikipedia, Bezel','https://en.wikipedia.org/wiki/Bezel']]},
   {id:'crystal', name:'Indicator lamps', how:'A round frosted lens in a grey bezel with an incandescent pea bulb behind it. On: a hot yellow-white centre fading to amber, with a warm halo. Off: the dull red lens still shows, with one glint.',
    src:[['Wikipedia, Indicator light','https://en.wikipedia.org/wiki/Pilot_light_(electrical)'],['Wikipedia, Incandescent light bulb','https://en.wikipedia.org/wiki/Incandescent_light_bulb']]}
+,
+  {id:'deco', name:'Dead controls', how:'Decorative hardware that does nothing, the way a set panel is dressed: a bank of square incandescent lamps (some off), bat-handle toggles on hex nuts, a slide lever in a slot, a knurled knob over a printed scale, and lit jewels in true hexagons and octagons. Each strip rolls its own mix and order.',
+   src:[['Wikipedia, Toggle switch','https://en.wikipedia.org/wiki/Switch#Toggle_switch'],['Wikipedia, Knurling','https://en.wikipedia.org/wiki/Knurling'],['Wikipedia, Greeble','https://en.wikipedia.org/wiki/Greeble']]}
 ];
 document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div class="face sw-face"><canvas id="sw-${s.id}" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:12.5px">Sources: ${s.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
 
@@ -246,6 +254,10 @@ function dressAll(seed){
     const rg=document.createRange(); rg.selectNodeContents(b); const textW=rg.getBoundingClientRect().width;
     tgt.style.setProperty('--tx-btn',`url(${url(S.lit(w,h,seed*17+i*101,{scale:dpr,color:b.classList.contains('red')?'red':b.classList.contains('blue')?'blue':'white',shape:['round','hex','oct'].find(c=>b.classList.contains(c))||'rect'}),false)})`);
   });
+  document.querySelectorAll('.deco').forEach((el,i)=>{
+    const w=Math.round(el.clientWidth*dpr), h=Math.round(el.clientHeight*dpr); if(w<8||h<8)return;
+    blobTex(el,'--tx-deco',S.deco(w,h,seed*53+i*17,{scale:dpr}));
+  });
   document.querySelectorAll('.led').forEach((el,i)=>{
     el.style.setProperty('--tx-seal',`url(${url(S.lamp(30,32,seed*41+i*7,{scale:dpr,on:el.classList.contains('on'),color:el.classList.contains('on')?'amber':'red'}),false)})`);
   });
@@ -276,6 +288,7 @@ async function paint(s){
   { const c=swc('sw-crystal'), g=c.getContext('2d'); g.drawImage(desk,0,0); const k=2.5;
     g.drawImage(S.lamp(30,32,s+66,{scale:dpr*k,on:true,color:'amber'}),c.width/2-95*dpr,c.height/2-40*dpr);
     g.drawImage(S.lamp(30,32,s+67,{scale:dpr*k,on:false,color:'red'}),c.width/2+20*dpr,c.height/2-40*dpr); }
+  { const c=swc('sw-deco'), g=c.getContext('2d'); g.fillStyle='#141516'; g.fillRect(0,0,c.width,c.height); g.drawImage(S.deco(c.width,Math.round(110*dpr),s+68,{scale:dpr}),0,Math.round(30*dpr)); }
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
