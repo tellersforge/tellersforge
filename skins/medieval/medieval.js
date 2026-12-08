@@ -234,7 +234,7 @@
         const AL = ch > cw * 1.5 ? Y : X, RW = ch > cw * 1.5 ? X : Y;   // hairlines run along the bar's length
         const sx = (AL + ((pxNoise(7, RW, seed + 23) + 0.5) * 64 | 0)) / sc, hair = pxNoise(sx / 6 | 0, RW, seed + 22) * 0.75 + pxNoise(sx / 3 | 0, RW, seed + 24) * 0.25;
         const grey = (col[0] + col[1] + col[2]) / 3;
-        for (let q = 0; q < 3; q++) col[q] = lerp(col[q], grey * [0.96, 1.0, 1.08][q], 0.3) * (1 - dip * 0.1) + (lobe * [30, 33, 38][q] * lift + hair * 6 * lift) / k; }
+        for (let q = 0; q < 3; q++) col[q] = lerp(col[q], grey * [0.96, 1.0, 1.08][q], 0.3) * (1 - dip * 0.1) + (lobe * [30, 33, 38][q] * lift + hair * 15 * (0.6 + 0.4 * lift)) / k; }
       const oa = a + sA * (1 - a), f = a / oa;                                 // plate over its shadow
       d[i] = lerp(12, col[0] * k, f); d[i + 1] = lerp(8, col[1] * k, f); d[i + 2] = lerp(4, col[2] * k, f); d[i + 3] = 255 * oa;
     }
