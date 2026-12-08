@@ -78,5 +78,5 @@
     }
   }
 
-  global.TFManorDecor = { items: ITEMS, strew, repeat: 'jet', repeatN: [4, 6], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFManorDecor = { items: ITEMS, strew, repeat: 'jet', repeatN: [4, 6], rare: ['razor'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
