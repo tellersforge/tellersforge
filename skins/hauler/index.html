@@ -263,13 +263,18 @@ const url = (c, jpg) => c.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.92);
 function fit(src, id){const c=document.getElementById(id),dpr=window.devicePixelRatio||1;c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(170*dpr);
   const g=c.getContext('2d');g.drawImage(src,0,0,Math.min(src.width,c.width),Math.min(src.height,c.height),0,0,Math.min(src.width,c.width),Math.min(src.height,c.height));}
 
+// one panel, painted at its exact size; repainted when its size changes (else the frame stretches out of line)
+function paintFace(f,sd){const dpr=window.devicePixelRatio||1,w=Math.round(f.offsetWidth*dpr),h=Math.round(f.offsetHeight*dpr);if(w<8||h<8)return;
+  f._sd=sd; if(f._sz===w+'x'+h)return; f._sz=w+'x'+h;
+  const c=X.moulded(w,h,sd,{scale:dpr,roll:6,band:[0,15],groove:-99});   // Danny: off-white moulded panels, caramel frame
+  f.style.setProperty('--tx-plate',`url(${url(c,true)})`);}
+const faceRO=new ResizeObserver(es=>es.forEach(e=>{const f=e.target;clearTimeout(f._rt);f._rt=setTimeout(()=>{if(f._sd!=null)paintFace(f,f._sd);},150);}));
 // every aluminium panel is painted for its own size, so screws sit in its corners
 function dressPlates(seed){
   const dpr=window.devicePixelRatio||1;
-  document.querySelectorAll('.face').forEach((f,i)=>{
+  document.querySelectorAll('.face').forEach((f,i)=>{ f._sz=null; faceRO.observe(f);
     const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
-    const c=X.moulded(w,h,seed*29+i*131,{scale:dpr,roll:6,band:[0,15],groove:-99});   // Danny: off-white moulded panels, not brushed aluminium
-    f.style.setProperty('--tx-plate',`url(${url(c,true)})`);
+    paintFace(f,seed*29+i*131);
   });
   document.querySelectorAll('.display').forEach((el,i)=>{
     const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
