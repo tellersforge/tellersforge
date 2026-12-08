@@ -7,14 +7,17 @@
  * brass strips, aged parchment pages in iron frames with brass corners,
  * worn brass plate buttons, a green phosphor screen in a brass bezel, and
  * wax seals with parchment prayer strips.
- * Uses ../lib/textures.js and ../imperial/imperial.js. See SOURCES.md.
+ * Uses ../lib/textures.js, ../imperial/imperial.js and ../medieval/medieval.js
+ * (its beaten wrought-iron painter, so all iron follows Danny's wrought-iron rules:
+ * beaten into shape, edges never straight, pitted and dented, a slight satin
+ * sheen only on the lit high points). See SOURCES.md.
  * Every painter takes real screen pixels (W, H) plus opt.scale
  * (devicePixelRatio); light from the top left; nothing repeats: bay
  * widths, glass, stone and wear are rolled per bay, page and plate.
  */
 (function (global) {
   'use strict';
-  const T = global.TFTex, I = global.TFImp;
+  const T = global.TFTex, I = global.TFImp, M = global.TFMed;
   const { mulberry32, Fbm, Cells } = T;
   const lerp = (a, b, t) => a + (b - a) * t;
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -169,11 +172,22 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
         base = mix(base, [92, 46, 22], pitDark * 0.6 * sstep(0.5, 0.75, rust(u, v)));
         const sheen = sstep(0.62, 0.85, scale(u, v)) * 0.18 * (1 - v * 0.6); base = mix(base, [150, 150, 152], sheen);
         if (py - st < 3) base = base.map(q => q * 0.6);                                     // shadow under the brass strip
-        col = base;
+        col = base.map(q => q * 0.5);                                                       // backing, mostly hidden by the plate
       }
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
+    // the band itself: beaten wrought iron (Medieval painter), fitted between the brass strips
+    const ih = Math.round((ch - 2 * st + 4) * sc), S = Math.round(st * sc), strips = canvas(W, H);
+    strips.getContext('2d').drawImage(c, 0, 0);
+    // forged in separate plates (each its own beaten outline), riveted where they meet; then blackened
+    for (let x0 = -4, k = 0; x0 < cw; k++) {
+      const pw = 240 + r() * 140, ph = ih / sc, P = M.ironPlate(Math.round((pw + 6) * sc), ih, seed + 9 + k * 17, { scale: sc, rivets: [[9, ph / 2], [pw - 3, ph / 2]] });
+      g.drawImage(P, Math.round(x0 * sc), Math.round((st - 2) * sc)); x0 += pw;
+    }
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(120,114,108)'; g.fillRect(0, S, W, H - 2 * S); g.restore();
+    // brass strips back on top of the plate's ragged edge, so they read as clamping it
+    g.drawImage(strips, 0, 0, W, S, 0, 0, W, S); g.drawImage(strips, 0, H - S, W, S, 0, H - S, W, S);
     return c;
   }
 
@@ -199,29 +213,40 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
       if (a <= 0) { d[i + 3] = 0; continue; }
       let col;
       const tl = Math.min(px, py) < Math.min(cw - px, ch - py);
-      if (e < fw) {
-        let k = 0.75 + 0.5 * scale(u, v) + pxNoise(X, Y, seed) * 0.08;
-        const pit = pitc(u, v); if (pit.id > 0.7) k *= 0.5 + 0.5 * sstep(0, 0.07, pit.f1);
-        if (e < 1.8) k *= tl ? 1.6 : 0.6; else if (e > fw - 1.8) k *= tl ? 0.5 : 1.5;
-        col = [38 * k, 35 * k, 33 * k];
-        // brass corner caps
-        const cx = Math.min(px, cw - px), cy = Math.min(py, ch - py);
-        if (cx < 30 && cy < 30 && cx + cy < 42) {
-          const t = clamp01(0.5 + 0.35 * (tl ? 1 : -0.4) + pxNoise(X, Y, seed + 7) * 0.12 + (scale(u * 3, v * 3) - 0.5) * 0.3);
-          col = mix([100, 72, 26], [236, 200, 112], t);
-          if (cx + cy > 39 || cx < 1.5 || cy < 1.5) col = col.map(q => q * (tl ? 1.15 : 0.55));
-          const rx = cx - 13, ry = cy - 13; if (Math.hypot(rx, ry) < 3) col = mix([90, 64, 24], [255, 236, 170], clamp01(0.6 - (rx + ry) / 5));
-        }
+      if (false) {
       } else {
         const p = [d[i], d[i + 1], d[i + 2]];
-        const ed = e - fw, burn = (1 - sstep(0, 26, ed)) * 0.55 + sstep(0.62, 0.85, smoke(u, v)) * 0.18;
+        const ed = Math.max(0, e - fw), burn = (1 - sstep(0, 26, ed)) * 0.55 + sstep(0.62, 0.85, smoke(u, v)) * 0.18;
         col = [p[0] * 0.88, p[1] * 0.8, p[2] * 0.66];
         col = mix(col, [70, 44, 22], burn);
-        if (ed < 3) col = col.map(q => q * (0.5 + 0.5 * ed / 3));                          // shadow under the frame
       }
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
     }
     g.clearRect(0, 0, W, H); g.putImageData(im, 0, 0);
+    // the frame: four bars of beaten wrought iron (Medieval painter: ragged edges, dents, pits,
+    // satin only on the high points), riveted, then blackened; each casts its own soft shadow
+    const bar = (x, y, w, h, k) => {
+      const riv = []; if (w > h) for (let t = 26; t < w - 20; t += 70 + r() * 30) riv.push([t, h / 2]); else for (let t = 26; t < h - 20; t += 70 + r() * 30) riv.push([w / 2, t]);
+      const P = M.ironPlate(Math.round(w * sc), Math.round(h * sc), seed + 31 + k * 7, { scale: sc, rivets: riv, rivetR: 2.6 });
+      const pg = P.getContext('2d'); pg.globalCompositeOperation = 'source-atop'; pg.fillStyle = 'rgba(20,16,12,.38)'; pg.fillRect(0, 0, P.width, P.height);
+      g.drawImage(P, Math.round(x * sc), Math.round(y * sc));
+    };
+    const bw = fw + 6;
+    bar(-3, 4, bw, ch - 8, 0); bar(cw - bw + 3, 4, bw, ch - 8, 1); bar(4, -3, cw - 8, bw, 2); bar(4, ch - bw + 3, cw - 8, bw, 3);
+    // cast brass corner caps, lit from the top left, with a rivet; no outline
+    g.save(); g.scale(sc, sc);
+    for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      g.save(); g.translate(fx ? cw : 0, fy ? ch : 0); g.scale(fx ? -1 : 1, fy ? -1 : 1);
+      const path = () => { g.beginPath(); g.moveTo(10, 0); g.lineTo(32, 0); g.lineTo(32, 6); g.lineTo(6, 32); g.lineTo(0, 32); g.lineTo(0, 10); g.closePath(); };
+      g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 2.5 * sc; g.shadowOffsetX = (fx ? -1.2 : 1.2) * sc; g.shadowOffsetY = (fy ? -1.8 : 1.8) * sc;
+      const gr = g.createLinearGradient(fx ? 32 : 0, fy ? 32 : 0, fx ? 0 : 32, fy ? 0 : 32);
+      gr.addColorStop(0, '#f2d38a'); gr.addColorStop(0.5, '#b88a36'); gr.addColorStop(1, '#6a4c18');
+      path(); g.fillStyle = gr; g.fill(); g.shadowColor = 'transparent';
+      const rg = g.createRadialGradient(10.5, 10.5, 0.3, 12, 12, 3.4); rg.addColorStop(0, '#fff0c0'); rg.addColorStop(1, '#6a4c18');
+      g.beginPath(); g.arc(12, 12, 3.2, 0, 7); g.fillStyle = rg; g.fill();
+      g.restore();
+    }
+    g.restore();
     return c;
   }
 
@@ -239,18 +264,24 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
     const cw = W / sc, ch = H / sc;
     g.drawImage(T.brass(W, H, seed, { hi: '#e8c46a', lo: '#6e5018', tarnish: '#3a3218', tarnishAmt: 0.45, stroke: Math.round(10 * sc), strength: 0.2 }), 0, 0);
     const im = g.getImageData(0, 0, W, H), d = im.data;
-    const room = (cw - opt.textW) / 2, riv = room > 30 ? [[14, ch / 2], [cw - 14, ch / 2]] : [];
+    // Danny: no cartoon outlines. The plate's edge shows only by its bevel (lit from the
+    // top left, from the slope of a height ramp) and a soft shadow it casts, never a line.
+    const room = (cw - opt.textW) / 2, riv = room > 30 ? [[16, ch / 2], [cw - 16, ch / 2]] : [], m = 2.5;
+    const inside = (px, py) => chamferBox(px - m * 0.5, py - m * 0.5, cw - m * 2, ch - m * 2, 7);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
-      const e = chamferBox(px, py, cw, ch, 7), a = clamp01(e * sc);
-      if (a <= 0) { d[i + 3] = 0; continue; }
+      const e = inside(px, py), a = clamp01(e * sc + 0.5);
+      const sA = 0.45 * clamp01((inside(px - 1.2, py - 1.8) + 2) / 3);
+      if (a <= 0) { d[i] = 10; d[i + 1] = 7; d[i + 2] = 3; d[i + 3] = 255 * sA; continue; }
       let col = [d[i], d[i + 1], d[i + 2]];
-      const tl = Math.min(px, py) < Math.min(cw - px, ch - py);
-      if (e < 1.2) col = [14, 11, 8];
-      else if (e < 4) col = col.map(q => q * (tl ? 1.3 : 0.55));
-      else { const cxn = (px / cw - 0.5) * 2, cyn = (py / ch - 0.5) * 2, pol = Math.exp(-(cxn * cxn * 1.2 + cyn * cyn * 1.6)) * 0.18; col = col.map(q => Math.min(255, q * (1 + pol))); }
-      for (const [rx0, ry0] of riv) { const rx = px - rx0, ry = py - ry0, rr = Math.hypot(rx, ry); if (rr < 4.2) col = mix([80, 56, 18], [255, 232, 160], clamp01(0.55 - (rx + ry) / 6)); else if (rr < 5) col = col.map(q => q * 0.5); }
-      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
+      if (e < 4.5) {
+        const hx = sstep(0, 4.5, inside(px + 0.5, py)) - sstep(0, 4.5, inside(px - 0.5, py)), hy = sstep(0, 4.5, inside(px, py + 0.5)) - sstep(0, 4.5, inside(px, py - 0.5));
+        const k = 1 + (hx + hy) * 1.6;                                           // slopes facing the top left are lit
+        col = col.map(q => Math.min(255, q * k));
+      } else { const cxn = (px / cw - 0.5) * 2, cyn = (py / ch - 0.5) * 2, pol = Math.exp(-(cxn * cxn * 1.2 + cyn * cyn * 1.6)) * 0.18; col = col.map(q => Math.min(255, q * (1 + pol))); }
+      for (const [rx0, ry0] of riv) { const rx = px - rx0, ry = py - ry0, rr = Math.hypot(rx, ry), rs = Math.hypot(rx - 0.8, ry - 1.1); if (rr < 4.2) col = mix(col, mix([80, 56, 18], [255, 232, 160], clamp01(0.55 - (rx + ry) / 6)), clamp01((4.2 - rr) * sc)); else if (rs < 5.2) col = col.map(q => q * (0.7 + 0.3 * sstep(3.6, 5.2, rs))); }
+      const oa = a + sA * (1 - a), f = a / oa;
+      d[i] = lerp(10, col[0], f); d[i + 1] = lerp(7, col[1], f); d[i + 2] = lerp(3, col[2], f); d[i + 3] = 255 * oa;
     }
     g.clearRect(0, 0, W, H); g.putImageData(im, 0, 0);
     return c;

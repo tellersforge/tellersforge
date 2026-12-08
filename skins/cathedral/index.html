@@ -73,9 +73,10 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 .console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:60px repeat(7,48px) 22px;column-gap:14px;align-items:center}
 .display{grid-column:1;grid-row:1/-1;align-self:stretch;
   background:var(--tx-scr,none) 0 0/100% 100% no-repeat;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
-.console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 34px;color:#8dff9e;text-shadow:0 0 6px rgba(90,255,120,.55)}
+.console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 30px;color:#8dff9e;text-shadow:0 0 6px rgba(90,255,120,.55)}
 .console>.cell.hd{align-self:end;padding-bottom:4px}
-.console h3{margin:0;font-family:"VT323",monospace;font-weight:400;font-size:26px;letter-spacing:.06em;color:#b4ffc0}
+.console h3{margin:0;font-family:"VT323",monospace;font-weight:400;font-size:24px;letter-spacing:.04em;color:#b4ffc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.console>.cell.hd{overflow:hidden}
 .console b{font:400 24px "VT323",monospace;white-space:nowrap}
 .console .cell>span{font:400 23px "VT323",monospace}
 .pm{display:flex;gap:8px}.pm .btn{width:44px;min-height:42px;padding:0;font-size:20px}
@@ -173,6 +174,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 
 <script src="../lib/textures.js"></script>
 <script src="../imperial/imperial.js"></script>
+<script src="../medieval/medieval.js"></script>
 <script src="cathedral.js"></script>
 <script>
 {
