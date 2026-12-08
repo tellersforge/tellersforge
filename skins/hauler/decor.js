@@ -99,5 +99,5 @@
       g.strokeStyle = 'rgba(200,210,216,0.35)'; g.lineWidth = 0.45; g.beginPath(); g.moveTo(-22, -1); g.lineTo(14, -1); g.stroke();
     }
   }
-  global.TFHaulDecor = { items: ITEMS, strew, repeat: 'screw', rare: ['spanner', 'hexkey'], block: '.display,.hero,.keys' };
+  global.TFHaulDecor = { items: ITEMS, strew, repeat: 'screw', rare: ['spanner', 'hexkey'], block: '.display,.hero,.keys,.cockpit' };
 })(window);

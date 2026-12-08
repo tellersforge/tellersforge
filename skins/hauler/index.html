@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deep Hauler skin preview</title>
-<meta name="claude:search" content="A preview of the Deep Hauler skin for the Teller's Forge Story Guide app: a sample host screen on a rubber deck mat, with off-white moulded panels, an off-white header beam with a worn hazard stripe and padded caramel vinyl buttons. Every texture is painted in code from noise, with no picture files.">
+<meta name="claude:search" content="A preview of the Deep Hauler skin for the Teller's Forge Story Guide app: a sample host screen on a rubber deck mat, with off-white moulded panels, an off-white header beam with a worn hazard stripe and frosted backlit acrylic keys, and a cockpit console with lamp banks round the hero screen. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Chakra+Petch:wght@500;600&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -56,11 +56,15 @@ h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;font-weight:600;margin:0;l
    the milky acrylic looks dull grey with no glow. Lit (pointer over it, focus,
    pressed): the lamp comes on, brightest in the middle, the polished edge
    catches a bright line and a little light spills round the key. */
-/* caramel vinyl cushions (Danny, 2026-12-08: the set's tan upholstery), each painted at its own size */
-.btn{font:600 14px/1 "Chakra Petch",Barlow,sans-serif;letter-spacing:.04em;color:#3a200c;min-height:40px;padding:10px 16px;border:0;border-radius:7px;cursor:pointer;
-  background:var(--tx-btn,none) 0 0/100% 100% no-repeat,#bd8150;text-shadow:0 1px 0 rgba(255,214,170,.4);
-  box-shadow:0 1px 1px rgba(40,20,4,.45),0 3px 6px rgba(20,10,0,.35)}
-.btn:hover,.btn:focus-visible{filter:brightness(1.07)}
+.btn{font:600 14px/1 "Chakra Petch",Barlow,sans-serif;letter-spacing:.04em;color:#1b2328;min-height:40px;padding:10px 14px;border:0;border-radius:3px;cursor:pointer;
+  background:var(--tx-frost),radial-gradient(90% 140% at 50% 50%,#8f9a9e 0%,#7b878c 55%,#5f6a6f 100%);
+  background-size:256px 256px,auto;
+  text-shadow:0 1px 0 rgba(255,255,255,.18);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 0 8px rgba(30,40,45,.45),0 0 0 1px #1a2023,0 2px 3px rgba(0,0,0,.5);
+  transition:background .12s,box-shadow .12s}
+.btn:hover,.btn:focus-visible,.btn:active{color:#1e2a31;text-shadow:0 1px 0 rgba(255,255,255,.5);
+  background:var(--tx-frost),radial-gradient(90% 140% at 50% 50%,#f4fbfc 0%,#d9ebf0 45%,#9fb8c1 100%);background-size:256px 256px,auto;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),inset 0 0 8px rgba(120,160,175,.55),0 0 0 1px #1a2023,0 0 9px 1px rgba(200,235,245,.38),0 2px 3px rgba(0,0,0,.5)}
 .btn:active{transform:translateY(1px)}
 .btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .btn.sm{min-height:32px;padding:6px 10px;font-size:13px}
@@ -114,6 +118,25 @@ input.find:focus{outline:2px solid var(--amber)}
   background:linear-gradient(180deg,rgba(20,10,0,.62) 0,rgba(20,10,0,.3) 3px,rgba(20,10,0,.1) 8px,rgba(20,10,0,.06) 100%);
   -webkit-mask:var(--tx-btn) 0 0/100% 100% no-repeat;mask:var(--tx-btn) 0 0/100% 100% no-repeat}
 .btn:active::after{opacity:1}.btn:active{transform:translateY(1px)}
+
+/* cockpit console (Danny, 2026-12-08: the ship's cockpit and control panels): the hero screen sits in a dark
+   matte housing, with banks of small square backlit push-keys above and below it. Lamps are incandescent
+   (warm, hot centre, soft glow), several colours, some dark; a few blink slowly. The -/+ keys beside the
+   screen are square backlit keys too. */
+.cockpit{margin-top:16px;padding:12px 14px 12px;border-radius:10px;
+  background:radial-gradient(120% 80% at 30% 0%,#22272a 0%,#15181a 60%,#0e1012 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.6),0 0 0 1px #0a0c0d,0 3px 8px rgba(0,0,0,.45)}
+.cockpit .console{margin-top:10px;margin-bottom:10px}
+.lamps{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:space-between}
+.lamps .bank{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,12px);gap:4px 4px;padding:5px;border-radius:3px;
+  background:#0b0d0e;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.08)}
+.lamp{width:15px;height:12px;border-radius:2px;--c:#ffd9a0;--d:#3a2a18;
+  background:radial-gradient(70% 70% at 50% 45%,color-mix(in srgb,var(--d) 70%,#000) 0%,var(--d) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.lamp.on{background:radial-gradient(60% 65% at 50% 45%,#fffbea 0%,var(--c) 45%,color-mix(in srgb,var(--c) 55%,#000) 100%);
+  box-shadow:0 0 6px 1px color-mix(in srgb,var(--c) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
+.lamp.blink{animation:lampb var(--t,1.8s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes lampb{0%,40%{filter:none}55%,90%{filter:brightness(.25) saturate(.6);box-shadow:none}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){.lamp.blink{animation:none}}
 </style>
 </head>
 <body>
@@ -158,7 +181,7 @@ input.find:focus{outline:2px solid var(--amber)}
       <h3>Wiki Bestiary</h3>
       <label class="note" for="find">Find a creature:</label>
       <input class="find" id="find" placeholder="a name, a kind, or BE-085">
-      <div class="console" id="console"></div>
+      <div class="cockpit"><div class="lamps" id="lampsA"></div><div class="console" id="console"></div><div class="lamps" id="lampsB"></div></div>
     </div></div>
   </div>
 
@@ -213,6 +236,23 @@ const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge',
 document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
   stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
 
+
+// cockpit lamp banks: seeded, so each seed lays out its own panel
+function lampBanks(seed){
+  const r=T.mulberry32(seed*41+7), cols=[['#ffcf7a','#3a2a12'],['#ff6a4a','#3a1410'],['#fff2d6','#3a3630'],['#8ef0a0','#14301c'],['#ffe36a','#3a3410'],['#7fd8ff','#122a36']];
+  for(const id of ['lampsA','lampsB']){
+    const el=document.getElementById(id); let h='';
+    const nb=3+Math.floor(r()*2);
+    for(let b=0;b<nb;b++){
+      const n=2*(3+Math.floor(r()*5)), c=cols[Math.floor(r()*cols.length)], c2=cols[Math.floor(r()*cols.length)];
+      h+='<div class="bank">';
+      for(let k=0;k<n;k++){ const cc=r()<0.7?c:c2, on=r()<0.55, bl=on&&r()<0.3;
+        h+=`<span class="lamp${on?' on':''}${bl?' blink':''}" style="--c:${cc[0]};--d:${cc[1]}${bl?`;--t:${(1.2+r()*2).toFixed(2)}s;--dl:${(-r()*3).toFixed(2)}s`:''}"></span>`; }
+      h+='</div>';
+    }
+    el.innerHTML=h;
+  }
+}
 function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#eef1f2';g.fillRect(0,0,29,29);g.fillStyle='#1c2125';
   for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
   for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#1c2125';g.fillRect(x,y,7,7);g.fillStyle='#eef1f2';g.fillRect(x+1,y+1,5,5);g.fillStyle='#1c2125';g.fillRect(x+2,y+2,3,3);}}
@@ -231,10 +271,6 @@ function dressPlates(seed){
     const c=X.moulded(w,h,seed*29+i*131,{scale:dpr});   // Danny: off-white moulded panels, not brushed aluminium
     f.style.setProperty('--tx-plate',`url(${url(c,true)})`);
   });
-  document.querySelectorAll('.btn').forEach((b,i)=>{
-    const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
-    b.style.setProperty('--tx-btn',`url(${url(X.vinyl(w,h,seed*17+i*101,{scale:dpr}))})`);
-  });
   document.querySelectorAll('.display').forEach((el,i)=>{
     const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
     el.style.setProperty('--tx-scr',`url(${url(X.screen(w,h,seed*7+i),true)})`);
@@ -244,7 +280,7 @@ let busy=false, seed=1207;
 async function paint(s){
   if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
   const t0=performance.now(), dpr=window.devicePixelRatio||1;
-  drawQR(s);
+  drawQR(s); lampBanks(s);
   const fr=X.frost(Math.round(256*dpr),Math.round(256*dpr),s+5); root.setProperty('--tx-frost',`url(${url(fr)})`); await wait();
   dressPlates(s); await wait();
   // header beam and hazard band, painted at the header's real size
