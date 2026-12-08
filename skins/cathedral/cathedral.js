@@ -63,6 +63,19 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
     // bays
     const bays = []; let x = -r() * 150;
     while (x < cw) { const bw = 230 + r() * 120, pier = 34 + r() * 8; bays.push({ x0: x, x1: x + bw, pier, twin: bw - pier > 250, top: ch * (0.1 + r() * 0.05), sill: ch * (0.86 + r() * 0.04), pal: Math.floor(r() * 8) }); x += bw; }
+    // Easter egg (Danny): one plain d20 (no numbers) hidden in the glass of one medallion,
+    // in a window fully on screen. Drawn as ten facets of pale glass in lead, seen point-on.
+    { const vis = bays.filter(q => q.x0 > 0 && q.x1 < cw); const q = vis.length ? vis[Math.floor(r() * vis.length)] : bays[Math.floor(r() * bays.length)];
+      const bw = q.x1 - q.x0, wl = q.pier + 14, wr = bw - 14, wc = (wl + wr) / 2, wa = (wr - wl) / 2, ys = q.top + wa * 1.75;
+      const side = r() < 0.5 ? -1 : 1, lc = q.twin ? wc + side * ((wa - 5) / 2 + 2.5) : wc, mr = q.twin ? (wa - 5) / 2 - 3 : wa - 6;
+      const nMax = Math.max(0, Math.floor((q.sill - mr - ys) / (mr * 2.3))), n = Math.floor(r() * (nMax + 1));
+      const Rd = mr * 0.78, H = [], In = [];
+      for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + k * Math.PI / 3; H.push([Math.cos(a) * Rd, Math.sin(a) * Rd]); }
+      for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + k * 2 * Math.PI / 3; In.push([Math.cos(a) * Rd * 0.5, Math.sin(a) * Rd * 0.5]); }
+      const tris = [[In[0], In[1], In[2]], [In[0], In[1], H[1]], [In[1], In[2], H[3]], [In[2], In[0], H[5]], [In[0], H[0], H[1]], [In[0], H[5], H[0]], [In[1], H[1], H[2]], [In[1], H[2], H[3]], [In[2], H[3], H[4]], [In[2], H[4], H[5]]];
+      q.d20 = { x: lc, y: ys + n * mr * 2.3, R: Rd, tris, shade: [1.15, 0.95, 0.8, 1.0, 1.05, 1.2, 0.85, 0.7, 0.62, 0.9] }; }
+    const segD = (px, py, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = clamp01(((px - a[0]) * vx + (py - a[1]) * vy) / (vx * vx + vy * vy)); return Math.hypot(px - a[0] - vx * t, py - a[1] - vy * t); };
+    const inTri = (px, py, t) => { const s = (a, b) => (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]); const d1 = s(t[0], t[1]), d2 = s(t[1], t[2]), d3 = s(t[2], t[0]); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
     // stone courses (shared heights so courses run across bays, as built)
     const courses = []; let y = -r() * 30; while (y < ch) { const hgt = 34 + r() * 20; courses.push([y, y + hgt]); y += hgt; }
     const course = py => { for (let k = 0; k < courses.length; k++) if (py < courses[k][1]) return k; return courses.length - 1; };
@@ -85,16 +98,23 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
         if (dOut < 6) {
           if (dOut > 0) col = col.map(q => q * (0.55 + 0.45 * sstep(0, 6, dOut)));                       // deep splayed reveal
           else {
-            // tracery: mullion and, for twin windows, two inner lancets and an oculus
-            let stone = dOut > -4;
+            // tracery: plate tracery cut from the same stone as the wall. Twin windows: two
+            // lancets with a large oculus filling the head. Openings show by a soft chamfer:
+            // the rim facing the light (lower right of a hole) is lit, the upper-left rim shaded.
+            let stone = dOut > -4, inner = dOut, ig = null;
             if (b.twin) {
-              const ia = (wa - 5) / 2, lc = wc - ia - 2.5, rc = wc + ia + 2.5, iys = ys + wa * 0.35;
-              const dl = sdLancet(lx, py, lc, ia, iys, b.sill - 1), dr = sdLancet(lx, py, rc, ia, iys, b.sill - 1);
-              const oy = b.top + wa * 0.95, orr = wa * 0.42, dO = Math.hypot(lx - wc, py - oy) - orr;
-              const inner = Math.min(dl, dr, dO);
-              if (inner > -0.5) stone = true;
+              const ia = (wa - 5) / 2, lc = wc - ia - 2.5, rc = wc + ia + 2.5, iys = ys + wa * 0.12;
+              const oy = b.top + wa * 0.62, orr = wa * 0.34;
+              const f = (x, y) => Math.min(sdLancet(x, y, lc, ia, iys, b.sill - 1), sdLancet(x, y, rc, ia, iys, b.sill - 1), Math.hypot(x - wc, y - oy) - orr);
+              inner = f(lx, py); if (inner > -0.5) stone = true;
+              if (inner > -0.5 && inner < 3) ig = [f(lx + 0.5, py) - f(lx - 0.5, py), f(lx, py + 0.5) - f(lx, py - 0.5)];
             }
-            if (stone) { const lit = dOut > -2 ? 1.18 : 0.9; col = [80 * lit, 74 * lit, 68 * lit]; }
+            if (stone) {
+              let k = 0.88;
+              if (dOut > -4) k *= 0.8 + 0.25 * sstep(-4, 0, dOut) * 0 + 0.1;                 // outer reveal
+              if (ig) k *= 1 - (ig[0] + ig[1]) * 0.35 * (1 - sstep(0, 3, inner));            // chamfer: gradient points out of the hole
+              col = col.map(q => q * k);
+            }
             else {
               const wu = u + (warp(u, v) - 0.5) * 0.012, wv = v + (warp(u + 0.3, v) - 0.5) * 0.012, cl = glassCells(wu, wv);
               const lead = clamp01(1 - (cl.f2 - cl.f1) * 26 / 1.6 * 0.5);
@@ -106,11 +126,17 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
               let gi = pickGlass(cl.id);
               if (inMed) gi = [3, 4, 5, 7, 6, 1][Math.floor(cl.id * 6)]; else if (gi > 2 && cl.id < 0.85) gi = Math.floor(cl.id * 3);
               if (ring) gi = 7;
-              const pal = GLASS[gi];
+              const pal = GLASS[gi]; let gcol0;
               const bright = 0.75 + 0.35 * pieceTone(u, v) + (cl.id - 0.5) * 0.25;
               const bar = Math.abs(((py - b.top) % 46) - 23) > 22 ? 1 : 0;                              // iron saddle bars
-              const opaque = Math.max(sstep(0.35, 0.6, lead), bar, ring && Math.abs(md - mr * 0.92) > 1.4 ? 1 : 0);
-              gcol = mix(pal.map(q => q * bright), [70, 62, 70], 0.3);                    // softened toward the room (Danny: lower contrast)
+              const opaque = gi < 0 ? Math.max(lead2, bar) : Math.max(sstep(0.35, 0.6, lead), bar, ring && Math.abs(md - mr * 0.92) > 1.4 ? 1 : 0);
+              let lead2 = 0;
+              if (b.d20) { const dx = lx - b.d20.x, dy = py - b.d20.y;
+                if (Math.hypot(dx, dy) < b.d20.R * 1.02) for (let t = 0; t < 10; t++) { const tr = b.d20.tris[t]; if (inTri(dx, dy, tr)) {
+                  gi = -1; gcol = [214, 190, 118].map(q => q * b.d20.shade[t]);
+                  lead2 = Math.min(segD(dx, dy, tr[0], tr[1]), segD(dx, dy, tr[1], tr[2]), segD(dx, dy, tr[2], tr[0])) < 1.3 ? 1 : 0; break; } } }
+              if (gi >= 0) gcol = pal.map(q => q * bright);
+              gcol = mix(gcol, [70, 62, 70], 0.3);                    // softened toward the room (Danny: lower contrast)
               glow = 1 - opaque;
               col = mix(gcol, [22, 19, 17], opaque * 0.85);
             }
