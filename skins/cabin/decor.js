@@ -70,6 +70,72 @@
     g.restore();
     prof(); g.lineWidth = 0.25; g.strokeStyle = 'rgba(29,20,8,0.5)'; g.stroke();
   }
+  // ---------------------------------------------------------------------
+  // SWEPT TUBE, painted per pixel (Danny 2026-12-08: the pistol's wood read flat, its steel as plastic, its brass as
+  // flat yellow). A part is a spine (a list of points) with a radius along it; each pixel finds its nearest spot on
+  // the spine, so it knows how far along it is and where across the rounded section it sits; from that a normal.
+  //  walnut: grain lines running along the spine, bent by noise, pores, darker heartwood streaks, an oiled satin
+  //    sheen, darker toward the edges of the rounded section;
+  //  steel / brass: a metal is mostly what it reflects, so the reflected direction samples a simple room (bright
+  //    sky band above a hard horizon, dark floor), tinted by the metal; fine polishing lines along the spine; brass
+  //    gets warm tarnish in patches. Lit from the top left like everything else.
+  // ---------------------------------------------------------------------
+  function tube(g, pts, radAt, mat, r, opt) {
+    opt = opt || {};
+    const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1, rot = Math.atan2(T.b, T.a);
+    const n = pts.length, cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const len = cum[n - 1]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    pts.forEach((p, i) => { const rr = radAt(cum[i] / len) + 1; x0 = Math.min(x0, p[0] - rr); y0 = Math.min(y0, p[1] - rr); x1 = Math.max(x1, p[0] + rr); y1 = Math.max(y1, p[1] + rr); });
+    const W = Math.ceil((x1 - x0) * px), H = Math.ceil((y1 - y0) * px), oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+    const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data;
+    // light in the part's own frame (the item may be turned on the page)
+    const Lw = [-0.45, -0.6, 0.66], c = Math.cos(-rot), sn = Math.sin(-rot), Lm = Math.hypot(...Lw), L = [(Lw[0] * c - Lw[1] * sn) / Lm, (Lw[0] * sn + Lw[1] * c) / Lm, Lw[2] / Lm];
+    const hs = (i, j) => { let q = Math.imul(i * 374761393 + j * 668265263 + 977, 1274126177); q ^= q >>> 13; q = Math.imul(q, 1103515245); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
+    const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); return (hs(i, j) * (1 - ux) + hs(i + 1, j) * ux) * (1 - uy) + (hs(i, j + 1) * (1 - ux) + hs(i + 1, j + 1) * ux) * uy; };
+    const off = r() * 500, flat = opt.flat || 0;
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const x = x0 + (X + 0.5) / px, y = y0 + (Y + 0.5) / px;
+      let best = 1e9, bi = 0, bt = 0;
+      for (let i = 0; i < n - 1; i++) { const ax = pts[i][0], ay = pts[i][1], bx = pts[i + 1][0] - ax, by = pts[i + 1][1] - ay, l2 = bx * bx + by * by || 1e-6; let t = ((x - ax) * bx + (y - ay) * by) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = x - ax - bx * t, dy = y - ay - by * t, d = dx * dx + dy * dy; if (d < best) { best = d; bi = i; bt = t; } }
+      const ax = pts[bi][0], ay = pts[bi][1], bx = pts[bi + 1][0] - ax, by = pts[bi + 1][1] - ay, bl = Math.hypot(bx, by) || 1e-6, tx = bx / bl, ty = by / bl;
+      const s = (cum[bi] + bt * bl) / len, R = radAt(s), dx = x - ax - bx * bt, dy = y - ay - by * bt, side = dx * -ty + dy * tx, ad = Math.abs(side);
+      // ends are rounded (a hemisphere), so a part never stops in a square cut
+      const endCap = (bi === 0 && bt === 0) || (bi === n - 2 && bt === 1), rd = Math.hypot(dx, dy);
+      if (endCap ? rd > R : ad > R) continue;
+      const aa = Math.min(1, (R - (endCap ? rd : ad)) * px), u = side / R;
+      let nx, ny, nz;
+      if (endCap) { nx = dx / R; ny = dy / R; nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * (1 - flat) + flat; }
+      else { const w = Math.sqrt(Math.max(0, 1 - u * u)) * (1 - flat) + flat; nx = -ty * u; ny = tx * u; nz = w; }
+      { const m = Math.hypot(nx, ny, nz); nx /= m; ny /= m; nz /= m; }
+      const along = s * len, dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+      let cr, cg, cb;
+      if (mat === 'walnut') {
+        const wob = (vn(along * 0.25 + off, u * 2) - 0.5) * 2.2 + (vn(along * 0.08 + off, 3) - 0.5) * 3;
+        const gl = Math.abs(Math.sin((u * 3.2 + wob) * Math.PI)), line = Math.pow(1 - gl, 6), streak = vn(along * 0.05 + off, u * 1.5 + 9);
+        const pore = hs(Math.floor(along * 3), Math.floor((u + 1) * R * 3)) < 0.06 ? 0.75 : 1;
+        let k = (0.95 - 0.42 * line) * (0.75 + 0.45 * streak) * pore;
+        cr = 112 * k; cg = 66 * k; cb = 34 * k;
+        const hz = L[2] + 1, hm = Math.hypot(L[0], L[1], hz), sp = Math.pow(Math.max(0, (nx * L[0] + ny * L[1] + nz * hz) / hm), 22) * 0.32;
+        const sh2 = 0.42 + 0.75 * dif; cr = cr * sh2 + 255 * sp; cg = cg * sh2 + 230 * sp; cb = cb * sh2 + 190 * sp;
+      } else {
+        // reflected view direction; the room: a bright sky band above, a hard horizon, a dark warm floor
+        const ry = 2 * nz * ny, rz = 2 * nz * nz - 1, rx = 2 * nz * nx, lit = -(rx * L[0] + ry * L[1]) * 0.5 + 0.5;
+        const hor = ry + 0.15 * rz;
+        let E = hor < -0.25 ? 1.15 - 0.45 * Math.min(1, (-hor - 0.25) / 0.6) : hor < -0.15 ? 1.15 - (hor + 0.25) / 0.1 * 1.0 : 0.15 + 0.2 * Math.max(0, Math.min(1, hor * 1.5)) * (hor > 0.55 ? 0.4 : 1);
+        E = E * (0.55 + 0.65 * lit) + 0.04;
+        const hz = L[2] + 1, hm = Math.hypot(L[0], L[1], hz); E += Math.pow(Math.max(0, (nx * L[0] + ny * L[1] + nz * hz) / hm), 60) * 0.9;   // the sun's own hot glint
+        const tint = mat === 'brass' ? [255, 214, 136] : [196, 204, 214], tar = mat === 'brass' ? Math.max(0, vn(along * 0.3 + off, u * 2 + 4) - 0.45) * 1.4 : 0;
+        const brush = 0.94 + 0.06 * hs(Math.floor(along * 0.5), Math.floor((u + 1) * R * px * 0.9));
+        cr = tint[0] * E * brush; cg = tint[1] * E * brush; cb = tint[2] * E * brush;
+        if (tar > 0) { cr = cr * (1 - tar * 0.5) + 120 * tar * 0.5; cg = cg * (1 - tar * 0.5) + 96 * tar * 0.5; cb = cb * (1 - tar * 0.5) + 52 * tar * 0.5; }
+        const edge = 1 - 0.4 * Math.pow(Math.abs(u), 6); cr *= edge; cg *= edge; cb *= edge;
+      }
+      const o = (Y * W + X) * 4; dd[o] = Math.min(255, cr); dd[o + 1] = Math.min(255, cg); dd[o + 2] = Math.min(255, cb); dd[o + 3] = 255 * aa;
+    }
+    og.putImageData(im, 0, 0);
+    if (opt.shadow !== false) { g.save(); g.shadowColor = 'rgba(40,26,10,0.45)'; g.shadowOffsetX = 1.3 * px / (g.__sc || 1) * (g.__sc || 1) / px * (g.__sc || 1); g.shadowOffsetY = 1.7 * (g.__sc || 1); g.shadowBlur = 2.2 * (g.__sc || 1); g.drawImage(oc, x0, y0, W / px, H / px); g.restore(); }
+    else g.drawImage(oc, x0, y0, W / px, H / px);
+  }
   function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
   function paint(g, kind, r) {
     const sc = g.__sc || 1;
@@ -261,18 +327,19 @@
       g.strokeStyle = 'rgba(200,200,200,0.35)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-10, -0.8); g.lineTo(21, -0.8); g.stroke();
       g.fillStyle = 'rgba(140,70,30,0.4)'; g.beginPath(); g.arc(3, 0.3, 1.8, 0, 7); g.fill(); g.beginPath(); g.arc(-19, 4.6, 1.3, 0, 7); g.fill();
     } else if (kind === 'pistol') {
-      // a flintlock pistol on its side: a walnut stock curving down to a ball butt with a brass cap, a long iron
-      // barrel with a brass muzzle band, the lock plate with the cock (hammer) and frizzen, a trigger in its guard
-      sh();
-      g.fillStyle = lin(-6, 12, '#7a4a26', '#5a3418', '#3a200c'); g.beginPath(); g.moveTo(-6, -4); g.lineTo(18, -4); g.lineTo(18, 2); g.lineTo(-4, 2.6); g.quadraticCurveTo(-16, 4, -26, 12); g.quadraticCurveTo(-34, 14, -36, 8); g.quadraticCurveTo(-30, 2, -20, -3); g.closePath(); g.fill();
-      g.fillStyle = lin(-3.4, 1.4, '#8a8e92', '#4a4e52', '#2a2c30'); g.beginPath(); g.roundRect(-6, -4.6, 54, 4.2, 1.2); g.fill(); nosh();
-      g.fillStyle = lin(-5, 0, '#f0d890', '#b08a38', '#6e5418'); g.fillRect(44, -5, 3.4, 5); g.beginPath(); g.ellipse(-33, 9.4, 4, 3.6, -0.6, 0, 7); g.fill();
-      g.fillStyle = lin(-4, 3, '#9a9ea2', '#5a5e62'); g.beginPath(); g.roundRect(-10, -3, 14, 5, 1.5); g.fill();                   // lock plate
-      g.strokeStyle = '#3a3c40'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-8, -2); g.quadraticCurveTo(-11, -7, -7, -9); g.stroke(); // the cock
-      g.strokeStyle = '#4a4c50'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-1, -4.6); g.lineTo(0, -8.4); g.stroke();                     // the frizzen
-      g.strokeStyle = '#b08a38'; g.lineWidth = 0.8; g.beginPath(); g.arc(-8, 5.6, 3.4, 0.1, 3.2); g.stroke();                          // trigger guard
-      g.strokeStyle = '#3a3c40'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-8, 2.6); g.lineTo(-9, 5.6); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-4, -3.8); g.lineTo(46, -3.8); g.stroke();
+      // a flintlock pistol on its side, each part a swept tube painted per pixel: the walnut stock curving down into
+      // a ball butt, a long steel barrel, a brass muzzle band and butt cap, a steel lock plate with cock and frizzen,
+      // a brass trigger guard
+      const curve = (a, b, c2, d, N) => { const out = []; for (let k = 0; k <= N; k++) { const t = k / N, m = 1 - t; out.push([m * m * m * a[0] + 3 * m * m * t * b[0] + 3 * m * t * t * c2[0] + t * t * t * d[0], m * m * m * a[1] + 3 * m * m * t * b[1] + 3 * m * t * t * c2[1] + t * t * t * d[1]]); } return out; };
+      tube(g, curve([16, -1.6], [0, -1], [-18, 0], [-31, 9.5], 24), t => 3.2 + 1.2 * t + (t > 0.85 ? (t - 0.85) * 14 : 0), 'walnut', r);
+      tube(g, [[-4, -2.6], [46, -2.6]], t => 2.1 - 0.25 * t, 'steel', r);
+      tube(g, [[43, -2.6], [46.5, -2.6]], () => 2.5, 'brass', r, { shadow: false });
+      tube(g, [[-33, 10.2], [-32.4, 9.8]], () => 3.6, 'brass', r, { shadow: false });
+      tube(g, [[-11, -0.6], [2, -0.6]], () => 2.4, 'steel', r, { flat: 0.75 });
+      tube(g, curve([-6, 2.4], [-9, 8], [-4, 9], [0, 2.4], 10), () => 0.65, 'brass', r);
+      tube(g, curve([-8.5, -1.5], [-12, -5], [-10, -8.5], [-6.6, -8.6], 10), t => 1 - 0.3 * t, 'steel', r);       // the cock
+      tube(g, [[-0.6, -3.4], [0.4, -8]], () => 0.7, 'steel', r);                                                      // the frizzen
+      tube(g, [[-4.4, 1.6], [-5, 5]], () => 0.45, 'steel', r, { shadow: false });                                     // trigger
     }
   }
   global.TFCabinDecor = { items: ITEMS, strew, repeat: 'coin', repeatN: [3, 5], rare: ['pistol'], areaPer: 80000, block: '.display,.hero,.keys' };
