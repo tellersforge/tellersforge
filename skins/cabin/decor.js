@@ -9,7 +9,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { spyglass: { L: 112, T: 18 }, compass: { L: 34, T: 34 }, rum: { L: 74, T: 42 }, shell: { L: 30, T: 30 }, pearls: { L: 50, T: 30 }, key: { L: 50, T: 18 }, coin: { L: 18, T: 18 }, pistol: { L: 96, T: 30 } };
+  const ITEMS = { spyglass: { L: 112, T: 18 }, compass: { L: 34, T: 34 }, rum: { L: 84, T: 32 }, shell: { L: 30, T: 30 }, pearls: { L: 50, T: 30 }, key: { L: 50, T: 18 }, coin: { L: 18, T: 18 }, pistol: { L: 96, T: 30 } };
   const SIZE = { spyglass: 1.6, compass: 1.6, rum: 1.6, shell: 1.6, pearls: 1.5, key: 1.5, coin: 1.5, pistol: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   // ---------------------------------------------------------------------
@@ -122,80 +122,89 @@
       g.fillStyle = '#c9a050'; g.beginPath(); g.arc(0, 0, 1.1, 0, 7); g.fill();
       g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.ellipse(-4, -5, 6, 2.4, -0.7, 0, 7); g.fill();
     } else if (kind === 'rum') {
-      // a pirate's rum bottle lying on its side, built back to front (Danny's method, 2026-12-08):
-      // 1. glass and rum: a bulbous onion body with a short thick neck, deep olive glass, a honey-amber glow in the
-      //    middle where light passes through the rum, dark edges, crisp cool highlights along the neck and shoulder;
-      // 2. the wicker sleeve over most of the body: reeds wrapping round it along curved contours, crossed by ribs
-      //    running along it, over and under; gaps between strands where the glass peeks through; the side away from
-      //    the light and the core under the curve shaded; tiny contact shadows where a reed tucks under; bright tops;
-      // 3. on top: twisted hemp rope round the neck, looped out into a side handle; a torn parchment label tucked into
-      //    the wicker; soft shadows cast by the sleeve edge and the rope onto the glass.
-      const CX = -6, A = 21, B = 14, SL = 0.5;                                   // the sleeve covers the body up to u = SL
-      g.fillStyle = 'rgba(150,80,20,0.28)'; g.beginPath(); g.ellipse(38, 6, 6, 3, 0.2, 0, 7); g.fill();
-      const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1;
-      const W = Math.ceil(2 * A * px), H = Math.ceil(2 * B * px), oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+      // a rum bottle lying on its side: a standard wine bottle shape (Danny), the body in a wicker sleeve. Built in
+      // Danny's layer order (2026-12-08): a turned silhouette (radius by position along the bottle), painted per pixel
+      // as a surface of revolution so everything wraps the form:
+      //  glass: near-black olive; a honey-amber glow where light passes through the rum; bright crescent refractions
+      //    where the thick glass pools at the base; a hard window reflection along the shoulder and neck, faded on
+      //    one side; faint ripples of hand-blown glass;
+      //  wicker over the body: the weave bent round the cylinder (reeds round it, ribs along it, over and under),
+      //    fibre grain running along each reed, tight contact shadows where a reed tucks under a rib, bright tops;
+      //  on top: stray reed hairs catching the light along the sleeve's silhouette; a cork with pores; a twisted hemp
+      //    rope round the neck looped into a handle, with stray fibres; a torn label tucked into the wicker.
+      const X0 = -36, XS = 2, XN = 14, XL = 32, XE = 35, RB = 9, RN = 3.1;      // base, sleeve end, neck start, lip, end; radii
+      const sst = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+      const Rx = x => x < X0 ? 0 : x < -2 ? RB - (x < X0 + 1.2 ? (1 - (x - X0) / 1.2) * 1.2 : 0) : x < XN ? RN + (RB - RN) * (1 - sst((x + 2) / (XN + 2))) : x < XL ? RN : x <= XE ? RN + 0.7 : 0;
+      const dR = x => (Rx(x + 0.05) - Rx(x - 0.05)) / 0.1;
+      g.fillStyle = 'rgba(150,80,20,0.28)'; g.beginPath(); g.ellipse(XE + 6, 5, 6, 3, 0.2, 0, 7); g.fill();
+      const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1, U0 = X0 - 0.5, V0 = -RB - 0.5;
+      const W = Math.ceil((XE - U0 + 0.5) * px), H = Math.ceil(2 * (RB + 0.5) * px), oc = document.createElement('canvas'); oc.width = W; oc.height = H;
       const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data, Lv = [-0.45, -0.6, 0.66], Lm = Math.hypot(...Lv), L = Lv.map(q => q / Lm);
       const hsh = n => { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
-      const sd0 = Math.floor(r() * 1e6), NA = 22, NR = 26;
+      const sd0 = Math.floor(r() * 1e6), SPA = 2.3, NR = 22;                    // rib spacing along; reeds round the full turn
+      const sleeveEnd = y => XS + 0.8 * Math.sin(y * 1.7 + 1) + 0.5 * Math.sin(y * 4.3);    // a slightly ragged sleeve edge
       for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-        const u = ((X + 0.5) / px - A) / A, v = ((Y + 0.5) / px - B) / B, q = 1 - u * u - v * v; if (q <= 0) continue;
-        const z = Math.sqrt(q), o = (Y * W + X) * 4, edge = Math.min(1, q * 60);
-        // 1. glass + rum
-        const dif = Math.max(0, u * L[0] + v * L[1] + z * L[2]), glow = Math.exp(-((u - 0.05) ** 2 + (v - 0.1) ** 2) / 0.22) * (0.4 + 0.6 * z);
-        let cr = 26 + 30 * dif + 150 * glow, cg = 40 + 34 * dif + 96 * glow, cb = 20 + 14 * dif + 26 * glow;
-        const hl = Math.pow(Math.max(0, 1 - Math.abs(v + 0.55) / 0.08), 2) * (u > 0.2 ? 1 : 0.4) * z; cr += 170 * hl; cg += 190 * hl; cb += 190 * hl;
-        // 2. wicker, where the sleeve covers
-        const sleeve = u < SL - 0.04 * Math.cos(v * 9);
-        if (sleeve) {
-          const th = Math.atan2(v, z), al = Math.asin(Math.max(-1, Math.min(1, u))), rr = Math.sqrt(1 - u * u) || 1e-3;
-          const fa = (al / Math.PI + 0.5) * NA, fr = (th / Math.PI + 0.5) * NR / 2;
+        const x = U0 + (X + 0.5) / px, y = V0 + (Y + 0.5) / px, R = Rx(x); if (R <= 0 || Math.abs(y) >= R) continue;
+        const sv = y / R, cz = Math.sqrt(1 - sv * sv), th = Math.asin(sv), o = (Y * W + X) * 4, aa = Math.min(1, (R - Math.abs(y)) * px);
+        let nx = -dR(x), ny = sv, nz = cz; { const m = Math.hypot(nx, ny, nz); nx /= m; ny /= m; nz /= m; }
+        const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+        // glass and rum
+        const rip = 0.04 * Math.sin(x * 1.3 + sv * 5) * Math.sin(x * 0.4);
+        const glow = (x < XN ? Math.exp(-((sv - 0.15) ** 2) / 0.18) * Math.exp(-(((x + 14) / 22) ** 2)) : 0) * (0.5 + 0.5 * cz);
+        let cr = 14 + 26 * dif + 175 * glow, cg = 22 + 30 * dif + 110 * glow, cb = 10 + 12 * dif + 28 * glow;
+        const win = x > -6 ? Math.max(0, 1 - Math.abs(sv + 0.5 + rip) / 0.07) * (sv + 0.5 + rip > 0 ? 1 : Math.max(0, 1 + (sv + 0.5) / 0.12)) : 0;   // hard on one side, faded on the other
+        cr += 200 * win; cg += 215 * win; cb += 215 * win;
+        if (x < X0 + 3) { const cres = Math.max(0, 1 - Math.abs((x - X0) - 1.6 - 0.9 * sv * sv) / 0.5) * (sv > 0 ? 1 : 0.4); cr += 190 * cres; cg += 120 * cres; cb += 30 * cres; }   // base refraction crescents
+        // wicker
+        if (x < sleeveEnd(sv * 9)) {
+          const fa = (x - X0) / SPA, fr = (th / Math.PI + 0.5) * NR / 2;
           const ia = Math.floor(fa), ir = Math.floor(fr), ta = fa - ia, tr = fr - ir, over = (ia + ir) % 2 === 0;
-          const t = over ? tr : ta, tc = over ? ta : tr;                         // across this strand; along it (toward the crossing)
-          const cane = Math.sin(Math.PI * t), dn = Math.cos(Math.PI * t) * 0.6;
-          const gapHere = cane < 0.22 && Math.sin(Math.PI * tc) < 0.35;          // a small hole where four strands meet
-          if (!gapHere) {
-            let nx = u, ny = v, nz = z; if (over) ny += dn * rr * 0.6; else nx += dn * 0.6;
-            const nm = Math.hypot(nx, ny, nz); nx /= nm; ny /= nm; nz /= nm;
-            const d2 = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), hz = L[2] + 1, hm = Math.hypot(L[0], L[1], hz);
-            const spec = Math.pow(Math.max(0, (nx * L[0] + ny * L[1] + nz * hz) / hm), 14) * 0.35 * cane;
-            const tuck = 1 - 0.55 * Math.pow(1 - Math.sin(Math.PI * tc), 6);        // contact shadow where it dives under the crossing strand
-            const tone = 0.85 + 0.25 * hsh((over ? ir * 977 : ia * 131 + 5000) + sd0);
-            const core = 1 - 0.35 * Math.max(0, v) - 0.25 * Math.max(0, -dif + 0.3);    // shade away from the light, core under the curve
-            const k = tone * (0.35 + 0.65 * Math.pow(cane, 0.45)) * tuck * (0.25 + 0.85 * d2) * core * (0.7 + 0.3 * z);
+          const t = over ? tr : ta, tc = over ? ta : tr, cane = Math.sin(Math.PI * t), dn = Math.cos(Math.PI * t) * 0.6;
+          if (!(cane < 0.2 && Math.sin(Math.PI * tc) < 0.3)) {
+            let mx = nx, my = ny, mz = nz; if (over) my += dn * 0.6; else mx += dn * 0.6;
+            const m = Math.hypot(mx, my, mz); mx /= m; my /= m; mz /= m;
+            const d2 = Math.max(0, mx * L[0] + my * L[1] + mz * L[2]), hz = L[2] + 1, hm = Math.hypot(L[0], L[1], hz);
+            const spec = Math.pow(Math.max(0, (mx * L[0] + my * L[1] + mz * hz) / hm), 14) * 0.3 * cane;
+            const tuck = 1 - 0.6 * Math.pow(1 - Math.sin(Math.PI * tc), 6);
+            const across = over ? fr : fa, sid = over ? ir * 977 : ia * 131 + 5000;
+            const grain = 0.86 + 0.14 * hsh(Math.floor(across * 9 * (over ? 1 : 1)) * 31 + sid + sd0);        // fibres run along each reed
+            const tone = 0.85 + 0.25 * hsh(sid + sd0), core = 1 - 0.3 * Math.max(0, sv);
+            const k = tone * grain * (0.35 + 0.65 * Math.pow(cane, 0.45)) * tuck * (0.25 + 0.85 * d2) * core;
             cr = 214 * k + 255 * spec; cg = 170 * k + 238 * spec; cb = 98 * k + 190 * spec;
-          } else { cr *= 0.55; cg *= 0.55; cb *= 0.55; }                          // glass seen through a gap, in the sleeve's shade
-        } else {
-          const dist = u - SL; if (dist < 0.12) { const sh2 = 1 - 0.5 * (1 - dist / 0.12); cr *= sh2; cg *= sh2; cb *= sh2; }   // the sleeve's shadow on the glass
-        }
-        dd[o] = Math.min(255, cr); dd[o + 1] = Math.min(255, cg); dd[o + 2] = Math.min(255, cb); dd[o + 3] = 255 * edge;
+          } else { cr *= 0.5; cg *= 0.5; cb *= 0.5; }
+        } else if (x < sleeveEnd(sv * 9) + 2.2) { const k = 0.55 + 0.45 * (x - sleeveEnd(sv * 9)) / 2.2; cr *= k; cg *= k; cb *= k; }   // the sleeve's shadow on the glass
+        dd[o] = Math.min(255, cr); dd[o + 1] = Math.min(255, cg); dd[o + 2] = Math.min(255, cb); dd[o + 3] = 255 * aa;
       }
       og.putImageData(im, 0, 0);
-      sh(); g.drawImage(oc, CX - A, -B, 2 * A, 2 * B); nosh();
-      // the neck: short and thick, olive glass with a crisp highlight, a lip ring, a rough cork
-      g.fillStyle = lin(-5, 5, '#3e5a2c', '#203c1a', '#0e200c'); g.beginPath(); g.moveTo(CX + A - 2, -6.4); g.quadraticCurveTo(CX + A + 4, -4.6, CX + A + 7, -4.2); g.lineTo(CX + A + 14, -4.2); g.lineTo(CX + A + 14, 4.2); g.lineTo(CX + A + 7, 4.2); g.quadraticCurveTo(CX + A + 4, 4.6, CX + A - 2, 6.4); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(160,110,40,0.45)'; g.fillRect(CX + A + 1, -1, 10, 3.4);
-      g.fillStyle = lin(-5, 5, '#3a5628', '#16301a'); g.fillRect(CX + A + 12, -5, 3, 10);
-      g.fillStyle = 'rgba(215,235,235,0.75)'; g.fillRect(CX + A + 2, -3.4, 10, 0.7); g.fillRect(CX + A + 12.5, -4.2, 2, 0.6);
-      g.fillStyle = lin(-3.4, 3.4, '#c49a68', '#9a7244', '#664828'); g.beginPath(); g.moveTo(CX + A + 15, -3.4); g.lineTo(CX + A + 21, -3); g.lineTo(CX + A + 21.6, 2.8); g.lineTo(CX + A + 15, 3.4); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(60,40,20,0.35)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(CX + A + 16 + r() * 5, (r() - 0.5) * 5, 0.35, 0, 7); g.fill(); }
-      // 3. hemp rope: twisted, wound round the neck and looped out into a handle over the body's top side
+      sh(); g.drawImage(oc, U0, V0, W / px, H / px); nosh();
+      // stray reed hairs catching the light along the sleeve's top silhouette and its end
+      g.strokeStyle = 'rgba(246,222,170,0.75)'; g.lineWidth = 0.22;
+      for (let k = 0; k < 9; k++) { const x = X0 + 2 + r() * (XS - X0 - 2); g.beginPath(); g.moveTo(x, -RB + 0.3); g.lineTo(x + (r() - 0.3) * 2, -RB - 0.6 - r() * 1.4); g.stroke(); }
+      for (let k = 0; k < 5; k++) { const y = (r() - 0.5) * 2 * RB * 0.8; g.beginPath(); g.moveTo(sleeveEnd(y) - 0.2, y); g.lineTo(sleeveEnd(y) + 0.8 + r() * 1.6, y + (r() - 0.5) * 1.6); g.stroke(); }
+      // the cork: rough, porous
+      g.fillStyle = lin(-3, 3, '#c49a68', '#9a7244', '#664828'); g.beginPath(); g.moveTo(XE, -2.9); g.lineTo(XE + 5.2, -2.6); g.lineTo(XE + 5.6, 2.6); g.lineTo(XE, 2.9); g.closePath(); g.fill();
+      for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(${50 + r() * 30 | 0},32,14,${0.35 + r() * 0.3})`; g.beginPath(); g.ellipse(XE + 0.6 + r() * 4.6, (r() - 0.5) * 5, 0.2 + r() * 0.4, 0.15 + r() * 0.25, r() * 3, 0, 7); g.fill(); }
+      g.strokeStyle = 'rgba(60,36,16,0.6)'; g.lineWidth = 0.25; g.beginPath(); g.moveTo(XE + 2, -2.7); g.lineTo(XE + 2.6, -0.6); g.lineTo(XE + 2.2, 0.8); g.stroke();
+      // twisted hemp rope: a shaded tube, diagonal twist grooves, its shadow, stray fibres off its edges
       const rope = (path, w) => {
         g.save(); g.lineCap = 'round';
-        g.strokeStyle = 'rgba(30,20,8,0.4)'; g.lineWidth = w + 0.8; g.translate(0.5, 0.8); path(); g.stroke(); g.translate(-0.5, -0.8);   // its shadow on the glass/wicker
-        g.strokeStyle = '#a8874e'; g.lineWidth = w; path(); g.stroke();
-        g.setLineDash([0.9, 0.9]); g.strokeStyle = 'rgba(70,48,20,0.75)'; g.lineWidth = w * 0.9; path(); g.stroke();       // the twist: dark lays
-        g.setLineDash([0.45, 1.35]); g.lineDashOffset = -0.2; g.strokeStyle = 'rgba(236,210,150,0.8)'; g.lineWidth = w * 0.5; path(); g.stroke();
+        g.strokeStyle = 'rgba(30,20,8,0.4)'; g.lineWidth = w + 0.6; g.translate(0.5, 0.8); path(); g.stroke(); g.translate(-0.5, -0.8);
+        g.strokeStyle = '#7a5e30'; g.lineWidth = w; path(); g.stroke();
+        g.strokeStyle = '#b8955a'; g.lineWidth = w * 0.62; path(); g.stroke();
+        g.setLineDash([0.35, 0.75]); g.strokeStyle = 'rgba(60,40,14,0.8)'; g.lineWidth = w * 0.95; path(); g.stroke();
+        g.setLineDash([0.3, 0.8]); g.lineDashOffset = -0.45; g.strokeStyle = 'rgba(240,214,156,0.7)'; g.lineWidth = w * 0.3; path(); g.stroke();
         g.restore();
       };
-      const nx0 = CX + A + 5;
-      rope(() => { g.beginPath(); g.moveTo(nx0, -4.8); g.lineTo(nx0 + 1.2, 4.8); g.moveTo(nx0 + 2.4, -4.8); g.lineTo(nx0 + 3.6, 4.8); }, 1.5);
-      rope(() => { g.beginPath(); g.moveTo(nx0 + 1, -4.6); g.bezierCurveTo(nx0 - 4, -15, CX + 2, -19, CX - 4, -12.6); }, 1.4);
-      // a torn parchment label tucked into the wicker: faded ink, a water stain
-      g.save(); g.translate(CX - 4, 3); g.rotate(-0.12 + (r() - 0.5) * 0.1);
-      g.fillStyle = 'rgba(30,20,8,0.35)'; g.beginPath(); g.rect(-6.6, -3.6, 13.6, 8); g.fill();
-      g.fillStyle = '#e6d6b0'; g.beginPath(); g.moveTo(-7, -4); for (let x = -7; x <= 6.5; x += 1.5) g.lineTo(x, -4 + (r() - 0.5) * 0.7); g.lineTo(6.6, 3.6); for (let x = 6.5; x >= -7; x -= 1.3) g.lineTo(x, 3.6 + (r() - 0.5) * 0.8); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(150,110,60,0.25)'; g.beginPath(); g.ellipse(3, 1.4, 3, 2, 0.3, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(60,40,26,0.55)'; g.lineWidth = 0.45; g.beginPath(); g.moveTo(-5, -1.4); g.bezierCurveTo(-3, -2.2, -1, -0.6, 1.4, -1.6); g.bezierCurveTo(2.6, -2, 3.6, -1, 4.8, -1.6); g.moveTo(-4.4, 1.2); g.lineTo(2.4, 1.2); g.stroke();
+      const nx0 = XN + 4;
+      rope(() => { g.beginPath(); for (let k = 0; k < 3; k++) { g.moveTo(nx0 + k * 1.3, -RN - 0.2); g.lineTo(nx0 + k * 1.3 + 1, RN + 0.2); } }, 1.25);
+      rope(() => { g.beginPath(); g.moveTo(nx0 + 1, -RN); g.bezierCurveTo(nx0 - 4, -13, -10, -16, -18, -RB + 0.2); }, 1.25);
+      g.strokeStyle = 'rgba(214,186,128,0.7)'; g.lineWidth = 0.2; for (let k = 0; k < 8; k++) { const t = r(), bx = nx0 + 1 + (-18 - nx0 - 1) * t, by = -RN + (-RB - 2 + RN) * Math.sin(t * Math.PI) - 4 * Math.sin(t * Math.PI); g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + (r() - 0.5) * 1.6, by - 0.6 - r() * 0.8); g.stroke(); }
+      // a torn parchment label tucked into the wicker
+      g.save(); g.translate(-16, 1.5); g.rotate(-0.08 + (r() - 0.5) * 0.1);
+      g.fillStyle = 'rgba(30,20,8,0.35)'; g.fillRect(-5.6, -3, 11.6, 6.8);
+      g.fillStyle = '#e6d6b0'; g.beginPath(); g.moveTo(-6, -3.4); for (let x = -6; x <= 5.6; x += 1.4) g.lineTo(x, -3.4 + (r() - 0.5) * 0.6); g.lineTo(5.6, 3); for (let x = 5.6; x >= -6; x -= 1.2) g.lineTo(x, 3 + (r() - 0.5) * 0.7); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(150,110,60,0.25)'; g.beginPath(); g.ellipse(2.4, 1, 2.6, 1.8, 0.3, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(60,40,26,0.55)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(-4.4, -1.2); g.bezierCurveTo(-2.6, -2, -0.8, -0.4, 1.2, -1.4); g.bezierCurveTo(2.2, -1.8, 3.2, -0.8, 4.2, -1.4); g.moveTo(-3.8, 1); g.lineTo(2, 1); g.stroke();
       g.restore();
     } else if (kind === 'shell') {
       // a scallop shell from above, beach-worn (Danny: dull it, give it defects): a chalky, muted cream-to-rust
