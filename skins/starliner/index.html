@@ -212,6 +212,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 
 <script src="../lib/textures.js"></script>
 <script src="starliner.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, S = window.TFStar;
@@ -309,6 +311,7 @@ async function paint(s){
     g.drawImage(S.lamp(30,32,s+66,{scale:dpr*k,on:true,color:'amber'}),c.width/2-95*dpr,c.height/2-40*dpr);
     g.drawImage(S.lamp(30,32,s+67,{scale:dpr*k,on:false,color:'red'}),c.width/2+20*dpr,c.height/2-40*dpr); }
   { const c=swc('sw-deco'), g=c.getContext('2d'); g.fillStyle='#141516'; g.fillRect(0,0,c.width,c.height); g.drawImage(S.deco(c.width,Math.round(110*dpr),s+68,{scale:dpr}),0,Math.round(30*dpr)); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFStarDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
