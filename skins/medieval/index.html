@@ -181,6 +181,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 <script src="../lib/textures.js"></script>
 <script src="../imperial/imperial.js"></script>
 <script src="medieval.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, X = window.TFImp, M = window.TFMed;
@@ -255,6 +257,7 @@ async function paint(s){
     g.drawImage(M.ironPlate(bw2,bh2,s+64,{scale:dpr,textW:g.measureText('Accept').width/dpr}),bx,by);
     g.fillStyle='#d8d2c2'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
   { const c=swc('sw-morocco'); c.getContext('2d').drawImage(M.tapestry(c.width,c.height,s+65,{scale:dpr}),0,0); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFMedievalDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
