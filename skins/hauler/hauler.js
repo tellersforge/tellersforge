@@ -155,7 +155,7 @@
   //    the grime of long use, gathered toward the bottom and the edges.
   // =====================================================================
   function moulded(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, base: '#e8e4da', shade: '#c9c3b5', grime: '#8e8370', radius: 12, roll: 9, groove: 13 }, opt || {});
+    opt = Object.assign({ scale: 1, base: '#e8e4da', shade: '#c9c3b5', grime: '#8e8370', radius: 12, roll: 9, groove: 13, band: null, bandCol: ['#8a5a34', '#bd8150', '#dfae80'] }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const w = W / sc, h = H / sc, R = opt.radius;
     const dirt = Fbm(Math.max(3, Math.round(w / 70)), Math.max(3, Math.round(h / 70)), 4, r), blot = Fbm(Math.max(4, Math.round(w / 25)), Math.max(4, Math.round(h / 25)), 3, r);
@@ -176,6 +176,18 @@
       const gq = e - opt.groove;
       if (gq > -1.2 && gq < 1.2) { const side = (ox * Lx + oy * Ly); k *= gq < 0 ? 1 - 0.16 * Math.max(0.3, side) : 1 + 0.08 * Math.max(0, side); }
       let col = [lerp(S[0], B[0], t) * k, lerp(S[1], B[1], t) * k, lerp(S[2], B[2], t) * k];
+      // padded caramel vinyl band set into the frame (Danny: cream and caramel on the frame bevel): pillowed
+      // between its two seams, so it rolls down at both sides; lit from the top left like the rim
+      if (opt.band && e > opt.band[0] - 0.6 && e < opt.band[1] + 0.6) {
+        const [b0, b1] = opt.band, m = (e - b0) / (b1 - b0), hgt = Math.sin(Math.PI * clamp01(m)), dh = Math.cos(Math.PI * clamp01(m));
+        const lit = (ox * Lx + oy * Ly) * dh, tt = clamp01(0.55 + 0.45 * lit + (hgt - 0.6) * 0.25 + (peelA(u, v) - 0.5) * 0.08);
+        const C0 = hex(opt.bandCol[0]), C1 = hex(opt.bandCol[1]), C2 = hex(opt.bandCol[2]);
+        let bc = tt < 0.5 ? C0.map((q, n) => lerp(q, C1[n], tt * 2)) : C1.map((q, n) => lerp(q, C2[n], (tt - 0.5) * 2 * 0.7));
+        const seam = Math.min(e - b0, b1 - e);                                    // a dark tuck where the vinyl meets the moulding
+        if (seam < 0.8) bc = bc.map(q => q * (0.45 + 0.55 * clamp01(seam / 0.8)));
+        const aa = clamp01((e - b0 + 0.6) / 0.6) * clamp01((b1 + 0.6 - e) / 0.6);
+        col = col.map((q, n) => lerp(q, bc[n] * (1 + pxNoise(X, Y) * 0.02), aa));
+      }
       // grime: in soft patches, more toward the bottom and along the edges and the groove
       const gm2 = clamp01(sstep(0.55, 0.82, dirt(u * 1.7, v * 1.7)) * 0.09 + sstep(0.62, 0.8, blot(u, v)) * 0.05 + (1 - sstep(0, 26, e)) * 0.14 + v * v * 0.12 + (Math.abs(gq) < 2 ? 0.1 : 0));
       col = col.map((q, n) => lerp(q, G[n], gm2 * 0.6));
