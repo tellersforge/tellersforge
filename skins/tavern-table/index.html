@@ -75,7 +75,9 @@ h1,h2,h3{font-family:"IM Fell English",Georgia,serif;font-weight:400;margin:0;li
 .btn:focus-visible{outline:2px solid var(--madder);outline-offset:2px}
 .btn.sm{min-height:32px;padding:6px 10px;font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
-.enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
+.enc{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.enc>.btn{flex:0 0 auto;max-width:100%}
+.enc>span{flex:1 1 200px}
 .enc span{color:var(--sepia);font-size:15px}
 input.find{font:16px Alegreya,serif;color:var(--ink);background:rgba(255,250,235,.35);border:0;border-bottom:1.5px solid rgba(43,29,18,.55);padding:6px 4px;width:min(320px,100%)}
 input.find:focus{outline:none;border-bottom-color:var(--madder)}

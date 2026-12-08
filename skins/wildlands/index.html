@@ -70,7 +70,9 @@ h1,h2,h3{font-family:"Permanent Marker",Kalam,cursive;font-weight:400;margin:0;l
 .btn:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
 .btn.sm{min-height:32px;padding:6px 10px;font-size:13.5px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
-.enc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
+.enc{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.enc>.btn{flex:0 0 auto;max-width:100%}
+.enc>span{flex:1 1 200px}
 .enc span{color:var(--faded);font-size:14.5px}
 input.find{font:17px Kalam,cursive;color:var(--ink);background:rgba(255,250,235,.3);border:0;border-bottom:1.5px solid rgba(42,37,32,.6);padding:6px 4px;width:min(320px,100%)}
 input.find:focus{outline:none;border-bottom-color:var(--rust)}
