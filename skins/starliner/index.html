@@ -56,6 +56,13 @@ h1,h2,h3{font-family:"Titillium Web",system-ui,sans-serif;font-weight:700;margin
 .btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px)}
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .btn.sm{min-height:34px;padding:7px 18px;font-size:12.5px}
+/* simple geometric lens shapes: round, hexagonal and octagonal caps need room at the ends */
+.btn.shaped{background:none;box-shadow:none;padding:0;min-height:0;display:inline-flex;align-items:center;gap:9px;color:var(--ink);margin-right:10px}
+.pm .btn.shaped{margin-right:0}
+.btn.shaped .cap{flex:none;width:30px;height:30px;display:grid;place-items:center;font-style:normal;background:var(--tx-btn,none) 0 0/100% 100% no-repeat;filter:drop-shadow(0 0 5px rgba(255,214,150,.3))}
+.btn.shaped.red .cap{filter:drop-shadow(0 0 5px rgba(255,80,40,.4))}.btn.shaped.blue .cap{filter:drop-shadow(0 0 5px rgba(80,110,255,.4));color:#f4f6ff;text-shadow:0 0 3px rgba(0,10,60,.8)}
+.btn.sm.shaped .cap{width:26px;height:26px}
+.btn.shaped .lbl{font:inherit;letter-spacing:inherit;color:#d9dde2}
 .btn>span.tin{font:inherit;letter-spacing:inherit;color:#2a1c0c;text-shadow:0 1px 0 rgba(255,240,210,.35)}
 .btn.red>span.tin{color:#2a0603;text-shadow:0 1px 0 rgba(255,190,150,.3)}
 .btn.blue>span.tin{color:#f4f6ff;text-shadow:0 0 3px rgba(0,10,60,.8)}
@@ -74,7 +81,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 .console>.cell.hd{align-self:end;padding-bottom:4px}
 .console h3{margin:0;font-family:"Oxanium",sans-serif;font-weight:400;font-size:15px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#ffd9a6}
 .console b{font:600 16px "Titillium Web",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pm{display:flex;gap:6px}.pm .btn{width:34px;min-height:30px;padding:0;font-size:17px}
+.pm{display:flex;gap:6px;align-items:center}.pm .btn{width:34px;min-height:30px;padding:0!important;font-size:17px}.pm .btn.shaped{width:auto}.pm .btn.shaped .cap{width:30px;height:30px}
 .turn{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(225,228,232,.15);font-size:16px}
 .turn.now{color:var(--red);font-weight:700;box-shadow:inset 3px 0 0 var(--red)}
 .turn small{color:var(--faded);font-weight:400}
@@ -98,7 +105,7 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 <header class="bar">
   <h1>Teller's Forge Story Guide</h1><small>Star Liner skin</small>
   <span class="sp"></span>
-  <button class="btn sm" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
+  <button class="btn sm oct" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
 </header>
 <main class="app">
   <div class="col">
@@ -109,12 +116,12 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
         <div class="row"><button class="btn red">Pause hosting</button></div>
         <canvas class="qr" id="qr" width="29" height="29" aria-label="Sample join code"></canvas>
         <p class="note">Players: scan this with the Teller's Forge app to join.<br>Address: 192.168.0.195:47820</p>
-        <div class="row"><button class="btn">Copy join link</button><button class="btn">Make a new join code</button></div>
+        <div class="row"><button class="btn round">Copy join link</button><button class="btn">Make a new join code</button></div>
       </div>
       <div class="grp">
         <h3>Seats</h3>
         <p style="margin:0 0 6px">Seat 1: Table screen</p>
-        <div class="row"><button class="btn sm blue">Make player screen</button><button class="btn sm red">Remove</button></div>
+        <div class="row"><button class="btn sm blue hex">Make player screen</button><button class="btn sm red oct">Remove</button></div>
       </div>
       <div class="grp">
         <h3>Story</h3>
@@ -161,16 +168,16 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
       <div class="grp">
         <h3>Scene: Geyser Basins</h3>
         <p class="note">Open ground of steaming vents and mud pools. Loud hisses every few minutes.</p>
-        <div class="row"><button class="btn sm">Get tips now</button><button class="btn sm">Summarise now</button></div>
-        <div class="tip"><span>Unstable footing near vents could affect movement rolls.</span><button class="btn sm blue">Done</button></div>
-        <div class="tip"><span>Drakes from the scrub might still be nearby.</span><button class="btn sm blue">Done</button></div>
+        <div class="row"><button class="btn sm round">Get tips now</button><button class="btn sm round">Summarise now</button></div>
+        <div class="tip"><span>Unstable footing near vents could affect movement rolls.</span><button class="btn sm blue oct">Done</button></div>
+        <div class="tip"><span>Drakes from the scrub might still be nearby.</span><button class="btn sm blue oct">Done</button></div>
       </div>
     </div></div>
     <div class="plate sugg"><div class="face">
       <div class="grp">
         <h3>AI suggests</h3>
         <p style="margin:0 0 8px;font-size:15px">Bi-son stampede erupts, forcing a fight or escape through steaming vents.</p>
-        <div class="row"><button class="btn sm">Accept</button><button class="btn sm blue">Edit</button><button class="btn sm red">Decline</button></div>
+        <div class="row"><button class="btn sm">Accept</button><button class="btn sm blue hex">Edit</button><button class="btn sm red oct">Decline</button></div>
       </div>
     </div></div>
   </div>
@@ -195,7 +202,7 @@ const SW = [
    src:[['Wikipedia, Specular reflection','https://en.wikipedia.org/wiki/Specular_reflection'],['Inigo Quilez, fBm','https://iquilezles.org/articles/fbm']]},
   {id:'paper', name:'Console panels', how:'A chunky satin grey steel frame with cut corners and a screw in each corner, holding a matte black face plate a step below it. Groups of controls on the face are framed with thin printed lines, the way real control panels group their sub-sections.',
    src:[['Wikipedia, Control panel (engineering)','https://en.wikipedia.org/wiki/Control_panel_(engineering)'],['Wikipedia, Chamfer','https://en.wikipedia.org/wiki/Chamfer']]},
-  {id:'label', name:'Backlit buttons', how:'Big flat frosted lenses in simple shapes, lit from behind by small incandescent bulbs, not LEDs: warm light, brightest over the bulb and fading softly to the edges, the colour washing out toward yellow-white at the hot centre. The bulb sits in a slightly different place in each button. Warm cream, red and blue lenses.',
+  {id:'label', name:'Backlit buttons', how:'Big flat frosted lenses in simple shapes (rectangles that carry their legend, and true circles, regular hexagons and regular octagons with the label printed beside them), lit from behind by small incandescent bulbs, not LEDs: warm light, brightest over the bulb and fading softly to the edges, the colour washing out toward yellow-white at the hot centre. The bulb sits in a slightly different place in each button. Warm cream, red and blue lenses.',
    src:[['Wikipedia, Incandescent light bulb','https://en.wikipedia.org/wiki/Incandescent_light_bulb'],['Wikipedia, Black-body radiation (warm colour)','https://en.wikipedia.org/wiki/Black-body_radiation']]},
   {id:'morocco', name:'Readout display', how:'A near-black display set deep in the console: a dark steel bezel, an inner shadow, a very faint warm amber glow toward the centre and a faint glass reflection at the top left. No grid and no repeating pattern.',
    src:[['Wikipedia, Bezel','https://en.wikipedia.org/wiki/Bezel']]},
@@ -206,9 +213,13 @@ document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div cla
 
 const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge','8 / 8'],['Armour','1 / 1'],['Courage','11 / 11'],['Luck','10 / 10']];
 document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
-  stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn blue" aria-label="${n} down">−</button><button class="btn blue" aria-label="${n} up">+</button></span>`).join('');
+  stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn blue round" aria-label="${n} down">−</button><button class="btn blue hex" aria-label="${n} up">+</button></span>`).join('');
 
-document.querySelectorAll('.btn').forEach(b=>{b.innerHTML=`<span class="tin">${b.innerHTML}</span>`;});
+// rectangles hold their legend; round, hex and oct keys are true regular shapes: a lit cap, with the label printed on the panel beside it
+document.querySelectorAll('.btn').forEach(b=>{ const sh=['round','hex','oct'].find(c=>b.classList.contains(c));
+  if(!sh){ b.innerHTML=`<span class="tin">${b.innerHTML}</span>`; return; }
+  b.classList.add('shaped');
+  if(b.closest('.pm')) b.innerHTML=`<i class="cap">${b.innerHTML}</i>`; else b.innerHTML=`<i class="cap"></i><span class="lbl">${b.innerHTML}</span>`; });
 function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#eef0f1';g.fillRect(0,0,29,29);g.fillStyle='#15181d';
   for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
   for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#15181d';g.fillRect(x,y,7,7);g.fillStyle='#eef0f1';g.fillRect(x+1,y+1,5,5);g.fillStyle='#15181d';g.fillRect(x+2,y+2,3,3);}}
@@ -230,9 +241,10 @@ function dressAll(seed){
     blobTex(f,'--tx-plate',S.panel(w,h,seed*29+i*131,{scale:dpr}));
   });
   document.querySelectorAll('.btn').forEach((b,i)=>{
-    const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
+    const tgt=b.querySelector('.cap')||b;
+    const w=Math.round(tgt.offsetWidth*dpr), h=Math.round(tgt.offsetHeight*dpr); if(w<8||h<8)return;
     const rg=document.createRange(); rg.selectNodeContents(b); const textW=rg.getBoundingClientRect().width;
-    b.style.setProperty('--tx-btn',`url(${url(S.lit(w,h,seed*17+i*101,{scale:dpr,color:b.classList.contains('red')?'red':b.classList.contains('blue')?'blue':'white'}),false)})`);
+    tgt.style.setProperty('--tx-btn',`url(${url(S.lit(w,h,seed*17+i*101,{scale:dpr,color:b.classList.contains('red')?'red':b.classList.contains('blue')?'blue':'white',shape:['round','hex','oct'].find(c=>b.classList.contains(c))||'rect'}),false)})`);
   });
   document.querySelectorAll('.led').forEach((el,i)=>{
     el.style.setProperty('--tx-seal',`url(${url(S.lamp(30,32,seed*41+i*7,{scale:dpr,on:el.classList.contains('on'),color:el.classList.contains('on')?'amber':'red'}),false)})`);

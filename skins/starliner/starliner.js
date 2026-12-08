@@ -223,20 +223,34 @@
   //    at its edge). Where the bulb sits is rolled per button, so no two
   //    glow alike. Thin dark gap, then a grey bezel ring.
   //    opt.color: 'white' (warm cream), 'red', 'blue', 'amber'.
+  //    opt.shape: 'rect' (small cut corners, holds a legend), or the true
+  //    regular shapes 'round', 'hex' and 'oct' (a lit cap with its label
+  //    printed on the panel beside it, as on real panels).
   // ---------------------------------------------------------------------
   const LENS = { white: { edge: [238, 222, 188], hot: [255, 246, 222] }, red: { edge: [205, 36, 22], hot: [255, 160, 110] },
                  blue: { edge: [40, 74, 200], hot: [150, 175, 255] }, amber: { edge: [196, 112, 18], hot: [255, 222, 150] } };
+  // distance inside a button shape (positive inside), for a box cw x ch with 1 px margin
+  // distance inside a button shape (positive inside), for a box cw x ch with 1 px margin.
+  // round, hex and oct are true regular shapes (circle, regular hexagon with
+  // points left and right, regular octagon), sized to fit the box.
+  function shapeIn(shape, px, py, cw, ch) {
+    const hw = cw / 2 - 1, hh = ch / 2 - 1, dx = Math.abs(px - cw / 2), dy = Math.abs(py - ch / 2), R = Math.min(hw, hh);
+    if (shape === 'round') return R - Math.hypot(dx, dy);
+    if (shape === 'hex') { const Rc = Math.min(hw, hh / 0.866), ap = Rc * 0.866; return Math.min(ap - dy, ap - (dx * 0.866 + dy * 0.5)); }
+    if (shape === 'oct') return Math.min(R - dx, R - dy, R - (dx + dy) * 0.7071);
+    return chamferBox(px, py, cw, ch, 4);
+  }
   function lit(W, H, seed, opt) {
-    opt = Object.assign({ scale: 1, color: 'white', bright: 1 }, opt || {});
+    opt = Object.assign({ scale: 1, color: 'white', bright: 1, shape: 'rect' }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc, L = LENS[opt.color] || LENS.white, bez = 2.2, gap = 1.2;
     const bx = cw * (0.42 + r() * 0.16), by = ch * (0.4 + r() * 0.2), spread = Math.max(cw, ch * 2.2) * (0.55 + r() * 0.15);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc;
-      const e = chamferBox(px, py, cw, ch, 4), a = clamp01(e * sc);
+      const e = shapeIn(opt.shape, px, py, cw, ch), a = clamp01(e * sc);
       if (a <= 0) { d[i + 3] = 0; continue; }
       let col;
-      if (e < bez) { const tl = Math.min(px, py) < Math.min(cw - px, ch - py); const k = tl ? 1.15 : 0.6; col = [128 * k, 131 * k, 136 * k]; }
+      if (e < bez) { const tl = opt.shape === 'rect' ? Math.min(px, py) < Math.min(cw - px, ch - py) : (px - cw / 2) / cw + (py - ch / 2) / ch < 0; const k = tl ? 1.15 : 0.6; col = [128 * k, 131 * k, 136 * k]; }
       else if (e < bez + gap) col = [8, 8, 9];
       else {
         const dd = Math.hypot((px - bx) / spread, (py - by) / (spread * 0.6));
