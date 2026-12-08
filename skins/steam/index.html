@@ -17,7 +17,7 @@
   --tx-desk:none}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:17px/1.5 "Spectral",Georgia,serif;overflow-x:clip;
-  background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.05),rgba(0,0,0,.3)),linear-gradient(165deg,rgba(255,200,140,.12),rgba(0,0,0,0) 40%,rgba(0,0,0,.2)),var(--desk) var(--tx-desk) center/cover fixed}
+  background:var(--tx-shine,none) center/cover fixed,linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.05),rgba(0,0,0,.3)),linear-gradient(165deg,rgba(255,200,140,.12),rgba(0,0,0,0) 40%,rgba(0,0,0,.2)),var(--desk) var(--tx-desk) center/cover fixed}
 h1,h2,h3{font-family:"Josefin Sans",sans-serif;font-weight:700;margin:0;line-height:1.2}
 
 /* riveted brass band; the title engraved */
@@ -231,7 +231,7 @@ async function paint(s){
   root.setProperty('--tx-stone',`url(${url(S.brassBand(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
   { const faces=[...document.querySelectorAll(".face")]; S.dressPages(faces.map(f=>f.classList.contains("sw-face")?null:f), s, dpr, i=>{const f=faces[i]; return S.blueprint(Math.round(f.offsetWidth*dpr),Math.round(f.offsetHeight*dpr),s*29+i*131,{scale:dpr});}, (f,c)=>blobTex(f,"--tx-plate",c)); await Promise.all(pending.splice(0)); }
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
-  const desk=S.copperWall(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); await wait();
+  const desk=S.copperWall(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); if(desk.glow){ blobTex(document.body,'--tx-shine',desk.glow); await Promise.all(pending.splice(0)); } await wait();
   { const c=swc('sw-desk'), g=c.getContext('2d'); g.drawImage(desk,0,0); g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,0,c.width,c.height); }
   { const c=swc('sw-stone'), g=c.getContext('2d'); g.drawImage(S.brassBand(c.width,c.height,s+62,{scale:dpr}),0,0);
     g.font=`700 ${Math.round(30*dpr)}px "Cinzel Decorative",serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='rgba(255,232,160,.55)'; g.fillText('Patent',c.width/2,c.height/2+dpr); g.fillStyle='#2a1a06'; g.fillText('Patent',c.width/2,c.height/2); }

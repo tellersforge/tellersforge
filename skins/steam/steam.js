@@ -47,11 +47,12 @@
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
     const cw = W / sc, ch = H / sc;
     const tone = Fbm(Math.max(4, Math.round(cw / 120)), Math.max(4, Math.round(ch / 120)), 4, r), age = Fbm(Math.max(3, Math.round(cw / 200)), Math.max(3, Math.round(ch / 200)), 4, r);
+    const pat = Fbm(Math.max(4, Math.round(cw / 90)), Math.max(4, Math.round(ch / 90)), 5, r), patFine = Fbm(Math.max(20, Math.round(cw / 6)), Math.max(20, Math.round(ch / 6)), 2, r);
     const heat = Fbm(Math.max(3, Math.round(cw / 260)), Math.max(3, Math.round(ch / 260)), 3, r), brush = Fbm(Math.max(4, Math.round(cw / 300)), Math.max(60, Math.round(ch / 2)), 2, r);
     const rows = []; let y = -r() * 120;
     while (y < ch) { const h = 200 + r() * 110, cells = []; let x = -r() * 200; while (x < cw) { const w = 260 + r() * 180; cells.push({ x, w, tone: r() * 2 - 1, drips: [] }); x += w; } rows.push({ y, h, cells }); y += h; }
     const RS = 24, RI = 9, RR = 3.6;                                          // rivet spacing, inset, radius
-    for (const row of rows) for (const cell of row.cells) { const n = Math.floor(cell.w / RS); for (let k = 0; k < n; k++) if (r() < 0.22) cell.drips.push({ x: (k + 0.5) * cell.w / n, len: 20 + r() * 70, k: 0.25 + r() * 0.45 }); }
+    for (const row of rows) for (const cell of row.cells) { const n = Math.floor(cell.w / RS); for (let k = 0; k < n; k++) if (r() < 0.3) cell.drips.push({ x: (k + 0.5) * cell.w / n, len: 24 + r() * 80, k: 0.3 + r() * 0.5 }); }
     let ri = 0;
     for (let Y = 0; Y < H; Y++) {
       const py = (Y + 0.5) / sc; while (ri < rows.length - 1 && py >= rows[ri].y + rows[ri].h) ri++;
@@ -63,8 +64,10 @@
         let col = [178, 100, 60].map(q => q * (0.9 + cell.tone * 0.05 + (tone(u, v) - 0.5) * 0.3 + (brush(u, v) - 0.5) * 0.12) + pxNoise(X, Y, seed) * 5);
         col = mix(col, [104, 60, 40], sstep(0.45, 0.75, age(u, v)) * 0.6);   // aged brown
         const ht = heat(u, v); col = mix(col, ht > 0.5 ? [120, 70, 110] : [200, 150, 70], sstep(0.62, 0.8, Math.abs(ht - 0.5) * 2 + 0.3) * 0.18);
+        // patina: a dull green-brown oxide film in soft patches over the whole sheet, broken up finely at its edges
+        { const pn = pat(u, v) + (patFine(u, v) - 0.5) * 0.18; col = mix(col, [92, 116, 88], sstep(0.5, 0.72, pn) * 0.42); col = mix(col, [88, 56, 40], sstep(0.35, 0.15, pn) * 0.3); }
         // verdigris run down from a rivet in the top row and from the seam
-        let vg = sstep(10, 0, eT) * 0.25;
+        let vg = sstep(10, 0, eT) * 0.32;
         for (const dp of cell.drips) { const dy = ly - RI, dx = Math.abs(lx - dp.x + Math.sin(dy * 0.12) * 0.8); if (dy > 0 && dy < dp.len) vg += dp.k * (1 - dy / dp.len) * sstep(2.6 + dy * 0.02, 0.6, dx); }
         col = mix(col, [86, 150, 118].map(q => q + pxNoise(X, Y, seed + 3) * 20), clamp01(vg));
         // lap joints: this sheet laps over the one to its left and above, so its left and top edges are lit, and
@@ -84,7 +87,23 @@
     g.putImageData(im, 0, 0);
 
     // brass steam pipes with bolted flanges, a valve wheel and a pressure gauge
-    const S = v => v * sc, brassStops = (gr, dir) => { [[0, '#5a4214'], [0.18, '#e9cf82'], [0.32, '#c8a24c'], [0.62, '#8a6624'], [0.9, '#4a3410'], [1, '#2e2008']].forEach(([o, cc]) => gr.addColorStop(dir ? o : 1 - o, cc)); };
+    const S = v => v * sc, brassStops = (gr, dir) => { [[0, '#5e420e'], [0.14, '#f4d47c'], [0.2, '#fff4c4'], [0.27, '#eabc50'], [0.36, '#b4862a'], [0.42, '#6a4a10'], [0.7, '#8a6220'], [0.9, '#523808'], [1, '#2e2004']].forEach(([o, cc]) => gr.addColorStop(dir ? o : 1 - o, cc)); };
+    // brushed brass grain over a shaded shape: the shared brass painter (streaks run along the pipe), laid on with soft-light so
+    // the cylinder shading stays, plus tarnish spots; then a crisp highlight line where the round pipe catches the light
+    const brushOn = (x, y, w, h, along, k) => {
+      const L = Math.max(4, Math.round(along ? w : h)), D = Math.max(4, Math.round(along ? h : w));
+      const bt = T.brass(L, D, seed + 401 + k * 37, { hi: '#bcbcbc', lo: '#4a4a4a', tarnish: '#505048', tarnishAmt: 0.25, stroke: Math.round(30 * sc), strength: 0.5 });
+      // patina: soft dull green-brown patches (a coarse noise grid scaled up smoothly), heavier toward the shaded side
+      const pc = canvas(Math.max(2, Math.ceil(L / (10 * sc))), Math.max(2, Math.ceil(D / (6 * sc)))), pg = pc.getContext('2d'), pim = pg.createImageData(pc.width, pc.height), pr = mulberry32(seed + 911 + k * 13), pn = Fbm(Math.max(2, Math.round(pc.width / 6)), 2, 3, pr);
+      for (let yy = 0; yy < pc.height; yy++) for (let xx = 0; xx < pc.width; xx++) { const q = (yy * pc.width + xx) * 4, a = sstep(0.5, 0.7, pn(xx / pc.width, yy / pc.height) + (yy / pc.height) * 0.12); pim.data[q] = 96; pim.data[q + 1] = 118; pim.data[q + 2] = 84; pim.data[q + 3] = 255 * a * 0.5; }
+      pg.putImageData(pim, 0, 0);
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      if (!along) { g.translate(x + w, y); g.rotate(Math.PI / 2); x = 0; y = 0; }
+      g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.9; g.drawImage(bt, along ? x : 0, along ? y : 0);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.drawImage(pc, along ? x : 0, along ? y : 0, L, D);
+      g.restore();
+    };
+    const glc = canvas(W, H), gg = glc.getContext('2d');   // highlights also go on a clear layer laid above the room darkening, so polished brass shines
     const pipes = [];
     const nh = 1 + (r() < 0.5 ? 1 : 0), nv = 1 + (r() < 0.4 ? 1 : 0);
     for (let k = 0; k < nh; k++) pipes.push({ h: true, at: ch * (0.18 + r() * 0.7), R: 11 + r() * 6 });
@@ -94,6 +113,10 @@
       const gr = p.h ? g.createLinearGradient(0, S(p.at - p.R), 0, S(p.at + p.R)) : g.createLinearGradient(S(p.at - p.R), 0, S(p.at + p.R), 0); brassStops(gr, true);
       g.fillStyle = gr; if (p.h) g.fillRect(0, S(p.at - p.R), W, S(2 * p.R)); else g.fillRect(S(p.at - p.R), 0, S(2 * p.R), H);
       g.restore();
+      if (p.h) brushOn(0, S(p.at - p.R), W, S(2 * p.R), true, pipes.indexOf(p)); else brushOn(S(p.at - p.R), 0, S(2 * p.R), H, false, pipes.indexOf(p));
+      // the specular line: thin, sharp, broken here and there where the polish has worn
+      { const hl = p.at - p.R + 2 * p.R * 0.2, len = p.h ? W : H; g.save(); g.strokeStyle = 'rgba(255,250,226,.9)'; g.lineWidth = S(1.6); g.shadowColor = 'rgba(255,240,190,.8)'; g.shadowBlur = S(3); g.setLineDash([S(60 + r() * 120), S(4 + r() * 10), S(20 + r() * 60), S(3 + r() * 6)]); g.lineDashOffset = -r() * S(200); g.beginPath(); if (p.h) { g.moveTo(0, S(hl)); g.lineTo(len, S(hl)); } else { g.moveTo(S(hl), 0); g.lineTo(S(hl), len); } g.stroke(); g.restore();
+        for (const [lw, al, blur] of [[2 * p.R * 0.16, 0.16, 4], [1.4, 0.55, 2]]) { gg.save(); gg.strokeStyle = `rgba(255,236,170,${al})`; gg.lineWidth = S(lw); gg.shadowColor = 'rgba(255,230,160,.6)'; gg.shadowBlur = S(blur); gg.beginPath(); if (p.h) { gg.moveTo(0, S(hl)); gg.lineTo(len, S(hl)); } else { gg.moveTo(S(hl), 0); gg.lineTo(S(hl), len); } gg.stroke(); gg.restore(); } }
       // flanges with bolts every so often
       const len = p.h ? cw : ch; let t = 80 + r() * 200;
       while (t < len - 40) {
@@ -101,6 +124,7 @@
         const fg = p.h ? g.createLinearGradient(0, S(p.at - FR), 0, S(p.at + FR)) : g.createLinearGradient(S(p.at - FR), 0, S(p.at + FR), 0); brassStops(fg, true);
         g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = S(4); g.shadowOffsetX = S(2); g.shadowOffsetY = S(3); g.fillStyle = fg;
         if (p.h) g.fillRect(S(t), S(p.at - FR), S(FW), S(2 * FR)); else g.fillRect(S(p.at - FR), S(t), S(2 * FR), S(FW)); g.restore();
+        if (p.h) brushOn(S(t), S(p.at - FR), S(FW), S(2 * FR), false, 9 + t | 0); else brushOn(S(p.at - FR), S(t), S(2 * FR), S(FW), true, 9 + t | 0);
         // the flange face catches light on its left (or top) edge
         g.fillStyle = 'rgba(255,240,190,.35)'; if (p.h) g.fillRect(S(t), S(p.at - FR), S(1.2), S(2 * FR)); else g.fillRect(S(p.at - FR), S(t), S(2 * FR), S(1.2));
         g.fillStyle = 'rgba(30,20,6,.5)'; if (p.h) g.fillRect(S(t + FW - 1.2), S(p.at - FR), S(1.2), S(2 * FR)); else g.fillRect(S(p.at - FR), S(t + FW - 1.2), S(2 * FR), S(1.2));
@@ -113,10 +137,14 @@
       g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = S(8); g.shadowOffsetX = S(4); g.shadowOffsetY = S(6);
       const fg = g.createRadialGradient(S(x - FR * 0.4), S(yy - FR * 0.4), S(2), S(x), S(yy), S(FR * 1.5)); fg.addColorStop(0, '#f0d890'); fg.addColorStop(0.45, '#a8823a'); fg.addColorStop(1, '#3e2c0c');
       g.fillStyle = fg; g.beginPath(); g.roundRect(S(x - FR), S(yy - FR), S(2 * FR), S(2 * FR), S(5)); g.fill(); g.restore();
+      brushOn(S(x - FR), S(yy - FR), S(2 * FR), S(2 * FR), true, 77 + x | 0);
+      gg.clearRect(S(x - FR), S(yy - FR), S(2 * FR), S(2 * FR));   // the fitting sits on top of the pipes: their shine stops at it
+      { const hg = gg.createRadialGradient(S(x - FR * 0.45), S(yy - FR * 0.45), 0, S(x - FR * 0.45), S(yy - FR * 0.45), S(FR * 0.7)); hg.addColorStop(0, 'rgba(255,236,170,.35)'); hg.addColorStop(1, 'rgba(255,236,170,0)'); gg.fillStyle = hg; gg.fillRect(S(x - FR), S(yy - FR), S(2 * FR), S(2 * FR)); }
       g.fillStyle = 'rgba(30,20,6,.6)'; for (const [bx, by] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.arc(S(x + bx * (FR - 5)), S(yy + by * (FR - 5)), S(2.2), 0, 7); g.fill(); }
     }
     // valve wheel on the first pipe
     const vp = pipes[0]; let vxx = cw * (0.2 + r() * 0.6); for (const pv of pipes.filter(p => !p.h)) if (Math.abs(vxx - pv.at) < 90) vxx = (vxx + 180) % (cw - 60) + 30; const vx = vp.h ? vxx : vp.at, vy = vp.h ? vp.at : ch * (0.2 + r() * 0.6), WR = 30 + r() * 10;
+    gg.save(); gg.globalCompositeOperation = 'destination-out'; gg.fillStyle = '#000'; gg.beginPath(); gg.arc(S(vx), S(vy), S(WR + 5), 0, 7); gg.fill(); gg.restore();   // the wheel stands in front of the pipe's shine
     g.save(); g.translate(S(vx), S(vy)); g.rotate(r() * 6.3);
     g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = S(8); g.shadowOffsetX = S(4); g.shadowOffsetY = S(6);
     g.strokeStyle = '#7a1e14'; g.lineWidth = S(6); g.beginPath(); g.arc(0, 0, S(WR), 0, 7); g.stroke();       // red-painted iron rim
@@ -127,12 +155,16 @@
     // pressure gauge on the last pipe (white enamel dial, brass bezel, black needle)
     const gp = pipes[pipes.length - 1], gx = gp.h ? cw * (0.15 + r() * 0.7) : gp.at, gy = gp.h ? gp.at - gp.R - 34 : ch * (0.2 + r() * 0.6), GR = 30;
     if (Math.hypot(gx - vx, gy - vy) > 110) {
+      gg.save(); gg.globalCompositeOperation = 'destination-out'; gg.fillStyle = '#000'; gg.beginPath(); gg.arc(S(gx), S(gy), S(GR + 3), 0, 7); gg.fill(); gg.restore();
       g.save(); g.translate(S(gx), S(gy));
       if (gp.h) { const st = g.createLinearGradient(-S(5), 0, S(5), 0); brassStops(st, true); g.fillStyle = st; g.fillRect(-S(5), 0, S(10), S(34)); }
       g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = S(9); g.shadowOffsetX = S(4); g.shadowOffsetY = S(6);
       const bz = g.createLinearGradient(-S(GR), -S(GR), S(GR), S(GR)); brassStops(bz, true); g.fillStyle = bz; g.beginPath(); g.arc(0, 0, S(GR), 0, 7); g.fill();
       g.shadowColor = 'transparent';
       const face = g.createRadialGradient(-S(6), -S(8), 0, 0, 0, S(GR - 5)); face.addColorStop(0, '#f7f2e4'); face.addColorStop(1, '#cfc6ae'); g.fillStyle = face; g.beginPath(); g.arc(0, 0, S(GR - 5), 0, 7); g.fill();
+      // the bezel stands proud of the dial, so it throws a soft shadow onto the face just inside its upper-left rim
+      g.save(); g.beginPath(); g.arc(0, 0, S(GR - 5), 0, 7); g.clip(); g.shadowColor = 'rgba(20,12,0,.7)'; g.shadowBlur = S(3.5); g.shadowOffsetX = S(2.4); g.shadowOffsetY = S(3);
+      g.strokeStyle = '#000'; g.lineWidth = S(8); g.beginPath(); g.arc(0, 0, S(GR - 5 + 4), 0, 7); g.stroke(); g.restore();
       g.strokeStyle = '#2a2420'; g.lineWidth = S(1);
       for (let k = 0; k <= 10; k++) { const a = Math.PI * 0.75 + k / 10 * Math.PI * 1.5, r0 = GR - 9, r1 = k % 5 ? GR - 12 : GR - 15; g.beginPath(); g.moveTo(Math.cos(a) * S(r0), Math.sin(a) * S(r0)); g.lineTo(Math.cos(a) * S(r1), Math.sin(a) * S(r1)); g.stroke(); }
       g.strokeStyle = '#a3241a'; g.lineWidth = S(2); g.beginPath(); g.arc(0, 0, S(GR - 10.5), Math.PI * 2.0, Math.PI * 2.25); g.stroke();   // red line
@@ -141,6 +173,7 @@
       const gl = g.createLinearGradient(-S(GR), -S(GR), S(GR * 0.2), S(GR * 0.2)); gl.addColorStop(0, 'rgba(255,255,255,.35)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, S(GR - 5), 0, 7); g.fill();
       g.restore();
     }
+    c.glow = glc;
     return c;
   }
 
@@ -152,7 +185,7 @@
   function brassBand(W, H, seed, opt) {
     opt = Object.assign({ scale: 1 }, opt || {});
     const sc = opt.scale, cw = W / sc, ch = H / sc, c = canvas(W, H), g = c.getContext('2d');
-    g.drawImage(T.brass(W, H, seed, { hi: '#d9b864', lo: '#6a4c18', tarnish: '#3e3418', tarnishAmt: 0.5, stroke: Math.round(14 * sc), strength: 0.2 }), 0, 0);
+    g.drawImage(T.brass(W, H, seed, { hi: '#d9b864', lo: '#5e4414', tarnish: '#4a5034', tarnishAmt: 0.7, stroke: Math.round(30 * sc), strength: 0.42 }), 0, 0);
     const im = g.getImageData(0, 0, W, H), d = im.data, RS = 34;
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, top = py, bot = ch - py;
@@ -265,6 +298,11 @@
       if (a <= 0) { d[i + 3] = 0; continue; }
       let col = [58, 64, 74].map(q => q * (0.92 + (brush(u, v) - 0.5) * 0.18) * (1 - sstep(0.5, 0.8, oil(u, v)) * 0.18) + pxNoise(X, Y, seed) * 4);
       col = col.map(q => q * (1.08 - 0.16 * (u * 0.4 + v * 0.6)));
+      // gentle metal reflectivity: a broad soft band of the room's light across the plate from the top left, then a soft
+      // darker dip below it (large soft areas only, no smears); fine brushed hairlines along the plate
+      { const t = u * 0.55 + v * 0.45 + (oil(u, v) - 0.5) * 0.05, lobe = Math.exp(-((t - 0.3) * (t - 0.3)) / 0.012), dip = Math.exp(-((t - 0.5) * (t - 0.5)) / 0.02);
+        const hair = pxNoise(0, Y, seed + 21) * 0.6 + pxNoise(X >> 5, Y, seed + 22) * 0.4;
+        col = col.map((q, k) => q * (1 - dip * 0.1) + lobe * [34, 38, 44][k] + hair * 7); }
       if (e < 3) { const hx = -sd(px + 0.5, py) + sd(px - 0.5, py), hy = -sd(px, py + 0.5) + sd(px, py - 0.5); col = col.map(q => q * (1 + (hx + hy) * 0.7 * (1 - e / 3))); }   // hx, hy point inward: the top-left rim is lit, so the edge reads raised
       for (const [rx, ry] of corners) { const rm = rivet(px - rx, py - ry, 4.2); if (rm !== null) { col = Math.hypot(px - rx, py - ry) < 4.2 ? [190, 150, 70].map(q => q * rm * 0.8) : col.map(q => q * rm); } }
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
