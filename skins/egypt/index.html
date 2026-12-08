@@ -6,10 +6,10 @@
 <title>Scribe's Hall skin preview</title>
 <meta name="claude:search" content="A preview of the Scribe's Hall skin for the Teller's Forge Story Guide app: ancient Egypt. A sample host screen in a scribe's hall at Thebes: a wall of white limestone blocks with painted bands, a cavetto cornice over a plain stone band, papyrus pages, blue-green faience buttons, an ebony hero panel inlaid with ivory, and carnelian beads. Every texture is painted in code from noise, with no picture files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Federo&family=Tenor+Sans&family=Crimson+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Metamorphous&family=Federo&family=Tenor+Sans&family=Crimson+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a scribe's hall in a New Kingdom temple workshop; bright stone, clean colour, quiet. Federo (title), Tenor Sans (headings, buttons, hero), Crimson Text (text). */
-:root{color-scheme:light;--tx-desk:none;--desk:#cfc2a6;--ink:#2a1c10;--faded:#6a5236;--red:#9a3418;--rule:rgba(90,60,30,.35);--qr-bg:#efe2c4;--bar-bg:#d8ccb2;--head-font:'Tenor Sans',Georgia,serif;--head-weight:400;--body-font:'Crimson Text',Georgia,serif;--btn-font:400 16px/1.1 'Tenor Sans',Georgia,serif;--btn-ls:.08em}
+/* VOICE: a scribe's hall in a New Kingdom temple workshop; bright stone, clean colour, quiet. Papyrus where the computer has it, else the free look-alike Metamorphous (title, headings, hero name); Tenor Sans (buttons, hero stats), Crimson Text (text). */
+:root{color-scheme:light;--tx-desk:none;--desk:#cfc2a6;--ink:#2a1c10;--faded:#6a5236;--red:#9a3418;--rule:rgba(90,60,30,.35);--qr-bg:#efe2c4;--bar-bg:#d8ccb2;--head-font:Papyrus,'Metamorphous',Georgia,serif;--head-weight:400;--body-font:'Crimson Text',Georgia,serif;--btn-font:400 16px/1.1 'Tenor Sans',Georgia,serif;--btn-ls:.08em}
 
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:var(--body-size,17px)/1.5 var(--body-font);overflow-x:clip;
@@ -66,14 +66,14 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 
 
 .bar{padding:50px max(3vw,14px) 14px}
-.bar h1{font-family:"Federo",serif;font-weight:400;font-size:clamp(24px,2.8vw,34px);letter-spacing:.08em;color:#7a6a52;text-shadow:0 -1px 0 rgba(60,45,30,.6),0 1px 0 rgba(255,250,236,.75)}
+.bar h1{font-family:Papyrus,"Metamorphous",serif;font-weight:400;font-size:clamp(24px,2.8vw,34px);letter-spacing:.08em;color:#7a6a52;text-shadow:0 -1px 0 rgba(60,45,30,.6),0 1px 0 rgba(255,250,236,.75)}
 .bar small,.bar .status{color:#4a3c2a}
 .face{padding:34px 36px 32px}
 .face h2{font-size:24px;letter-spacing:.02em}
 .btn{color:#0c1c1e;padding:16px 32px}
 .btn>span.lit{color:#0c1c1e;text-shadow:0 1px 0 rgba(170,230,220,.45)}
 .console>.cell{color:#e6d8b8;text-shadow:0 1px 0 rgba(0,0,0,.7);padding:0 40px}
-.console h3{font:400 24px "Tenor Sans",serif;color:#efe2c2;letter-spacing:.05em}
+.console h3{font:400 25px Papyrus,"Metamorphous",serif;color:#efe2c2;letter-spacing:.05em}
 .console b{font:400 22px "Tenor Sans",serif}
 .console .cell>span{font:400 18px "Tenor Sans",serif;letter-spacing:.06em}
 .ai{color:#3a2a18}
