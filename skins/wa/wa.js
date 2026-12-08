@@ -210,6 +210,46 @@
     return c;
   }
 
+  // 4b. BLACK URUSHI WITH GOLD MAKI-E (buttons, each its own size). Deep
+  //     glossy black lacquer on a rounded wooden tablet: a thin sprinkled-gold
+  //     line set in from the rim, a cloud of fine gold dust (nashiji) thickest
+  //     in the end corners and fading toward the middle, never under the text,
+  //     and a broad soft reflection of the lit shoji across the top half.
+  function makie(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1, textW: 60 }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), cw = W / sc, ch = H / sc;
+    const c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const tone = Fbm(Math.max(3, Math.round(cw / 30)), 3, 3, r), dust = Fbm(Math.max(6, Math.round(cw / 10)), Math.max(4, Math.round(ch / 10)), 3, r);
+    const m = 3, rr = 6, tw = opt.textW, inset = 5.5;
+    const black = [20, 15, 13], gold = [232, 190, 100];
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
+      const sd = sdRound(px - m, py - m, cw - 2 * m, ch - 2 * m, rr), e = -sd;
+      if (sd > 0) { const sh = 0.5 * clamp01((rr + 2 - sdRound(px - m - 1, py - m - 2, cw - 2 * m, ch - 2 * m, rr) - rr) / 3.5); d[i] = 8; d[i + 1] = 4; d[i + 2] = 2; d[i + 3] = 255 * sh; continue; }
+      const a = clamp01(e * sc + 0.5);
+      let col = black.map(q => q * (0.9 + (tone(u, v) - 0.5) * 0.2));
+      // gold: the inset line, then dust that thickens toward the end corners, kept off the text
+      const line = Math.max(0, 1 - Math.abs(e - inset) * sc / 0.9) * (0.75 + pxNoise(X, Y, seed + 3) * 0.5);
+      const clearText = Math.abs(px - cw / 2) < tw / 2 + 12 ? 0 : 1;
+      const endW = Math.max(0, (Math.abs(px - cw / 2) - tw / 2 - 12) / Math.max(1, cw / 2 - tw / 2 - 12));
+      const dens = clamp01(endW * 1.1 + (dust(u, v) - 0.5) * 0.6) * clamp01((e - inset - 1.5) / 2) * clearText;
+      const fleck = ((pxNoise(X, Y, seed + 11) + 1) / 2) > 1 - dens * 0.22 ? 0.85 : 0;
+      const gk = Math.max(line, fleck);
+      col = mix(col, gold.map(q => q * (0.85 + pxNoise(X, Y, seed + 5) * 0.15)), gk);
+      // raised edge: lit on top, dark below
+      const gx = sdRound(px - m + 0.5, py - m, cw - 2 * m, ch - 2 * m, rr) - sdRound(px - m - 0.5, py - m, cw - 2 * m, ch - 2 * m, rr);
+      const gy = sdRound(px - m, py - m + 0.5, cw - 2 * m, ch - 2 * m, rr) - sdRound(px - m, py - m - 0.5, cw - 2 * m, ch - 2 * m, rr);
+      const rim = 1 - sstep(0, 3, e);
+      col = col.map(q => q + rim * (-(gx + gy)) * 40);
+      // gloss: a broad, soft reflection of the lit paper screens across the upper half (a large soft area, no streaks)
+      const gl = sstep(0.62, 0.18, v) * sstep(0.02, 0.2, v) * (0.55 + 0.45 * (1 - u));
+      col = col.map((q, k) => q + gl * [58, 56, 50][k] + pxNoise(X, Y, seed) * 1.5);
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * a;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
   // ---------------------------------------------------------------------
   // 5. INDIGO CLOTH (hero card, its own size). Hand-dyed cotton (aizome):
   //    deep indigo, uneven where the dye took, plain weave with slubby
@@ -289,5 +329,5 @@
     return c;
   }
 
-  global.TFWa = { shoji, beam, washi, negoro, indigo, andon };
+  global.TFWa = { shoji, beam, washi, negoro, makie, indigo, andon };
 })(window);
