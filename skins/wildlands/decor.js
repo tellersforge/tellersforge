@@ -8,7 +8,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { casings: { L: 46, T: 30 }, dogtag: { L: 58, T: 30 }, matches: { L: 40, T: 18 }, jerky: { L: 54, T: 16 }, plug: { L: 56, T: 18 },
+  const ITEMS = { casings: { L: 28, T: 28 }, dogtag: { L: 58, T: 30 }, matches: { L: 40, T: 18 }, jerky: { L: 54, T: 16 }, plug: { L: 56, T: 18 },
     compass: { L: 46, T: 40 }, nut: { L: 34, T: 20 }, hook: { L: 48, T: 18 }, knife: { L: 86, T: 14 }, pliers: { L: 76, T: 26 } };
   // Danny: decor reads better larger than first drawn (Tavern Table: about 1.5x)
   const SIZE = 1.5; for (const k in ITEMS) { ITEMS[k].L *= SIZE; ITEMS[k].T *= SIZE; }
@@ -23,9 +23,10 @@
     g.lineCap = 'round'; g.lineJoin = 'round';
     if (kind === 'casings') {
       // one to three spent rifle cases lying on their sides, each its own wear and angle
-      const n = 1 + Math.floor(r() * 3);
+      const n = 1;   // one case per spot; the repeats scatter them over the cards
       for (let q = 0; q < n; q++) {
-        g.save(); g.translate((r() - 0.5) * 10, (q - (n - 1) / 2) * 9 + (r() - 0.5) * 2); g.rotate((r() - 0.5) * 0.5);
+        // each case points its own way (Danny): any angle, set apart so they don't cross
+        const pa = q * 2.1 + r() * 0.6, pr = n > 1 ? 7 : 0; g.save(); g.translate(Math.cos(pa) * pr, Math.sin(pa) * pr * 0.8); g.rotate(r() * Math.PI * 2);
         casing(g, 22 + r() * 4, r, sc);
         g.restore();
       }
