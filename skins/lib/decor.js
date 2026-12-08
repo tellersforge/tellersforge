@@ -36,7 +36,7 @@
       mark(0, 0, cw, edge, 0); mark(0, ch - edge, cw, ch, 0); mark(0, 0, edge, ch, 0); mark(cw - edge, 0, cw, ch, 0);
       const tw = document.createTreeWalker(f, NodeFilter.SHOW_TEXT); let n;
       while ((n = tw.nextNode())) { if (!n.nodeValue.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const rc of rg.getClientRects()) mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); }
-      f.querySelectorAll('button,canvas,img,svg,input,select,textarea,.display,.led,.rule,.turn,.btn,.lifted,.hero,.qr' + (opt.block ? ',' + opt.block : '')).forEach(el => { const rc = el.getBoundingClientRect(); mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); });
+      f.querySelectorAll('button,canvas:not(.stain):not(.tf-decor),img,svg,input,select,textarea,.display,.led,.rule,.turn,.btn,.lifted,.hero,.qr' + (opt.block ? ',' + opt.block : '')).forEach(el => { const rc = el.getBoundingClientRect(); mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); });
       const free = (x0, y0, x1, y1) => { for (let y = Math.floor(y0 / G); y <= Math.floor(y1 / G); y++) for (let x = Math.floor(x0 / G); x <= Math.floor(x1 / G); x++) { if (x < 0 || y < 0 || x >= nx || y >= ny || occ[y * nx + x]) return false; } return true; };
       pages.push({ f, cw, ch, mark, free, placed: [], cap: Math.max(1, Math.floor(cw * ch / (opt.areaPer || 110000))) });
     });
