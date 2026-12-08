@@ -57,15 +57,22 @@
       g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-48, -0.7); g.quadraticCurveTo(0, -3.1, 36, -1.7); g.stroke();
       g.strokeStyle = 'rgba(120,96,70,0.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-50, 0); g.lineTo(-47, -0.1); g.stroke();   // stained mouthpiece
     } else if (kind === 'snuff') {
-      // a tortoiseshell snuff box with a silver rim: warm amber mottled with dark brown, a soft polish highlight
-      const W = 16, H = 11;
-      sh(); g.fillStyle = lin(-H, H, '#e4e2dc', '#a8a6a0', '#5c5a56'); g.beginPath(); g.ellipse(0, 0, W + 1.2, H + 1.2, 0, 0, 7); g.fill(); nosh();
-      g.save(); g.beginPath(); g.ellipse(0, 0, W, H, 0, 0, 7); g.clip();
-      g.fillStyle = '#9a5a1e'; g.fillRect(-W, -H, 2 * W, 2 * H);
-      for (let k = 0; k < 26; k++) { const x = (r() - 0.5) * 2 * W, y = (r() - 0.5) * 2 * H, a = r() * 3, s = 1.5 + r() * 4; g.fillStyle = r() < 0.55 ? `rgba(${40 + r() * 20 | 0},${18 + r() * 10 | 0},6,${0.5 + r() * 0.4})` : `rgba(${214 + r() * 30 | 0},${140 + r() * 40 | 0},50,${0.35 + r() * 0.3})`; g.beginPath(); g.ellipse(x, y, s, s * (0.4 + r() * 0.5), a, 0, 7); g.fill(); }
-      const hl = g.createRadialGradient(-W * 0.35, -H * 0.45, 0, -W * 0.35, -H * 0.45, W * 0.8); hl.addColorStop(0, 'rgba(255,240,210,0.45)'); hl.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = hl; g.fillRect(-W, -H, 2 * W, 2 * H);
+      // a snuff box, seen from above: an oblong box with rounded corners in a polished silver mount, the lid panel
+      // of tortoiseshell (deep translucent amber with soft dark-brown flames and streaks, not spots), the hinge
+      // along the back edge and a small thumb-lift at the front, a glassy highlight across the lid
+      const W = 16, H = 10.5;
+      sh(); g.fillStyle = lin(-H, H, '#f2f2ee', '#b4b2ac', '#66645e'); g.beginPath(); g.roundRect(-W - 1.6, -H - 1.6, 2 * W + 3.2, 2 * H + 3.2, 4.5); g.fill(); nosh();
+      g.save(); g.beginPath(); g.roundRect(-W, -H, 2 * W, 2 * H, 3); g.clip();
+      g.fillStyle = '#b06a22'; g.fillRect(-W, -H, 2 * W, 2 * H);
+      g.filter = `blur(${0.9 * sc}px)`;
+      for (let k = 0; k < 14; k++) { const x = (r() - 0.5) * 2.2 * W, y = (r() - 0.5) * 2.2 * H, a = 0.5 + (r() - 0.5) * 0.6, L = 4 + r() * 9, T = 1 + r() * 2.4; g.fillStyle = `rgba(${48 + r() * 24 | 0},${20 + r() * 12 | 0},6,${0.6 + r() * 0.35})`; g.beginPath(); g.ellipse(x, y, L, T, a, 0, 7); g.fill(); }
+      for (let k = 0; k < 6; k++) { const x = (r() - 0.5) * 2 * W, y = (r() - 0.5) * 2 * H; g.fillStyle = `rgba(236,${170 + r() * 30 | 0},70,0.45)`; g.beginPath(); g.ellipse(x, y, 2 + r() * 3, 0.8 + r(), 0.5, 0, 7); g.fill(); }
+      g.filter = 'none';
+      const hl = g.createLinearGradient(-W, -H, W, H); hl.addColorStop(0, 'rgba(255,240,215,0)'); hl.addColorStop(0.28, 'rgba(255,240,215,0.38)'); hl.addColorStop(0.36, 'rgba(255,240,215,0)'); g.fillStyle = hl; g.fillRect(-W, -H, 2 * W, 2 * H);
       g.restore();
-      g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 0.5; g.beginPath(); g.ellipse(0, 0, W + 0.7, H + 0.7, 0, 3.3, 4.9); g.stroke();
+      g.strokeStyle = 'rgba(60,58,54,0.7)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-W + 2, -H - 0.8); g.lineTo(W - 2, -H - 0.8); g.stroke();       // the hinge seam along the back
+      g.fillStyle = lin(H, H + 3, '#f4f4f0', '#b8b6b0', '#6a6862'); g.beginPath(); g.ellipse(0, H + 1.4, 3.2, 1.3, 0, 0, 7); g.fill();                  // thumb-lift
+      g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 0.5; g.beginPath(); g.roundRect(-W - 1.1, -H - 1.1, 2 * W + 2.2, 2 * H + 2.2, 4); g.stroke();
     } else if (kind === 'specs') {
       // round steel spectacles, temples folded behind the rims: thin grey wire, clear lenses showing as a faint tint and a glint
       sh(); g.strokeStyle = '#5a5a5c'; g.lineWidth = 1; for (const x of [-12, 12]) { g.beginPath(); g.arc(x, 0, 9, 0, 7); g.stroke(); }
