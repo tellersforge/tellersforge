@@ -73,7 +73,7 @@ input.find{font:17px "Crimson Pro",serif;color:var(--ink);background:transparent
 input.find:focus{outline:none;border-bottom-color:var(--red)}
 
 /* hero card: a green phosphor screen in a heavy brass bezel; its keys sit beside it */
-.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:60px repeat(7,48px) 22px;column-gap:14px;align-items:center}
+.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(60px,auto) repeat(7,minmax(48px,auto)) 22px;column-gap:14px;align-items:center}
 .display{grid-column:1;grid-row:1/-1;align-self:stretch;
   background:var(--tx-scr,none) 0 0/100% 100% no-repeat;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
 .console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 30px;color:#8dff9e;text-shadow:0 0 6px rgba(90,255,120,.55)}
@@ -255,7 +255,7 @@ let busy=false, seed=1207;
 async function paint(s){
   if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
   const t0=performance.now(), dpr=window.devicePixelRatio||1;
-  drawQR(s); dressAll(s); await Promise.all(pending.splice(0)); await wait();
+  drawQR(s); TFTex.fitText(); dressAll(s); await Promise.all(pending.splice(0)); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-stone',`url(${url(C.ironBand(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));

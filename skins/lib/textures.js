@@ -532,5 +532,31 @@
     g.putImageData(im, 0, 0); return c;
   }
 
-  global.TFTex = { stain, sheenOn, SHEEN, brushedField, mulberry32, Grid, Fbm, Cells, parchmentSheet, grain, tornEdge, oakTable, leather, brass };
+
+  // Danny's rule: text never runs outside its frame or into its neighbour. fitText() first shrinks a row's text (down
+  // to 70%), and if it still has no room lets the row wrap (the value drops below its label, a long heading breaks onto
+  // a second line); the rows grow to fit. Run it before painting, since a taller row makes a taller card.
+  function fitText(sel) {
+    if (!document.getElementById('tf-fit-css')) { const st = document.createElement('style'); st.id = 'tf-fit-css';
+      st.textContent = '.tf-wrap{flex-wrap:wrap!important;gap:2px 14px}.tf-wrap.hd{padding-top:20px!important}.tf-wrap>*{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}.tf-wrap>:last-child:not(:only-child){margin-left:auto;text-align:right}'; document.head.appendChild(st); }
+    const fits = cell => { if (cell.scrollWidth > cell.clientWidth + 0.5) return false; const kids = [...cell.children];
+      const cs = getComputedStyle(cell), cr = cell.getBoundingClientRect(), L = cr.left + parseFloat(cs.paddingLeft), R = cr.right - parseFloat(cs.paddingRight);
+      for (let i = 0; i < kids.length; i++) { const k = kids[i], r = k.getBoundingClientRect(); if (k.scrollWidth > k.clientWidth + 0.5 || r.left < L - 0.5 || r.right > R + 0.5) return false;
+        if (i && r.left < kids[i - 1].getBoundingClientRect().right + 8) return false; }
+      return true; };
+    // every row of one card keeps the same size; the heading is sized on its own
+    const groups = new Map();
+    document.querySelectorAll(sel || '.console > .cell').forEach(cell => { cell.classList.remove('tf-wrap'); [...cell.children].forEach(k => { k.style.fontSize = ''; });
+      const key = cell.classList.contains('hd') ? cell : cell.parentNode; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(cell); });
+    groups.forEach(cells => {
+      const kids = cells.flatMap(c => [...c.children]), base = kids.map(k => parseFloat(getComputedStyle(k).fontSize));
+      const set = f => kids.forEach((k, i) => { k.style.fontSize = (base[i] * f).toFixed(1) + 'px'; });
+      let f = 1; while (f > 0.7 && !cells.every(fits)) { f = Math.max(0.7, f - 0.05); set(f); }
+      cells.forEach(c => { if (!fits(c)) c.classList.add('tf-wrap'); });
+      // a single word still too wide for its line (it never breaks inside a word): shrink that row further
+      cells.forEach(c => { if (!c.classList.contains('tf-wrap')) return; const ks = [...c.children];
+        for (let g = f; g > 0.45 && ks.some(k => k.scrollWidth > k.clientWidth + 0.5 || k.getBoundingClientRect().right > c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight) + 0.5); ) { g -= 0.05; ks.forEach(k => { k.style.fontSize = (base[kids.indexOf(k)] * g).toFixed(1) + 'px'; }); } });
+    });
+  }
+  global.TFTex = { fitText, stain, sheenOn, SHEEN, brushedField, mulberry32, Grid, Fbm, Cells, parchmentSheet, grain, tornEdge, oakTable, leather, brass };
 })(window);
