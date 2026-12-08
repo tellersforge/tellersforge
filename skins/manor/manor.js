@@ -48,6 +48,17 @@
     const cw = W / sc, ch = H / sc, ST = 26;                                   // stile / rail width
     const grain = Fbm(Math.max(20, Math.round(cw / 4)), Math.max(3, Math.round(ch / 300)), 3, r), fleck = Fbm(Math.max(20, Math.round(cw / 6)), Math.max(30, Math.round(ch / 14)), 2, r), tone = Fbm(Math.max(4, Math.round(cw / 150)), Math.max(4, Math.round(ch / 150)), 4, r);
     const grainH = Fbm(Math.max(3, Math.round(cw / 300)), Math.max(20, Math.round(ch / 4)), 3, r);
+    // Oak grain, read along each member: close dark lines of earlywood pores, each line its own spacing and
+    // strength, drifting slowly (they never cross), with the pores showing as short dark dashes on the lines.
+    const gWarp = Fbm(Math.max(3, Math.round(cw / 220)), Math.max(3, Math.round(ch / 220)), 4, r), gStr = Fbm(Math.max(6, Math.round(cw / 30)), Math.max(6, Math.round(ch / 30)), 3, r);
+    const oakGrain = (across, along, X, Y) => {
+      const t = across / 4.6 + (gWarp(across / cw * 0.15, along / ch) - 0.5) * 9, n = Math.floor(t), f = t - n;
+      const w = 0.16 + (pxNoise(n, 7, seed) + 0.5) * 0.14, ctr = 0.5 + pxNoise(n, 3, seed) * 0.3;
+      const line = 1 - sstep(w * 0.4, w, Math.abs(f - ctr));                  // soft 1-2 px line
+      const strength = 0.35 + (pxNoise(n, 11, seed) + 0.5) * 0.45 + (gStr(across / cw, along / ch) - 0.5) * 0.4;
+      const pore = pxNoise(n, Math.floor(along / 2.5), seed + 5) > 0.1 ? 1 : 0.55;
+      return 1 - clamp01(line * strength * pore) * 0.75 + pxNoise(X, Y, seed + 9) * 0.06;   // 1 = plain wood, lower = grain line
+    };
     // Joinery is made to a pattern: every panel the same size and every fold the same pitch (a fold is never
     // stretched or squeezed to fit). The run of panels is centred on the wall; whatever is left over at
     // the ends is taken up by a wider end stile, and at the bottom by a plain base rail, as a joiner would.
@@ -84,8 +95,8 @@
       const X0 = Math.max(0, X - 1), X1 = Math.min(W - 1, X + 1), Y0 = Math.max(0, Y - 1), Y1 = Math.min(H - 1, Y + 1);
       const sx = (hgt[Y * W + X1] - hgt[Y * W + X0]) * sc * 0.5, sy = (hgt[Y1 * W + X] - hgt[Y0 * W + X]) * sc * 0.5;
       const lit = clamp01(0.55 - (sx * 0.7 + sy * 0.7) * 0.9);
-      const gr = kind[k] === 2 ? grainH(u, v) : grain(u, v);
-      let col = oakColour(gr, fleck(u, v), tone(u, v), X, Y, seed);
+      const gl = kind[k] === 2 ? oakGrain(py, px, X, Y) : oakGrain(px, py, X, Y);
+      let col = oakColour((kind[k] === 2 ? grainH(u, v) : grain(u, v)) * 0.5 + 0.25, fleck(u, v), tone(u, v), X, Y, seed).map(q => q * (0.72 + 0.28 * gl));
       col = col.map(q => q * (0.4 + lit * 1.25) * (kind[k] === 0 ? 0.95 : 1));
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
