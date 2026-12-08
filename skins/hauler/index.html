@@ -195,6 +195,8 @@ input.find:focus{outline:2px solid var(--amber)}
 
 <script src="../lib/textures.js"></script>
 <script src="hauler.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, X = window.TFHaul;
@@ -270,6 +272,8 @@ async function paint(s){
       g.font=`600 ${Math.round(17*dpr)}px "Chakra Petch",sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#1e2a31'; g.fillText(label,kx+kw/2,ky+kh/2); };
     const kw=c.width*0.4, kh=c.height*0.36, ky=(c.height-kh)/2;
     key(c.width*0.06,ky,kw,kh,false,'OFF'); key(c.width*0.54,ky,kw,kh,true,'LIT'); }
+  // crew leavings on the panels (Danny: every skin gets decor that fits its setting)
+  await document.fonts.ready; TFDecor.dress([...document.querySelectorAll('.app .face')], s, TFHaulDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
