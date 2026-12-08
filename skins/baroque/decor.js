@@ -123,7 +123,7 @@
         return { c: [0, 0, 0], rp: YEL, t, h: 1.2 * rho + 0.9 * f + 0.5 * lip - 0.4 * crev + 0.3 * over + 1.5, sp: 0.12, sx: 9 };
       };
       const hip = (x, y) => { const d = Math.hypot((x - BASE - 1) / 2.6, y / 2.3); return d < 1 ? { c: [0, 0, 0], rp: GRN, t: 0.5, h: 1.6 * Math.sqrt(1 - d * d) + 2, sp: 0.2, sx: 12 } : null; };
-      const petals = [body, face, hip];
+      const petals = [hip, body, face];
       const sepal = (x, y) => { for (const sg of [-1, 1]) { const dx = x - 1, dy = y - sg * (1.6 + dx * 0.3 + dx * dx * 0.06); const u = (dx + 2.5) / 9, v = dy / (2.4 * Math.sqrt(Math.max(0, u)) * Math.max(0, 1 - u) + 1e-3); if (u > 0 && u < 1 && Math.abs(v) < 1) return { c: [0, 0, 0], rp: GRN, t: 0.45, h: 0.6 * (1 - v * v) + 4, sp: 0.1 }; } return null; };
       const stemPts = []; for (let k = 0; k <= 24; k++) { const t = k / 24; stemPts.push([1 + t * 60, 0.6 + Math.sin(t * 2.4) * 2.6]); }
       const stem = (x, y) => {
@@ -142,7 +142,7 @@
         const vein = Math.exp(-Math.pow(Math.abs(b) / 0.35, 2)), lat = Math.exp(-Math.pow(((a * len - Math.abs(b) * 0.8) % 3.2) - 1.6, 2) * 3) * 0.3;
         return { c: [0, 0, 0], rp: GRN, t: 0.42 + 0.1 * vn(x * 0.5 + off, y * 0.5) + 0.28 * vein + 0.12 * lat, h: 1 * (1 - u * u) + 0.4 * vein - 0.2 * lat, sp: 0.2, sx: 12 };
       };
-      const shapes = [leaf(26, 1.5, -1.05, 15, 5), leaf(44, 3, 0.95, 13, 4.4), stem, ...petals, sepal];
+      const shapes = [leaf(26, 1.5, -1.05, 15, 5), leaf(44, 3, 0.95, 13, 4.4), stem, sepal, ...petals];
       lay(g, -24, -17, 66, 20, shapes);
     } else if (kind === 'cards') {
       // two playing cards, one over the other: the seven of hearts under the ace of spades (pips only, no letters or
