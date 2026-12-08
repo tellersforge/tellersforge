@@ -86,7 +86,7 @@
   //    (cellular noise), sparse, never under the lettering (opt.textW).
   function seaBrass(W, H, seed, opt) {
     opt = Object.assign({ scale: 1, green: '#3f9a7e', pale: '#7cc4a6', textW: null }, opt || {});
-    const sc = opt.scale, r = mulberry32(seed), c = T.brass(W, H, seed, { stroke: Math.max(1, Math.round(6 * sc)), strength: 0.1, hi: '#e4c46e', lo: '#7d5e22', tarnishAmt: 0.25 });
+    const sc = opt.scale, r = mulberry32(seed), c = T.brass(W, H, seed, { stroke: Math.max(1, Math.round(14 * sc)), strength: 0.22, tarnishAmt: 0.25 }); // the Tavern Table brass (Danny: every flat brass surface)
     const g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data, cw = W / sc, ch = H / sc;
     const bloom = Cells(Math.max(4, Math.round(cw / 9)), Math.max(2, Math.round(ch / 9)), 1, r), patch = Fbm(5, 3, 4, r);
     const Gn = hex(opt.green), Pl = hex(opt.pale);

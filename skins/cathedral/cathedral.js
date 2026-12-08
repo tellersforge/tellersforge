@@ -176,14 +176,16 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
     const cw = W / sc, ch = H / sc, st = opt.strip, scale = Fbm(Math.max(4, Math.round(cw / 30)), Math.max(2, Math.round(ch / 30)), 4, r), rust = Fbm(Math.max(4, Math.round(cw / 14)), Math.max(2, Math.round(ch / 14)), 3, r);
     const pitc = Cells(Math.max(8, Math.round(cw / 7)), Math.max(3, Math.round(ch / 7)), 1, r), wear = Fbm(Math.max(4, Math.round(cw / 90)), 2, 3, r);
     const rivGap = 64 + r() * 20, rivOff = r() * rivGap;
+    const bt = T.brass(W, H, seed + 21, { stroke: Math.round(14 * sc), strength: 0.22, tarnishAmt: 0.4 }).getContext('2d').getImageData(0, 0, W, H).data;
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
       let col;
       const inStrip = py < st || py > ch - st;
       if (inStrip) {
         const sy = py < st ? py / st : (ch - py) / st, lit = py < st ? 1 - sy : sy;
-        const t = clamp01(0.45 + 0.4 * Math.sin(Math.PI * sy) * (py < st ? 1 : 0.7) + (wear(u, v) - 0.5) * 0.3 + pxNoise(X, 0, seed + 5) * 0.08);
-        col = mix([96, 70, 26], [232, 196, 110], t);
+        // the Tavern Table brass grain, shaded by the strip's rounded profile
+        const sh = 0.62 + 0.5 * Math.sin(Math.PI * sy) * (py < st ? 1 : 0.75) + (wear(u, v) - 0.5) * 0.2;
+        col = [bt[i] * sh, bt[i + 1] * sh, bt[i + 2] * sh].map(q => Math.min(255, q));
         if (sy < 0.12) col = col.map(q => q * (py < st ? 1.2 : 0.5));
         // domed rivets along the strip
         const rx = ((px - rivOff) % rivGap + rivGap) % rivGap - rivGap / 2, ry = py < st ? py - st / 2 : py - (ch - st / 2), rr = Math.hypot(rx, ry);
@@ -260,14 +262,18 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
     const bw = fw + 6;
     bar(-3, 4, bw, ch - 8, 0); bar(cw - bw + 3, 4, bw, ch - 8, 1); bar(4, -3, cw - 8, bw, 2); bar(4, ch - bw + 3, cw - 8, bw, 3);
     // cast brass corner caps, lit from the top left, with a rivet; no outline
+    const capTex = T.brass(Math.round(40 * sc), Math.round(40 * sc), seed + 77, { stroke: Math.round(14 * sc), strength: 0.22, tarnishAmt: 0.45 }), capPat = g.createPattern(capTex, 'repeat');
+    capPat.setTransform(new DOMMatrix([1 / sc, 0, 0, 1 / sc, 0, 0]));
     g.save(); g.scale(sc, sc);
     for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
       g.save(); g.translate(fx ? cw : 0, fy ? ch : 0); g.scale(fx ? -1 : 1, fy ? -1 : 1);
       const path = () => { g.beginPath(); g.moveTo(10, 0); g.lineTo(32, 0); g.lineTo(32, 6); g.lineTo(6, 32); g.lineTo(0, 32); g.lineTo(0, 10); g.closePath(); };
       g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 2.5 * sc; g.shadowOffsetX = (fx ? -1.2 : 1.2) * sc; g.shadowOffsetY = (fy ? -1.8 : 1.8) * sc;
+      // the Tavern Table brass grain, then light from the top left laid over it
+      path(); g.fillStyle = capPat; g.fill(); g.shadowColor = 'transparent';
       const gr = g.createLinearGradient(fx ? 32 : 0, fy ? 32 : 0, fx ? 0 : 32, fy ? 0 : 32);
-      gr.addColorStop(0, '#f2d38a'); gr.addColorStop(0.5, '#b88a36'); gr.addColorStop(1, '#6a4c18');
-      path(); g.fillStyle = gr; g.fill(); g.shadowColor = 'transparent';
+      gr.addColorStop(0, 'rgba(255,244,210,.28)'); gr.addColorStop(0.45, 'rgba(255,244,210,0)'); gr.addColorStop(0.55, 'rgba(40,24,0,0)'); gr.addColorStop(1, 'rgba(40,24,0,.45)');
+      path(); g.fillStyle = gr; g.fill();
       const rg = g.createRadialGradient(10.5, 10.5, 0.3, 12, 12, 3.4); rg.addColorStop(0, '#fff0c0'); rg.addColorStop(1, '#6a4c18');
       g.beginPath(); g.arc(12, 12, 3.2, 0, 7); g.fillStyle = rg; g.fill();
       g.restore();
@@ -288,7 +294,7 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
     opt = Object.assign({ scale: 1, textW: 0 }, opt || {});
     const sc = opt.scale, c = canvas(W, H), g = c.getContext('2d');
     const cw = W / sc, ch = H / sc;
-    g.drawImage(T.brass(W, H, seed, { hi: '#e8c46a', lo: '#6e5018', tarnish: '#3a3218', tarnishAmt: 0.45, stroke: Math.round(10 * sc), strength: 0.2 }), 0, 0);
+    g.drawImage(T.brass(W, H, seed, { tarnishAmt: 0.45, stroke: Math.round(14 * sc), strength: 0.22 }), 0, 0);
     const im = g.getImageData(0, 0, W, H), d = im.data;
     // Danny: no cartoon outlines. The plate's edge shows only by its bevel (lit from the
     // top left, from the slope of a height ramp) and a soft shadow it casts, never a line.
@@ -324,7 +330,7 @@ const GLASS = [[22, 40, 128], [30, 54, 150], [18, 34, 110], [140, 18, 22], [160,
     opt = Object.assign({ scale: 1, bz: 12 }, opt || {});
     const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d');
     const cw = W / sc, ch = H / sc, bz = opt.bz;
-    g.drawImage(T.brass(W, H, seed + 3, { hi: '#e0bb62', lo: '#5e4414', tarnish: '#33301a', tarnishAmt: 0.5, stroke: Math.round(10 * sc), strength: 0.2 }), 0, 0);
+    g.drawImage(T.brass(W, H, seed + 3, { tarnishAmt: 0.5, stroke: Math.round(14 * sc), strength: 0.22 }), 0, 0);
     const im = g.getImageData(0, 0, W, H), d = im.data, cloud = Fbm(3, 3, 3, r);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const i = (Y * W + X) * 4, px = (X + 0.5) / sc, py = (Y + 0.5) / sc, u = px / cw, v = py / ch;
