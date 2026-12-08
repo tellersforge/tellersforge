@@ -8,9 +8,9 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 84, T: 16 }, knife: { L: 50, T: 10 } };
+  const ITEMS = { pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 134, T: 40 }, knife: { L: 50, T: 10 } };
   // Danny: decor reads better larger
-  const SIZE = { pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.5, knife: 1.5 };
+  const SIZE = { pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.6, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
   function paint(g, kind, r) {
@@ -24,6 +24,7 @@
     // m = [light, field, sheen, dark, shadow rgb]
     const GOLD = ['#e2b85a', '#d4a646', '#e8c878', '#b4862c', '110,70,15'], SILVER = ['#dcdcd6', '#bcbcb4', '#ecece6', '#8e8e86', '70,70,66'], COPPER = ['#c8865a', '#a8683e', '#d49a70', '#7a4628', '70,34,14'];
     const coin = (x, y, R, m) => {
+      const spin = r() * 6.283;   // each coin lies at its own turn (Danny): the bust and legend rotate, the light stays top-left
       // a coin is flat: an even gold field with one broad soft sheen across it (no centre hot spot, which reads as a ball),
       // a thin edge, and a raised rim lit on its upper-left and shaded on its lower-right
       sh(); g.fillStyle = m[1]; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); nosh();
@@ -34,11 +35,11 @@
       g.strokeStyle = 'rgba(255,250,225,0.5)'; g.beginPath(); g.arc(x, y, R - 1.6, -0.4, 2.8); g.stroke();
       
       // the bust: head and shoulders facing right, raised: lit upper-left rim, shaded lower-right
-      const bust = () => { g.beginPath(); g.ellipse(x + 0.3, y - 1.3, 2.1, 2.5, 0, 0, 7); g.moveTo(x - 3, y + 3.6); g.quadraticCurveTo(x, y + 0.4, x + 3, y + 3.6); g.closePath(); };
+      const bust = () => { g.save(); g.translate(x, y); g.rotate(spin); g.beginPath(); g.ellipse(0.3, -1.3, 2.1, 2.5, 0, 0, 7); g.moveTo(-3, 3.6); g.quadraticCurveTo(0, 0.4, 3, 3.6); g.closePath(); g.restore(); };
       g.fillStyle = 'rgba(255,250,225,0.28)'; g.save(); g.translate(-0.3, -0.3); bust(); g.fill(); g.restore();
       g.fillStyle = `rgba(${m[4]},0.3)`; g.save(); g.translate(0.3, 0.3); bust(); g.fill(); g.restore();
       g.fillStyle = m[1]; bust(); g.fill();
-      g.fillStyle = `rgba(${m[4]},0.35)`; for (let a = -2.6; a < 2.7; a += 0.28) if (Math.abs(a) > 0.35) { g.beginPath(); g.arc(x + Math.cos(a - 1.57) * (R - 2), y + Math.sin(a - 1.57) * (R - 2), 0.35, 0, 7); g.fill(); }   // worn legend round the edge
+      g.fillStyle = `rgba(${m[4]},0.35)`; for (let a = -2.6; a < 2.7; a += 0.28) if (Math.abs(a) > 0.35) { g.beginPath(); g.arc(x + Math.cos(a - 1.57 + spin) * (R - 2), y + Math.sin(a - 1.57 + spin) * (R - 2), 0.35, 0, 7); g.fill(); }   // worn legend round the edge
     };
     g.lineCap = 'round'; g.lineJoin = 'round';
     if (kind === 'penny') {
@@ -105,11 +106,59 @@
       g.strokeStyle = 'rgba(200,150,90,0.6)'; g.lineWidth = 0.5; g.beginPath(); g.arc(0, 0, 8.8, 0, 7); g.stroke();
       g.fillStyle = 'rgba(255,240,220,0.35)'; g.beginPath(); g.ellipse(-3.5, -3.5, 2.6, 1.1, -0.8, 0, 7); g.fill();
     } else if (kind === 'quill') {
-      // a goose quill, cut to a nib, the tip dark with ink; the vane in fine pale barbs, stripped near the barrel
-      sh(); g.strokeStyle = '#ebe3cf'; g.lineWidth = 1; g.beginPath(); g.moveTo(-42, 1); g.quadraticCurveTo(0, -1.5, 42, -2); g.stroke(); nosh();
-      g.strokeStyle = '#1e1810'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-42, 1); g.lineTo(-38, 0.8); g.stroke();
-      for (let x = -18; x < 40; x += 0.8) { const t = (x + 18) / 58, w = 7 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1)); for (const side of [-1, 1]) { if (r() < 0.05) continue; g.strokeStyle = `rgba(${226 + r() * 22 | 0},${222 + r() * 22 | 0},${210 + r() * 22 | 0},0.85)`; g.lineWidth = 0.45; g.beginPath(); const y0 = -0.4 - x * 0.02; g.moveTo(x, y0); g.lineTo(x + 2.6, y0 + side * w); g.stroke(); } }
-      g.strokeStyle = 'rgba(150,140,120,0.6)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(-18, -0.1); g.quadraticCurveTo(10, -1.4, 42, -2); g.stroke();
+      // a goose quill pen laid by its ink bottle (Danny): it must read as a feather, so a full vane on both sides of the
+      // shaft (narrow leading edge, broad trailing edge), fine barbs sweeping toward the tip, a couple of splits where
+      // the barbs have parted, soft down at the base; the bare barrel cut to a nib, wet with ink, and a dribble of ink
+      // run off the nib onto the paper. The bottle: square green glass seen from above, ink in its neck.
+      g.save(); g.translate(-14, 0);
+      // ink bottle: square clear glass (faint green), seen from above; the ink shows dark through the glass body,
+      // a thick bright rim on the lit sides, a short round neck with the ink surface in it; its cork lies beside it
+      const bx = -32, by = 2, B = 12;
+      sh(); g.fillStyle = 'rgba(196,214,196,0.55)'; g.beginPath(); g.roundRect(bx - B, by - B, 2 * B, 2 * B, 4.5); g.fill(); nosh();
+      g.fillStyle = 'rgba(18,22,34,0.82)'; g.beginPath(); g.roundRect(bx - B + 2.4, by - B + 2.4, 2 * B - 3.6, 2 * B - 3.6, 3); g.fill();
+      g.strokeStyle = 'rgba(235,248,235,0.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx - B + 1, by + B - 5); g.lineTo(bx - B + 1, by - B + 4); g.quadraticCurveTo(bx - B + 1, by - B + 1, bx - B + 4, by - B + 1); g.lineTo(bx + B - 5, by - B + 1); g.stroke();
+      g.strokeStyle = 'rgba(40,60,46,0.7)'; g.beginPath(); g.moveTo(bx + B - 0.6, by - B + 5); g.lineTo(bx + B - 0.6, by + B - 4); g.quadraticCurveTo(bx + B - 0.6, by + B - 0.6, bx + B - 4, by + B - 0.6); g.lineTo(bx - B + 5, by + B - 0.6); g.stroke();
+      g.fillStyle = 'rgba(210,228,212,0.9)'; g.beginPath(); g.arc(bx, by, 5.4, 0, 7); g.fill();
+      g.fillStyle = '#0b0b14'; g.beginPath(); g.arc(bx, by, 3.9, 0, 7); g.fill();
+      g.fillStyle = 'rgba(200,210,240,0.5)'; g.beginPath(); g.ellipse(bx - 1.3, by - 1.4, 1.2, 0.55, -0.7, 0, 7); g.fill();
+      sh(); g.fillStyle = lin(-3, 3, '#c8a274', '#a47c4c', '#6e4e2c'); g.beginPath(); g.ellipse(bx - 4, by + B + 7, 4.2, 3, 0.4, 0, 7); g.fill(); nosh();
+      g.fillStyle = 'rgba(16,16,30,0.6)'; g.beginPath(); g.ellipse(bx - 5, by + B + 6.4, 2.4, 1.6, 0.4, 0, 7); g.fill();
+      // the dribble of ink: a blot on the paper right under the nib, a lighter glossy rim, a few flecks thrown off
+      const nx = -16, ny = 2.2;
+      g.fillStyle = 'rgba(14,14,30,0.9)'; g.beginPath(); g.ellipse(nx - 1.5, ny + 1.2, 3.6, 2.8, 0.25, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(nx + 1.4, ny + 0.4, 1.6, 1.2, 0, 0, 7); g.fill();
+      for (const [dx, dy, rr] of [[-6.4, 3.4, 0.8], [-5, -2.6, 0.55], [1.5, 4.4, 0.5], [-8.2, 0.4, 0.4]]) { g.beginPath(); g.arc(nx + dx, ny + dy, rr, 0, 7); g.fill(); }
+      g.strokeStyle = 'rgba(150,160,210,0.45)'; g.lineWidth = 0.5; g.beginPath(); g.ellipse(nx - 1.5, ny + 1.2, 3.1, 2.3, 0.25, 3.5, 4.9); g.stroke();
+      // the feather
+      const X0 = -14, X1 = 84, sh0 = x => -0.045 * (x - X0) - 0.0003 * (x - X0) * (x - X0);     // shaft curves gently up toward the tip
+      const prof = x => { const t = (x - 4) / (X1 - 4); return t < 0 ? 0 : t > 1 ? 0 : Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.7) / 2), 0.7) * Math.sqrt(1 - Math.pow(Math.max(0, t - 0.55) / 0.45, 2)); };
+      const split = [18 + r() * 20, 46 + r() * 22];
+      g.save(); sh();
+      g.fillStyle = '#f2eee4'; g.beginPath(); g.moveTo(4, sh0(4));
+      for (let x = 4; x <= X1; x += 1) g.lineTo(x + 3 * prof(x), sh0(x) - 6 * prof(x));
+      for (let x = X1; x >= 4; x -= 1) g.lineTo(x + 5 * prof(x), sh0(x) + 12 * prof(x));
+      g.closePath(); g.fill(); g.restore(); nosh();
+      // barbs: fine lines from the shaft out and toward the tip, slightly darker grey-white, parting at the splits
+      for (let x = 4; x < X1; x += 0.7) {
+        const p0 = prof(x); if (p0 <= 0) continue;
+        for (const side of [-1, 1]) {
+          const W = side < 0 ? 6 * p0 : 12 * p0, gap = split.some(q => Math.abs(x - q) < 0.9) && (side > 0) === (x > 40);
+          if (gap) continue;
+          const c = 180 + r() * 50 | 0; g.strokeStyle = `rgba(${c - 8},${c - 10},${c - 18},0.8)`; g.lineWidth = 0.4;
+          g.beginPath(); g.moveTo(x, sh0(x)); g.quadraticCurveTo(x + W * 0.25, sh0(x) + side * W * 0.6, x + W * (side < 0 ? 0.5 : 0.42) + (r() - 0.5) * 0.6, sh0(x) + side * W * (0.92 + r() * 0.14)); g.stroke();
+        }
+      }
+      // a soft grey wash toward the trailing edge, as goose primaries have
+      g.fillStyle = 'rgba(150,146,136,0.18)'; g.beginPath(); for (let x = 10; x <= X1 - 4; x += 2) g.lineTo(x + 5 * prof(x), sh0(x) + 12 * prof(x)); for (let x = X1 - 4; x >= 10; x -= 2) g.lineTo(x + 3 * prof(x), sh0(x) + 7 * prof(x)); g.closePath(); g.fill();
+      // down at the base of the vane
+      g.strokeStyle = 'rgba(236,232,222,0.7)'; g.lineWidth = 0.4; for (let k = 0; k < 18; k++) { const x = 3 + r() * 9, sd = r() < 0.5 ? -1 : 1; g.beginPath(); g.moveTo(x, sh0(x)); g.quadraticCurveTo(x + 2 + r() * 2, sh0(x) + sd * (2 + r() * 3), x + 1 + r() * 4, sh0(x) + sd * (4 + r() * 4)); g.stroke(); }
+      // the shaft: a bare horn-coloured barrel, then the rachis tapering to the tip
+      g.strokeStyle = '#d8ccb0'; g.lineWidth = 1.7; g.beginPath(); g.moveTo(X0, sh0(X0)); for (let x = X0; x <= 6; x += 2) g.lineTo(x, sh0(x)); g.stroke();
+      g.strokeStyle = 'rgba(255,255,245,0.7)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(X0 + 3, sh0(X0) - 0.5); g.lineTo(5, sh0(5) - 0.5); g.stroke();
+      g.strokeStyle = '#e8e0cc'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(6, sh0(6)); for (let x = 6; x <= X1 - 1; x += 2) { g.lineWidth = 0.9 * (1 - (x - 6) / (X1 - 6)) + 0.2; g.lineTo(x, sh0(x)); } g.stroke();
+      // the nib, cut and stained with ink
+      g.fillStyle = '#121220'; g.beginPath(); g.moveTo(X0 - 1, sh0(X0) + 0.2); g.lineTo(X0 + 4, sh0(X0) - 0.9); g.lineTo(X0 + 4, sh0(X0) + 0.9); g.closePath(); g.fill();
+      g.restore();
     } else if (kind === 'knife') {
       // a small penknife for cutting quills: a polished steel blade, a horn handle with brass bolsters
       sh(); g.fillStyle = lin(-3, 3, '#e4e6e8', '#a8acb0', '#62666a'); g.beginPath(); g.moveTo(-2, -2.2); g.lineTo(18, -2.2); g.quadraticCurveTo(24, -1.2, 25, 1); g.lineTo(-2, 2); g.closePath(); g.fill();
