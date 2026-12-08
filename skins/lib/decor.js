@@ -167,11 +167,11 @@
     const Lw = [-0.45, -0.6, 0.66], cr = Math.cos(-rot), sr = Math.sin(-rot), Lm = Math.hypot(...Lw);
     const L = [(Lw[0] * cr - Lw[1] * sr) / Lm, (Lw[0] * sr + Lw[1] * cr) / Lm, Lw[2] / Lm], sd = Math.hypot(L[0], L[1]), SX = -L[0] / sd, SY = -L[1] / sd;
     const top = (x, y) => { for (let i = N - 1; i >= 0; i--) if (shapes[i](x, y)) return i; return -1; };
-    const MT = { matte: 0, gold: 1, raw: 2 }, rpb = new Array(W * H), tb = new Float32Array(W * H);
+    const MT = { matte: 0, gold: 1, raw: 2 }, rpb = new Array(W * H), tb = new Float32Array(W * H), ab = new Float32Array(W * H).fill(1);
     for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
       const x = x0 + (X + 0.5) / px, y = y0 + (Y + 0.5) / px, p = Y * W + X;
       for (let i = N - 1; i >= 0; i--) { const q = shapes[i](x, y); if (!q) continue;
-        idx[p] = i; hb[p] = q.h || 0; col[p * 3] = q.c[0]; col[p * 3 + 1] = q.c[1]; col[p * 3 + 2] = q.c[2]; mt[p] = MT[q.m || 'matte']; if (q.rp) { rpb[p] = q.rp; tb[p] = q.t; } spb[p * 2] = q.sp == null ? 0.1 : q.sp; spb[p * 2 + 1] = q.sx || 10; break; }
+        idx[p] = i; hb[p] = q.h || 0; col[p * 3] = q.c[0]; col[p * 3 + 1] = q.c[1]; col[p * 3 + 2] = q.c[2]; mt[p] = MT[q.m || 'matte']; if (q.rp) { rpb[p] = q.rp; tb[p] = q.t; } if (q.a != null) ab[p] = q.a; spb[p * 2] = q.sp == null ? 0.1 : q.sp; spb[p * 2 + 1] = q.sx || 10; break; }
     }
     const oc = document.createElement('canvas'); oc.width = W; oc.height = H;
     const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data, lift = opt.lift || 1;
@@ -197,10 +197,10 @@
       // colour, so a yellow petal's shade warms to amber rather than going grey (Danny's rose painting method)
       if (rpb[p]) { const R2 = rpb[p], n2 = R2.length - 1, s3 = Math.pow(hd, spb[p * 2 + 1]) * spb[p * 2]; let t = Math.min(1, Math.max(0, tb[p] + (dif - 0.62) * 0.85 - sh * 1.1)) * n2; if (!(t >= 0)) t = n2 / 2; const k0 = Math.min(n2 - 1, Math.floor(t)), f = t - k0;
         for (let c = 0; c < 3; c++) dd[o + c] = Math.min(255, R2[k0][c] + (R2[k0 + 1][c] - R2[k0][c]) * f + 255 * s3); dd[o + 3] = 255; continue; }
-      const k2 = 1 - sh; dd[o] = Math.min(255, r0 * k2); dd[o + 1] = Math.min(255, g0 * k2); dd[o + 2] = Math.min(255, b0 * k2); dd[o + 3] = 255;
+      const k2 = 1 - sh; dd[o] = Math.min(255, r0 * k2); dd[o + 1] = Math.min(255, g0 * k2); dd[o + 2] = Math.min(255, b0 * k2); dd[o + 3] = Math.round(255 * Math.min(1, ab[p] + sh * 0.6));   // a < 1: glass, the page shows through
     }
     // soften the outline: an edge pixel (a neighbour is bare page) takes part of the page's look
-    for (let Y = 1; Y < H - 1; Y++) for (let X = 1; X < W - 1; X++) { const p = Y * W + X; if (idx[p] < 0) continue; let n = 0; if (idx[p - 1] < 0) n++; if (idx[p + 1] < 0) n++; if (idx[p - W] < 0) n++; if (idx[p + W] < 0) n++; if (n) dd[p * 4 + 3] = 255 - n * 40; }
+    for (let Y = 1; Y < H - 1; Y++) for (let X = 1; X < W - 1; X++) { const p = Y * W + X; if (idx[p] < 0) continue; let n = 0; if (idx[p - 1] < 0) n++; if (idx[p + 1] < 0) n++; if (idx[p - W] < 0) n++; if (idx[p + W] < 0) n++; if (n) dd[p * 4 + 3] = Math.max(0, dd[p * 4 + 3] - n * 40); }
     og.putImageData(im, 0, 0);
     g.drawImage(oc, x0, y0, x1 - x0, y1 - y0);
   }
