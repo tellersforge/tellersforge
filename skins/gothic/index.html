@@ -185,6 +185,8 @@ input.find:focus{outline:none;border-bottom-color:var(--red)}
 <script src="../lib/textures.js"></script>
 <script src="../imperial/imperial.js"></script>
 <script src="gothic.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
 <script>
 {
 const T = window.TFTex, X = window.TFImp, G = window.TFGoth;
@@ -258,6 +260,7 @@ async function paint(s){
     g.drawImage(G.garnet(bw2,bh2,s+64,{scale:dpr}),bx,by);
     g.font=`700 ${Math.round(19*dpr)}px "Cormorant Garamond",serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#f6ecec'; g.fillText('Accept',bx+bw2/2,by+bh2/2); }
   { const c=swc('sw-morocco'); c.getContext('2d').drawImage(X.morocco(c.width,c.height,s+65,{scale:dpr,base:'#4e1c1e',crease:'#3a1416',gold:'#b8bbc0',leather:{emboss:0.12,spotty:0.15,bigCrease:0.1,saturation:0.8,feather:1.5}}),0,0); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFGothicDecor);
   st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
 }
 document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
