@@ -204,7 +204,7 @@ async function paint(s){
   drawQR(s); dressAll(s); await Promise.all(pending.splice(0)); await wait();
   const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
   root.setProperty('--tx-stone',`url(${url(S.bronzeBand(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
-  
+  { const faces=[...document.querySelectorAll(".face")]; S.dressPages(faces.map(f=>f.classList.contains("sw-face")?null:f), s, dpr, i=>{const f=faces[i]; return S.rawhide(Math.round(f.offsetWidth*dpr),Math.round(f.offsetHeight*dpr),s*29+i*131,{scale:dpr});}, (f,c)=>blobTex(f,"--tx-plate",c)); await Promise.all(pending.splice(0)); }
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
   const desk=S.cyclopean(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); if(desk.glow) blobTex(document.body,'--tx-glow',desk.glow); await Promise.all(pending.splice(0)); await wait();
   { const c=swc('sw-desk'), g=c.getContext('2d'); g.drawImage(desk,0,0); g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,0,c.width,c.height); if(desk.glow) g.drawImage(desk.glow,0,0); }

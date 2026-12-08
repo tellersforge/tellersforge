@@ -260,5 +260,140 @@
     return c;
   }
 
-  global.TFHold = { cyclopean, bronzeBand, rawhide, bone, smoked, ember };
+
+  // ---------------------------------------------------------------------
+  // 7. PAGE DECOR. Things left on the hides after the feast, in free spots:
+  //    an ear of barley, a juniper sprig with berries, a heather twig,
+  //    hazelnuts, a raven feather, a gnawed rib (each once, random page);
+  //    knucklebones (sheep astragali, the gaming pieces) several times; a
+  //    bronze arrowhead, a bone needle and a bronze knife only about a
+  //    quarter of the time each. Never over text or buttons.
+  // ---------------------------------------------------------------------
+  const ITEMS = { barley: { L: 80, T: 24 }, juniper: { L: 58, T: 30 }, heather: { L: 56, T: 22 }, hazel: { L: 36, T: 22 }, feather: { L: 74, T: 18 }, rib: { L: 64, T: 14 }, knuckles: { L: 34, T: 20 }, arrowhead: { L: 32, T: 12 }, needle: { L: 50, T: 6 }, knife: { L: 74, T: 12 } };
+  function strew(g, kind, r) {
+    const sc = g.__sc || 1;
+    const sh = () => { g.shadowColor = 'rgba(40,22,8,0.45)'; g.shadowOffsetX = 1.4 * sc; g.shadowOffsetY = 1.8 * sc; g.shadowBlur = 2.2 * sc; };
+    const nosh = () => { g.shadowColor = 'rgba(0,0,0,0)'; };
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const L = ITEMS[kind].L;
+    const stem = (x0, x1, w, col, bend) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, 0.6); g.quadraticCurveTo((x0 + x1) / 2, bend || -1.2, x1, 0); g.stroke(); };
+    const lin = (y0, y1, c0, c1, c2) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, c0); q.addColorStop(0.55, c1); q.addColorStop(1, c2); return q; };
+    if (kind === 'barley') {
+      // an ear of barley on its straw: plump grains packed in rows along the ear, each with a very long fine awn swept forward
+      sh(); stem(-L / 2, 0, 1.4, '#c4a460');
+      for (let q = 0; q < 10; q++) for (const side of [-1, 1]) {
+        const x = 2 + q * 2.8, y = side * 1.7;
+        g.save(); g.translate(x, y); g.rotate(side * 0.35); g.fillStyle = lin(-1.6, 1.6, '#e8cf92', '#cfae68', '#9a783a'); g.beginPath(); g.ellipse(1.8, 0, 2.6, 1.5, 0, 0, 7); g.fill(); g.restore();
+      }
+      nosh();
+      for (let q = 0; q < 10; q++) for (const side of [-1, 1]) { const x = 4 + q * 2.8, y = side * 1.7; g.strokeStyle = 'rgba(206,178,112,0.8)'; g.lineWidth = 0.35; g.beginPath(); g.moveTo(x + 2, y); g.lineTo(x + 26 + r() * 8, y + side * (3 + r() * 3)); g.stroke(); }
+    } else if (kind === 'juniper') {
+      // a juniper sprig: a woody twig, short sharp needles in threes along it, and two or three blue-black berries with a pale bloom
+      sh(); stem(-L / 2, L / 2 - 4, 1.2, '#6a4a2a'); nosh();
+      for (let x = -L / 2 + 6; x < L / 2 - 4; x += 3.2) for (const a of [-0.9, 0.9, 2.6]) { const an = a + (r() - 0.5) * 0.3; g.strokeStyle = `rgb(${60 + r() * 20 | 0},${92 + r() * 20 | 0},${64 + r() * 14 | 0})`; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + Math.cos(an) * 5 + 2, Math.sin(an) * 5); g.stroke(); }
+      const nb = 2 + Math.floor(r() * 2);
+      for (let q = 0; q < nb; q++) { const bx = -6 + q * 9 + (r() - 0.5) * 3, by = (q % 2 ? 4 : -4); sh(); const bg = g.createRadialGradient(bx - 0.8, by - 0.8, 0, bx, by, 2.6); bg.addColorStop(0, '#8a9ab0'); bg.addColorStop(0.5, '#3a4660'); bg.addColorStop(1, '#1a2030'); g.fillStyle = bg; g.beginPath(); g.arc(bx, by, 2.6, 0, 7); g.fill(); nosh(); }
+    } else if (kind === 'heather') {
+      // a heather twig: wiry stem, tiny scale leaves, and a spike of small pink-purple bells crowded toward the tip
+      sh(); stem(-L / 2, L / 2, 0.9, '#5a3e2a', -2); nosh();
+      for (let x = -L / 2 + 4; x < L / 2; x += 2.2) {
+        const t = (x + L / 2) / L;
+        if (t < 0.4) { g.strokeStyle = '#5a6e3a'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x, -0.4); g.lineTo(x + 1.6, (r() < 0.5 ? -1 : 1) * 1.8); g.stroke(); continue; }
+        for (const side of [-1, 1]) { if (r() < 0.25) continue; sh(); g.fillStyle = `rgb(${150 + r() * 24 | 0},${100 + r() * 20 | 0},${136 + r() * 20 | 0})`; g.beginPath(); g.ellipse(x, side * 2.2, 1.3, 1.6, 0, 0, 7); g.fill(); nosh(); }
+      }
+    } else if (kind === 'hazel') {
+      // two or three hazelnuts: glossy brown shells with a pale rough base, one cracked open showing the kernel
+      const n = 2 + Math.floor(r() * 2);
+      for (let q = 0; q < n; q++) {
+        g.save(); g.translate((q - (n - 1) / 2) * 11, (r() - 0.5) * 5); g.rotate(r() * 6.28);
+        sh(); const hg = g.createRadialGradient(-1.5, -1.5, 0, 0, 0, 5); hg.addColorStop(0, '#b47a46'); hg.addColorStop(0.6, '#7a4a24'); hg.addColorStop(1, '#4a2a12'); g.fillStyle = hg;
+        g.beginPath(); g.moveTo(0, -5.5); g.bezierCurveTo(4.6, -4.5, 5, 3, 0, 4.6); g.bezierCurveTo(-5, 3, -4.6, -4.5, 0, -5.5); g.fill(); nosh();
+        g.fillStyle = '#c8a878'; g.beginPath(); g.ellipse(0, 3.6, 3.4, 1.4, 0, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(60,32,14,0.5)'; g.lineWidth = 0.3; for (const dx of [-1.6, 0, 1.6]) { g.beginPath(); g.moveTo(dx * 0.4, -4.8); g.quadraticCurveTo(dx, -1, dx * 0.9, 2.6); g.stroke(); }
+        if (q === 0) { g.fillStyle = '#e8d2a8'; g.beginPath(); g.moveTo(-2.6, -1); g.quadraticCurveTo(0, -3.2, 2.6, -0.6); g.quadraticCurveTo(0, 1.2, -2.6, -1); g.fill(); g.strokeStyle = '#3a2210'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(-3, -1.2); g.lineTo(-1, -0.4); g.lineTo(0.6, -1.6); g.lineTo(3, -0.8); g.stroke(); }
+        g.restore();
+      }
+    } else if (kind === 'feather') {
+      // a raven feather: dark quill and shaft, the vane in fine barbs, a blue-green sheen down one side, a few split barbs
+      sh(); g.strokeStyle = '#2a2420'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-L / 2, 0); g.quadraticCurveTo(0, -2, L / 2, -1); g.stroke(); nosh();
+      for (let x = -L / 2 + 14; x < L / 2 - 2; x += 0.9) {
+        const t = (x + L / 2 - 14) / (L - 16), w = 6.5 * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.15)), y0 = -1 - t * 0.6;
+        for (const side of [-1, 1]) { if (r() < 0.03) continue; g.strokeStyle = side < 0 ? `rgba(${30 + r() * 20 | 0},${38 + r() * 20 | 0},${48 + r() * 24 | 0},0.9)` : 'rgba(20,18,20,0.92)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + w * 0.55, y0 + side * w); g.stroke(); }
+      }
+      g.strokeStyle = 'rgba(200,190,170,0.5)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(-L / 2 + 12, -0.4); g.stroke();
+    } else if (kind === 'rib') {
+      // a gnawed rib bone: a gently curved flat bone, ivory going brown at the ends, tooth marks and a broken end
+      sh(); g.strokeStyle = '#d8c49a'; g.lineWidth = 5; g.beginPath(); g.moveTo(-L / 2 + 2, 2); g.quadraticCurveTo(0, -5, L / 2 - 2, 1); g.stroke(); nosh();
+      g.strokeStyle = 'rgba(255,248,226,0.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-L / 2 + 4, 0.6); g.quadraticCurveTo(0, -6.4, L / 2 - 4, -0.4); g.stroke();
+      g.fillStyle = 'rgba(140,96,56,0.6)'; for (const ex of [-L / 2 + 3, L / 2 - 3]) { g.beginPath(); g.arc(ex, ex < 0 ? 2 : 1, 2.6, 0, 7); g.fill(); }
+      g.strokeStyle = 'rgba(110,80,50,0.55)'; g.lineWidth = 0.4; for (let q = 0; q < 5; q++) { const x = -8 + q * 4 + r() * 2; g.beginPath(); g.moveTo(x, -3.6); g.lineTo(x + 1, -1.2); g.stroke(); }
+    } else if (kind === 'knuckles') {
+      // one to three knucklebones (sheep astragali, the gaming pieces): knobbly blocks of bone with a waist and a pit, ivory to tan
+      const n = 1 + Math.floor(r() * 3);
+      for (let q = 0; q < n; q++) {
+        g.save(); g.translate((q - (n - 1) / 2) * 11 + (r() - 0.5) * 3, (r() - 0.5) * 6); g.rotate(r() * 6.28);
+        sh(); const kg = g.createRadialGradient(-1.5, -1.5, 0, 0, 0, 6); kg.addColorStop(0, '#f2e4c2'); kg.addColorStop(0.6, '#d8c08e'); kg.addColorStop(1, '#a8885a'); g.fillStyle = kg;
+        g.beginPath(); g.moveTo(-5, -3.2); g.quadraticCurveTo(-1, -2.2, 0, -3.6); g.quadraticCurveTo(1, -2.4, 5, -3.4); g.quadraticCurveTo(6.2, 0, 5, 3.2); g.quadraticCurveTo(0, 2.2, -5, 3.4); g.quadraticCurveTo(-6.2, 0, -5, -3.2); g.fill(); nosh();
+        g.fillStyle = 'rgba(110,80,46,0.55)'; g.beginPath(); g.ellipse(-1, 0.4, 1.6, 0.9, 0.3, 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,250,232,0.5)'; g.beginPath(); g.ellipse(2.4, -1.6, 1.4, 0.7, 0, 0, 7); g.fill();
+        g.restore();
+      }
+    } else if (kind === 'arrowhead') {
+      // a cast bronze arrowhead: leaf-shaped blade with a midrib and a hollow socket, dull brown bronze with a little green
+      sh(); g.fillStyle = lin(-4, 4, '#c49a5a', '#8a6232', '#5a3e1e'); g.beginPath(); g.moveTo(14, 0); g.quadraticCurveTo(2, -5, -4, -3); g.lineTo(-4, 3); g.quadraticCurveTo(2, 5, 14, 0); g.fill();
+      g.fillRect(-14, -1.6, 11, 3.2); nosh();
+      g.strokeStyle = 'rgba(240,210,150,0.55)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-3, -0.4); g.lineTo(13, -0.2); g.stroke();
+      g.fillStyle = 'rgba(90,130,100,0.35)'; g.beginPath(); g.arc(-8, 0.6, 1.6, 0, 7); g.fill();
+      g.fillStyle = '#2a1a0c'; g.beginPath(); g.ellipse(-14, 0, 0.6, 1.3, 0, 0, 7); g.fill();
+    } else if (kind === 'needle') {
+      // a bone needle: polished, tapering to a point, a drilled eye at the thick end
+      sh(); g.fillStyle = lin(-1.6, 1.6, '#f4e6c4', '#dcc494', '#a88a5a'); g.beginPath(); g.moveTo(-L / 2, -1.5); g.lineTo(L / 2, 0); g.lineTo(-L / 2, 1.5); g.quadraticCurveTo(-L / 2 - 1.6, 0, -L / 2, -1.5); g.fill(); nosh();
+      g.fillStyle = '#4a3018'; g.beginPath(); g.ellipse(-L / 2 + 3, 0, 1.2, 0.6, 0, 0, 7); g.fill();
+    } else if (kind === 'knife') {
+      // a small bronze knife: a cast blade with a slight curve, a dull edge line and a midrib, a grip wound with leather thong
+      sh(); g.fillStyle = lin(-4, 4, '#caa060', '#946a36', '#5e4020'); g.beginPath(); g.moveTo(-6, -3.4); g.lineTo(28, -2); g.quadraticCurveTo(36, 0, 37, 1.6); g.quadraticCurveTo(16, 3.8, -6, 3); g.closePath(); g.fill();
+      g.fillStyle = '#4a2a16'; g.beginPath(); g.roundRect(-36, -3, 31, 6, 2); g.fill(); nosh();
+      g.strokeStyle = 'rgba(250,220,160,0.55)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-4, 2.4); g.quadraticCurveTo(16, 3.2, 35, 1.4); g.stroke();
+      g.strokeStyle = 'rgba(30,16,6,0.6)'; g.lineWidth = 0.5; for (let x = -34; x < -6; x += 2.2) { g.beginPath(); g.moveTo(x, -3); g.lineTo(x + 1.4, 3); g.stroke(); }
+      g.fillStyle = 'rgba(90,130,100,0.3)'; g.beginPath(); g.arc(10, -0.6, 2, 0, 7); g.fill();
+    }
+  }
+
+  function dressPages(faces, seed, dpr, paint, set) {
+    const r = mulberry32(seed * 13 + 977), pages = [];
+    faces.forEach((f, i) => {
+      if (!f) return;
+      const fr = f.getBoundingClientRect(), cw = fr.width, ch = fr.height, G = 6, nx = Math.ceil(cw / G), ny = Math.ceil(ch / G), occ = new Uint8Array(nx * ny);
+      const mark = (x0, y0, x1, y1, pad) => { for (let y = Math.max(0, Math.floor((y0 - pad) / G)); y < Math.min(ny, Math.ceil((y1 + pad) / G)); y++) for (let x = Math.max(0, Math.floor((x0 - pad) / G)); x < Math.min(nx, Math.ceil((x1 + pad) / G)); x++) occ[y * nx + x] = 1; };
+      mark(0, 0, cw, 26, 0); mark(0, ch - 22, cw, ch, 0); mark(0, 0, 26, ch, 0); mark(cw - 26, 0, cw, ch, 0);   // keep off the ragged edges
+      const tw = document.createTreeWalker(f, NodeFilter.SHOW_TEXT); let n;
+      while ((n = tw.nextNode())) { if (!n.nodeValue.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const rc of rg.getClientRects()) mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); }
+      f.querySelectorAll('button,canvas,img,input,.display,.led,.rule,.turn').forEach(el => { const rc = el.getBoundingClientRect(); mark(rc.left - fr.left, rc.top - fr.top, rc.right - fr.left, rc.bottom - fr.top, 10); });
+      const free = (x0, y0, x1, y1) => { for (let y = Math.floor(y0 / G); y <= Math.floor(y1 / G); y++) for (let x = Math.floor(x0 / G); x <= Math.floor(x1 / G); x++) { if (x < 0 || y < 0 || x >= nx || y >= ny || occ[y * nx + x]) return false; } return true; };
+      pages.push({ f, i, cw, ch, mark, free, placed: [] });
+    });
+    if (!pages.length) return;
+    const IMPL = ['arrowhead', 'needle', 'knife'];   // implements turn up only about a quarter of the time each
+    const list = Object.keys(ITEMS).filter(k => k !== 'knuckles' && (!IMPL.includes(k) || r() < 0.25));
+    for (let k = list.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [list[k], list[j]] = [list[j], list[k]]; }
+    const knuckleCount = 4 + Math.floor(r() * 3);
+    for (let k = 0; k < knuckleCount; k++) list.splice(Math.floor(r() * (list.length + 1)), 0, 'knuckles');
+    for (const kind of list) {
+      const it = ITEMS[kind];
+      for (let t = 0; t < 120; t++) {
+        const p = pages[Math.floor(r() * pages.length)];
+        const ang = (r() - 0.5) * 0.9, bw = Math.abs(Math.cos(ang)) * it.L + Math.abs(Math.sin(ang)) * it.T, bh = Math.abs(Math.sin(ang)) * it.L + Math.abs(Math.cos(ang)) * it.T;
+        if (bw > p.cw || bh > p.ch) continue;
+        const x = bw / 2 + r() * (p.cw - bw), y = bh / 2 + r() * (p.ch - bh);
+        if (p.free(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)) { p.placed.push({ kind, x, y, ang }); p.mark(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2, 12); break; }
+      }
+    }
+    for (const p of pages) {
+      if (!p.placed.length) continue;
+      const c = paint(p.i), g = c.getContext('2d'); g.__sc = dpr;
+      for (const q of p.placed) { g.save(); g.scale(dpr, dpr); g.translate(q.x, q.y); g.rotate(q.ang); strew(g, q.kind, r); g.restore(); }
+      set(p.f, c);
+    }
+  }
+  global.TFHold = { cyclopean, bronzeBand, rawhide, bone, smoked, ember, strew, dressPages, ITEMS };
 })(window);
