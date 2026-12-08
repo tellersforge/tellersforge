@@ -127,18 +127,18 @@
       const shapes = [leaf(26, 1.5, -1.05, 15, 5), leaf(44, 3, 0.95, 13, 4.4), stem, ...petals, sepal];
       lay(g, -25, -18, 66, 22, shapes);
     } else if (kind === 'cards') {
-      // two playing cards, one over the other: the seven of hearts under the ace of spades, plain aged pasteboard
+      // two playing cards, one over the other: the seven of hearts under the ace of spades (pips only, no letters or
+      // numbers, Danny), plain aged pasteboard
       // with rounded corners, the printing flat on the card, each card bowed a little so it catches the light
       const tex = (rank, suit, red) => {
         const S = 8, c = document.createElement('canvas'); c.width = 24 * S; c.height = 34 * S; const q = c.getContext('2d');
         q.fillStyle = '#fff'; q.fillRect(0, 0, c.width, c.height); q.fillStyle = red ? '#b4142a' : '#1c1a1a';
         q.font = `bold ${5 * S}px Georgia, serif`; q.textAlign = 'center'; q.textBaseline = 'middle';
-        q.fillText(rank, 3.3 * S, 4.2 * S); q.save(); q.translate(20.7 * S, 29.8 * S); q.rotate(Math.PI); q.fillText(rank, 0, 0); q.restore();
         const pip = (x, y, s, flip) => { q.save(); q.translate(x * S, y * S); q.scale(s * S, s * S); if (flip) q.rotate(Math.PI);
           q.beginPath(); if (suit === 'h') { q.moveTo(0, 1); q.bezierCurveTo(-1.6, -0.1, -1, -1.3, 0, -0.5); q.bezierCurveTo(1, -1.3, 1.6, -0.1, 0, 1); }
           else { q.moveTo(0, -1.1); q.bezierCurveTo(1.6, 0.1, 1, 1.2, 0.1, 0.5); q.lineTo(0.35, 1.1); q.lineTo(-0.35, 1.1); q.lineTo(-0.1, 0.5); q.bezierCurveTo(-1, 1.2, -1.6, 0.1, 0, -1.1); }
           q.fill(); q.restore(); };
-        pip(3.3, 8, 1.3); pip(20.7, 26, 1.3, true);
+        pip(3.3, 4.5, 1.3); pip(20.7, 29.5, 1.3, true);
         if (rank === 'A') pip(12, 17, 4.6);
         else [[8, 8], [16, 8], [12, 12.5], [8, 17], [16, 17], [8, 26], [16, 26]].forEach(([x, y]) => pip(x, y, 2.1, y > 20));
         return q.getImageData(0, 0, c.width, c.height);
