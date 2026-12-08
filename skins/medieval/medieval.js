@@ -188,7 +188,7 @@
     for (let k = 0, n = Math.round(cw * ch / 70); k < n; k++) pits.push({ x: r() * cw, y: r() * ch, rad: 0.5 + r() * 1.1 });
     const m = 3.2;                                                               // margin left for the ragged edge + shadow
     const inset = (px, py) => {                                                 // signed distance inside the beaten outline
-      const u = px / cw, v = py / ch, w = (edgeA(u, v) - 0.5) * 3.2 + (edgeB(u, v) - 0.5) * 1.3;
+      const u = px / cw, v = py / ch, w = ((edgeA(u, v) - 0.5) * 3.2 + (edgeB(u, v) - 0.5) * 1.3) / 3;   // Danny: edges taken 2/3 of the way to straight
       const dx = Math.min(px, cw - px) - m - w, dy = Math.min(py, ch - py) - m - w;
       const rc = 2.5;                                                          // rounded, hammered corners
       if (dx < rc && dy < rc) return rc - Math.hypot(rc - dx, rc - dy);
