@@ -8,7 +8,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { pipe: { L: 104, T: 22 }, wax: { L: 52, T: 10 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 134, T: 40 }, knife: { L: 50, T: 10 } };
+  const ITEMS = { pipe: { L: 104, T: 22 }, wax: { L: 52, T: 10 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 173, T: 40 }, knife: { L: 50, T: 10 } };
   // Danny: decor reads better larger
   const SIZE = { pipe: 1.4, wax: 1.5, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.6, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
@@ -116,7 +116,7 @@
       // shaft (narrow leading edge, broad trailing edge), fine barbs sweeping toward the tip, a couple of splits where
       // the barbs have parted, soft down at the base; the bare barrel cut to a nib, wet with ink, and a dribble of ink
       // run off the nib onto the paper. The bottle: square green glass seen from above, ink in its neck.
-      g.save(); g.translate(-14, 0);
+      g.save(); g.translate(-34, 0);
       // ink bottle: square clear glass (faint green), seen from above; the ink shows dark through the glass body,
       // a thick bright rim on the lit sides, a short round neck with the ink surface in it; its cork lies beside it
       const bx = -32, by = 2, B = 12;
@@ -136,7 +136,8 @@
       for (const [dx, dy, rr] of [[-6.4, 3.4, 0.8], [-5, -2.6, 0.55], [1.5, 4.4, 0.5], [-8.2, 0.4, 0.4]]) { g.beginPath(); g.arc(nx + dx, ny + dy, rr, 0, 7); g.fill(); }
       g.strokeStyle = 'rgba(150,160,210,0.45)'; g.lineWidth = 0.5; g.beginPath(); g.ellipse(nx - 1.5, ny + 1.2, 3.1, 2.3, 0.25, 3.5, 4.9); g.stroke();
       // the feather
-      const X0 = -14, X1 = 84, sh0 = x => -0.045 * (x - X0) - 0.0003 * (x - X0) * (x - X0);     // shaft curves gently up toward the tip
+      const X0 = -14, X1 = 123,   // 40% longer (Danny)
+        sh0 = x => -0.035 * (x - X0) - 0.0002 * (x - X0) * (x - X0);     // shaft curves gently up toward the tip
       const prof = x => { const t = (x - 4) / (X1 - 4); return t < 0 ? 0 : t > 1 ? 0 : Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.7) / 2), 0.7) * Math.sqrt(1 - Math.pow(Math.max(0, t - 0.55) / 0.45, 2)); };
       // the vane, painted pixel by pixel at screen resolution (Danny: the feather needs to read as a feather):
       // every barb is its own strand leaving the shaft at a slant toward the tip, each with its own tone and its
@@ -149,7 +150,7 @@
         const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data;
         const hsh = n => { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
         const seedB = Math.floor(r() * 1e6), SP = 0.55, SL = 0.62;            // barb spacing along the shaft; slant (units along per unit out)
-        const splits = [[14 + r() * 18, 1], [40 + r() * 18, -1], [58 + r() * 16, 1]];     // [position, side]
+        const splits = [[20 + r() * 25, 1], [56 + r() * 25, -1], [82 + r() * 22, 1]];     // [position, side]
         for (let Y = 0; Y < H; Y++) for (let Xp = 0; Xp < W; Xp++) {
           const x = ux0 + (Xp + 0.5) / px, y = uy0 + (Y + 0.5) / px, d = y - sh0(x), side = d < 0 ? -1 : 1, ad = Math.abs(d);
           const x0 = x - ad * SL;                                                  // where this barb leaves the shaft
