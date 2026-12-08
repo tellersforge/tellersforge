@@ -9,8 +9,8 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { feather: { L: 64, T: 18 }, locket: { L: 40, T: 48 }, ring: { L: 18, T: 18 }, vial: { L: 36, T: 12 }, card: { L: 30, T: 42 }, petal: { L: 12, T: 11 }, stake: { L: 60, T: 10 } };
-  const SIZE = { feather: 1.9, locket: 2.0, ring: 2.2, vial: 1.8, card: 1.4, petal: 1.8, stake: 1.4 };
+  const ITEMS = { feather: { L: 64, T: 18 }, locket: { L: 62, T: 60 }, ring: { L: 18, T: 18 }, vial: { L: 36, T: 12 }, card: { L: 30, T: 42 }, petal: { L: 12, T: 11 }, stake: { L: 60, T: 10 } };
+  const SIZE = { feather: 1.9, locket: 1.6, ring: 2.2, vial: 1.8, card: 1.4, petal: 1.8, stake: 1.4 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   const lay = (...a) => global.TFDecor.layers(...a);
   const hs = (i, j) => { let q = Math.imul(i * 374761393 + j * 668265263 + 977, 1274126177); q ^= q >>> 13; q = Math.imul(q, 1103515245); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
@@ -54,17 +54,23 @@
       const body = (x, y) => { const e = Math.hypot((x - LX) / RX, (y - LY) / RY); if (e > 1) return null;
         const groove = Math.abs(e - 0.84) < 0.035 ? -0.5 : 0; return { c: SILVER, h: 3.2 * Math.sqrt(1 - e * e) + groove, m: 'gold' }; };
       const clasp = (x, y) => { const d = Math.hypot(x - CL[0], y - CL[1]); return d < 1.7 && d > 0.8 ? { c: SILVER, h: 1.4, m: 'gold' } : null; };
-      const bail = (x, y) => { const d = Math.hypot((x - LX) / 2.3, (y - (LY - RY - 1.6)) / 2.6); return d < 1 && d > 0.45 ? { c: SILVER, h: 1.5, m: 'gold' } : null; };
+      // the bail: a ring standing up from the top of the locket; the chain runs THROUGH it, so the ring's left side
+      // lies over the chain and its right side under it, and the links show inside the ring's hole
+      const bailRing = (x, y) => { const d = Math.hypot((x - LX) / 2.6, (y - (LY - RY - 2.6)) / 2.8); return d < 1 && d > 0.58 ? Math.sqrt(Math.max(0, 1 - ((d - 0.79) / 0.21) ** 2)) : 0; };
+      const bailBack = (x, y) => { const p = bailRing(x, y); return p && x >= LX ? { c: SILVER, h: 0.3 + 1.2 * p, m: 'gold' } : null; };
+      const bailFront = (x, y) => { const p = bailRing(x, y); return p && x < LX ? { c: SILVER, h: 1 + 1.4 * p, m: 'gold' } : null; };
       // chain: oval links along a loose loop from the bail, each one through the next (they overlap end to end), every
       // other link turned edge-on so it shows as a short bar
-      // the chain is one closed necklace loop: it leaves the bail, wanders round in a slack, uneven loop as it fell on
-      // the marble, and comes back into the same bail; a small spring-ring clasp sits about halfway round
-      const BY = LY - RY - 2.6, P = []; for (let k = 0; k <= 120; k++) { const a = k / 120 * Math.PI * 2;
-        P.push([LX + 13 * Math.sin(a) + 3.5 * Math.sin(2 * a) + 1.5 * Math.sin(3 * a + 0.7) * Math.sin(a / 2), BY - 10.5 * (1 - Math.cos(a)) - 2.2 * Math.sin(2 * a) * Math.sin(a / 2)]); }
-      const CL = P[60];
+      // the chain is one closed necklace loop, a full-length necklace: it leaves the bail, runs out round the
+      // locket in a slack, wandering loop as it fell on the marble (the locket lies on top of it), and comes back into
+      // the same bail; a small spring-ring clasp sits about halfway round
+      const BY = LY - RY - 2.6, P = []; for (let k = 0; k <= 240; k++) { const a = k / 240 * Math.PI * 2, h = Math.sin(a / 2);
+        const R = (LY - BY) + 13 * (1 - Math.cos(a)) / 2 + h * (3 * Math.sin(3 * a + 0.5) + 1.6 * Math.sin(8 * a + 1.3));
+        P.push([LX + 1.2 * R * Math.sin(a), LY - R * Math.cos(a)]); }
+      const CL = P[120];
       const links = []; let acc = 0; for (let k = 1; k < P.length; k++) { acc += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); if (acc > 1.3) { acc = 0; links.push({ x: P[k][0], y: P[k][1], a: Math.atan2(P[k][1] - P[k - 1][1], P[k][0] - P[k - 1][0]), alt: links.length % 2 }); } }
       const chain = (x, y) => { for (const L of links) { const dx = x - L.x, dy = y - L.y; if (dx * dx + dy * dy > 4) continue; const c = Math.cos(L.a), s = Math.sin(L.a), u = dx * c + dy * s, v = -dx * s + dy * c, rr = Math.hypot(u / 1.3, v / (L.alt ? 0.3 : 0.78)), ri = Math.hypot(u / 0.75, v / 0.34); if (rr < 1 && (L.alt || ri > 1)) return { c: SILVER, h: L.alt ? 1.1 : 0.8, m: 'gold' }; } return null; };
-      lay(g, -26, -35, 12, 13, [chain, clasp, bail, body]);
+      lay(g, -40, -24, 24, 38, [bailBack, chain, clasp, bailFront, body]);
     } else if (kind === 'ring') {
       // a silver ring lying flat, seen from above: the band an ellipse, and on its near side a claw setting with an oval
       // faceted garnet (each facet takes its own share of light, a hot glint on the table facet)
