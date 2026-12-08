@@ -290,7 +290,7 @@ async function paint(s){
   const hz=X.hazard(bw,Math.round(18*dpr),s+77,{scale:dpr}); root.setProperty('--tx-hazard',`url(${url(hz,true)})`); await wait();
   // the deck at the screen's real resolution, so it is never stretched
   const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
-  const deck=X.deckMat(W,H,s+3,{scale:dpr}); root.setProperty('--tx-deck',`url(${url(deck,true)})`);
+  const deck=X.grating(W,H,s+3,{scale:dpr}); /* Danny: steel floor grating instead of the rubber mat */ root.setProperty('--tx-deck',`url(${url(deck,true)})`);
   // swatches
   fit(deck,'sw-deck');
   { const c=document.getElementById('sw-alu'); fit(X.aluminium(Math.round(c.clientWidth*dpr),Math.round(170*dpr),s+9,{scale:dpr}),'sw-alu'); }

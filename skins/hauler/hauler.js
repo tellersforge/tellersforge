@@ -61,6 +61,51 @@
     return c;
   }
 
+
+  // =====================================================================
+  // 1b. STEEL FLOOR GRATING (whole screen) (Danny, 2026-12-08: other
+  //    background surfaces than the rubber mat). Bar-grating floor panels as
+  //    in a ship's corridor: each panel a frame of flat steel round a run of
+  //    parallel bars, deep dark between the bars (the void under the deck),
+  //    each bar's top worn brighter where feet pass, lit from the top left
+  //    (left edge of a bar catches light, right edge falls dark); solid cross
+  //    plates between panels; panel lengths and wear differ, so nothing tiles.
+  // =====================================================================
+  function grating(W, H, seed, opt) {
+    opt = Object.assign({ scale: 1 }, opt || {});
+    const sc = opt.scale, r = mulberry32(seed), c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+    const w = W / sc, h = H / sc, wear = Fbm(Math.max(3, Math.round(w / 160)), Math.max(3, Math.round(h / 160)), 4, r), grime = Fbm(Math.max(4, Math.round(w / 60)), Math.max(4, Math.round(h / 60)), 3, r);
+    // rows of panels: each row its own height; cross plates between rows
+    const rows = []; for (let y = -r() * 60; y < h; ) { const ph = 150 + r() * 70; rows.push({ y0: y, y1: y + ph, seed: r() }); y += ph; }
+    const PITCH = 9, BAR = 4.4, FR = 9, PLATE = 14;
+    for (let Y = 0; Y < H; Y++) {
+      const py = (Y + 0.5) / sc; let row = rows[0]; for (const q of rows) if (py >= q.y0) row = q;
+      const ry = py - row.y0, rh = row.y1 - row.y0;
+      for (let X = 0; X < W; X++) {
+        const i = (Y * W + X) * 4, px = (X + 0.5) / sc, u = px / w, v = py / h;
+        let k, base = [86, 92, 96];
+        const wr = wear(u, v), gr = grime(u, v);
+        if (ry < PLATE) {
+          // solid cross plate: flat steel, top edge lit, bottom edge shadowed, a faint diamond tread
+          const tread = (Math.abs(((px + ry * 1.2) % 12) - 6) < 0.7 || Math.abs(((px - ry * 1.2 + 600) % 12) - 6) < 0.7) ? 0.9 : 1;
+          k = 0.8 * tread * (ry < 1.2 ? 1.35 : ry > PLATE - 1.5 ? 0.55 : 1);
+        } else if (ry < PLATE + FR || ry > rh - FR) {
+          // the panel frame along the row
+          const fy = ry < PLATE + FR ? ry - PLATE : rh - ry;
+          k = 0.72 * (fy < 1.2 ? (ry < PLATE + FR ? 0.6 : 1.3) : 1);
+        } else {
+          // the bars: vertical, with the dark void between
+          const ox = row.seed * PITCH, bx = ((px + ox) % PITCH + PITCH) % PITCH;
+          if (bx > BAR) { const dv = (bx - BAR) / (PITCH - BAR); k = 0.1 + 0.12 * (1 - dv) * (ry > PLATE + FR + 3 ? 1 : 0.5); base = [40, 46, 50]; }
+          else { k = 0.85 + 0.35 * sstep(0.45, 0.8, wr) * (0.6 + 0.4 * Math.sin(Math.PI * bx / BAR)); if (bx < 0.9) k *= 1.35; else if (bx > BAR - 0.9) k *= 0.55; }
+        }
+        k *= 1 + pxNoise(X, Y) * 0.05 - sstep(0.55, 0.85, gr) * 0.18;
+        d[i] = base[0] * k; d[i + 1] = base[1] * k; d[i + 2] = base[2] * k * 1.02; d[i + 3] = 255;
+      }
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
   // =====================================================================
   // 2. BRUSHED ALUMINIUM PLATE (painted at each panel's own size)
   //    The classic recipe (Purdy, "Brushed aluminum"): grey gradient, add
@@ -252,5 +297,5 @@
     return c;
   }
 
-  global.TFHaul = { deckMat, aluminium, moulded, vinyl, hazard, frost, screen };
+  global.TFHaul = { deckMat, grating, aluminium, moulded, vinyl, hazard, frost, screen };
 })(window);
