@@ -220,7 +220,7 @@
       const high = sstep(1.4, 2.2, Hm[j]) * (0.6 + 0.4 * scl(px / cw * 1.7, py / ch * 1.3));
       // broad satin band: a soft diagonal glow across the upper-left of the plate (the
       // metal look is carried by a sheen gradient, as on the Tavern brass), only on high ground
-      const diag = (px / cw) * 0.35 + (py / ch) * 0.65, band = Math.exp(-((diag - 0.3) * (diag - 0.3)) / 0.03);
+      const diag = (px / cw) * 0.35 + (py / ch) * 0.65, band = Math.exp(-((diag - 0.5) * (diag - 0.5)) / 0.03);
       // small sharp glints on slopes that face the light (dent rims, edges)
       const glint = Math.pow(sstep(0.72, 1, lit), 2);
       const sh = Math.min(0.75, high * band * 0.42 + glint * 0.55 + high * sstep(0.55, 0.85, lit) * 0.15);
@@ -233,7 +233,7 @@
       // light across the plate from the top left with a soft darker dip after it (large soft areas only), and short
       // staggered hairlines from the file and the drawing-out, about 6 px long; strongest on high ground, faint in hollows
       const lift = 0.35 + 0.65 * sstep(0.4, 2.0, Hm[j]);
-      { const t = (px / cw) * 0.55 + (py / ch) * 0.45, lobe = Math.exp(-((t - 0.3) * (t - 0.3)) / 0.012), dip = Math.exp(-((t - 0.5) * (t - 0.5)) / 0.02);
+      { const t = (px / cw) * 0.55 + (py / ch) * 0.45, lobe = Math.exp(-((t - 0.5) * (t - 0.5)) / 0.012), dip = Math.exp(-((t - 0.72) * (t - 0.72)) / 0.02);   // sheen across the middle of the bar (Danny)
         const AL = ch > cw * 1.5 ? Y : X, RW = ch > cw * 1.5 ? X : Y;   // hairlines run along the bar's length
         const sx = (AL + ((pxNoise(7, RW, seed + 23) + 0.5) * 64 | 0)) / sc, hair = pxNoise(sx / 6 | 0, RW, seed + 22) * 0.75 + pxNoise(sx / 3 | 0, RW, seed + 24) * 0.25;
         const grey = (col[0] + col[1] + col[2]) / 3;
