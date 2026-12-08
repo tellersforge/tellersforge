@@ -136,8 +136,34 @@
       const sst = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
       const Rx = x => x < X0 ? 0 : x < -2 ? RB - (x < X0 + 1.2 ? (1 - (x - X0) / 1.2) * 1.2 : 0) : x < XN ? RN + (RB - RN) * (1 - sst((x + 2) / (XN + 2))) : x < XL ? RN : x <= XE ? RN + 0.7 : 0;
       const dR = x => (Rx(x + 0.05) - Rx(x - 0.05)) / 0.1;
-      g.fillStyle = 'rgba(150,80,20,0.28)'; g.beginPath(); g.ellipse(XE + 6, 5, 6, 3, 0.2, 0, 7); g.fill();
-      const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1, U0 = X0 - 0.5, V0 = -RB - 0.5;
+      // the leak: rum soaked into the chart paper (Danny: the flat blob read as cartoonish): an irregular outline
+      // warped by layered waves, a pale stained inside, a darker tide line where the liquid dried at its edge, fibres
+      // wicking a little past it; a small wet pool still standing under the mouth, with a glint
+      const T = g.getTransform();
+      { const px = Math.hypot(T.a, T.b) || 1, sx = XE + 1, sy = -3, w = 18, h = 13, Wd = Math.ceil(w * px), Hd = Math.ceil(h * px);
+        const oc2 = document.createElement('canvas'); oc2.width = Wd; oc2.height = Hd; const og2 = oc2.getContext('2d'), im2 = og2.createImageData(Wd, Hd), d2 = im2.data;
+        const ph = [0, 1, 2, 3, 4, 5].map(() => r() * 6.283), cx = 7, cy = 7.5;
+        const hs2 = (i, j) => { let n = Math.imul(i * 374761393 + j * 668265263 + 977, 1274126177); n ^= n >>> 13; n = Math.imul(n, 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+        const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); return (hs2(i, j) * (1 - ux) + hs2(i + 1, j) * ux) * (1 - uy) + (hs2(i, j + 1) * (1 - ux) + hs2(i + 1, j + 1) * ux) * uy; };
+        const off = r() * 100;
+        for (let Y = 0; Y < Hd; Y++) for (let X = 0; X < Wd; X++) {
+          const x = X / px - cx, y = Y / px - cy, an = Math.atan2(y, x), rad = Math.hypot(x / 1.5, y / 0.85);
+          const edge = 4.8 + 0.55 * Math.sin(an * 2 + ph[0]) + 0.3 * Math.sin(an * 5 + ph[1]) + 0.14 * Math.sin(an * 11 + ph[2]) + 0.07 * Math.sin(an * 23 + ph[3]) + 0.1 * Math.sin(X * 1.7 / px + Y * 2.3 / px + ph[4]);
+          const dd = edge - rad; if (dd < -0.8) continue;
+          const fib = 0.6 + 0.4 * vn(x * 2.2 + off, y * 2.2);
+          // uneven soak: blotchy density inside (paper takes it up unevenly), heavier toward the mouth it ran from;
+          // the tide line is strong along some stretches of the edge and gone along others, where the edge just feathers out
+          const mott = 0.6 + 0.5 * vn(x * 0.45 + off, y * 0.45) + 0.2 * (vn(x * 1.3 + off, y * 1.3 + 7) - 0.5);
+          const src = Math.exp(-(((x + 5) ** 2) + y * y) / 30), tide = Math.max(0, Math.sin(an * 2 + ph[4]) * 0.6 + Math.sin(an * 5 + ph[5]) * 0.4);
+          let a2 = dd > 0 ? (0.14 + 0.18 * src) * mott + 0.34 * tide * Math.exp(-dd / 0.3) : (0.22 * (1 - tide) + 0.06) * Math.max(0, 1 + dd / 0.8) * fib;
+          const o = (Y * Wd + X) * 4; d2[o] = 150; d2[o + 1] = 82; d2[o + 2] = 16; d2[o + 3] = 255 * Math.max(0, a2);
+        }
+        og2.putImageData(im2, 0, 0); g.drawImage(oc2, sx, sy, w, h);
+        // the standing pool under the mouth: a little darker, a sharp lit rim on the far side and a glint
+        g.fillStyle = 'rgba(110,56,14,0.35)'; g.beginPath(); g.ellipse(sx + 3, 0.6, 2.6, 1.8, 0.2, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(255,236,200,0.55)'; g.lineWidth = 0.3; g.beginPath(); g.ellipse(sx + 3, 0.6, 2.5, 1.7, 0.2, 0.3, 1.6); g.stroke();
+        g.fillStyle = 'rgba(255,248,230,0.8)'; g.beginPath(); g.ellipse(sx + 2.2, -0.2, 0.7, 0.3, 0.2, 0, 7); g.fill(); }
+      const px = Math.hypot(T.a, T.b) || 1, U0 = X0 - 0.5, V0 = -RB - 0.5;
       const W = Math.ceil((XE - U0 + 0.5) * px), H = Math.ceil(2 * (RB + 0.5) * px), oc = document.createElement('canvas'); oc.width = W; oc.height = H;
       const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data, Lv = [-0.45, -0.6, 0.66], Lm = Math.hypot(...Lv), L = Lv.map(q => q / Lm);
       const hsh = n => { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
