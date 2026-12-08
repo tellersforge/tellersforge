@@ -106,23 +106,28 @@
       // a leather drawstring purse lying on its side: a soft round body (soft leather, Danny's rule), the neck
       // gathered into tight folds where the cord pulls it shut, the mouth frilled out, the cord ends trailing
       const BX = 5, BR = 12, CZ = BX - 13.5, MZ = CZ - 6;
+      // the gathers: folds that all run back to the cinch where the cord pulls the leather together, strongest
+      // there and dying away gradually across the body (never stopping at a line)
+      const gather = (x, y) => { const df = Math.hypot(x - CZ, y), ca = Math.atan2(y, x - CZ); return Math.sin(ca * 13 + 1.6 * vn(df * 0.15 + off, ca * 2)) * Math.pow(sst(24, 2, df), 1.4) * sst(0, 3, x - CZ); };
       const body = (x, y) => {
         const dx = x - BX, a = Math.atan2(y, dx), rr = Math.hypot(dx * 0.95, y) / (BR * (1 + 0.05 * Math.sin(a * 3 + off))); if (rr > 1) return null;
-        const fold = Math.sin(a * 7 + 2 * vn(dx * 0.2 + off, y * 0.2)) * sst(0.4, 1, rr) * sst(0.1, -1, Math.cos(a));
-        const t = 0.5 + 0.1 * fold + 0.05 * vn(x * 0.5 + off, y * 0.5) - 0.05 * sst(0.75, 0.9, vn(x * 2.5, y * 2.5 + off));
-        return { c: [0, 0, 0], rp: LEATHER, t, h: 6 * Math.sqrt(Math.max(0, 1 - rr * rr)) + 0.8 * fold, sp: 0.06, sx: 6 };
+        const fold = gather(x, y);
+        const t = 0.5 + 0.13 * fold + 0.05 * vn(x * 0.5 + off, y * 0.5) - 0.05 * sst(0.75, 0.9, vn(x * 2.5, y * 2.5 + off));
+        return { c: [0, 0, 0], rp: LEATHER, t, h: 6 * Math.sqrt(Math.max(0, 1 - rr * rr)) + 1.1 * fold, sp: 0.06, sx: 6 };
       };
       // the neck: leather gathered into pleats that run to the cinch, then frilling out again at the mouth
       const neck = (x, y) => {
-        if (x > BX - 6 || x < MZ) return null;
+        const lim = MZ + 1.3 * Math.sin(y * 1.2 + off) + 0.45 * Math.sin(y * 2.6 + off * 2);   // the frilled mouth: a soft, uneven edge
+        if (x > BX - 6 || x < lim) return null;
         const w = x > CZ ? 3 + (x - CZ) / (BX - 6 - CZ) * 5.5 : 3 + (CZ - x) / (CZ - MZ) * 3.8 + 0.5 * Math.sin(y * 2 + off) * (CZ - x) / (CZ - MZ);
-        if (Math.abs(y) > w) return null; const v = y / w, n = x > CZ ? 5 : 7, pl = Math.sin(v * Math.PI * n * 0.5 + (x - CZ) * 0.15);
+        if (Math.abs(y) > w) return null; const v = y / w, pl = x > CZ ? gather(x, y) / Math.max(0.3, Math.pow(sst(24, 2, Math.hypot(x - CZ, y)), 1.4)) * 0.9 : Math.sin(v * Math.PI * 3.5 + (x - CZ) * 0.15);
         const pinch = Math.exp(-(((x - CZ) / 3) ** 2));
-        return { c: [0, 0, 0], rp: LEATHER, t: 0.48 + 0.16 * pl * (0.4 + 0.6 * pinch) - 0.12 * (x < CZ ? sst(CZ - 2, MZ, x) * (1 - Math.abs(v)) : 0), h: 3.4 * Math.sqrt(1 - v * v) + 0.7 * pl, sp: 0.06, sx: 6 };
+        const rim = sst(1.2, 0, x - lim);
+        return { c: [0, 0, 0], rp: LEATHER, t: 0.48 + 0.12 * rim + 0.16 * pl * (0.4 + 0.6 * pinch) - 0.12 * (x < CZ ? sst(CZ - 2, MZ, x) * (1 - Math.abs(v)) : 0), h: 3.4 * Math.sqrt(1 - v * v) + 0.7 * pl + 0.4 * rim, sp: 0.06, sx: 6 };
       };
       const cordP = [[CZ, -3.6], [CZ + 0.4, 0], [CZ, 3.6]], tail1 = [[CZ, 3.2], [CZ - 2, 7], [CZ - 6.5, 9], [CZ - 10, 8]], tail2 = [[CZ, 3.2], [CZ + 2.5, 7.5], [CZ + 1.5, 11.5]];
       const cord = (x, y) => { for (const P of [cordP, tail1, tail2]) { const [d, t] = seg(P, x, y); if (d < 0.8) return { c: [0, 0, 0], rp: CRUST, t: 0.5 + 0.12 * Math.sin(t * 50 + d * 3), h: 5 + 0.6 * Math.sqrt(1 - (d / 0.8) ** 2), sp: 0.1 }; } return null; };
-      lay(g, -18, -15, 19, 15, [body, neck, cord]);
+      lay(g, -20, -15, 19, 15, [neck, body, cord]);
     } else if (kind === 'die') {
       // a bone die, from above: a small block with rounded edges and corners, the pips drilled and darkened
       const n = 1 + Math.floor(r() * 6), P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[n];
