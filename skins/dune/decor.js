@@ -89,5 +89,5 @@
     }
   }
 
-  global.TFDuneDecor = { items: ITEMS, strew, repeat: 'date', repeatN: [4, 6], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFDuneDecor = { items: ITEMS, strew, repeat: 'date', repeatN: [4, 6], rare: ['dagger'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
