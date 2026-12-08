@@ -226,6 +226,15 @@
       const shA = sstep(1.55, 2.2, Hm[j]) * (0.55 + 0.45 * scl(px / cw * 1.7, py / ch * 1.3)) * sstep(0.55, 0.85, lit) * 0.3;
       const mix = (cv, a, b) => (lerp(cv * k, a, shA) + lerp(cv * k, b, sh)) / 2 / k;
       col[0] = mix(col[0], 150, 168); col[1] = mix(col[1], 152, 171); col[2] = mix(col[2], 158, 178);
+      // the steel look (Danny, from the Inventor's Workshop plate): a cool grey cast, a broad soft reflection of the room's
+      // light across the plate from the top left with a soft darker dip after it (large soft areas only), and short
+      // staggered hairlines from the file and the drawing-out, about 6 px long; strongest on high ground, faint in hollows
+      const lift = 0.35 + 0.65 * sstep(0.4, 2.0, Hm[j]);
+      { const t = (px / cw) * 0.55 + (py / ch) * 0.45, lobe = Math.exp(-((t - 0.3) * (t - 0.3)) / 0.012), dip = Math.exp(-((t - 0.5) * (t - 0.5)) / 0.02);
+        const AL = ch > cw * 1.5 ? Y : X, RW = ch > cw * 1.5 ? X : Y;   // hairlines run along the bar's length
+        const sx = (AL + ((pxNoise(7, RW, seed + 23) + 0.5) * 64 | 0)) / sc, hair = pxNoise(sx / 6 | 0, RW, seed + 22) * 0.75 + pxNoise(sx / 3 | 0, RW, seed + 24) * 0.25;
+        const grey = (col[0] + col[1] + col[2]) / 3;
+        for (let q = 0; q < 3; q++) col[q] = lerp(col[q], grey * [0.96, 1.0, 1.08][q], 0.3) * (1 - dip * 0.1) + (lobe * [30, 33, 38][q] * lift + hair * 6 * lift) / k; }
       const oa = a + sA * (1 - a), f = a / oa;                                 // plate over its shadow
       d[i] = lerp(12, col[0] * k, f); d[i + 1] = lerp(8, col[1] * k, f); d[i + 2] = lerp(4, col[2] * k, f); d[i + 3] = 255 * oa;
     }
