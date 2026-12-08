@@ -1,0 +1,106 @@
+/* Georgian Study page decor (an English gentleman's study, 1700s).
+ * Things left lying on the laid paper: a dish of tea in blue-and-white
+ * porcelain on its saucer, seen from above; a long clay churchwarden pipe; a
+ * stick of red sealing wax, its end burnt black; a tortoiseshell snuff box
+ * with a silver rim; a pair of round steel spectacles; a gold guinea or two
+ * (each once, random page); paste letter wafers (red, green, black) several
+ * times; a cut goose quill and a horn penknife only about a quarter of the
+ * time each. Drawn by skins/lib/decor.js (TFDecor.dress).
+ */
+(function (global) {
+  'use strict';
+  const ITEMS = { tea: { L: 40, T: 40 }, pipe: { L: 104, T: 14 }, wax: { L: 52, T: 10 }, snuff: { L: 34, T: 24 }, specs: { L: 52, T: 20 }, guinea: { L: 30, T: 18 }, wafer: { L: 10, T: 10 }, quill: { L: 84, T: 16 }, knife: { L: 50, T: 10 } };
+  // Danny: decor reads better larger
+  const SIZE = { tea: 2.2, pipe: 1.4, wax: 1.5, snuff: 1.6, specs: 1.5, guinea: 1.5, wafer: 1.6, quill: 1.5, knife: 1.5 };
+  for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
+  function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
+  function paint(g, kind, r) {
+    const sc = g.__sc || 1;
+    const sh = () => { g.shadowColor = 'rgba(50,30,12,0.42)'; g.shadowOffsetX = 1.2 * sc; g.shadowOffsetY = 1.6 * sc; g.shadowBlur = 2 * sc; };
+    const nosh = () => { g.shadowColor = 'rgba(0,0,0,0)'; };
+    const rad = (x, y, rr, c0, c1, c2) => { const q = g.createRadialGradient(x - rr * 0.4, y - rr * 0.4, 0, x, y, rr); q.addColorStop(0, c0); q.addColorStop(0.5, c1); q.addColorStop(1, c2); return q; };
+    const lin = (y0, y1, c0, c1, c2) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, c0); q.addColorStop(0.5, c1); q.addColorStop(1, c2); return q; };
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    if (kind === 'wafer') {
+      // a paste letter wafer: a thin flat disc of coloured flour paste, matte, a faint pressed ring
+      const cols = [['#c4453a', '#9a2a22'], ['#4f7a4a', '#2f5230'], ['#2a2624', '#121010']][Math.floor(r() * 3)], R = 4.2;
+      sh(); g.fillStyle = rad(0, 0, R, cols[0], cols[0], cols[1]); g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); nosh();
+      g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 0.4; g.beginPath(); g.arc(0, 0, R - 1.3, 0.6, 3.8); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.arc(0, 0, R - 1.3, 3.8, 6.9); g.stroke();
+    } else if (kind === 'guinea') {
+      // one or two gold guineas: a milled rim, a worn profile bust raised in the field (lit top-left)
+      const n = 1 + Math.floor(r() * 2);
+      for (let q = 0; q < n; q++) {
+        const x = (q - (n - 1) / 2) * 13 + (r() - 0.5) * 2, y = (r() - 0.5) * 4, R = 7;
+        sh(); g.fillStyle = rad(x, y, R, '#fbe7a4', '#d6a93e', '#80581a'); g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); nosh();
+        g.strokeStyle = 'rgba(110,70,15,0.55)'; g.lineWidth = 0.35; for (let a = 0; a < 6.28; a += 0.21) { g.beginPath(); g.moveTo(x + Math.cos(a) * (R - 0.2), y + Math.sin(a) * (R - 0.2)); g.lineTo(x + Math.cos(a) * (R - 1), y + Math.sin(a) * (R - 1)); g.stroke(); }
+        // the bust: head and shoulders facing right, raised: lit upper-left rim, shaded lower-right
+        const bust = () => { g.beginPath(); g.ellipse(x + 0.3, y - 1.3, 2.1, 2.5, 0, 0, 7); g.moveTo(x - 3, y + 3.6); g.quadraticCurveTo(x, y + 0.4, x + 3, y + 3.6); g.closePath(); };
+        g.fillStyle = 'rgba(255,245,200,0.28)'; g.save(); g.translate(-0.3, -0.3); bust(); g.fill(); g.restore();
+        g.fillStyle = 'rgba(100,62,12,0.3)'; g.save(); g.translate(0.3, 0.3); bust(); g.fill(); g.restore();
+        g.fillStyle = 'rgba(214,168,66,0.85)'; bust(); g.fill();
+        g.fillStyle = 'rgba(110,70,15,0.35)'; for (let a = -2.6; a < 2.7; a += 0.28) if (Math.abs(a) > 0.35) { g.beginPath(); g.arc(x + Math.cos(a - 1.57) * (R - 2), y + Math.sin(a - 1.57) * (R - 2), 0.35, 0, 7); g.fill(); }   // worn legend round the edge
+      }
+    } else if (kind === 'wax') {
+      // a stick of red sealing wax: square-ish section, a glossy light line along the top face, the used end melted round and burnt black
+      sh(); g.fillStyle = lin(-4, 4, '#d4473c', '#a8241c', '#5e0e0a'); g.beginPath(); g.roundRect(-25, -4, 48, 8, 1); g.fill(); nosh();
+      g.fillStyle = '#6a120c'; g.beginPath(); g.ellipse(23, 0, 3.2, 4, 0, -1.6, 1.6); g.fill();
+      g.fillStyle = 'rgba(20,10,6,0.85)'; g.beginPath(); g.ellipse(24.5, 0.3, 1.8, 3, 0, -1.6, 1.6); g.fill();
+      g.strokeStyle = 'rgba(255,200,190,0.55)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-23, -2.4); g.lineTo(20, -2.4); g.stroke();
+      g.fillStyle = 'rgba(120,20,14,0.9)'; g.beginPath(); g.arc(26.5, 2.5, 1.1, 0, 7); g.fill();          // a drip that fell off the hot end
+    } else if (kind === 'pipe') {
+      // a long white clay churchwarden pipe: a slim stem, the bowl at one end with a dark charred rim and ash inside
+      sh(); g.strokeStyle = '#ece6da'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-50, 0); g.quadraticCurveTo(0, -2.5, 38, -1); g.stroke();
+      g.fillStyle = lin(-5, 6, '#f6f2ea', '#e2dacb', '#b8ad98'); g.beginPath(); g.ellipse(43, 0, 6.2, 5.2, 0.15, 0, 7); g.fill(); nosh();
+      g.fillStyle = '#3a2e26'; g.beginPath(); g.ellipse(43.5, -0.3, 4.2, 3.4, 0.15, 0, 7); g.fill();
+      g.fillStyle = 'rgba(150,140,128,0.8)'; g.beginPath(); g.ellipse(44, 0.2, 2.4, 1.8, 0.15, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-48, -0.7); g.quadraticCurveTo(0, -3.1, 36, -1.7); g.stroke();
+      g.strokeStyle = 'rgba(120,96,70,0.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-50, 0); g.lineTo(-47, -0.1); g.stroke();   // stained mouthpiece
+    } else if (kind === 'snuff') {
+      // a tortoiseshell snuff box with a silver rim: warm amber mottled with dark brown, a soft polish highlight
+      const W = 16, H = 11;
+      sh(); g.fillStyle = lin(-H, H, '#e4e2dc', '#a8a6a0', '#5c5a56'); g.beginPath(); g.ellipse(0, 0, W + 1.2, H + 1.2, 0, 0, 7); g.fill(); nosh();
+      g.save(); g.beginPath(); g.ellipse(0, 0, W, H, 0, 0, 7); g.clip();
+      g.fillStyle = '#9a5a1e'; g.fillRect(-W, -H, 2 * W, 2 * H);
+      for (let k = 0; k < 26; k++) { const x = (r() - 0.5) * 2 * W, y = (r() - 0.5) * 2 * H, a = r() * 3, s = 1.5 + r() * 4; g.fillStyle = r() < 0.55 ? `rgba(${40 + r() * 20 | 0},${18 + r() * 10 | 0},6,${0.5 + r() * 0.4})` : `rgba(${214 + r() * 30 | 0},${140 + r() * 40 | 0},50,${0.35 + r() * 0.3})`; g.beginPath(); g.ellipse(x, y, s, s * (0.4 + r() * 0.5), a, 0, 7); g.fill(); }
+      const hl = g.createRadialGradient(-W * 0.35, -H * 0.45, 0, -W * 0.35, -H * 0.45, W * 0.8); hl.addColorStop(0, 'rgba(255,240,210,0.45)'); hl.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = hl; g.fillRect(-W, -H, 2 * W, 2 * H);
+      g.restore();
+      g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 0.5; g.beginPath(); g.ellipse(0, 0, W + 0.7, H + 0.7, 0, 3.3, 4.9); g.stroke();
+    } else if (kind === 'specs') {
+      // round steel spectacles, temples folded behind the rims: thin grey wire, clear lenses showing as a faint tint and a glint
+      sh(); g.strokeStyle = '#5a5a5c'; g.lineWidth = 1; for (const x of [-12, 12]) { g.beginPath(); g.arc(x, 0, 9, 0, 7); g.stroke(); }
+      g.beginPath(); g.moveTo(-3, -1.5); g.quadraticCurveTo(0, -4.5, 3, -1.5); g.stroke();
+      g.lineWidth = 0.8; g.beginPath(); g.moveTo(-21, -1); g.lineTo(-20, 4); g.lineTo(13, 6.5); g.moveTo(21, -1); g.lineTo(20, 4.5); g.lineTo(-11, 7.5); g.stroke(); nosh();
+      for (const x of [-12, 12]) { g.fillStyle = 'rgba(210,225,225,0.16)'; g.beginPath(); g.arc(x, 0, 8.5, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 0.7; g.beginPath(); g.arc(x, 0, 6, 3.6, 4.4); g.stroke(); }
+      g.strokeStyle = 'rgba(230,230,232,0.6)'; g.lineWidth = 0.35; for (const x of [-12, 12]) { g.beginPath(); g.arc(x, 0, 9, 3.4, 5); g.stroke(); }
+    } else if (kind === 'tea') {
+      // a dish of tea seen from above: a white porcelain saucer and cup painted in cobalt blue (a band and sprigs), tea inside
+      // with a pale ring where it meets the cup, a small loop handle, and a little tea spilt in the saucer
+      sh(); g.fillStyle = rad(0, 0, 19, '#fbfbf8', '#f1efe8', '#cfccc2'); g.beginPath(); g.arc(0, 0, 19, 0, 7); g.fill(); nosh();
+      g.strokeStyle = 'rgba(40,70,150,0.8)'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 17.4, 0, 7); g.stroke();
+      g.lineWidth = 0.6; for (let k = 0; k < 8; k++) { const a = k * 0.785 + 0.2, x = Math.cos(a) * 15, y = Math.sin(a) * 15; g.beginPath(); g.moveTo(x - 1.2, y); g.quadraticCurveTo(x, y - 1.4, x + 1.2, y); g.stroke(); g.fillStyle = 'rgba(40,70,150,0.7)'; g.beginPath(); g.arc(x, y + 0.6, 0.6, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(150,92,40,0.5)'; g.beginPath(); g.ellipse(6, 10, 3.4, 1.8, -0.5, 0, 7); g.fill();
+      // handle loop
+      g.strokeStyle = '#e8e6df'; g.lineWidth = 2; g.beginPath(); g.arc(13.6, -2, 3, -1.2, 1.4); g.stroke(); g.strokeStyle = 'rgba(40,70,150,0.6)'; g.lineWidth = 0.4; g.stroke();
+      sh(); g.fillStyle = rad(0, 0, 11.5, '#ffffff', '#f3f1ea', '#d2cec4'); g.beginPath(); g.arc(0, 0, 11.5, 0, 7); g.fill(); nosh();
+      g.strokeStyle = 'rgba(40,70,150,0.85)'; g.lineWidth = 0.9; g.beginPath(); g.arc(0, 0, 10.6, 0, 7); g.stroke();
+      const tea = g.createRadialGradient(-2, -2, 0, 0, 0, 9); tea.addColorStop(0, '#8a4a1c'); tea.addColorStop(0.75, '#6a3412'); tea.addColorStop(1, '#4e250c'); g.fillStyle = tea; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(200,150,90,0.6)'; g.lineWidth = 0.5; g.beginPath(); g.arc(0, 0, 8.8, 0, 7); g.stroke();
+      g.fillStyle = 'rgba(255,240,220,0.35)'; g.beginPath(); g.ellipse(-3.5, -3.5, 2.6, 1.1, -0.8, 0, 7); g.fill();
+    } else if (kind === 'quill') {
+      // a goose quill, cut to a nib, the tip dark with ink; the vane in fine pale barbs, stripped near the barrel
+      sh(); g.strokeStyle = '#ebe3cf'; g.lineWidth = 1; g.beginPath(); g.moveTo(-42, 1); g.quadraticCurveTo(0, -1.5, 42, -2); g.stroke(); nosh();
+      g.strokeStyle = '#1e1810'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-42, 1); g.lineTo(-38, 0.8); g.stroke();
+      for (let x = -18; x < 40; x += 0.8) { const t = (x + 18) / 58, w = 7 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1)); for (const side of [-1, 1]) { if (r() < 0.05) continue; g.strokeStyle = `rgba(${226 + r() * 22 | 0},${222 + r() * 22 | 0},${210 + r() * 22 | 0},0.85)`; g.lineWidth = 0.45; g.beginPath(); const y0 = -0.4 - x * 0.02; g.moveTo(x, y0); g.lineTo(x + 2.6, y0 + side * w); g.stroke(); } }
+      g.strokeStyle = 'rgba(150,140,120,0.6)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(-18, -0.1); g.quadraticCurveTo(10, -1.4, 42, -2); g.stroke();
+    } else if (kind === 'knife') {
+      // a small penknife for cutting quills: a polished steel blade, a horn handle with brass bolsters
+      sh(); g.fillStyle = lin(-3, 3, '#e4e6e8', '#a8acb0', '#62666a'); g.beginPath(); g.moveTo(-2, -2.2); g.lineTo(18, -2.2); g.quadraticCurveTo(24, -1.2, 25, 1); g.lineTo(-2, 2); g.closePath(); g.fill();
+      g.fillStyle = lin(-3.4, 3.4, '#6a5440', '#3e2e20', '#1e140c'); g.beginPath(); g.roundRect(-25, -3.4, 23, 6.8, 3); g.fill(); nosh();
+      g.fillStyle = 'rgba(180,150,110,0.25)'; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(-21 + k * 4.3 + r(), -0.5 + (r() - 0.5) * 2, 1.6, 0.6, 0.2, 0, 7); g.fill(); }
+      g.fillStyle = lin(-3.4, 3.4, '#f0d890', '#c09a44', '#6e5418'); g.fillRect(-3.6, -3.4, 2.2, 6.8); g.fillRect(-25.4, -3.2, 1.6, 6.4);
+      g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(0, -1.4); g.lineTo(18, -1.4); g.stroke();
+    }
+  }
+  global.TFGeorgianDecor = { items: ITEMS, strew, repeat: 'wafer', repeatN: [3, 4], areaPer: 80000, rare: ['quill', 'knife'], block: '.display,.hero,.keys' };
+})(window);
