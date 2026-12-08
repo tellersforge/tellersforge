@@ -1,6 +1,6 @@
 /* Trading Post page decor (a colonial Boston trading-house office).
  * Things left lying on the ledger pages, each drawn from the view that reads
- * at a glance: a dried tobacco leaf, a long clay pipe on its side, a brass
+ * at a glance: a tied hand of half-cured tobacco leaves, a long clay pipe on its side, a brass
  * pocket watch with its chain, a folded letter under a red wax seal, a cow
  * powder horn with its stopper and thong (each once, random page); Spanish
  * silver dollars and copper coins several times (flat, each its own turn);
@@ -9,11 +9,107 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { tobacco: { L: 62, T: 28 }, pipe: { L: 104, T: 22 }, watch: { L: 52, T: 32 }, letter: { L: 46, T: 32 }, horn: { L: 84, T: 28 }, coin: { L: 18, T: 18 }, knife: { L: 50, T: 10 } };
-  const SIZE = { tobacco: 1.6, pipe: 1.15, watch: 1.5, letter: 1.5, horn: 1.5, coin: 1.5, knife: 1.5 };
+  const ITEMS = { tobacco: { L: 84, T: 64 }, pipe: { L: 104, T: 22 }, watch: { L: 52, T: 32 }, letter: { L: 46, T: 32 }, horn: { L: 84, T: 28 }, coin: { L: 18, T: 18 }, knife: { L: 50, T: 10 } };
+  const SIZE = { tobacco: 1.1, pipe: 1.15, watch: 1.5, letter: 1.5, horn: 1.5, coin: 1.5, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
   const tube = (...a) => global.TFDecor.tube(...a);
   function strew(g, kind, r) { const s = SIZE[kind] || 1; g.save(); g.scale(s, s); paint(g, kind, r); g.restore(); }
+  // Tobacco hand, painted per pixel (see the 'tobacco' case in paint()).
+  function hand(g, r) {
+    const T = g.getTransform(), px = Math.hypot(T.a, T.b) || 1, rot = Math.atan2(T.b, T.a);
+    const hs = (i, j) => { let q = Math.imul(i * 374761393 + j * 668265263 + 977, 1274126177); q ^= q >>> 13; q = Math.imul(q, 1103515245); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
+    const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); return (hs(i, j) * (1 - ux) + hs(i + 1, j) * ux) * (1 - uy) + (hs(i, j + 1) * (1 - ux) + hs(i + 1, j + 1) * ux) * uy; };
+    const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const N = 8 + Math.floor(r() * 3), off = r() * 300, leaves = [];
+    for (let i = 0; i < N; i++) {
+      const th = -0.4 + i / (N - 1) * 0.8 + (r() - 0.5) * 0.14;
+      leaves.push({ th, c: Math.cos(th), s: Math.sin(th), len: 60 + r() * 16, W: 11 + r() * 3.5, bend: (r() - 0.5) * 0.3 + th * 0.25,
+        bx: -25 + r() * 2, by: (r() - 0.5) * 1.6, ph: r() * 6.28, ph2: r() * 6.28, cure: r(), wav: 0.4 + r() * 0.25 });
+    }
+    leaves.sort((a, b) => Math.abs(b.th) - Math.abs(a.th) + (r() - 0.5) * 0.25);   // outer leaves underneath, the middle ones on top
+    // leaf i at local point: returns {s,u,w} or null
+    const at = (L, x, y) => {
+      const dx = x - L.bx, dy = y - L.by, a = dx * L.c + dy * L.s, b = -dx * L.s + dy * L.c, s = a / L.len;
+      if (s <= 0 || s >= 1) return null;
+      const cy = L.bend * s * s * L.len;
+      let w = L.W * Math.pow(Math.sin(Math.PI * Math.pow(s, 1.05)), 0.8);
+      w *= 1 + 0.06 * Math.sin(s * L.len * L.wav * 0.5 + L.ph) + 0.03 * Math.sin(s * L.len * 0.9 + L.ph2);
+      w = Math.max(w, 1.3 * (1 - s));                           // the stalk near the tie
+      const u = (b - cy) / w; if (Math.abs(u) >= 1) return null;
+      return { s, u, w };
+    };
+    const BX0 = -36, BX1 = -22, BR = x => 3.7 + 0.35 * Math.sin(x * 0.9);
+    const inBinder = (x, y) => x > BX0 && x < BX1 && Math.abs(y) < BR(x);
+    const top = (x, y) => { if (inBinder(x, y)) return N; for (let i = N - 1; i >= 0; i--) if (at(leaves[i], x, y)) return i; return -1; };
+    const x0 = -38, x1 = 56, y0 = -44, y1 = 44, W = Math.ceil((x1 - x0) * px), H = Math.ceil((y1 - y0) * px);
+    const idx = new Int8Array(W * H).fill(-1), hb = new Float32Array(W * H), col = new Float32Array(W * H * 3);
+    const Lw = [-0.45, -0.6, 0.66], cr = Math.cos(-rot), sr = Math.sin(-rot), Lm = Math.hypot(...Lw);
+    const L = [(Lw[0] * cr - Lw[1] * sr) / Lm, (Lw[0] * sr + Lw[1] * cr) / Lm, Lw[2] / Lm], sd = Math.hypot(L[0], L[1]), SX = -L[0] / sd, SY = -L[1] / sd;
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const OCH = [204, 150, 62], SAGE = [136, 148, 70], AMB = [172, 92, 34], RIB = [226, 214, 156], LEM = [232, 206, 116], TAN = [190, 154, 104];
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const x = x0 + (X + 0.5) / px, y = y0 + (Y + 0.5) / px, p = Y * W + X, i = top(x, y);
+      idx[p] = i; if (i < 0) continue;
+      let h, c;
+      if (i === N) {   // the binder: a leaf wrapped round the stems, a short cylinder, cut stem ends at the butt
+        const R = BR(x), v = y / R, nz = Math.sqrt(Math.max(0, 1 - v * v));
+        const wrap = 0.5 + 0.5 * Math.sin((x + v * 3.2) * 2.1 + off), ridge = Math.pow(wrap, 6);
+        h = 2.6 * nz + 0.25 * ridge;
+        c = mix([158, 96, 40], [120, 70, 28], 0.5 * (1 - wrap));
+        c = mix(c, [196, 150, 80], 0.35 * ridge);
+        if (x < BX0 + 1.6) { const e = vn(x * 2.5 + off, y * 2.5); c = mix([214, 194, 132], [150, 120, 60], e > 0.6 ? 0.8 : 0.15); h = 2.6 * nz; }
+      } else {
+        const Lf = leaves[i], q = at(Lf, x, y), s = q.s, u = q.u, au = Math.abs(u), wu = au * q.w;
+        // ground and curing colours
+        c = OCH.slice();
+        const green = Math.exp(-au * 1.5) * Math.pow(1 - s, 0.8) * (0.75 + 0.7 * (1 - Lf.cure)) * (0.7 + 0.6 * vn(x * 0.2 + off + 50, y * 0.2));
+        c = mix(c, SAGE, Math.min(0.85, green));
+        const amb = (sst(0.45, 1, s) * 0.7 + sst(0.5, 1, au) * 0.5) * (0.6 + 0.6 * Lf.cure) * (0.75 + 0.5 * vn(x * 0.25 + off, y * 0.25));
+        c = mix(c, AMB, Math.min(0.85, amb));
+        const m = 0.45 * vn(x * 1.1 + off + i * 17, y * 1.1) + 0.55 * vn(x * 2.6 + i * 5, y * 2.6 + off), m2 = hs(X + i * 7, Y);
+        c = mix(c, LEM, 0.32 * sst(0.6, 0.78, m));
+        c = mix(c, TAN, 0.3 * (1 - sst(0.22, 0.38, m)));
+        c = mix(c, m2 < 0.5 ? [120, 80, 30] : [236, 210, 140], 0.06 * m2);
+        // midrib: thick, fleshy, creamy yellow-green, tapering to the tip
+        const rw = 1.25 * (1 - s) + 0.25, rib = Math.exp(-Math.pow(wu / rw, 2) * 1.5);
+        // lateral veins: sweep out and forward from the midrib, soft-edged, sunk in the damp leaf
+        const vsp = 6.5 + 1.5 * Math.sin(s * 9 + Lf.ph2), vq = (s * Lf.len - wu * 0.7 + 1.2 * Math.sin(wu * 0.5 + Lf.ph)) / vsp + Lf.ph, vd = Math.abs(vq - Math.round(vq)) * vsp, vein = Math.exp(-vd * vd * 1.4) * sst(0.02, 0.15, au) * (1 - sst(0.75, 1, au)) * (1 - rib);
+        c = mix(c, mix(RIB, OCH, 0.4), vein * 0.25);
+        c = mix(c, mix(RIB, SAGE, 0.25 * (1 - s)), rib * 0.85);
+        // height: a gentle rise across the leaf, broad shallow undulations, soft folds, the drooping tip, the rib
+        h = 1.6 * (1 - au * au) * (1 - 0.7 * sst(0.7, 1, s))
+          + 0.9 * Math.sin(s * Lf.len * 0.16 + Lf.ph) * (0.4 + 0.6 * au) * (1 - au * au * 0.5)
+          + 0.5 * Math.sin(u * 2.2 + s * 6 + Lf.ph2) * (1 - au * au)
+          + 0.7 * rib * (1 - s * 0.6) + 0.06 * vein;
+      }
+      hb[p] = h; col[p * 3] = c[0]; col[p * 3 + 1] = c[1]; col[p * 3 + 2] = c[2];
+    }
+    const oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+    const og = oc.getContext('2d'), im = og.createImageData(W, H), dd = im.data;
+    // shadow test: is point p (in units) covered by something above layer i when looked at back toward the light
+    const shade = (x, y, i, ks) => { let n = 0; for (const k of ks) { const j = top(x - SX * k, y - SY * k); if (j > i) n++; } return n / ks.length; };
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const p = Y * W + X, i = idx[p], x = x0 + (X + 0.5) / px, y = y0 + (Y + 0.5) / px, o = p * 4;
+      if (i < 0) {   // the page: tight dark contact shadow at the edge, feathered further out
+        const a = 0.5 * shade(x, y, -1, [0.35, 0.7]) + 0.22 * shade(x, y, -1, [1.2, 1.8, 2.5]);
+        if (a > 0) { dd[o] = 46; dd[o + 1] = 30; dd[o + 2] = 12; dd[o + 3] = Math.round(a * 255); }
+        continue;
+      }
+      const same = (q) => idx[q] === i ? hb[q] : hb[p];
+      const hx = (same(X < W - 1 ? p + 1 : p) - same(X > 0 ? p - 1 : p)) * 0.5 * px, hy = (same(Y < H - 1 ? p + W : p) - same(Y > 0 ? p - W : p)) * 0.5 * px;
+      const nl = Math.hypot(hx, hy, 1), nx = -hx / nl, ny = -hy / nl, nz = 1 / nl;
+      const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+      const hv = [L[0], L[1], L[2] + 1], hm = Math.hypot(...hv), spec = Math.pow(Math.max(0, (nx * hv[0] + ny * hv[1] + nz * hv[2]) / hm), 9) * 0.16;
+      // leaf-on-leaf shadow: tight under an overlapping edge, softer a little further out
+      const sh = i < N ? 0.38 * shade(x, y, i, [0.3, 0.6]) + 0.16 * shade(x, y, i, [1.1, 1.7]) : 0;
+      const k = (0.5 + 0.62 * dif) * (1 - sh);
+      dd[o] = Math.min(255, col[p * 3] * k + 255 * spec); dd[o + 1] = Math.min(255, col[p * 3 + 1] * k + 240 * spec); dd[o + 2] = Math.min(255, col[p * 3 + 2] * k + 200 * spec); dd[o + 3] = 255;
+    }
+    // soften the outline by one pixel so the leaf edge isn't jagged
+    og.putImageData(im, 0, 0);
+    g.drawImage(oc, x0, y0, x1 - x0, y1 - y0);
+  }
+
   function paint(g, kind, r) {
     const sc = g.__sc || 1;
     const sh = () => { g.shadowColor = 'rgba(40,26,10,0.45)'; g.shadowOffsetX = 1.3 * sc; g.shadowOffsetY = 1.7 * sc; g.shadowBlur = 2.2 * sc; };
@@ -100,17 +196,13 @@
       g.fillStyle = lin(-3.4, 3.4, '#f0d890', '#c09a44', '#6e5418'); g.fillRect(-3.6, -3.4, 2.2, 6.8); g.fillRect(-25.4, -3.2, 1.6, 6.4);
       g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(0, -1.4); g.lineTo(18, -1.4); g.stroke();
     } else if (kind === 'tobacco') {
-      // a dried tobacco leaf: a long pointed leaf, cured brown with darker and golden patches, a pale midrib and
-      // side veins running out to the edge, crinkled (small light and dark ripples), the stalk end cut
-      const leaf = () => { g.beginPath(); g.moveTo(-30, 0); g.bezierCurveTo(-18, -14, 14, -14, 30, -1); g.bezierCurveTo(14, 12, -18, 13, -30, 0); g.closePath(); };
-      sh(); g.fillStyle = '#8a5a2a'; leaf(); g.fill(); nosh();
-      g.save(); leaf(); g.clip();
-      for (let k = 0; k < 40; k++) { const x = -30 + r() * 60, y = (r() - 0.5) * 24, rr = 2 + r() * 6; g.fillStyle = r() < 0.5 ? `rgba(70,40,14,${0.15 + r() * 0.25})` : `rgba(200,150,70,${0.12 + r() * 0.2})`; g.beginPath(); g.ellipse(x, y, rr, rr * 0.6, r() * 3, 0, 7); g.fill(); }
-      for (let k = 0; k < 120; k++) { const x = -30 + r() * 60, y = (r() - 0.5) * 24; g.strokeStyle = r() < 0.5 ? 'rgba(255,220,160,0.18)' : 'rgba(40,20,6,0.22)'; g.lineWidth = 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1 + r() * 2, y + (r() - 0.5)); g.stroke(); }
-      for (let k = 0; k < 9; k++) { const x = -22 + k * 6, s2 = k % 2 ? 1 : -1; for (const sd of [-1, 1]) { g.strokeStyle = 'rgba(214,170,110,0.5)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + 4, sd * 5, x + 7 + s2, sd * 11); g.stroke(); } }
-      g.restore();
-      g.strokeStyle = '#d2a868'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-34, 0.4); g.quadraticCurveTo(0, -1, 29, -1); g.stroke();
-      g.strokeStyle = 'rgba(90,56,20,0.6)'; g.lineWidth = 0.3; g.beginPath(); g.moveTo(-34, 0.9); g.quadraticCurveTo(0, -0.5, 29, -0.6); g.stroke();
+      // a "hand" of tobacco half way through curing (Danny's painting method, 2026-12-08): 8-10 heavy, supple leaves
+      // tied at the stems by a wrapped binder leaf, lying flat and fanned out across the page. Painted per pixel:
+      // each leaf has a soft ovate outline with a gently rippled margin and drooping tip, a warm golden-ochre ground,
+      // sage green left near the thick midrib and stem, amber at the tips and edges (curing runs from the edge in),
+      // lemon and tan mottling, a thick creamy midrib, soft lateral veins sunk in the leaf, broad shallow undulations,
+      // a faint waxy sheen on the crests, tight contact shadows feathering outward, and leaf-on-leaf shadows.
+      hand(g, r);
     } else if (kind === 'watch') {
       // a brass pocket watch from above: a domed case reflecting the room, a white enamel dial with hour marks and
       // two blued hands, a crystal glint, the bow and crown at the top, and a length of fine chain curling away
@@ -157,5 +249,5 @@
       g.strokeStyle = 'rgba(200,150,100,0.35)'; g.lineWidth = 0.35; g.beginPath(); g.moveTo(-32, 5.6); g.bezierCurveTo(-20, 13.6, 10, 13.6, 30, 6.6); g.stroke();
     }
   }
-  global.TFTradingDecor = { items: ITEMS, strew, repeat: 'coin', repeatN: [3, 5], rare: [], prefer: { pipe: { page: 1, x0: 0.4, x1: 0.95, y0: 0.03, y1: 0.12, ang: 0.06 }, horn: { page: 2, x0: 0.5, x1: 0.98, y0: 0.02, y1: 0.2, ang: 0.15 }, watch: { page: 0, x0: 0.62, x1: 0.98, y0: 0.08, y1: 0.22, ang: 0.15 }, letter: { page: 0, x0: 0.6, x1: 0.98, y0: 0.28, y1: 0.45, ang: 0.3 }, knife: { page: 1, x0: 0.6, x1: 0.97, y0: 0.44, y1: 0.58, ang: 0.6 }, tobacco: { page: 0, x0: 0.35, x1: 0.98, y0: 0.66, y1: 0.76, ang: 0.2 } }, areaPer: 80000, block: '.display,.hero,.keys' };
+  global.TFTradingDecor = { items: ITEMS, strew, repeat: 'coin', repeatN: [3, 5], rare: [], prefer: { tobacco: { page: 0, x0: 0.72, x1: 0.8, y0: 0.3, y1: 0.4, ang: 0.5 }, pipe: { page: 1, x0: 0.4, x1: 0.95, y0: 0.03, y1: 0.12, ang: 0.06 }, horn: { page: 2, x0: 0.5, x1: 0.98, y0: 0.02, y1: 0.2, ang: 0.15 }, watch: { page: 0, x0: 0.62, x1: 0.98, y0: 0.08, y1: 0.22, ang: 0.15 }, letter: { page: 0, x0: 0.6, x1: 0.98, y0: 0.64, y1: 0.76, ang: 0.15 }, knife: { page: 1, x0: 0.6, x1: 0.97, y0: 0.44, y1: 0.58, ang: 0.6 } }, areaPer: 80000, block: '.display,.hero,.keys' };
 })(window);
