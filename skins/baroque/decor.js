@@ -210,5 +210,5 @@
     }
   }
 
-  global.TFBaroqueDecor = { items: ITEMS, strew, repeat: 'petal', repeatN: [4, 6], rare: [], prefer: { fan: { page: 0, x0: 0.72, x1: 0.82, y0: 0.22, y1: 0.36, ang: 0.4 }, rose: { page: 1, x0: 0.4, x1: 0.95, y0: 0.02, y1: 0.12, ang: 0.06 }, mask: { page: 0, x0: 0.5, x1: 0.95, y0: 0.66, y1: 0.78, ang: 0.15 }, cards: { page: 2, x0: 0.6, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.4 }, mirror: { page: 1, x0: 0.55, x1: 0.97, y0: 0.47, y1: 0.58, ang: 0.3 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
+  global.TFBaroqueDecor = { items: ITEMS, strew, repeat: 'petal', repeatN: [4, 6], rare: ['mirror'], prefer: { fan: { page: 0, x0: 0.72, x1: 0.82, y0: 0.22, y1: 0.36, ang: 0.4 }, rose: { page: 1, x0: 0.4, x1: 0.95, y0: 0.02, y1: 0.12, ang: 0.06 }, mask: { page: 0, x0: 0.5, x1: 0.95, y0: 0.66, y1: 0.78, ang: 0.15 }, cards: { page: 2, x0: 0.6, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.4 }, mirror: { page: 1, x0: 0.55, x1: 0.97, y0: 0.47, y1: 0.58, ang: 0.3 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
