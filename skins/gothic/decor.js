@@ -126,5 +126,5 @@
   global.TFGothicDecor = { items: ITEMS, strew, repeat: 'petal', repeatN: [4, 6], rare: [], prefer: {
     locket: { page: 0, x0: 0.7, x1: 0.82, y0: 0.24, y1: 0.38, ang: 0.5 }, feather: { page: 1, x0: 0.45, x1: 0.6, y0: 0.02, y1: 0.12, ang: 0.1 },
     ring: { page: 1, x0: 0.84, x1: 0.95, y0: 0.01, y1: 0.1, ang: 0.3 }, vial: { page: 0, x0: 0.76, x1: 0.92, y0: 0.54, y1: 0.64, ang: 0.3 },
-    card: { page: 2, x0: 0.7, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.3 }, stake: { page: 1, x0: 0.6, x1: 0.97, y0: 0.45, y1: 0.58, ang: 0.15 } }, areaPer: 80000, block: '.display,.hero,.keys,.console' };
+    card: { page: 2, x0: 0.7, x1: 0.95, y0: 0.03, y1: 0.25, ang: 0.3 }, stake: { page: 1, x0: 0.6, x1: 0.97, y0: 0.45, y1: 0.58, ang: 0.15 } }, areaPer: 30000, block: '.display,.hero,.keys,.console' };
 })(window);
