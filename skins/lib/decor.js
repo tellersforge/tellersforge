@@ -44,8 +44,21 @@
     const list = Object.keys(ITEMS).filter(k => k !== opt.repeat && (!rare.includes(k) || r() < rareP));
     for (let k = list.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [list[k], list[j]] = [list[j], list[k]]; }
     if (opt.repeat) { const [a, b] = opt.repeatN || [4, 6], nrep = a + Math.floor(r() * (b - a + 1)); for (let k = 0; k < nrep; k++) list.splice(Math.floor(r() * (list.length + 1)), 0, opt.repeat); }
+    // opt.prefer = { kind: { page, x0, x1, y0, y1, ang } }: try that kind first, inside that box of that page
+    // (fractions of the page; page = index into faces), at a small angle; falls back to anywhere if it won't fit
+    const pref = opt.prefer || {};
+    for (const k of Object.keys(pref)) { const at = list.indexOf(k); if (at > 0) { list.splice(at, 1); list.unshift(k); } }
     for (const kind of list) {
-      const it = ITEMS[kind];
+      const it = ITEMS[kind], pf = pref[kind], pp = pf && pages.find(q => q.f === faces[pf.page]);
+      if (pp && pp.placed.length < pp.cap) {
+        let ok = false;
+        for (let t = 0; t < 4000 && !ok; t++) {
+          const ang = (r() - 0.5) * (pf.ang == null ? 0.2 : pf.ang), bw = Math.abs(Math.cos(ang)) * it.L + Math.abs(Math.sin(ang)) * it.T, bh = Math.abs(Math.sin(ang)) * it.L + Math.abs(Math.cos(ang)) * it.T;
+          const x = (pf.x0 + r() * (pf.x1 - pf.x0)) * pp.cw, y = (pf.y0 + r() * (pf.y1 - pf.y0)) * pp.ch;
+          if (pp.free(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)) { pp.placed.push({ kind, x, y, ang }); pp.mark(x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2, opt.gap == null ? 70 : opt.gap); ok = true; }
+        }
+        if (ok) continue;
+      }
       for (let t = 0; t < 120; t++) {
         const open = pages.filter(q => q.placed.length < q.cap); if (!open.length) break;
         const p = open[Math.floor(r() * open.length)];

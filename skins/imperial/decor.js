@@ -8,7 +8,7 @@
  */
 (function (global) {
   'use strict';
-  const ITEMS = { pipe: { L: 104, T: 22 }, wax: { L: 52, T: 10 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 173, T: 40 }, knife: { L: 50, T: 10 } };
+  const ITEMS = { pipe: { L: 104, T: 22 }, wax: { L: 52, T: 10 }, specs: { L: 52, T: 20 }, guinea: { L: 36, T: 24 }, penny: { L: 16, T: 16 }, quill: { L: 180, T: 27 }, knife: { L: 50, T: 10 } };
   // Danny: decor reads better larger
   const SIZE = { pipe: 1.4, wax: 1.5, specs: 1.5, guinea: 1.5, penny: 1.5, quill: 1.6, knife: 1.5 };
   for (const k in ITEMS) { ITEMS[k].L *= SIZE[k] || 1; ITEMS[k].T *= SIZE[k] || 1; }
@@ -119,7 +119,7 @@
       g.save(); g.translate(-34, 0);
       // ink bottle: square clear glass (faint green), seen from above; the ink shows dark through the glass body,
       // a thick bright rim on the lit sides, a short round neck with the ink surface in it; its cork lies beside it
-      const bx = -32, by = 2, B = 12;
+      const bx = -30, by = 1, B = 11;
       sh(); g.fillStyle = 'rgba(196,214,196,0.55)'; g.beginPath(); g.roundRect(bx - B, by - B, 2 * B, 2 * B, 4.5); g.fill(); nosh();
       g.fillStyle = 'rgba(18,22,34,0.82)'; g.beginPath(); g.roundRect(bx - B + 2.4, by - B + 2.4, 2 * B - 3.6, 2 * B - 3.6, 3); g.fill();
       g.strokeStyle = 'rgba(235,248,235,0.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx - B + 1, by + B - 5); g.lineTo(bx - B + 1, by - B + 4); g.quadraticCurveTo(bx - B + 1, by - B + 1, bx - B + 4, by - B + 1); g.lineTo(bx + B - 5, by - B + 1); g.stroke();
@@ -127,8 +127,8 @@
       g.fillStyle = 'rgba(210,228,212,0.9)'; g.beginPath(); g.arc(bx, by, 5.4, 0, 7); g.fill();
       g.fillStyle = '#0b0b14'; g.beginPath(); g.arc(bx, by, 3.9, 0, 7); g.fill();
       g.fillStyle = 'rgba(200,210,240,0.5)'; g.beginPath(); g.ellipse(bx - 1.3, by - 1.4, 1.2, 0.55, -0.7, 0, 7); g.fill();
-      sh(); g.fillStyle = lin(-3, 3, '#c8a274', '#a47c4c', '#6e4e2c'); g.beginPath(); g.ellipse(bx - 4, by + B + 7, 4.2, 3, 0.4, 0, 7); g.fill(); nosh();
-      g.fillStyle = 'rgba(16,16,30,0.6)'; g.beginPath(); g.ellipse(bx - 5, by + B + 6.4, 2.4, 1.6, 0.4, 0, 7); g.fill();
+      sh(); g.fillStyle = lin(-3, 3, '#c8a274', '#a47c4c', '#6e4e2c'); g.beginPath(); g.ellipse(bx - B - 7, by + 3, 4.2, 3, 0.4, 0, 7); g.fill(); nosh();
+      g.fillStyle = 'rgba(16,16,30,0.6)'; g.beginPath(); g.ellipse(bx - B - 8, by + 2.4, 2.4, 1.6, 0.4, 0, 7); g.fill();
       // the dribble of ink: a blot on the paper right under the nib, a lighter glossy rim, a few flecks thrown off
       const nx = -16, ny = 2.2;
       g.fillStyle = 'rgba(14,14,30,0.9)'; g.beginPath(); g.ellipse(nx - 1.5, ny + 1.2, 3.6, 2.8, 0.25, 0, 7); g.fill();
@@ -137,7 +137,7 @@
       g.strokeStyle = 'rgba(150,160,210,0.45)'; g.lineWidth = 0.5; g.beginPath(); g.ellipse(nx - 1.5, ny + 1.2, 3.1, 2.3, 0.25, 3.5, 4.9); g.stroke();
       // the feather
       const X0 = -14, X1 = 123,   // 40% longer (Danny)
-        sh0 = x => -0.035 * (x - X0) - 0.0002 * (x - X0) * (x - X0);     // shaft curves gently up toward the tip
+        sh0 = x => -0.02 * (x - X0) - 0.0001 * (x - X0) * (x - X0);     // shaft curves gently up toward the tip
       const prof = x => { const t = (x - 4) / (X1 - 4); return t < 0 ? 0 : t > 1 ? 0 : Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.7) / 2), 0.7) * Math.sqrt(1 - Math.pow(Math.max(0, t - 0.55) / 0.45, 2)); };
       // the vane, painted pixel by pixel at screen resolution (Danny: the feather needs to read as a feather):
       // every barb is its own strand leaving the shaft at a slant toward the tip, each with its own tone and its
@@ -190,5 +190,5 @@
       g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(0, -1.4); g.lineTo(18, -1.4); g.stroke();
     }
   }
-  global.TFGeorgianDecor = { items: ITEMS, strew, repeat: 'penny', repeatN: [2, 4], areaPer: 80000, rare: ['knife'], block: '.display,.hero,.keys' };
+  global.TFGeorgianDecor = { items: ITEMS, strew, repeat: 'penny', repeatN: [2, 4], areaPer: 80000, rare: ['knife'], prefer: { quill: { page: 1, x0: 0.3, x1: 0.95, y0: 0.02, y1: 0.12, ang: 0.03 } }, block: '.display,.hero,.keys' };
 })(window);
