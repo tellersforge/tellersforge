@@ -122,29 +122,52 @@
       g.fillStyle = '#c9a050'; g.beginPath(); g.arc(0, 0, 1.1, 0, 7); g.fill();
       g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.ellipse(-4, -5, 6, 2.4, -0.7, 0, 7); g.fill();
     } else if (kind === 'rum') {
-      // a squat dark green glass rum bottle lying on its side (an "onion" bottle): round body, short neck, a cork,
-      // a highlight along the glass, a little rum pooled from the neck
-      g.fillStyle = 'rgba(150,80,20,0.35)'; g.beginPath(); g.ellipse(36, 6, 6, 3, 0.2, 0, 7); g.fill();
-      sh(); g.fillStyle = lin(-14, 14, '#4a6a34', '#1e3a18', '#122812', '#0a1a0a'); g.beginPath(); g.ellipse(-8, 0, 22, 14, 0, 0, 7); g.fill();
-      g.beginPath(); g.moveTo(10, -6); g.quadraticCurveTo(18, -4, 22, -3.4); g.lineTo(30, -3.4); g.lineTo(30, 3.4); g.lineTo(22, 3.4); g.quadraticCurveTo(18, 4, 10, 6); g.closePath(); g.fill(); nosh();
-      g.fillStyle = lin(-4.4, 4.4, '#2e4a22', '#14281a'); g.fillRect(27, -4.4, 3, 8.8);   // the lip ring
+      // a rum bottle lying on its side in a woven wicker wrap (Danny): the round body cased in straw, woven over and
+      // under (each strand its own shade, lit along its top edge, shadowed where it dives under), a twisted rim where the
+      // weave ends at the shoulder; the dark green glass neck bare, a cork, a little rum pooled from the neck
+      g.fillStyle = 'rgba(150,80,20,0.3)'; g.beginPath(); g.ellipse(37, 6, 6, 3, 0.2, 0, 7); g.fill();
+      const body = () => { g.beginPath(); g.ellipse(-8, 0, 22, 14, 0, 0, 7); };
+      sh(); g.fillStyle = '#9a7a44'; body(); g.fill(); nosh();
+      g.fillStyle = lin(-4.6, 4.6, '#3e5a2c', '#1e3a18', '#0e200c'); g.beginPath(); g.moveTo(11, -5); g.quadraticCurveTo(18, -4, 22, -3.4); g.lineTo(30, -3.4); g.lineTo(30, 3.4); g.lineTo(22, 3.4); g.quadraticCurveTo(18, 4, 11, 5); g.closePath(); g.fill();
+      g.fillStyle = lin(-4.4, 4.4, '#2e4a22', '#14281a'); g.fillRect(27, -4.4, 3, 8.8);
       g.fillStyle = lin(-3, 3, '#c8a274', '#a47c4c', '#6e4e2c'); g.beginPath(); g.roundRect(30, -2.8, 6, 5.6, 1.4); g.fill();
-      g.fillStyle = 'rgba(200,240,190,0.35)'; g.beginPath(); g.ellipse(-10, -8, 14, 2.6, -0.05, 0, 7); g.fill();
-      g.fillStyle = 'rgba(220,255,210,0.5)'; g.beginPath(); g.ellipse(-16, -8.6, 4, 1, -0.05, 0, 7); g.fill();
-      g.fillStyle = 'rgba(120,70,20,0.35)'; g.beginPath(); g.ellipse(-8, 6, 18, 6, 0, 0, 3.14); g.fill();      // rum inside, along the low side
-    } else if (kind === 'shell') {
-      // a scallop shell from above: a fan of ribs from the hinge, two small ears at the hinge, cream to coral
-      sh(); g.fillStyle = lin(-12, 12, '#f6dcc4', '#e6a888', '#c87a5a'); g.beginPath(); g.moveTo(0, 10); g.lineTo(-13, -3); g.quadraticCurveTo(-12, -13, 0, -13.6); g.quadraticCurveTo(12, -13, 13, -3); g.closePath(); g.fill(); nosh();
-      g.fillStyle = '#e2b496'; g.beginPath(); g.moveTo(0, 10); g.lineTo(-5, 7); g.lineTo(-5, 11); g.closePath(); g.fill(); g.beginPath(); g.moveTo(0, 10); g.lineTo(5, 7); g.lineTo(5, 11); g.closePath(); g.fill();
-      g.save(); g.beginPath(); g.moveTo(0, 10); g.lineTo(-13, -3); g.quadraticCurveTo(-12, -13, 0, -13.6); g.quadraticCurveTo(12, -13, 13, -3); g.closePath(); g.clip();
-      for (let k = 0; k < 11; k++) { const a = -2.6 + k * 0.205, x = Math.cos(a) * 13.4, y = 10 + Math.sin(a) * 23; g.strokeStyle = 'rgba(150,80,50,0.45)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(0, 10); g.lineTo(x, Math.max(-13, y)); g.stroke(); g.strokeStyle = 'rgba(255,240,225,0.6)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(-0.5, 9); g.lineTo(x - 0.8, Math.max(-12.6, y)); g.stroke(); }
-      for (const rr of [8, 14, 19]) { g.strokeStyle = 'rgba(170,90,60,0.25)'; g.lineWidth = 0.5; g.beginPath(); g.arc(0, 10, rr, -2.55, -0.6); g.stroke(); }
+      g.fillStyle = 'rgba(200,240,190,0.45)'; g.fillRect(16, -3.2, 10, 0.8);
+      g.save(); body(); g.clip();
+      // the weave: stakes run along the bottle, weavers go round it; where a weaver passes over a stake it shows, else the stake shows
+      const SW = 2.2, WW = 1.8;
+      for (let x = -31; x < 15; x += WW) for (let y = -15; y < 15; y += SW) {
+        const ix = Math.round((x + 31) / WW), iy = Math.round((y + 15) / SW), over = (ix + iy) % 2 === 0, v = 0.82 + r() * 0.3;
+        const bulge = Math.sqrt(Math.max(0, 1 - Math.pow((y) / 14, 2)));          // the round body: darker toward its top and bottom edges
+        const k = v * (0.55 + 0.5 * bulge) * (y < 0 ? 1.05 : 0.9);
+        if (over) { const q = g.createLinearGradient(0, y, 0, y + SW); q.addColorStop(0, `rgb(${236 * k | 0},${200 * k | 0},${128 * k | 0})`); q.addColorStop(0.5, `rgb(${206 * k | 0},${166 * k | 0},${98 * k | 0})`); q.addColorStop(1, `rgb(${130 * k | 0},${98 * k | 0},${52 * k | 0})`); g.fillStyle = q; g.fillRect(x, y + 0.15, WW + 0.1, SW - 0.3); }
+        else { const q = g.createLinearGradient(x, 0, x + WW, 0); q.addColorStop(0, `rgb(${212 * k | 0},${174 * k | 0},${104 * k | 0})`); q.addColorStop(1, `rgb(${120 * k | 0},${90 * k | 0},${48 * k | 0})`); g.fillStyle = q; g.fillRect(x + 0.15, y, WW - 0.3, SW + 0.1); }
+      }
+      g.fillStyle = 'rgba(40,24,8,0.35)'; g.beginPath(); g.ellipse(-8, 6, 22, 9, 0, 0, 3.14); g.fill();             // shade on the lower half
       g.restore();
+      // the twisted rim where the weave ends at the shoulder
+      g.strokeStyle = '#8a6a36'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(11, 0, 2.4, 6.4, 0, 0, 7); g.stroke();
+      g.strokeStyle = 'rgba(240,210,150,0.7)'; g.lineWidth = 0.5; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; g.beginPath(); g.moveTo(11 + Math.cos(a) * 2.4, Math.sin(a) * 6.4); g.lineTo(11 + Math.cos(a + 0.4) * 2.4, Math.sin(a + 0.4) * 6.4); g.stroke(); }
+    } else if (kind === 'shell') {
+      // a scallop shell from above, beach-worn (Danny: dull it, give it defects): a chalky, muted cream-to-rust
+      // colour, ribs fanning from the hinge, faint growth rings, worn pale patches, small chips out of the rim
+      const chips = [0, 1, 2].map(() => [-2.4 + r() * 1.6, 0.8 + r() * 1.4]);
+      const outline = () => { g.beginPath(); for (let k = 0; k <= 60; k++) { const a = -2.62 + k / 60 * 2.09, rr = 23.6 - chips.reduce((m, [ca, cw]) => m + Math.max(0, cw * (1 - Math.abs(a - ca) / 0.06)), 0) + (k % 5 === 0 ? -0.3 : 0); g.lineTo(Math.cos(a) * rr, 10 + Math.sin(a) * rr); } g.lineTo(0, 10); g.closePath(); };
+      sh(); g.fillStyle = lin(-13, 10, '#e6d2bc', '#c8a088', '#a27a62'); outline(); g.fill(); nosh();
+      g.save(); outline(); g.clip();
+      for (let k = 0; k < 16; k++) { g.fillStyle = r() < 0.6 ? `rgba(240,232,220,${0.15 + r() * 0.2})` : `rgba(120,80,60,${0.1 + r() * 0.12})`; g.beginPath(); g.ellipse((r() - 0.5) * 24, -12 + r() * 20, 1 + r() * 4, 0.6 + r() * 2.4, r() * 3, 0, 7); g.fill(); }
+      for (let k = 0; k < 13; k++) { const a = -2.6 + k * 0.167, x = Math.cos(a) * 24, y = 10 + Math.sin(a) * 24; g.strokeStyle = 'rgba(110,70,50,0.35)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(0, 10); g.lineTo(x, y); g.stroke(); g.strokeStyle = 'rgba(245,235,222,0.4)'; g.lineWidth = 0.45; g.beginPath(); g.moveTo(-0.4, 9.4); g.lineTo(x - 0.9, y + 0.3); g.stroke(); }
+      for (const rr of [7, 12, 16.5, 20.5]) { g.strokeStyle = 'rgba(120,80,56,0.22)'; g.lineWidth = 0.45; g.beginPath(); g.arc(0, 10, rr + (r() - 0.5), -2.6, -0.55); g.stroke(); }
+      g.restore();
+      g.fillStyle = '#c8a890'; g.beginPath(); g.moveTo(0, 10); g.lineTo(-5.4, 7); g.lineTo(-5, 11.2); g.closePath(); g.fill(); g.beginPath(); g.moveTo(0, 10); g.lineTo(5.4, 7); g.lineTo(5, 11.2); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(90,60,44,0.35)'; g.lineWidth = 0.4; outline(); g.stroke();
     } else if (kind === 'pearls') {
       // a loose string of pearls lying in a lazy curve: each pearl its own small round with a soft sheen and a pink cast
-      const n = 34, pts = [], ph = r() * 6.283; for (let k = 0; k < n; k++) { const t = k / n * 5.6 + ph; pts.push([Math.cos(t) * 20 * (1 + 0.12 * Math.sin(t * 2)), Math.sin(t) * 10 * (1 + 0.15 * Math.cos(t * 3))]); }   // a necklace dropped in an open loop
+      // lying flat on the table (Danny): one smooth open curve that never crosses itself, pearls all the same size,
+      // each touching the next, so nothing reads as twisting in depth
+      const pts = []; { let x = -24, y = (r() - 0.5) * 6, h = (r() - 0.5) * 0.6, dh = (r() < 0.5 ? 1 : -1) * (0.09 + r() * 0.05); for (let k = 0; k < 26 && x < 25; k++) { pts.push([x, y]); x += Math.cos(h) * 4.1; y += Math.sin(h) * 4.1; h += dh; if (Math.abs(y) > 9) dh = -Math.sign(y) * Math.abs(dh); } }
+      const n = pts.length;
       g.strokeStyle = 'rgba(160,140,120,0.6)'; g.lineWidth = 0.4; g.beginPath(); pts.forEach(p => g.lineTo(p[0], p[1])); g.stroke();
-      for (const [x, y] of pts) { sh(); const q = g.createRadialGradient(x - 0.6, y - 0.7, 0, x, y, 2.2); q.addColorStop(0, '#ffffff'); q.addColorStop(0.45, '#f2e8e2'); q.addColorStop(1, '#b8a8a4'); g.fillStyle = q; g.beginPath(); g.arc(x, y, 2.1, 0, 7); g.fill(); nosh(); }
+      for (const [x, y] of pts) { sh(); const q = g.createRadialGradient(x - 0.6, y - 0.7, 0, x, y, 2.2); q.addColorStop(0, '#ffffff'); q.addColorStop(0.45, '#f2e8e2'); q.addColorStop(1, '#b8a8a4'); g.fillStyle = q; g.beginPath(); g.arc(x, y, 2.05, 0, 7); g.fill(); nosh(); }
       g.fillStyle = lin(-2, 2, '#f2dc98', '#a07428'); g.beginPath(); g.arc(pts[n - 1][0] + 2.6, pts[n - 1][1], 1.4, 0, 7); g.fill();   // the clasp
     } else if (kind === 'key') {
       // a big iron chest key: a ring bow, a long round shank, a toothed bit; dark iron, a little rust
