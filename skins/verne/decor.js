@@ -93,5 +93,5 @@
     }
   }
 
-  global.TFVerneDecor = { items: ITEMS, strew, repeat: 'cowrie', repeatN: [3, 5], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFVerneDecor = { items: ITEMS, strew, repeat: 'cowrie', repeatN: [3, 5], rare: ['knife'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
