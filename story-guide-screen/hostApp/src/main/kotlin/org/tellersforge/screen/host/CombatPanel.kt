@@ -7,10 +7,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -67,7 +70,7 @@ interface CombatActions {
  * current fighter is highlighted, and anyone out of their reach is greyed out.
  * Heroes on the left, enemies on the right of each row's label.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<String>, actions: CombatActions) {
     val combat = game.combat
@@ -125,16 +128,17 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
                 .padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Small(if (isTurn) "▶" else " ", Look.Accent, Modifier.width(14.dp))
+            // Rows wrap: when the column is narrow, buttons move to the next line instead of squeezing their words.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Small(if (isTurn) "▶" else " ", Look.Accent, Modifier.width(14.dp).align(Alignment.CenterVertically))
                 // Heroes are indented left, enemies right, so the two sides read apart at a glance.
                 val label = if (f.side == Side.HEROES) f.name else "      ${f.name}"
                 BasicText(
                     label,
-                    modifier = Modifier.width(190.dp).clickable { openBlock = if (openBlock == f.id) null else f.id },
+                    modifier = Modifier.widthIn(min = 120.dp, max = 190.dp).align(Alignment.CenterVertically).clickable { openBlock = if (openBlock == f.id) null else f.id },
                     style = Look.style(color = color, fontSize = 14.sp, fontWeight = if (isTurn) FontWeight.SemiBold else FontWeight.Normal),
                 )
-                Small("Courage ${f.courage}", Look.Muted, Modifier.width(80.dp))
+                Small("Courage ${f.courage}", Look.Muted, Modifier.width(80.dp).align(Alignment.CenterVertically))
                 LifeCell(game, f, actions)
                 Mini("▲") { actions.move(f.id, -1) }
                 Mini("▼") { actions.move(f.id, +1) }
@@ -146,8 +150,8 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Small("Group: ${f.group.ifBlank { "none" }}", Look.Muted, Modifier.width(200.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Small("Group: ${f.group.ifBlank { "none" }}", Look.Muted, Modifier.widthIn(min = 120.dp, max = 200.dp).align(Alignment.CenterVertically))
                 Mini("Put in \"${groupName.trim().ifBlank { "…" }}\"") { if (groupName.isNotBlank()) actions.setGroup(f.id, groupName) }
                 Mini("No group") { actions.setGroup(f.id, "") }
                 Mini("Leaves the fight") { if (attacker == f.id) attacker = null; actions.removeFighter(f.id) }
