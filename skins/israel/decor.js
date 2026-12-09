@@ -75,5 +75,5 @@
     }
   }
 
-  global.TFIsraelDecor = { items: ITEMS, strew, repeat: 'almond', repeatN: [3, 5], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFIsraelDecor = { items: ITEMS, strew, repeat: 'almond', repeatN: [3, 5], rare: ['sling'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
