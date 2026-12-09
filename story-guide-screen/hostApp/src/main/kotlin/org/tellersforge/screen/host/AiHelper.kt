@@ -62,6 +62,8 @@ class AiHelper(
     gameName: () -> String,
     private val story: () -> StoryZip?,
     private val settingsFile: java.io.File = AiSettings.file(),
+    /** Reads a picture by its key (story, wiki or a map added to the game). */
+    private val pictureBytes: (String) -> ByteArray? = { null },
 ) : AiActions {
     /** Where "Save maps for the AI" puts the story's map pictures. */
     val mapsFolder = java.io.File(store.folder, "Maps for the AI")
@@ -145,10 +147,9 @@ class AiHelper(
     private fun mapsFor() = desk.mapPictures()
 
     override fun saveMapsForAi() {
-        val zip = story()
         val maps = mapsFor()
-        if (zip == null || maps.isEmpty()) { say("This story has no maps. Add them under ## Pictures in the story file."); return }
-        val saved = runCatching { saveMaps(zip, maps, mapsFolder) }.getOrElse { say("Couldn't save the maps: ${it.message}"); return }
+        if (maps.isEmpty()) { say("This game has no maps yet. Add one in the map editor (Add a map to this game…)."); return }
+        val saved = runCatching { saveMaps(pictureBytes, maps, mapsFolder) }.getOrElse { say("Couldn't save the maps: ${it.message}"); return }
         runCatching { java.awt.Desktop.getDesktop().open(mapsFolder) }
         say("Saved $saved map${if (saved == 1) "" else "s"} in ${mapsFolder.path}. Drag them into the AI chat with the prep packet.")
     }

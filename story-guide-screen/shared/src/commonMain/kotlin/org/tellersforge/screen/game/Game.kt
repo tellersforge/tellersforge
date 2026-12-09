@@ -46,6 +46,8 @@ data class GameSave(
     val mapEdit: MapPick? = null,
     /** True: every change in the map editor goes to the Table at once (when that map is on the Table). */
     val mapLive: Boolean = false,
+    /** Maps the Story Guide added to this game (keys "game/<file>"), on top of the story's own ## Pictures. */
+    val addedMaps: List<StoryPicture> = emptyList(),
 )
 
 /**
@@ -165,6 +167,9 @@ class Game(save: GameSave = GameSave()) {
     /** True: map editor changes reach the Table at once when that map is on it. */
     var mapLive: Boolean = save.mapLive
 
+    /** Maps the Story Guide added to this game. */
+    var addedMaps: List<StoryPicture> = save.addedMaps
+
     /** The map open in the editor, as the Story Guide is preparing it, or null. */
     fun mapDraft(): MapState? = mapEdit?.let { maps[it.id] ?: MapState() }
 
@@ -200,7 +205,7 @@ class Game(save: GameSave = GameSave()) {
     }
 
     /** A copy of everything, ready to save. */
-    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice, combat, skin, tableShow, maps.toMap(), mapEdit, mapLive)
+    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice, combat, skin, tableShow, maps.toMap(), mapEdit, mapLive, addedMaps)
 
     /** The requests one hero's player is still waiting on. */
     fun requestsFor(heroId: String): List<Request> = requestsById.values.filter { it.heroId == heroId }

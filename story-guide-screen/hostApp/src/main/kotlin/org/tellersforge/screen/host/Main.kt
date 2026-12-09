@@ -56,10 +56,10 @@ fun main() {
     val story = savedStory ?: StoryZip.bundled(SAMPLE_STORY, wiki)
     val openStoryZip = java.util.concurrent.atomic.AtomicReference(story)
     val table = store.table(card, story?.pack).apply { addSampleHeroesIfEmpty() }
-    val pictures = Pictures(wiki) { openStoryZip.get() }.apply { shown = { table.tableShow() } }
+    val pictures = Pictures(wiki) { openStoryZip.get() }.apply { shown = { table.tableShow() }; gameMaps = { table.mapsFolder } }
     val server = HostServer({ cardState.value }, seatBook, table, pictures)
     val announcer = Announcer()
-    val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() })
+    val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() }, pictureBytes = { pictures.bytes(it) })
     val status = startHosting(card, server, announcer)
     Runtime.getRuntime().addShutdownHook(Thread { ai.listener.stop(); announcer.stop(); server.stop() })
 
@@ -83,6 +83,19 @@ fun main() {
                     val file = java.io.File(dialog.directory, name)
                     if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
                     runCatching { table.editMap(MapPick("", file.nameWithoutExtension.replace('_', ' ').replace('-', ' '), file.absolutePath)) }
+                }
+                override fun addMap() {
+                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Add a map to this game", java.awt.FileDialog.LOAD)
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
+                    dialog.isVisible = true
+                    val name = dialog.file ?: return
+                    val file = java.io.File(dialog.directory, name)
+                    if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
+                    val title = file.nameWithoutExtension.replace('_', ' ').replace('-', ' ').replace(Regex("\\s+"), " ").trim()
+                    runCatching {
+                        val key = table.addMap(file, title)
+                        table.story.value?.pictures?.firstOrNull { it.key == key }?.let { table.editMap(MapPick(it.key, it.name)) }
+                    }
                 }
                 override fun update(change: (MapState) -> MapState) { runCatching { table.updateMapDraft(change) } }
                 override fun placeParty(x: Float, y: Float) {

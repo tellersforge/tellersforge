@@ -55,6 +55,8 @@ interface MapActions {
     fun edit(pick: MapPick?)
     /** Lets the Story Guide pick a map file from the computer for the editor. */
     fun pickFile()
+    /** Adds a map picture to this game for good: it joins the story's maps here and in AI prep. */
+    fun addMap()
     /** Changes the map in the editor. */
     fun update(change: (MapState) -> MapState)
     /** The Story Guide puts the party marker here (the AI helper's scene follows when a scene is near). */
@@ -93,10 +95,11 @@ fun MapEditor(game: GameSave, pictures: List<StoryPicture>, actions: MapActions)
                 pictures.forEach { p ->
                     SkinButton((if (pick?.id == p.key) "▶ " else "") + p.name, small = true) { actions.edit(MapPick(p.key, p.name)) }
                 }
-                SkinButton("Pick a map file…", small = true) { actions.pickFile() }
+                SkinButton("Add a map to this game…", small = true) { actions.addMap() }
+                SkinButton("Open a map file once…", small = true) { actions.pickFile() }
             }
             if (pick == null || draft == null) {
-                Words("Pick a map above. Your maps start fully hidden from the players; you uncover them as the party explores.", Look.Muted)
+                Words("Pick a map above, or add one with \"Add a map to this game…\" (it is then also handed to the big AI in prep). Maps start fully hidden from the players; you uncover them as the party explores.", Look.Muted)
                 return@Column
             }
             val source = remember(pick) { actions.picture(pick.id, pick.key, pick.file) }
