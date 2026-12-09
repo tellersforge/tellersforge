@@ -70,5 +70,5 @@
     }
   }
 
-  global.TFJungleDecor = { items: ITEMS, strew, repeat: 'seed', repeatN: [3, 5], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFJungleDecor = { items: ITEMS, strew, repeat: 'seed', repeatN: [3, 5], rare: ['adze'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
