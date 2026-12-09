@@ -57,6 +57,31 @@ class JoinTest {
     }
 
     @Test
+    fun scanningAgainGivesBackTheSameSeat() = runBlocking {
+        val link = host(47985)
+        val first = assertIs<Answer.Yes<SeatTicket>>(phone.join(link, "Pixel 8")).value
+        val again = assertIs<Answer.Yes<SeatTicket>>(phone.join(link, "Pixel 8", first)).value
+        assertEquals(first.seatId, again.seatId)
+        assertEquals(first.seatToken, again.seatToken)
+        val book = store.seatBook(store.openOrCreate("The Ember Bridge"))
+        assertEquals(1, book.seats.value.size, "No extra seat was made.")
+        // A made-up old ticket doesn't take over a seat: it just gets a new one.
+        val fake = assertIs<Answer.Yes<SeatTicket>>(phone.join(link, "Other", first.copy(seatToken = "wrong"))).value
+        assertNotEquals(first.seatId, fake.seatId)
+        // A ticket from another game is ignored.
+        val other = assertIs<Answer.Yes<SeatTicket>>(phone.join(link, "Pixel 8", first.copy(gameId = "elsewhere"))).value
+        assertEquals(3, other.seatNumber)
+    }
+
+    @Test
+    fun seatsShowWhenTheirDeviceLastTalked() {
+        assertEquals("not seen since the host started", SeatBook.seenText(null, 100_000))
+        assertEquals("connected", SeatBook.seenText(95_000, 100_000))
+        assertEquals("seen 30 s ago", SeatBook.seenText(70_000, 100_000))
+        assertEquals("seen 5 min ago", SeatBook.seenText(0, 300_000))
+    }
+
+    @Test
     fun phoneIsLetBackInAfterTheHostWasClosedForDays() = runBlocking {
         val link = host(47940)
         val ticket = assertIs<Answer.Yes<SeatTicket>>(phone.join(link, "Pixel 8")).value

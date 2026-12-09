@@ -32,6 +32,7 @@
   .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   .vs { display: flex; align-items: center; justify-content: space-evenly; gap: 8px; width: 100%; }
   .vs .box { flex: 1; align-items: center; }
+  .seat-badge { color: var(--accent); font-size: 30px; font-weight: 600; text-align: center; }
   /* The Table screen: big, no buttons. */
   body.table main { max-width: none; padding: 24px; align-items: center; }
   body.table h1 { font-size: 34px; }
@@ -220,7 +221,12 @@ function guessDeviceName() {
 async function join(offer, deviceName) {
   state.problem = null;
   render();
-  const r = await send("/tf/join", { gameId: offer.gameId, joinKey: offer.joinKey, deviceName: deviceName.trim().slice(0, 60) || guessDeviceName() });
+  // A device that already has a seat at this game shows its old ticket, so it gets the same seat back.
+  const old = store.get("tf-seat:" + offer.gameId) || {};
+  const r = await send("/tf/join", {
+    gameId: offer.gameId, joinKey: offer.joinKey, deviceName: deviceName.trim().slice(0, 60) || guessDeviceName(),
+    seatId: old.seatId || "", seatToken: old.seatToken || "",
+  });
   if (!r.ok) { state.problem = r.message; render(); return; }
   const seat = r.value.seat;
   const ticket = { gameId: seat.gameId, gameName: seat.gameName, seatId: seat.seatId, seatToken: r.value.seatToken, seatNumber: seat.seatNumber };
@@ -577,7 +583,9 @@ function statusLine() {
 }
 
 function sheetPage() {
-  const out = [statusLine()];
+  // Which seat this device holds, big, so it's easy to match with the Story Guide's seat list.
+  const out = [statusLine(), el("div", { class: "seat-badge" }, "Seat " + state.ticket.seatNumber),
+    line("Player screen. The Story Guide sees this device as Seat " + state.ticket.seatNumber + ".", "muted small")];
   if (state.link === "paused") out.push(line("Waiting for the Story Guide to resume " + state.ticket.gameName + "… Showing your last known sheet.", "muted small"));
   if (state.whileAway.length) out.push(el("div", { class: "box center", style: "border-color:var(--accent)" },
     line("While you were away", "accent"),
@@ -703,7 +711,11 @@ function tablePage(t) {
     out.push(el("img", { class: "spot" + (fight ? "" : " scene"), src: state.picture, alt: caption }));
     if (caption) out.push(line(caption, "accent"));
   }
-  if (!fight && !t.place && !t.situation && !state.picture) out.push(line("Table screen", "muted"));
+  if (!fight && !t.place && !t.situation && !state.picture) {
+    out.push(line("Table screen", "muted"));
+    // Nothing on show yet: say which seat this is, so the Story Guide can match it with the seat list.
+    out.push(el("div", { class: "seat-badge" }, "Seat " + state.ticket.seatNumber));
+  }
   if (!fight) return out;
   (t.fighters || []).forEach(f => out.push(el("div", { class: "fighter" + (f.isTurn ? " turn" : "") + (f.side === "ENEMIES" ? " enemy" : "") },
     el("span", { class: "grow name" }, (f.isTurn ? "▶ " : "") + f.name),

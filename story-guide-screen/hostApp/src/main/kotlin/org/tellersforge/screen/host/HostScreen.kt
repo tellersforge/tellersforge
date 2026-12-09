@@ -130,6 +130,8 @@ fun HostScreen(
     aiPanel: (@Composable () -> Unit)? = null,
     /** The AI helper's current scene, offered as the Table screen's place. */
     sceneName: String? = null,
+    /** When each seat's device last talked to the host. */
+    seen: Map<String, Long> = emptyMap(),
 ) {
     // The look: the Story Guide's pick for this game, else the story's Skin line.
     val skin = game.skin ?: story?.skin ?: SkinId.Plain
@@ -153,7 +155,7 @@ fun HostScreen(
                         Panel("join", m) {
                             JoinPanel(status, card, paused, actions)
                             Divider()
-                            SeatPanel(seats, game.heroes, actions)
+                            SeatPanel(seats, game.heroes, seen, actions)
                             Divider()
                             TablePanel(game.tableShow, seats.any { it.table }, story?.pictures.orEmpty(), sceneName, actions)
                             Divider()
@@ -248,12 +250,18 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, actions: HostActions) {
+private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, seen: Map<String, Long>, actions: HostActions) {
     Heading("Seats")
     if (seats.isEmpty()) Small("No players have joined yet.", Look.Muted)
+    // Ticks so "connected" turns into "seen … ago" when a device goes quiet.
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) { kotlinx.coroutines.delay(5_000); now = System.currentTimeMillis() }
+    }
     seats.sortedBy { it.number }.forEach { seat ->
         val hero = heroes.firstOrNull { it.id == seat.heroId }
         Small("Seat ${seat.number}: ${seat.deviceName}${if (seat.table) " · Table screen" else ""}", Look.Text)
+        Small(SeatBook.seenText(seen[seat.seatId], now), if (SeatBook.seenText(seen[seat.seatId], now) == "connected") Look.Live else Look.Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!seat.table) {
                 Button("Hero: ${hero?.name ?: "none"}  ›") {

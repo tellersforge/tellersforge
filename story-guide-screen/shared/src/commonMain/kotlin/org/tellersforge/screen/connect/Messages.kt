@@ -11,9 +11,19 @@ import org.tellersforge.screen.game.Notice
 import org.tellersforge.screen.game.Request
 import org.tellersforge.screen.game.TableView
 
-/** A phone asks to join, using what it read from the QR code. */
+/**
+ * A phone asks to join, using what it read from the QR code. A phone that
+ * already has a seat at this game sends its old ticket too ([seatId] and
+ * [seatToken]), so scanning again gives it the same seat, not a new one.
+ */
 @Serializable
-data class JoinRequest(val gameId: String, val joinKey: String, val deviceName: String)
+data class JoinRequest(
+    val gameId: String,
+    val joinKey: String,
+    val deviceName: String,
+    val seatId: String = "",
+    val seatToken: String = "",
+)
 
 /**
  * The phone's private seat ticket for one game. The host hands it out the first

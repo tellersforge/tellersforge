@@ -125,6 +125,12 @@ fun SheetPage(
             SkinStatus(dot, "$label · ${view.ticket.gameName} · Seat ${view.ticket.seatNumber}", on = view.link == Link.LIVE)
         }
     }
+    // Which seat this phone holds, big, so it's easy to match with the Story Guide's seat list.
+    BasicText(
+        "Seat ${view.ticket.seatNumber}",
+        style = Look.style(color = Look.Accent, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+    )
+    Line("Player screen. The Story Guide sees this phone as Seat ${view.ticket.seatNumber}.", Look.Muted, small = true)
     if (view.link == Link.PAUSED) Line("Waiting for the Story Guide to resume ${view.ticket.gameName}… Showing your last known sheet.", Look.Muted, small = true)
 
     if (view.whileAway.isNotEmpty()) {
@@ -256,7 +262,7 @@ private fun FighterBox(f: FighterView?, modifier: Modifier) {
  * whose turn it is and who stands where. Heroes' health never shows.
  */
 @Composable
-fun TablePage(view: TableView, link: Link, picture: ByteArray? = null) = SkinWall(Modifier.fillMaxSize()) {
+fun TablePage(view: TableView, link: Link, picture: ByteArray? = null, seatNumber: Int? = null) = SkinWall(Modifier.fillMaxSize()) {
     val plain = LocalSkin.current == SkinId.Plain
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
         Column(Modifier.fillMaxSize().then(if (plain) Modifier else Modifier.skinPanel("table").padding(skinPanelPadding())), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -279,7 +285,11 @@ fun TablePage(view: TableView, link: Link, picture: ByteArray? = null) = SkinWal
                 )
                 if (view.pictureCaption.isNotBlank()) Line(view.pictureCaption, Look.Accent)
             }
-            if (view.round == null && view.place.isBlank() && view.situation.isBlank() && image == null) Line("Table screen", Look.Muted)
+            if (view.round == null && view.place.isBlank() && view.situation.isBlank() && image == null) {
+                Line("Table screen", Look.Muted)
+                // Nothing on show yet: say which seat this is, so the Story Guide can match it with the seat list.
+                seatNumber?.let { BasicText("Seat $it", style = Look.style(color = Look.Accent, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)) }
+            }
             if (view.round != null) {
                 view.fighters.forEach { f ->
                     Row(

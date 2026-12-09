@@ -126,7 +126,7 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
         withNetwork {
             page = Page.Busy("Joining ${link.gameName}…")
             scope.launch {
-                page = when (val answer = host.join(link, deviceName())) {
+                page = when (val answer = host.join(link, deviceName(), store.load())) {
                     is Answer.Yes -> {
                         store.clear()
                         store.save(answer.value)
@@ -167,7 +167,7 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
             // Table mode keeps the screen on by default; Player mode follows the switch (off by default).
             LaunchedEffect(keepOn, tableView != null) { activity.keepScreenOn(keepOn || tableView != null) }
             SkinProvider(view.skin) {
-            if (tableView != null && view.seatLost == null) TablePage(tableView, view.link, view.spotlightPicture) else SheetPage(
+            if (tableView != null && view.seatLost == null) TablePage(tableView, view.link, view.spotlightPicture, view.ticket.seatNumber) else SheetPage(
                 view = view,
                 keepScreenOn = keepOn,
                 onKeepScreenOn = { keepOn = it; store.keepScreenOn = it },
