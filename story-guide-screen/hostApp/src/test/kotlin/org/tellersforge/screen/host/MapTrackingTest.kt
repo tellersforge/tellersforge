@@ -90,7 +90,25 @@ class MapTrackingTest {
         assertContains(prep, "- **Map:** <map name> @ <percent from the left>, <percent from the top>")
         assertContains(prep, "I've attached the story's maps as pictures: Test region map, Test town map.")
         val folder = dir.resolve("maps")
-        assertEquals(2, saveMaps(story, desk.mapPictures(), folder))
+        assertEquals(2, saveMaps({ story.file(it.removePrefix("story/")) }, desk.mapPictures(), folder))
         assertTrue(folder.resolve("Test region map.jpg").length() > 1000)
+    }
+
+    @Test
+    fun aMapAddedToTheGameJoinsTheStorysMapsAndSurvivesARestart() {
+        val png = dir.resolve("Wildlands_Player_Map.png").apply { writeBytes(story.file("pictures/test-town-map.jpg")!!) }
+        val key = table.addMap(png, "Wildlands Player Map")
+        assertTrue(key.startsWith("game/"))
+        assertEquals("Wildlands Player Map", table.story.value!!.pictures.first().name)
+        val pictures = Pictures(WikiLibrary(null)) { story }.apply { gameMaps = { table.mapsFolder } }
+        assertTrue(pictures.bytes(key)!!.isNotEmpty())
+        assertNull(pictures.bytes("game/../game-state.json"), "nothing outside the maps folder")
+        // The prep packet offers it, and a context map may place scenes on it.
+        assertContains(desk.prepPacket(), "Wildlands Player Map")
+        val read = ContextMapMarkdown.read("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** Wildlands Player Map @ 40, 60\n", table.story.value)
+        assertEquals("Wildlands Player Map", read.scenes.single().spots.single().map)
+        // Reopening the game (or another story) keeps it.
+        val again = store.table(card, story.pack)
+        assertEquals("Wildlands Player Map", again.story.value!!.pictures.first().name)
     }
 }

@@ -13,6 +13,7 @@ import org.tellersforge.screen.game.Creature
 import org.tellersforge.screen.game.Encounter
 import org.tellersforge.screen.game.SkinId
 import org.tellersforge.screen.game.StoryPack
+import org.tellersforge.screen.game.StoryPicture
 import org.tellersforge.screen.game.Game
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
@@ -31,18 +32,45 @@ import org.tellersforge.screen.game.TableShow
  * one at a time.
  */
 class HostTable(private val file: File, pack: StoryPack? = null) {
-    private val packState = MutableStateFlow(pack)
+    private val json = Json { prettyPrint = true }
+    private val game = Game(load())
 
-    /** The story open for this game (its encounters, creatures and heroes), live for the host window. */
+    /** The story as opened, before this game's added maps. */
+    private var basePack: StoryPack? = pack
+    private val packState = MutableStateFlow(withAddedMaps(pack))
+
+    /** The story open for this game (its encounters, creatures and heroes, and the maps added to the game), live for the host window. */
     val story: StateFlow<StoryPack?> = packState.asStateFlow()
     private val pack: StoryPack? get() = packState.value
 
-    /** Switches to another story. Heroes already in the game stay as they are. */
+    /** Switches to another story. Heroes and added maps stay as they are. */
     @Synchronized
-    fun useStory(newPack: StoryPack) { packState.value = newPack }
+    fun useStory(newPack: StoryPack) { basePack = newPack; packState.value = withAddedMaps(newPack) }
 
-    private val json = Json { prettyPrint = true }
-    private val game = Game(load())
+    /** Where maps added to this game are kept: a "maps" folder beside the game's save. */
+    val mapsFolder: File get() = File(file.absoluteFile.parentFile, "maps")
+
+    /**
+     * Adds a map picture to this game: copied into the game's maps folder and
+     * offered everywhere the story's own maps are (map editor, AI prep). Returns its key.
+     */
+    @Synchronized
+    fun addMap(picture: File, name: String): String {
+        require(picture.isFile) { "No picture at ${picture.path}." }
+        mapsFolder.mkdirs()
+        val ext = picture.extension.lowercase().takeIf { it in setOf("png", "jpg", "jpeg", "webp", "gif") } ?: "jpg"
+        val base = name.replace(Regex("[^A-Za-z0-9 ._-]"), "").trim().replace(' ', '-').ifEmpty { "map" }
+        var target = File(mapsFolder, "$base.$ext")
+        var n = 2
+        while (target.exists()) target = File(mapsFolder, "$base-${n++}.$ext")
+        picture.copyTo(target)
+        val added = StoryPicture(name.trim().ifEmpty { base }, "game/${target.name}")
+        changed { game.addedMaps = (game.addedMaps.filterNot { it.name.equals(added.name, true) }) + added }
+        packState.value = withAddedMaps(basePack)
+        return added.key
+    }
+
+    private fun withAddedMaps(p: StoryPack?): StoryPack? = p?.copy(pictures = (game.addedMaps + p.pictures).distinctBy { it.name.lowercase() })
     private val state = MutableStateFlow(game.save())
 
     /** Everything, live: the host window redraws when this changes. */

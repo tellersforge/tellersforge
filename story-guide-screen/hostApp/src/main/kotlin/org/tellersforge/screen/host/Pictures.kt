@@ -10,12 +10,17 @@ import org.tellersforge.screen.game.TableShow
  * places can ever be read, whatever the key says.
  */
 class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?) {
+    /** The folder of maps the Story Guide added to this game ("game/…" keys). */
+    var gameMaps: () -> File? = { null }
+
     /** What is on the Table screen, for a picture the Story Guide picked from the computer ("shown/…"). */
     var shown: () -> TableShow = { TableShow() }
 
     fun bytes(key: String): ByteArray? = when {
         key.startsWith("wiki/") -> wiki.folder?.let { inside(it, key.removePrefix("wiki/")) }?.readBytes()
         key.startsWith("story/") -> story()?.file(key.removePrefix("story/"))
+        // A map the Story Guide added to this game (its maps folder).
+        key.startsWith("game/") -> gameMaps()?.let { inside(it, key.removePrefix("game/")) }?.readBytes()
         // Only the one file the Story Guide picked, and only while it is on the Table as a plain picture (a map goes as "map/…").
         key.startsWith("shown/") -> shown().takeIf { it.picture == key && it.pictureFile.isNotEmpty() && it.tableMap == null }
             ?.let { File(it.pictureFile) }?.takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
@@ -47,7 +52,7 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
         decoded[id]?.let { return it }
         val bytes = when {
             file.isNotEmpty() -> File(file).takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
-            key.startsWith("wiki/") || key.startsWith("story/") -> bytes(key)
+            key.startsWith("wiki/") || key.startsWith("story/") || key.startsWith("game/") -> bytes(key)
             else -> null
         } ?: return null
         return MapPainter.decode(bytes)?.also {

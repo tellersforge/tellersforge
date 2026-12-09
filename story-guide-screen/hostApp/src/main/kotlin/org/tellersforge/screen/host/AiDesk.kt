@@ -368,11 +368,11 @@ class AiDesk(
  * Writes the story's map pictures into [folder] as files named after the maps
  * (old map files there are cleared first). Returns how many were saved.
  */
-internal fun saveMaps(zip: StoryZip, maps: List<org.tellersforge.screen.game.StoryPicture>, folder: java.io.File): Int {
+internal fun saveMaps(bytesOf: (String) -> ByteArray?, maps: List<org.tellersforge.screen.game.StoryPicture>, folder: java.io.File): Int {
     folder.mkdirs()
     folder.listFiles().orEmpty().filter { it.isFile && it.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }.forEach { it.delete() }
     return maps.count { m ->
-        val bytes = zip.file(m.key.removePrefix("story/")) ?: return@count false
+        val bytes = bytesOf(m.key) ?: return@count false
         val safe = m.name.replace(Regex("""[^A-Za-z0-9 ._-]"""), "").trim().ifEmpty { "map" }
         java.io.File(folder, safe + "." + m.key.substringAfterLast('.', "jpg").lowercase()).writeBytes(bytes)
         true
