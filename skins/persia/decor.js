@@ -87,5 +87,5 @@
     }
   }
 
-  global.TFPersiaDecor = { items: ITEMS, strew, repeat: 'pista', repeatN: [3, 5], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFPersiaDecor = { items: ITEMS, strew, repeat: 'pista', repeatN: [3, 5], rare: ['astro'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
