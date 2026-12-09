@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galvanic Laboratory skin preview</title>
+<meta name="claude:search" content="A preview of the Galvanic Laboratory skin for the Teller&#39;s Forge Story Guide app: a tower laboratory of an obsessed electrical experimenter, classic monster-story mood. A sample host screen: grimy white tiles, a slate switchboard header, squared notebook pages, bakelite buttons, an ebonite hero card and violet glow tubes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,600;0,6..96,700;1,6..96,500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: A tower laboratory of an obsessed electrical experimenter, classic monster-story mood: grimy crazed white tiles, a slate switchboard with copper bus bars, squared notebook pages, bakelite buttons, an ebonite instrument panel and violet glow tubes. */
+:root{color-scheme:light;--tx-desk:none;--desk:#2c2e2c;--ink:#2a2014;--faded:#5c4e36;--red:#a03a1a;--rule:rgba(110,90,60,.3);--qr-bg:#f0e8d2;--bar-bg:#eceae2;--head-font:'Bodoni Moda',serif;--head-weight:400;--body-font:'Newsreader',serif;--body-size:16px;--btn-font:700 15px 'Newsreader',serif;--btn-ls:.08em}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:var(--body-size,17px)/1.5 var(--body-font);overflow-x:clip;
+  background:var(--tx-glow,none) center/cover fixed no-repeat,linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.05),rgba(0,0,0,.3)),var(--desk) var(--tx-desk) center/cover fixed}
+h1,h2,h3{font-family:var(--head-font);font-weight:var(--head-weight,700);margin:0;line-height:1.2}
+.bar{display:flex;align-items:center;gap:14px;padding:20px max(3vw,14px);position:relative;background:var(--bar-bg) var(--tx-stone,none) 0 0/100% 100%;box-shadow:0 6px 14px rgba(0,0,0,.5)}
+.bar small{font-size:15px;font-style:italic}
+.bar .sp{flex:1}
+.app{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.4vw,30px);padding:clamp(22px,3vw,36px) max(3vw,14px);max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.app>.col:nth-child(2){grid-column:1/-1;order:-1}}
+@media(max-width:640px){.app{grid-template-columns:minmax(0,1fr)}}
+.plate{position:relative;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 7px 10px rgba(0,0,0,.45))}
+.face{padding:32px 34px 32px;position:relative;background:var(--tx-plate,none) 0 0/100% 100% no-repeat}
+.face h2{font-size:25px;margin-bottom:4px}
+.face h3{font-size:15px;margin:18px 0 6px;color:var(--red);letter-spacing:.08em}
+.col{display:grid;gap:clamp(18px,2.2vw,26px)}
+.note{color:var(--faded);font-size:15px;margin:4px 0 10px;font-style:italic}
+.rule{height:0;border-top:1px solid var(--rule);margin:16px 0}
+.ok{color:var(--red);font-weight:700}
+.led{display:inline-block;width:30px;height:32px;margin-right:2px;vertical-align:-11px;background:var(--tx-seal,none) 0 0/100% 100% no-repeat}
+.btn{font:var(--btn-font);letter-spacing:var(--btn-ls,.06em);min-height:52px;padding:15px 30px;border:0;border-radius:0;cursor:pointer;background:var(--tx-btn,none) 0 0/100% 100% no-repeat}
+.btn>span.lit{font:inherit;letter-spacing:inherit}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.btn.sm{min-height:44px;padding:11px 24px;font-size:.88em}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.enc{display:grid;gap:6px 0}
+.enc>.pair{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.enc .btn{flex:0 0 auto;max-width:100%}
+.enc span{flex:1 1 200px;color:var(--faded);font-size:15px;font-style:italic;margin-bottom:6px}
+input.find{font:17px var(--body-font);color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--rule);padding:6px 4px;width:min(320px,100%)}
+input.find:focus{outline:none;border-bottom-color:var(--red)}
+.console{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(64px,auto) repeat(7,minmax(46px,auto)) 24px;column-gap:14px;align-items:center}
+.display{grid-column:1;grid-row:1/-1;align-self:stretch;background:var(--tx-scr,none) 0 0/100% 100% no-repeat;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.console>.cell{grid-column:1;position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:0 32px}
+.console>.cell.hd{align-self:end;padding-bottom:2px;overflow:hidden}
+.console h3{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.console b{white-space:nowrap}
+.pm{display:flex;gap:6px}.pm .btn{width:46px;min-height:44px;padding:0;font-size:22px}
+.turn{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid var(--rule);font-size:17px}
+.turn.now{color:var(--red);font-weight:700;box-shadow:inset 3px 0 0 var(--red)}
+.turn small{color:var(--faded);font-weight:400;font-style:italic}
+.qr{width:150px;height:150px;image-rendering:pixelated;background:var(--qr-bg);padding:8px}
+.tip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin:8px 0;font-size:15px}
+.sugg h3{color:var(--red);margin:0 0 4px;font-size:17px}
+.band{padding:clamp(20px,3vw,40px) max(3vw,14px) 48px;max-width:1500px;margin:0 auto}
+.band>h2{color:#f0ece4;font-size:clamp(23px,3vw,30px);text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.band>p{color:#e4ddd0;max-width:70ch;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:22px;margin-top:22px}
+.sw .face{padding:28px 16px 18px}
+.sw canvas{display:block;width:100%;height:170px}
+.sw h3{margin:12px 10px 4px}.sw p{margin:0 10px 8px;font-size:14.5px}
+.sw a{color:var(--red)}
+.status{font-size:13px;margin-left:10px}
+
+
+.bar{padding:14px max(3vw,14px) 34px}
+.bar h1{font-family:"Bodoni Moda",serif;font-weight:700;font-size:clamp(22px,2.6vw,34px);letter-spacing:.03em;color:#e8ece6;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.bar small,.bar .status{color:#4e3e26}
+.face{padding:34px 36px 32px}
+.face h2{font-size:29px;letter-spacing:.02em}
+.face h3{letter-spacing:.06em;font-size:18px}
+.btn{color:#f0dcb8;padding:14px 30px;text-transform:uppercase}
+.btn>span.lit{color:#f0dcb8;text-shadow:0 -1px 0 rgba(0,0,0,.8)}
+.console>.cell{color:#e8ece6;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.8);padding:0 36px}
+.console h3{font:700 27px "Bodoni Moda",serif;color:#d8b8f0;letter-spacing:.02em;text-transform:none}
+.console b{font:700 20px "Newsreader",serif}
+.console .cell>span{font:700 15px "Newsreader",serif;letter-spacing:.12em;text-transform:uppercase}
+.ai{color:#2a2824}
+.pm .btn{font-family:"Newsreader",serif;font-size:24px;font-weight:700}
+
+/* press (Danny: the Tavern Table press, in every skin): the button sinks 1 px and a shadow falls inside its top edge,
+   following the button's own painted outline (masked by its texture) */
+.btn{position:relative}
+.btn::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:inherit;
+  background:linear-gradient(180deg,rgba(20,10,0,.62) 0,rgba(20,10,0,.3) 3px,rgba(20,10,0,.1) 8px,rgba(20,10,0,.06) 100%);
+  -webkit-mask:var(--tx-btn) 0 0/100% 100% no-repeat;mask:var(--tx-btn) 0 0/100% 100% no-repeat}
+.btn:active::after{opacity:1}.btn:active{transform:translateY(1px)}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <h1>Teller's Forge Story Guide</h1><small>Galvanic Laboratory skin</small>
+  <span class="sp"></span>
+  <button class="btn sm" id="reseed">New seed</button><span class="status" id="st">Painting textures…</span>
+</header>
+<main class="app">
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>Eggs Over Sunburn</h2>
+      <div class="ok"><span class="led on"></span>Hosting on your WiFi</div>
+      <div class="row"><button class="btn">Pause hosting</button></div>
+      <canvas class="qr" id="qr" width="29" height="29" aria-label="Sample join code"></canvas>
+      <p class="note">Players: scan this with the Teller's Forge app to join.<br>Address: 192.168.0.195:47820</p>
+      <div class="row"><button class="btn">Copy join link</button><button class="btn">Make a new join code</button></div>
+      <div class="rule"></div>
+      <h3>Seats</h3>
+      <p style="margin:0 0 6px">Seat 1: Table screen</p>
+      <div class="row"><button class="btn sm">Make player screen</button><button class="btn sm">Remove</button></div>
+      <div class="rule"></div>
+      <h3>Story</h3>
+      <p class="note" style="margin:0">3 heroes · 11 creatures · 7 encounters · Dice: d20</p>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>Combat</h2>
+      <p class="note">Round 1. Brown bear's turn.</p>
+      <div class="turn now"><span>▸ Brown bear</span><small>healthy</small></div>
+      <div class="turn"><span>Wren</span><small>hurt</small></div>
+      <div class="turn"><span>The Scout Drifter</span><small>healthy</small></div>
+      <div class="turn"><span>The Scout Sniper</span><small>healthy</small></div>
+      <h3>Start a fight</h3>
+      <div class="enc">
+        <div class="pair"><button class="btn">Breakfast raid at the Sulfur Spoon</button><span>Sunburn Springs, opening scene</span></div>
+        <div class="pair"><button class="btn">A pair of Young Bearded Drakes</button><span>The Wildlands, any hex</span></div>
+        <div class="pair"><button class="btn">Pit Dogs and their handler</button><span>Pit Dogs Camp</span></div>
+      </div>
+      <h3>Wiki Bestiary</h3>
+      <label class="note" for="find">Find a creature:</label>
+      <input class="find" id="find" placeholder="a name, a kind, or BE-085">
+      <div class="console" id="console"></div>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="plate"><div class="face">
+      <h2>AI helper</h2>
+      <p class="note"><span class="led"></span>Not listening</p>
+      <div class="row"><button class="btn">Start listening…</button></div>
+      <p class="ai" style="font-size:15px">Loaded the story's context map: 5 scenes, 3 drawers, 5 roads, 4 encounter cards.</p>
+      <div class="rule"></div>
+      <h3 style="margin-top:0">Scene: Geyser Basins</h3>
+      <p class="note">Open ground of steaming vents and mud pools. Loud hisses every few minutes.</p>
+      <div class="row"><button class="btn sm">Get tips now</button><button class="btn sm">Summarise now</button></div>
+      <div class="tip"><span>Unstable footing near vents could affect movement rolls.</span><button class="btn sm">Done</button></div>
+      <div class="tip"><span>Drakes from the scrub might still be nearby.</span><button class="btn sm">Done</button></div>
+    </div></div>
+    <div class="plate sugg"><div class="face">
+      <h3>AI suggests</h3>
+      <p style="margin:0 0 8px;font-size:15px">Bi-son stampede erupts, forcing a fight or escape through steaming vents.</p>
+      <div class="row"><button class="btn sm">Accept</button><button class="btn sm">Edit</button><button class="btn sm">Decline</button></div>
+    </div></div>
+  </div>
+</main>
+
+<section class="band">
+  <h2>The six textures</h2>
+  <p>Each one is painted in code when the app opens, from noise and a seed number. Nothing is a photo. Press New seed at the top to repaint them all.</p>
+  <div class="sw" id="sw"></div>
+</section>
+
+<script src="../lib/textures.js"></script>
+<script src="lab.js"></script>
+<script src="../lib/decor.js"></script>
+<script src="decor.js"></script>
+<script>
+{
+const T = window.TFTex, S = window.TFLab;
+const root = document.documentElement.style;
+const SW = [{"id": "desk", "name": "Old lab tiles", "how": "White glazed tiles in running bond gone grimy and crazed, dark grout, a few cracks and rust drip stains. Relief lit from the top left.", "src": [["Wikipedia, Tile", "https://en.wikipedia.org/wiki/Tile"]]}, {"id": "stone", "name": "Slate switchboard", "how": "A black slate panel with a heavy copper bus bar and brass terminal nuts.", "src": [["Wikipedia, Switchboard", "https://en.wikipedia.org/wiki/Electric_switchboard"]]}, {"id": "paper", "name": "Squared notebook", "how": "A laboratory notebook page, pale grey-green with a faint blue-grey square grid.", "src": [["Wikipedia, Lab notebook", "https://en.wikipedia.org/wiki/Lab_notebook"]]}, {"id": "label", "name": "Bakelite", "how": "Glossy dark brown moulded phenolic plates with a faint mottle.", "src": [["Wikipedia, Bakelite", "https://en.wikipedia.org/wiki/Bakelite"]]}, {"id": "morocco", "name": "Ebonite panel", "how": "A matte black hard-rubber instrument panel with a faint satin sheen and nickel screws in each corner.", "src": [["Wikipedia, Ebonite", "https://en.wikipedia.org/wiki/Ebonite"]]}, {"id": "seal", "name": "Glow tubes", "how": "A small glass gas tube on a black base. On: a violet-pink electric glow. Off: clear glass.", "src": [["Wikipedia, Geissler tube", "https://en.wikipedia.org/wiki/Geissler_tube"]]}];
+document.getElementById('sw').innerHTML = SW.map(s=>`<div class="plate"><div class="face sw-face"><canvas id="sw-${s.id}" aria-label="${s.name} sample"></canvas><h3>${s.name}</h3><p>${s.how}</p><p style="font-size:12.5px">Sources: ${s.src.map(([t,u])=>`<a href="${u}">${t}</a>`).join('; ')}</p></div></div>`).join('');
+
+const stats=[['Life','16 / 16'],['Attack','11 / 11'],['Parry','8 / 8'],['Dodge','8 / 8'],['Armour','1 / 1'],['Courage','11 / 11'],['Luck','10 / 10']];
+document.getElementById('console').innerHTML = '<div class="display"></div><div class="cell hd" style="grid-row:1"><h3>The Scout Drifter</h3></div>' +
+  stats.map(([n,v],k)=>`<div class="cell" style="grid-row:${k+2}"><span>${n}</span><b>${v}</b></div><span class="pm" style="grid-column:2;grid-row:${k+2}"><button class="btn" aria-label="${n} down">−</button><button class="btn" aria-label="${n} up">+</button></span>`).join('');
+
+document.querySelectorAll('.btn').forEach(b=>{b.innerHTML=`<span class="lit">${b.innerHTML}</span>`;});
+function drawQR(seed){const c=document.getElementById('qr'),g=c.getContext('2d'),r=T.mulberry32(seed);g.fillStyle='#eee2c8';g.fillRect(0,0,29,29);g.fillStyle='#2a1610';
+  for(let y=0;y<29;y++)for(let x=0;x<29;x++)if(r()<.45)g.fillRect(x,y,1,1);
+  for(const[x,y]of[[0,0],[22,0],[0,22]]){g.fillStyle='#2a1610';g.fillRect(x,y,7,7);g.fillStyle='#eee2c8';g.fillRect(x+1,y+1,5,5);g.fillStyle='#2a1610';g.fillRect(x+2,y+2,3,3);}}
+
+const wait = () => new Promise(res => setTimeout(res, 16));
+const url = (c, jpg) => c.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.92);
+const blobs = new WeakMap(), pending = [];
+const blobTex = (el, prop, c) => pending.push(new Promise(res => c.toBlob(b => { const u = URL.createObjectURL(b), old = blobs.get(el); if (old) URL.revokeObjectURL(old); blobs.set(el, u); el.style.setProperty(prop, `url(${u})`); res(); }, 'image/png')));
+function swc(id){const c=document.getElementById(id),dpr=window.devicePixelRatio||1;c.width=Math.round(c.clientWidth*dpr);c.height=Math.round(170*dpr);return c;}
+
+function dressAll(seed){
+  const dpr=window.devicePixelRatio||1;
+  document.querySelectorAll('.face').forEach((f,i)=>{
+    const w=Math.round(f.offsetWidth*dpr), h=Math.round(f.offsetHeight*dpr); if(w<8||h<8)return;
+    blobTex(f,'--tx-plate',S.page(w,h,seed*29+i*131,{scale:dpr}));
+  });
+  document.querySelectorAll('.btn').forEach((b,i)=>{
+    const w=Math.round(b.offsetWidth*dpr), h=Math.round(b.offsetHeight*dpr); if(w<8||h<8)return;
+    const rg=document.createRange(); rg.selectNodeContents(b); const textW=rg.getBoundingClientRect().width;
+    b.style.setProperty('--tx-btn',`url(${url(S.button(w,h,seed*17+i*101,{scale:dpr,textW}),false)})`);
+  });
+  document.querySelectorAll('.led').forEach((el,i)=>{
+    el.style.setProperty('--tx-seal',`url(${url(S.status(30,32,seed*41+i*7,{scale:dpr,on:el.classList.contains('on')}),false)})`);
+  });
+  document.querySelectorAll('.display').forEach((el,i)=>{
+    const w=Math.round(el.offsetWidth*dpr), h=Math.round(el.offsetHeight*dpr); if(w<8||h<8)return;
+    blobTex(el,'--tx-scr',S.hero(w,h,seed*7+i,{scale:dpr}));
+  });
+}
+let busy=false, seed=1208;
+async function paint(s){
+  if(busy)return; busy=true; const st=document.getElementById('st'); st.textContent='Painting textures…';
+  const t0=performance.now(), dpr=window.devicePixelRatio||1;
+  drawQR(s); TFTex.fitText(); dressAll(s); await Promise.all(pending.splice(0)); await wait();
+  const bar=document.querySelector('.bar'), bw=Math.round(bar.offsetWidth*dpr), bh=Math.round(bar.offsetHeight*dpr);
+  root.setProperty('--tx-stone',`url(${url(S.header(bw,bh,s+61,{scale:dpr}),true)})`); await wait();
+  const W=Math.min(3840,Math.ceil(innerWidth*dpr)), H=Math.min(2400,Math.ceil(innerHeight*dpr));
+  const desk=S.wall(W,H,s+3,{scale:dpr}); root.setProperty('--tx-desk',`url(${url(desk,true)})`); if(desk.glow) blobTex(document.body,'--tx-glow',desk.glow); await Promise.all(pending.splice(0)); await wait();
+  { const c=swc('sw-desk'), g=c.getContext('2d'); g.drawImage(desk,0,0); g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,0,c.width,c.height); if(desk.glow) g.drawImage(desk.glow,0,0); }
+  { const c=swc('sw-stone'), g=c.getContext('2d'); g.drawImage(S.header(c.width,c.height,s+62,{scale:dpr}),0,0); }
+  { const c=swc('sw-paper'), g=c.getContext('2d'); const m=Math.round(10*dpr); g.drawImage(S.page(c.width-2*m,c.height-2*m,s+63,{scale:dpr}),m,m); }
+  { const c=swc('sw-label'), g=c.getContext('2d'); g.fillStyle='#6a5a48'; g.fillRect(0,0,c.width,c.height);
+    const bw2=Math.round(c.width*0.6), bh2=Math.round(56*dpr), bx=Math.round((c.width-bw2)/2), by=Math.round((c.height-bh2)/2);
+    g.drawImage(S.button(bw2,bh2,s+64,{scale:dpr,textW:70}),bx,by);
+    g.font=`700 ${Math.round(15*dpr)}px 'Newsreader',serif`.replace('DPR',dpr); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#f0dcb8'; g.fillText('ACCEPT',bx+bw2/2,by+bh2/2); }
+  { const c=swc('sw-morocco'), g=c.getContext('2d'); const m=Math.round(10*dpr);  g.drawImage(S.hero(c.width-2*m,c.height-2*m,s+65,{scale:dpr}),m,m); }
+  { const c=swc('sw-seal'), g=c.getContext('2d'); g.fillStyle='#6a5a48'; g.fillRect(0,0,c.width,c.height);
+    g.drawImage(S.status(30,32,s+66,{scale:dpr*2.5,on:true}),c.width/2-90*dpr,40*dpr); g.drawImage(S.status(30,32,s+68,{scale:dpr*2.5,on:false}),c.width/2+15*dpr,40*dpr); }
+  TFDecor.dress([...document.querySelectorAll(".app .face")], s, TFLabDecor);
+  st.textContent=`Seed ${s} · painted in ${((performance.now()-t0)/1000).toFixed(1)} s`; busy=false;
+}
+document.getElementById('reseed').addEventListener('click',()=>{seed=(Math.random()*1e6)|0;paint(seed);});
+let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>paint(seed),400);});
+document.fonts.ready.then(()=>paint(seed));
+}
+</script>
+</body>
+</html>
