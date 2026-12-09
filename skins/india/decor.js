@@ -77,5 +77,5 @@
     }
   }
 
-  global.TFIndiaDecor = { items: ITEMS, strew, repeat: 'cardamom', repeatN: [3, 5], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFIndiaDecor = { items: ITEMS, strew, repeat: 'cardamom', repeatN: [3, 5], rare: ['katar'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
