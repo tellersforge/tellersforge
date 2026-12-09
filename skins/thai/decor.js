@@ -82,5 +82,5 @@
     }
   }
 
-  global.TFThaiDecor = { items: ITEMS, strew, repeat: 'ramb', repeatN: [3, 5], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFThaiDecor = { items: ITEMS, strew, repeat: 'ramb', repeatN: [3, 5], rare: ['knife'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
