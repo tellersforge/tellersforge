@@ -226,13 +226,14 @@ private fun MapCanvas(source: BufferedImage, draft: MapState, actions: MapAction
 private fun TablePreview(game: GameSave, actions: MapActions) {
     val show = game.tableShow
     val map = show.tableMap
+    val picture = show.picture
     Box(Modifier.fillMaxWidth().height(240.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
         when {
             game.combat != null && show.picture != null ->
                 Words("A fight is on: the Table shows the enemy in the spotlight. The map comes back when the fight ends.", Look.Muted, Modifier.padding(10.dp))
-            map != null && show.picture != null -> {
+            map != null && picture != null -> {
                 val painted = remember(show.mapVersion, show.mapId) {
-                    actions.picture(show.mapId, show.picture, show.pictureFile)?.let { MapPainter.table(it, map, 700).toComposeImageBitmap() }
+                    actions.picture(show.mapId, picture, show.pictureFile)?.let { MapPainter.table(it, map, 700).toComposeImageBitmap() }
                 }
                 if (painted != null) Image(painted, contentDescription = "Table preview", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                 else Words("Couldn't read the map on the Table.", Look.Accent)
