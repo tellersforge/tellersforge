@@ -30,7 +30,7 @@ sealed interface Answer<out T> {
     data object Paused : Answer<Nothing>
 
     /** The host couldn't be reached at all (off, asleep, paused, or another Wi-Fi). */
-    data class NoHost(val message: String) : Answer<Nothing>
+    data class NoHost(val message: String, /** What went wrong underneath, for the log. */ val cause: String = "") : Answer<Nothing>
 }
 
 /**
@@ -111,7 +111,7 @@ class HostClient(private val http: HttpClient) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return Answer.NoHost("Can't reach the Story Guide's computer at $host. Check that it's on, hosting, and on the same WiFi.")
+            return Answer.NoHost("Can't reach the Story Guide's computer at $host. Check that it's on, hosting, and on the same WiFi.", e.toString().take(300))
         }
         val text = response.bodyAsText()
         if (response.status == HttpStatusCode.ServiceUnavailable) return Answer.Paused

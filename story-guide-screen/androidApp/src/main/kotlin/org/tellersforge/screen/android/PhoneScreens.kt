@@ -273,17 +273,19 @@ fun TablePage(view: TableView, link: Link, picture: ByteArray? = null, seatNumbe
     val idle = view.round == null && view.place.isBlank() && view.situation.isBlank() && image == null
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
         val panel = Modifier.fillMaxSize().then(if (plain) Modifier else Modifier.skinPanel("table").padding(skinPanelPadding()))
+        val boxHeight = maxHeight
         // The Table tablet stands in landscape (Danny's Galaxy Tab S9): the picture takes the left side,
         // and the words and the turn order sit beside it, so neither has to shrink.
         if (maxWidth > maxHeight && (image != null || view.round != null)) {
             Row(panel, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 if (image != null) {
-                    Column(Modifier.weight(1.5f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1.5f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
                         Image(
                             bitmap = image,
                             contentDescription = view.pictureCaption,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            // Only as tall as the picture needs, so the caption sits right under it.
+                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                         )
                         if (view.pictureCaption.isNotBlank()) Line(view.pictureCaption, Look.Accent)
                     }
@@ -305,7 +307,7 @@ fun TablePage(view: TableView, link: Link, picture: ByteArray? = null, seatNumbe
                         bitmap = image,
                         contentDescription = view.pictureCaption,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = if (view.round == null) maxHeight * 0.7f else maxHeight * 0.45f),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = if (view.round == null) boxHeight * 0.7f else boxHeight * 0.45f),
                     )
                     if (view.pictureCaption.isNotBlank()) Line(view.pictureCaption, Look.Accent)
                 }
@@ -344,12 +346,13 @@ private fun TableFighters(view: TableView) {
             BasicText(
                 // Enemies are set in from the right side of the name column, like the host's tracker,
                 // so the two sides read apart without greying anyone out.
-                (if (f.isTurn) "\u25b6 " else "   ") + (if (f.side == Side.ENEMIES) "      " else "") + f.name,
-                modifier = Modifier.weight(1f),
+                (if (f.isTurn) "\u25b6 " else "   ") + f.name,
+                modifier = Modifier.weight(1f).padding(start = if (f.side == Side.ENEMIES) 48.dp else 0.dp),
                 style = Look.style(
                     color = if (f.isTurn) Look.Accent else Look.Text,
                     fontSize = 24.sp,
                     fontWeight = if (f.isTurn) FontWeight.SemiBold else FontWeight.Normal,
+                    textAlign = TextAlign.Start,
                 ),
             )
             f.health?.let { Line(it, Look.Muted) }
