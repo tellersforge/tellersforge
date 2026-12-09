@@ -105,5 +105,5 @@
     }
   }
 
-  global.TFGreekDecor = { items: ITEMS, strew, repeat: 'coin', repeatN: [3, 5], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFGreekDecor = { items: ITEMS, strew, repeat: 'coin', repeatN: [3, 5], rare: ['dagger'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
