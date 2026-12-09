@@ -116,7 +116,9 @@ class HostServer(
                         request.gameId != game.gameId -> call.refuse(HttpStatusCode.NotFound, RefusalText.WRONG_GAME)
                         !SeatBook.sameSecret(request.joinKey, game.joinKey) -> call.refuse(HttpStatusCode.Forbidden, RefusalText.OLD_CODE)
                         else -> {
-                            val seat = seats.newSeat(request.deviceName)
+                            // Scanning again with a valid old ticket gives back the same seat.
+                            val seat = seats.find(request.seatId, request.seatToken)?.also { seats.saw(it.seatId) }
+                                ?: seats.newSeat(request.deviceName)
                             call.respondJson(JoinReply.serializer(), JoinReply(seat.info(game), seat.seatToken))
                         }
                     }
@@ -184,7 +186,7 @@ class HostServer(
             paused -> null.also { refuse(HttpStatusCode.ServiceUnavailable, RefusalText.PAUSED) }
             check.gameId != card().gameId -> null.also { refuse(HttpStatusCode.NotFound, RefusalText.WRONG_GAME) }
             seat == null -> null.also { refuse(HttpStatusCode.Forbidden, RefusalText.UNKNOWN_SEAT) }
-            else -> seat
+            else -> seat.also { seats.saw(it.seatId) }
         }
     }
 

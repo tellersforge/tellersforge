@@ -40,9 +40,14 @@ sealed interface Answer<out T> {
 class HostClient(private val http: HttpClient) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** First visit: show the join key from the QR code and get a seat ticket back. */
-    suspend fun join(link: JoinLink, deviceName: String): Answer<SeatTicket> {
-        val request = JoinRequest(link.gameId, link.joinKey, deviceName.ifBlank { "Phone" })
+    /**
+     * Show the join key from the QR code and get a seat ticket back. [old] is
+     * the seat this phone already had at this game, if any: the host gives that
+     * same seat back instead of a new one.
+     */
+    suspend fun join(link: JoinLink, deviceName: String, old: SeatTicket? = null): Answer<SeatTicket> {
+        val mine = old?.takeIf { it.gameId == link.gameId }
+        val request = JoinRequest(link.gameId, link.joinKey, deviceName.ifBlank { "Phone" }, mine?.seatId.orEmpty(), mine?.seatToken.orEmpty())
         return when (val answer = post(link.host, link.port, "/tf/join", JoinRequest.serializer(), request, JoinReply.serializer())) {
             is Answer.Yes -> answer.value.let { reply ->
                 Answer.Yes(SeatTicket(reply.seat.gameId, reply.seat.gameName, reply.seat.seatId, reply.seatToken, reply.seat.seatNumber, link.host, link.port))

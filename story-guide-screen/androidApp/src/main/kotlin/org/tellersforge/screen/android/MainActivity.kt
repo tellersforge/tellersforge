@@ -126,7 +126,7 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
         withNetwork {
             page = Page.Busy("Joining ${link.gameName}…")
             scope.launch {
-                page = when (val answer = host.join(link, deviceName())) {
+                page = when (val answer = host.join(link, deviceName(), store.load())) {
                     is Answer.Yes -> {
                         store.clear()
                         store.save(answer.value)

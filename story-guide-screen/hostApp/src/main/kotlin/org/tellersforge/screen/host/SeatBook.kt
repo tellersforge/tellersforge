@@ -34,18 +34,31 @@ class SeatBook(private val file: File) {
     /** Every seat, live: the host window redraws when this changes. */
     val seats: StateFlow<List<Seat>> = state.asStateFlow()
 
+    private val seenState = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+    /** When each seat's device last talked to the host (milliseconds), so the Story Guide can tell which seat is live. Not saved. */
+    val seen: StateFlow<Map<String, Long>> = seenState.asStateFlow()
+
+    /** A seat's device just talked to the host. Updates at most every few seconds per seat. */
+    fun saw(seatId: String, now: Long = System.currentTimeMillis()) {
+        val last = seenState.value[seatId]
+        if (last == null || now - last >= SEEN_STEP_MS) seenState.value = seenState.value + (seatId to now)
+    }
+
     /** A new phone joins: give it the next seat number and a secret token. */
     @Synchronized
     fun newSeat(deviceName: String): Seat {
         val number = (state.value.maxOfOrNull { it.number } ?: 0) + 1
         val seat = Seat(token(9), token(24), number, deviceName.take(60).ifBlank { "Phone" })
         update(state.value + seat)
+        saw(seat.seatId)
         return seat
     }
 
     /** A returning phone shows its ticket. Returns its seat, or null if the ticket isn't valid. */
     fun find(seatId: String, seatToken: String): Seat? =
-        state.value.firstOrNull { it.seatId == seatId && sameSecret(it.seatToken, seatToken) }
+        if (seatId.isEmpty() || seatToken.isEmpty()) null
+        else state.value.firstOrNull { it.seatId == seatId && sameSecret(it.seatToken, seatToken) }
 
     /** The Story Guide gives a seat a hero (or takes it away with null). */
     @Synchronized
@@ -84,5 +97,16 @@ class SeatBook(private val file: File) {
     companion object {
         /** Compares secrets in a way that doesn't leak how many letters matched. */
         fun sameSecret(a: String, b: String) = MessageDigest.isEqual(a.toByteArray(), b.toByteArray())
+
+        /** How often [saw] moves a seat's time along. */
+        const val SEEN_STEP_MS = 3_000L
+
+        /** "connected" while the device keeps talking (phones ask every few seconds), otherwise how long ago. */
+        fun seenText(last: Long?, now: Long = System.currentTimeMillis()): String = when {
+            last == null -> "not seen since the host started"
+            now - last < 20_000 -> "connected"
+            now - last < 120_000 -> "seen ${(now - last) / 1000} s ago"
+            else -> "seen ${(now - last) / 60_000} min ago"
+        }
     }
 }

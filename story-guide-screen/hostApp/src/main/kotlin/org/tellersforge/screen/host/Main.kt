@@ -66,6 +66,7 @@ fun main() {
 
     application {
         val seats by seatBook.seats.collectAsState()
+        val seenSeats by seatBook.seen.collectAsState()
         val game by table.view.collectAsState()
         val currentCard by cardState.collectAsState()
         var paused by remember { mutableStateOf(false) }
@@ -264,6 +265,7 @@ fun main() {
                 status, currentCard, paused, seats, game, currentStory?.encounters.orEmpty(), reminders, actions, combatActions,
                 story = currentStory, storyMessage = storyMessage,
                 sceneName = aiScene,
+                seen = seenSeats,
                 aiPanel = {
                     val notes by ai.desk.notes.collectAsState()
                     val map by ai.desk.map.collectAsState()

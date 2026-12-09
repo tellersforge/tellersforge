@@ -220,7 +220,12 @@ function guessDeviceName() {
 async function join(offer, deviceName) {
   state.problem = null;
   render();
-  const r = await send("/tf/join", { gameId: offer.gameId, joinKey: offer.joinKey, deviceName: deviceName.trim().slice(0, 60) || guessDeviceName() });
+  // A device that already has a seat at this game shows its old ticket, so it gets the same seat back.
+  const old = store.get("tf-seat:" + offer.gameId) || {};
+  const r = await send("/tf/join", {
+    gameId: offer.gameId, joinKey: offer.joinKey, deviceName: deviceName.trim().slice(0, 60) || guessDeviceName(),
+    seatId: old.seatId || "", seatToken: old.seatToken || "",
+  });
   if (!r.ok) { state.problem = r.message; render(); return; }
   const seat = r.value.seat;
   const ticket = { gameId: seat.gameId, gameName: seat.gameName, seatId: seat.seatId, seatToken: r.value.seatToken, seatNumber: seat.seatNumber };
