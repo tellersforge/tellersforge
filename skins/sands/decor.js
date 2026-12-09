@@ -65,5 +65,5 @@
     }
   }
 
-  global.TFSandsDecor = { items: ITEMS, strew, repeat: 'bead', repeatN: [3, 5], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFSandsDecor = { items: ITEMS, strew, repeat: 'bead', repeatN: [3, 5], rare: ['point'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
