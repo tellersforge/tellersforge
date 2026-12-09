@@ -124,7 +124,18 @@ class AiHelper(
 
     private fun say(text: String) { doneState.value = text }
 
-    override fun startListening() { doneState.value = null; listener.start() }
+    override fun startListening() {
+        doneState.value = null
+        // Start Whisper first if it's on this computer and not running yet (the first piece of talk is sent ~20 s in).
+        docker.execute {
+            when (val r = WhisperStarter.ensure(settingsState.value.whisperUrl)) {
+                is WhisperStarter.Result.Missing -> say(WhisperStarter.missingText(r.what))
+                is WhisperStarter.Result.Failed -> say(r.why)
+                else -> {}
+            }
+        }
+        listener.start()
+    }
     override fun stopListening() = listener.stop()
     override fun setScene(sceneId: String?) { runCatching { desk.setScene(sceneId) } }
 
