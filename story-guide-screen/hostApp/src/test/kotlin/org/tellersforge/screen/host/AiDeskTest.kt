@@ -217,7 +217,7 @@ class AiDeskTest {
             server.stop(0)
         }
         val gone = assertFailsWith<AiProblem> { OllamaClient.models("http://127.0.0.1:1") }
-        assertContains(gone.message!!, "Is Ollama running?")
+        assertContains(gone.message!!, "Can't reach Ollama")
     }
 
     @Test

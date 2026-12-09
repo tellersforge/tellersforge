@@ -161,11 +161,17 @@ class OllamaClient(private val baseUrl: String, private val model: String) : Loc
 
     private fun send(request: HttpRequest): String {
         val response = try {
-            http.send(request, HttpResponse.BodyHandlers.ofString())
+            try {
+                http.send(request, HttpResponse.BodyHandlers.ofString())
+            } catch (e: java.net.ConnectException) {
+                // Ollama is installed but not running: start it and ask again.
+                if (!OllamaStarter.ensure(baseUrl)) throw e
+                http.send(request, HttpResponse.BodyHandlers.ofString())
+            }
         } catch (e: java.net.http.HttpTimeoutException) {
             throw AiProblem("Ollama took too long to answer. A smaller model may help.")
         } catch (e: Exception) {
-            throw AiProblem("Can't reach Ollama at $baseUrl. Is Ollama running?")
+            throw AiProblem("Can't reach Ollama at $baseUrl. The app tried to start it; is Ollama installed?")
         }
         if (response.statusCode() == 404) throw AiProblem("Ollama doesn't have the model \"$model\". Pick another in AI settings.")
         if (response.statusCode() !in 200..299) throw AiProblem("Ollama answered with an error (${response.statusCode()}).")
@@ -193,13 +199,15 @@ class OllamaClient(private val baseUrl: String, private val model: String) : Loc
 
         /** The models installed in Ollama, by name. Throws [AiProblem] when Ollama can't be reached. */
         fun models(baseUrl: String): List<String> {
+            // Start Ollama first if it is installed but not running.
+            OllamaStarter.ensure(baseUrl)
             val response = try {
                 http.send(
                     HttpRequest.newBuilder(URI(baseUrl.trimEnd('/') + "/api/tags")).timeout(Duration.ofSeconds(5)).GET().build(),
                     HttpResponse.BodyHandlers.ofString(),
                 )
             } catch (e: Exception) {
-                throw AiProblem("Can't reach Ollama at $baseUrl. Is Ollama running?")
+                throw AiProblem("Can't reach Ollama at $baseUrl. The app tried to start it; is Ollama installed?")
             }
             if (response.statusCode() !in 200..299) throw AiProblem("Ollama answered with an error (${response.statusCode()}).")
             val obj = runCatching { lenient.parseToJsonElement(response.body()).jsonObject }.getOrNull() ?: return emptyList()
