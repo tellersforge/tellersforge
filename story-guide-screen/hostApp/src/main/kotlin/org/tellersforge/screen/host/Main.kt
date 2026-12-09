@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -19,6 +20,9 @@ import org.tellersforge.screen.connect.GameCard
 import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.SkinId
 import org.tellersforge.screen.game.TableShow
+import org.tellersforge.screen.game.MapPick
+import org.tellersforge.screen.game.MapState
+import org.tellersforge.screen.screens.SkinProvider
 import org.tellersforge.screen.screens.SkinPlatform
 import org.tellersforge.screen.game.adjust
 import org.tellersforge.screen.game.changeCreature
@@ -37,6 +41,7 @@ private const val SAMPLE_STORY = "eggs-over-sunburn"
 /** Starts the Story Guide host app on Windows or Debian. */
 fun main() {
     useSkinsOnDesktop()
+    MapPainter.decodeOther = { bytes -> org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap().toAwtImage() }
     val store = GameStore()
     val cardState = MutableStateFlow(store.openOrCreate(SAMPLE_GAME))
     val card = cardState.value
@@ -65,6 +70,26 @@ fun main() {
         var reminders by remember { mutableStateOf(emptyList<String>()) }
         val currentStory by table.story.collectAsState()
         var storyMessage by remember { mutableStateOf(startMessage) }
+        var mapOpen by remember { mutableStateOf(false) }
+        val mapActions = remember {
+            object : MapActions {
+                override fun edit(pick: MapPick?) { runCatching { table.editMap(pick) } }
+                override fun pickFile() {
+                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map picture", java.awt.FileDialog.LOAD)
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
+                    dialog.isVisible = true
+                    val name = dialog.file ?: return
+                    val file = java.io.File(dialog.directory, name)
+                    if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
+                    runCatching { table.editMap(MapPick("", file.nameWithoutExtension.replace('_', ' ').replace('-', ' '), file.absolutePath)) }
+                }
+                override fun update(change: (MapState) -> MapState) { runCatching { table.updateMapDraft(change) } }
+                override fun setLive(live: Boolean) { runCatching { table.setMapLive(live) } }
+                override fun sendToTable() { runCatching { table.showMapOnTable() } }
+                override fun takeOffTable() { runCatching { table.takeMapOffTable() } }
+                override fun picture(id: String, key: String, file: String) = runCatching { pictures.picture(id, key, file) }.getOrNull()
+            }
+        }
         val actions = remember {
             object : HostActions {
                 override fun copyJoinLink(text: String) =
@@ -112,6 +137,7 @@ fun main() {
                 override fun addStoryHeroes() { runCatching { table.addStoryHeroes() } }
                 override fun setSkin(skin: SkinId?) { runCatching { table.setSkin(skin) } }
                 override fun showOnTable(show: TableShow) { runCatching { table.setTableShow(show) } }
+                override fun openMapEditor() { mapOpen = true }
                 override fun pickTablePicture() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map or scenery picture for the Table screen", java.awt.FileDialog.LOAD)
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
@@ -126,6 +152,8 @@ fun main() {
                                 picture = Pictures.shownKey(file, System.currentTimeMillis()),
                                 pictureName = file.nameWithoutExtension.replace('_', ' ').replace('-', ' '),
                                 pictureFile = file.absolutePath,
+                                tableMap = null,
+                                mapId = "",
                             ),
                         )
                     }
@@ -189,6 +217,19 @@ fun main() {
                     AiPanel(AiView(notes, map, message, busy, listening, settings, done), game, currentStory, ai)
                 },
             )
+        }
+        // The map editor, in a window of its own (it can sit on a second screen).
+        if (mapOpen) {
+            Window(
+                onCloseRequest = { mapOpen = false },
+                title = "Map editor · " + AppInfo.NAME,
+                icon = remember { appIcon() },
+                state = rememberWindowState(width = 1280.dp, height = 820.dp),
+            ) {
+                SkinProvider(game.skin ?: currentStory?.skin ?: SkinId.Plain) {
+                    MapEditor(game, currentStory?.pictures.orEmpty(), mapActions)
+                }
+            }
         }
     }
 }

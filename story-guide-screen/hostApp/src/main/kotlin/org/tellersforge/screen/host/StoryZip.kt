@@ -69,6 +69,10 @@ class StoryZip private constructor(
             val md = loader.getResource("$folder/story.md")?.readBytes() ?: return null
             val files = linkedMapOf("story.md" to md)
             loader.getResource("$folder/$CONTEXT_MAP")?.readBytes()?.let { files[CONTEXT_MAP] = it }
+            // The pictures the story names, such as its test maps.
+            Regex("""\]\((?:\./)?([A-Za-z0-9_./-]+)\)""").findAll(md.decodeToString()).map { it.groupValues[1] }
+                .filter { ".." !in it }.distinct()
+                .forEach { path -> loader.getResource("$folder/$path")?.readBytes()?.let { files[path] = it } }
             return runCatching { read(files, wiki, folder, checkPictures = false) }.getOrNull()
         }
 

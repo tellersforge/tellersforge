@@ -17,6 +17,8 @@ import org.tellersforge.screen.game.Game
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.Item
+import org.tellersforge.screen.game.MapPick
+import org.tellersforge.screen.game.MapState
 import org.tellersforge.screen.game.Request
 import org.tellersforge.screen.game.Stat
 import org.tellersforge.screen.game.TableShow
@@ -84,8 +86,45 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     /** The Story Guide puts a place, a situation or a picture on the Table screen (or clears it). Saved with the game. */
     @Synchronized
     fun setTableShow(show: TableShow) = changed {
-        game.tableShow = show.copy(place = show.place.trim().take(80), situation = show.situation.trim().take(400), pictureName = show.pictureName.trim().take(80))
+        game.tableShow = show.copy(
+            place = show.place.trim().take(80), situation = show.situation.trim().take(400), pictureName = show.pictureName.trim().take(80),
+            // A new number, so the Table fetches a map painted fresh rather than an old copy.
+            mapVersion = maxOf(show.mapVersion, game.tableShow.mapVersion) + 1,
+        )
     }
+
+    // The map editor. Nothing here reaches the Table until the Story Guide sends it (or turns on Live).
+
+    /** The map the Table sees now, or null when no map is on it. */
+    @Synchronized
+    fun tableMap(): MapState? = game.tableShow.tableMap
+
+    /** Opens a map in the editor (its hidden parts are kept from last time). */
+    @Synchronized
+    fun editMap(pick: MapPick?) = changed { game.mapEdit = pick }
+
+    /** Uncovers part of the map in the editor, moves the party marker, zooms, and so on. Saved with the game. */
+    @Synchronized
+    fun updateMapDraft(change: (MapState) -> MapState) = changed { game.updateMapDraft(change) }
+
+    /** Turns Live on or off: on, every editor change goes to the Table at once while that map is on it. */
+    @Synchronized
+    fun setMapLive(live: Boolean) = changed {
+        game.mapLive = live
+        if (live && game.editingTableMap()) game.updateMapDraft { it }
+    }
+
+    /** Sends the map in the editor to the Table, as it is now. */
+    @Synchronized
+    fun showMapOnTable() = changed {
+        val pick = game.mapEdit ?: return@changed
+        val key = if (pick.file.isEmpty()) pick.key else Pictures.shownKey(java.io.File(pick.file), System.currentTimeMillis())
+        game.showMapOnTable(key)
+    }
+
+    /** Takes the map off the Table. */
+    @Synchronized
+    fun takeMapOffTable() = changed { game.takeMapOffTable() }
 
     /** The Story Guide picks a skin for this game (null goes back to the story's own). Saved with the game. */
     @Synchronized

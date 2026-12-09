@@ -112,3 +112,12 @@ Every decision about the app, with its date. Newest at the bottom.
 - **One picture at a time on the Table:** in a fight the enemy in the spotlight takes the map's place; the place and situation stay. A picked file's path never leaves the host: the Table only ever sees a key such as `shown/…`, and only the file on show is served.
 - **New items both ways:** the host's hero cards get an "Add item" box (applies at once, the player gets a notice); the player's sheet gets "Picked something up? Ask for it here" (waits for Approve / Decline, like every player change). Before this, only items already on the sheet could change.
 - **Kept as is:** the Table stays display only and doesn't grey anyone out (the 2026-12-05 colour decision); the host picks which seat is the Table; heroes' health never reaches the Table.
+
+## 2026-12-09 (maps with hidden areas)
+
+- **Owner's rules:** the Story Guide sees the whole map, clean, by default; holding "Hold to see fog" shows what is still hidden, letting go shows everything again. Only the Table shows a map to the players, and only when the Story Guide sends it. The host has a preview of exactly what the Table shows.
+- **Map editor window:** "Open map editor" in the host's Table screen panel. Pick a map (the story's `## Pictures` or a file on the computer). Tools: Uncover and Cover (drag a brush: small, medium, large), Party marker (click), Aim the Table (click; + and − zoom the Table, the gold dashes show what it sees), Undo, Cover all, Uncover all, Aim at party, Remove marker.
+- **Drafts until sent:** brush work is a draft. "Send to Table" / "Update Table" pushes it; "Live: on" sends every change at once while that map is on the Table. "Take map off Table" clears it. Each map keeps what was explored, saved with the game.
+- **No peeking:** the host paints the Table's copy itself (hidden parts black, marker, zoom) as a JPEG with key `map/<n>.jpg`. The map picture itself is never served while it is a map, so a phone or browser can't fetch the unexplored parts. Old paintings are refused.
+- **Not grid based:** fights keep their battle groups; there are no tokens or squares on the map. The party marker is the only token.
+- **Test maps:** the bundled Eggs Over Sunburn pack has two made-up test maps (no story content).

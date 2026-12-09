@@ -136,3 +136,11 @@ Test pack for the Story Guide screen app: numbers and short notes only, no story
 - **Place:** Near the hunting lodge (H8)
 - **Creatures:** Mongo Rider ×2
 - **Notes:** Riders with revolvers. Battle groups help here: riders at range, heroes behind cover.
+
+## Pictures
+
+### Test region map
+![Test region map](pictures/test-region-map.jpg)
+
+### Test town map
+![Test town map](pictures/test-town-map.jpg)

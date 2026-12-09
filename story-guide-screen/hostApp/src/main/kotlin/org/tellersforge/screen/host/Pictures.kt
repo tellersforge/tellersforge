@@ -1,5 +1,6 @@
 package org.tellersforge.screen.host
 
+import java.awt.image.BufferedImage
 import java.io.File
 import org.tellersforge.screen.game.TableShow
 
@@ -15,10 +16,44 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
     fun bytes(key: String): ByteArray? = when {
         key.startsWith("wiki/") -> wiki.folder?.let { inside(it, key.removePrefix("wiki/")) }?.readBytes()
         key.startsWith("story/") -> story()?.file(key.removePrefix("story/"))
-        // Only the one file the Story Guide picked, and only while it is on the Table.
-        key.startsWith("shown/") -> shown().takeIf { it.picture == key && it.pictureFile.isNotEmpty() }
+        // Only the one file the Story Guide picked, and only while it is on the Table as a plain picture (a map goes as "map/…").
+        key.startsWith("shown/") -> shown().takeIf { it.picture == key && it.pictureFile.isNotEmpty() && it.tableMap == null }
             ?.let { File(it.pictureFile) }?.takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
+        // The map on the Table, painted with its hidden parts blacked out: only the current one.
+        key.startsWith("map/") -> shown().takeIf { it.tableKey == key }?.let { show ->
+            synchronized(this) {
+                painted?.takeIf { it.first == key }?.second ?: run {
+                    val map = show.tableMap ?: return@run null
+                    val picture = picture(show.mapId, show.picture.orEmpty(), show.pictureFile) ?: return@run null
+                    MapPainter.jpeg(MapPainter.table(picture, map)).also { painted = key to it }
+                }
+            }
+        }
         else -> null
+    }
+
+    /** The last map painted for the Table, so several screens asking at once don't paint it again. */
+    private var painted: Pair<String, ByteArray>? = null
+
+    /** The last few map pictures read (the editor's and the Table's), kept: big maps are slow to read. */
+    private val decoded = LinkedHashMap<String, BufferedImage>()
+
+    /**
+     * A map's picture, read and ready to paint: a story or wiki picture by its [key],
+     * or a [file] the Story Guide picked on the computer. Null if it can't be read.
+     */
+    @Synchronized
+    fun picture(id: String, key: String, file: String = ""): BufferedImage? {
+        decoded[id]?.let { return it }
+        val bytes = when {
+            file.isNotEmpty() -> File(file).takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
+            key.startsWith("wiki/") || key.startsWith("story/") -> bytes(key)
+            else -> null
+        } ?: return null
+        return MapPainter.decode(bytes)?.also {
+            decoded[id] = it
+            while (decoded.size > 3) decoded.remove(decoded.keys.first())
+        }
     }
 
     /** The file at [path] under [root], or null if it isn't there or would climb out of [root]. */
