@@ -122,3 +122,8 @@ Every decision about the app, with its date. Newest at the bottom.
 - **Not grid based:** fights keep their battle groups; there are no tokens or squares on the map. The party marker is the only token.
 - **Test maps:** the bundled Eggs Over Sunburn pack has two made-up test maps (no story content).
 - **Maps in prep (Danny):** game maps are brought in by the big AI at the first intake, so the small local model can track the party's location. Done with a scene `Map:` line in the context map (see ai-helper.md). The AI never puts anything on the Table by itself: scene changes only move the marker in the editor's draft unless Live is on.
+
+## 2026-12-09: prep starts from the book
+
+Danny: "the idea for the prep is to hand a PDF or DOC and maybe some image files and the AI understands what to do with it." So prep no longer needs a story file first. **Prep from a book…** gathers the book and its maps for a big online AI, and **Paste prep result** turns the AI's reply (story file plus context map) into the game's story zip. The app never reads the PDF itself; the big AI does. The online-AI hookup stays copy and paste (no paid API).
+

@@ -59,6 +59,7 @@ fun main() {
     val pictures = Pictures(wiki) { openStoryZip.get() }.apply { shown = { table.tableShow() }; gameMaps = { table.mapsFolder } }
     val server = HostServer({ cardState.value }, seatBook, table, pictures)
     val announcer = Announcer()
+    val bookPrep = BookPrep(java.io.File(store.storyFile(card).parentFile, "Prep files"))
     val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() }, pictureBytes = { pictures.bytes(it) })
     val status = startHosting(card, server, announcer)
     Runtime.getRuntime().addShutdownHook(Thread { ai.listener.stop(); announcer.stop(); server.stop() })
@@ -137,6 +138,45 @@ fun main() {
                         "Opened ${opened.pack.name}."
                     } catch (e: Exception) {
                         "Couldn't open ${file.name}: ${e.message}"
+                    }
+                }
+                override fun prepFromBook() {
+                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick the adventure book and its maps", java.awt.FileDialog.LOAD)
+                    dialog.isMultipleMode = true
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in BookPrep.BOOK_TYPES + BookPrep.PICTURE_TYPES }
+                    dialog.isVisible = true
+                    val picked = dialog.files.orEmpty().toList()
+                    if (picked.isEmpty()) return
+                    storyMessage = runCatching {
+                        val existing = table.view.value.addedMaps.map { it.name to java.io.File(table.mapsFolder, it.key.removePrefix("game/")) }
+                        val g = bookPrep.gather(picked, existing) { f, name -> table.addMap(f, name); name }
+                        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(bookPrep.packet(g)), null)
+                        runCatching { java.awt.Desktop.getDesktop().open(bookPrep.folder) }
+                        buildString {
+                            append("Prep packet copied. ")
+                            if (g.books.isEmpty()) append("No book picked (PDF or Word): the AI needs one. ")
+                            append("Drag the ${g.books.size + g.maps.size} files in the folder that opened into a new chat with a big online AI (such as Claude Opus), paste, and send. ")
+                            append("Then copy its whole reply and press Paste prep result.")
+                            if (g.skipped.isNotEmpty()) append(" Skipped: ${g.skipped.joinToString(", ")}.")
+                        }
+                    }.getOrElse { "Couldn't gather the files: ${it.message}" }
+                }
+                override fun pastePrepResult() {
+                    val text = runCatching {
+                        Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
+                    }.getOrNull().orEmpty()
+                    storyMessage = try {
+                        val made = java.io.File(bookPrep.folder.parentFile, "story-from-book.zip")
+                        bookPrep.build(text, made, wiki)
+                        val opened = store.useStory(cardState.value, made, wiki)
+                        openStoryZip.set(opened)
+                        table.useStory(opened.pack)
+                        // The pasted map becomes this game's context map (it replaces any earlier one).
+                        ai.desk.importMap(opened.contextMap.orEmpty())
+                        val p = opened.pack
+                        "Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. The context map is in the AI helper."
+                    } catch (e: Exception) {
+                        "Couldn't use the AI's reply: ${e.message}"
                     }
                 }
                 override fun acceptHero(startingId: Long) {
