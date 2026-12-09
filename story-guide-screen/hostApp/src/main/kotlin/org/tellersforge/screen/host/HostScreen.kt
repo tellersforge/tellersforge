@@ -93,6 +93,10 @@ interface HostActions {
     fun declineHero(startingId: Long)
     /** Lets the Story Guide pick a story .zip file and opens it for this game. */
     fun openStory()
+    /** Pick the adventure book and its maps; they're gathered for a big online AI with a prep packet on the clipboard. */
+    fun prepFromBook()
+    /** Make the game's story from the big AI's reply to the book prep packet (on the clipboard). */
+    fun pastePrepResult()
     /** Adds the story's heroes that aren't in the game yet. */
     fun addStoryHeroes()
     /** Picks the game's look (skin); null goes back to the story's own Skin line. */
@@ -227,7 +231,12 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
         val missing = story.heroesMissingFrom(heroes).size
         if (missing > 0) Button("Add the story's heroes ($missing)") { actions.addStoryHeroes() }
     }
-    Button("Open story zip…") { actions.openStory() }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Button("Open story zip…") { actions.openStory() }
+        Button("Prep from a book…") { actions.prepFromBook() }
+        Button("Paste prep result") { actions.pastePrepResult() }
+    }
+    Small("Prep from a book: pick the book (PDF or Word) and its maps. Drag the files from the folder that opens into a big online AI's chat, paste the packet, send, then copy its whole reply and press Paste prep result.", Look.Muted)
     message?.let { Small(it, Look.Accent) }
     // The look: set by the story's Skin line; the Story Guide can switch it for this game.
     Small("Look: ${skin.label} (${skin.era})" + if (picked) ", picked here" else if (story != null) ", from the story" else "", Look.Muted)

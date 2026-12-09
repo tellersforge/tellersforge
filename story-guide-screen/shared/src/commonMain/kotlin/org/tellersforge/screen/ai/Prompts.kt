@@ -93,18 +93,95 @@ Never invent names: call every hero, person and place exactly what the notes cal
         }
         append("- Use the creatures' and heroes' names exactly as the story file writes them.\n")
         val maps = pack?.pictures.orEmpty().filter { it.key.isNotEmpty() && !it.name.isBlank() && pack!!.encounters.none { e -> e.name == it.name } }
-        if (maps.isNotEmpty()) {
-            append("- I've attached the story's maps as pictures: ").append(maps.joinToString(", ") { it.name }).append(". ")
-            append("Look at them, and for every scene you can find on a map, add a Map line with the map's name exactly as written here ")
-            append("and where the place is: percent from the left edge, then percent from the top edge (for example \"")
-            append(maps.first().name).append(" @ 28, 68\"). A place on two maps gets both, joined by \";\". ")
-            append("Places on a map that the story file doesn't name can become scenes too, if the party could go there. ")
-            append("The app uses these spots to move the party marker and to tell the small AI which places are near.\n")
-        }
+        appendMapRules(maps.map { it.name }, "the story file")
         append('\n')
         append("Here is my story file:\n\n")
         append(storyMarkdown.trim()).append('\n')
     }
+
+    private fun StringBuilder.appendMapRules(mapNames: List<String>, source: String) {
+        if (mapNames.isEmpty()) return
+        append("- I've attached the story's maps as pictures: ").append(mapNames.joinToString(", ")).append(". ")
+        append("Look at them, and for every scene you can find on a map, add a Map line with the map's name exactly as written here ")
+        append("and where the place is: percent from the left edge, then percent from the top edge (for example \"")
+        append(mapNames.first()).append(" @ 28, 68\"). A place on two maps gets both, joined by \";\". ")
+        append("Places on a map that $source doesn't name can become scenes too, if the party could go there. ")
+        append("The app uses these spots to move the party marker and to tell the small AI which places are near.\n")
+    }
+
+    /**
+     * The prep packet for a big online AI when the Story Guide starts from the
+     * book itself (a PDF or Word file, plus map pictures) attached to the chat.
+     * The AI writes back both the story file (the game data the app tracks) and
+     * the context map, split by [PrepReply]'s marker lines.
+     */
+    fun bookPrep(mapNames: List<String>, bookFiles: List<String>, skins: List<String>): String = buildString {
+        append("I'm preparing a Teller's Forge tabletop session. I've attached the adventure book")
+        if (bookFiles.isNotEmpty()) append(" (").append(bookFiles.joinToString(", ")).append(")")
+        if (mapNames.isNotEmpty()) append(" and its maps")
+        append(". Please read all of it and set the game up for my Story Guide screen app. ")
+        append("A small local AI will run live play from what you write, so keep every entry short and factual: plain sentences, no prose.\n\n")
+        append("Reply with exactly two parts and nothing else, each starting with its marker line:\n\n")
+        append(PrepReply.STORY_MARK).append('\n')
+        append("(the story file)\n")
+        append(PrepReply.MAP_MARK).append('\n')
+        append("(the context map)\n\n")
+        append("Part 1, the story file: the game data the app tracks. Write it in exactly this Markdown layout:\n\n")
+        append(STORY_FORMAT)
+        append("\nRules for the story file:\n")
+        append("- Dice: d20 if the book is written for Teller's Forge 20, d100 if for Teller's Forge 100. Keep the book's numbers as they are.\n")
+        append("- Skin: the look that fits the book best, one of: ").append(skins.joinToString(", ")).append(".\n")
+        append("- Licence: the book's own licence or copyright line. If it has none, write \"The Story Guide's own copy, for private play\".\n")
+        append("- Credits: the book's authors and title, as the book gives them.\n")
+        append("- Heroes: only ready-made heroes the book gives, with their numbers and gear. Leave the section out if it has none.\n")
+        append("- Creatures: every creature or person the heroes might fight, with the numbers the book gives ")
+        append("(such as Life, Attack, Parry, Dodge, Armour, Courage, Ranged Attack). Write a number only if the book gives it; never guess one. ")
+        append("Notes: attacks with damage, and specials, in one or two sentences.\n")
+        append("- Encounters: each fight the book sets up, with its place, its creatures (×count for more than one, named exactly as under Creatures) and a short note.\n")
+        append("- No pictures and no other sections. Names must be unique.\n\n")
+        append("Part 2, the context map, in exactly this Markdown layout:\n\n")
+        append(FORMAT)
+        append("\nRules for the map:\n")
+        append("- One scene for each place the party can be. \"Leads to\" names other scenes exactly as written.\n")
+        append("- Drawers hold everything else (plot, secrets, people, other places), each under the scene it belongs to, ")
+        append("with keywords a player might say that should open it.\n")
+        append("- Routes join two scenes (\"### Place to Place\", works both ways) with a chance of a random encounter ")
+        append("and the encounter cards that can happen on that road.\n")
+        append("- Encounter cards and scene \"Encounters\" use only encounters from your story file; \"Creatures\" lines use only creatures from it.\n")
+        appendMapRules(mapNames, "the book")
+        append("\nIn both parts: use only names the book uses, for people, places, creatures and things, spelled exactly as the book spells them. ")
+        append("Never invent a name; describe instead (\"a stranger\", \"the cook\"). New names need the Story Guide's approval.\n")
+    }
+
+    val STORY_FORMAT = """
+# <story name>
+
+- **Licence:** <licence>
+- **Credits:** <authors and book>
+- **Dice:** <d20 or d100>
+- **Skin:** <skin>
+
+## Heroes
+
+### <Hero name>
+- **Life** <n> · **Attack** <n> · **Courage** <n> · <more stats the book gives>
+- **Items:**
+  - <Item>: <short note>
+  - <Item> ×<count>
+
+## Creatures
+
+### <Creature name>
+- **Life** <n> · **Attack** <n> · **Parry** <n> · **Dodge** <n> · **Armour** <n> · **Courage** <n>
+- **Notes:** <attacks, damage, specials>
+
+## Encounters
+
+### <Encounter name>
+- **Place:** <where>
+- **Creatures:** <Creature name>, <Creature name> ×<count>
+- **Notes:** <one or two sentences>
+""".trimStart()
 
     val FORMAT = """
 # Context map: <story name>
