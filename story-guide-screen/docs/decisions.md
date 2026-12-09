@@ -121,3 +121,4 @@ Every decision about the app, with its date. Newest at the bottom.
 - **No peeking:** the host paints the Table's copy itself (hidden parts black, marker, zoom) as a JPEG with key `map/<n>.jpg`. The map picture itself is never served while it is a map, so a phone or browser can't fetch the unexplored parts. Old paintings are refused.
 - **Not grid based:** fights keep their battle groups; there are no tokens or squares on the map. The party marker is the only token.
 - **Test maps:** the bundled Eggs Over Sunburn pack has two made-up test maps (no story content).
+- **Maps in prep (Danny):** game maps are brought in by the big AI at the first intake, so the small local model can track the party's location. Done with a scene `Map:` line in the context map (see ai-helper.md). The AI never puts anything on the Table by itself: scene changes only move the marker in the editor's draft unless Live is on.

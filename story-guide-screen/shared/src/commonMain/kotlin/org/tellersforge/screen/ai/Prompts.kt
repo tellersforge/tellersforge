@@ -91,7 +91,17 @@ Never invent names: call every hero, person and place exactly what the notes cal
             append("- \"Creatures\" lines use only these story creatures: ")
             append(pack.creatures.joinToString(", ") { it.name }.ifEmpty { "(none)" }).append('\n')
         }
-        append("- Use the creatures' and heroes' names exactly as the story file writes them.\n\n")
+        append("- Use the creatures' and heroes' names exactly as the story file writes them.\n")
+        val maps = pack?.pictures.orEmpty().filter { it.key.isNotEmpty() && !it.name.isBlank() && pack!!.encounters.none { e -> e.name == it.name } }
+        if (maps.isNotEmpty()) {
+            append("- I've attached the story's maps as pictures: ").append(maps.joinToString(", ") { it.name }).append(". ")
+            append("Look at them, and for every scene you can find on a map, add a Map line with the map's name exactly as written here ")
+            append("and where the place is: percent from the left edge, then percent from the top edge (for example \"")
+            append(maps.first().name).append(" @ 28, 68\"). A place on two maps gets both, joined by \";\". ")
+            append("Places on a map that the story file doesn't name can become scenes too, if the party could go there. ")
+            append("The app uses these spots to move the party marker and to tell the small AI which places are near.\n")
+        }
+        append('\n')
         append("Here is my story file:\n\n")
         append(storyMarkdown.trim()).append('\n')
     }
@@ -107,6 +117,7 @@ Never invent names: call every hero, person and place exactly what the notes cal
 - **Encounters:** <story encounters that can happen here, comma separated>
 - **Leads to:** <other scenes, comma separated>
 - **Notes:** <facts the AI should keep in mind here>
+- **Map:** <map name> @ <percent from the left>, <percent from the top>   (leave out if the place isn't on a map)
 
 ## Drawers
 

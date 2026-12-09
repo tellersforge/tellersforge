@@ -1,0 +1,96 @@
+package org.tellersforge.screen.host
+
+import java.nio.file.Files
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.tellersforge.screen.ai.ContextMapMarkdown
+
+import org.tellersforge.screen.game.MapPick
+import org.tellersforge.screen.game.MapSpot
+import org.tellersforge.screen.game.StoryMarkdown
+
+/** The big AI marks where each place is on the story's maps during prep; live play follows the party with them. */
+class MapTrackingTest {
+    private val dir = Files.createTempDirectory("tf-track").toFile()
+    private val story = StoryZip.bundled("eggs-over-sunburn")!!
+    private val store = GameStore(dir)
+    private val card = store.openOrCreate("Tracking")
+    private val table = store.table(card, story.pack).apply { addSampleHeroesIfEmpty() }
+    private val quiet = object : LocalModel { override fun chat(system: String, user: String, json: Boolean) = "{}" }
+    private val desk = AiDesk(store.aiNotesFile(card), store.contextMapFile(card), table, { card.name }, { story }, quiet, { 1L }, Random(1))
+    private val region = story.pack.pictures.first { it.name == "Test region map" }
+
+    @Test
+    fun theTestContextMapPutsEveryPlaceOnTheRegionMap() {
+        val map = assertNotNull(desk.map.value, desk.message.value)
+        assertTrue(map.scenes.all { s -> s.spots.single().map == "Test region map" })
+        val springs = map.scene("sunburn-springs")!!.spots.single()
+        assertEquals(0.28f, springs.x)
+        assertEquals(0.68f, springs.y)
+    }
+
+    @Test
+    fun aBadMapLineIsSaidInPlainWords() {
+        val md = "# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** Moon map @ 10, 10\n"
+        val problem = assertFailsWith<StoryMarkdown.StoryProblem> { ContextMapMarkdown.read(md, story.pack) }
+        assertContains(problem.message!!, "no map called \"Moon map\"")
+        assertFailsWith<StoryMarkdown.StoryProblem> { ContextMapMarkdown.read("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** somewhere\n", story.pack) }
+        // Two maps for one place, joined by ";", with or without % signs.
+        val two = ContextMapMarkdown.read("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** test region map @ 10%, 20%; Test town map @ 50, 50\n", story.pack)
+        assertEquals(listOf("Test region map", "Test town map"), two.scenes.single().spots.map { it.map })
+    }
+
+    @Test
+    fun movingTheAiSceneMovesThePartyMarkerAsADraft() {
+        desk.setScene("geyser-basins")
+        val save = table.view.value
+        assertEquals(region.key, save.mapEdit?.id, "the region map opens in the editor")
+        assertEquals(MapSpot(0.5f, 0.58f), save.maps[region.key]?.marker)
+        assertNull(save.tableShow.tableMap, "nothing goes to the Table by itself")
+        // Travel moves it too.
+        desk.travelTo("the-drake-s-nest")
+        assertEquals(MapSpot(0.72f, 0.43f), table.view.value.maps[region.key]?.marker)
+    }
+
+    @Test
+    fun withLiveOnTheTableFollowsTheParty() {
+        table.editMap(MapPick(region.key, region.name))
+        table.showMapOnTable()
+        table.setMapLive(true)
+        desk.setScene("pit-dogs-camp")
+        assertEquals(MapSpot(0.58f, 0.92f), table.view.value.tableShow.tableMap?.marker)
+    }
+
+    @Test
+    fun placingThePartyNearAPlaceMovesTheAiThere() {
+        assertEquals("The Drake's nest", desk.partyPlaced("Test region map", 0.7f, 0.45f))
+        assertEquals("the-drake-s-nest", desk.notes.value.sceneId)
+        assertNull(desk.partyPlaced("Test region map", 0.05f, 0.05f), "nothing near: the AI's scene stays")
+        assertEquals("the-drake-s-nest", desk.notes.value.sceneId)
+    }
+
+    @Test
+    fun theSmallAiKnowsWhereThePartyIsAndWhatLiesAround() {
+        desk.setScene("geyser-basins")
+        val context = desk.askAiPacket("Where can we go?")
+        assertContains(context, "On the map (Test region map): 50% from the left, 58% from the top.")
+        assertContains(context, "Places around (direction, distance): ")
+        assertContains(context, "Sunburn Springs: south-west, a fair way")
+    }
+
+    @Test
+    fun thePrepPacketAsksForMapSpotsAndTheMapsCanBeSaved() {
+        val prep = desk.prepPacket()
+        assertContains(prep, "- **Map:** <map name> @ <percent from the left>, <percent from the top>")
+        assertContains(prep, "I've attached the story's maps as pictures: Test region map, Test town map.")
+        val folder = dir.resolve("maps")
+        assertEquals(2, saveMaps(story, desk.mapPictures(), folder))
+        assertTrue(folder.resolve("Test region map.jpg").length() > 1000)
+    }
+}

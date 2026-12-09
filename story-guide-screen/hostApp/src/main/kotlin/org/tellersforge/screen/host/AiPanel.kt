@@ -99,6 +99,8 @@ fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions)
         Btn("Copy prep packet") { actions.copyPrepPacket() }
         Btn("Paste context map") { actions.pasteContextMap() }
     }
+    Small("Maps: attach the story's map pictures to the same chat. The AI marks where each place is, so the party marker and the small AI can follow the party.", Look.Muted)
+    SmallBtn("Save maps for the AI") { actions.saveMapsForAi() }
 
     Line()
     Settings(view.settings, actions)

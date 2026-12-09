@@ -18,6 +18,7 @@ import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.Item
 import org.tellersforge.screen.game.MapPick
+import org.tellersforge.screen.game.MapSpot
 import org.tellersforge.screen.game.MapState
 import org.tellersforge.screen.game.Request
 import org.tellersforge.screen.game.Stat
@@ -106,6 +107,19 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     /** Uncovers part of the map in the editor, moves the party marker, zooms, and so on. Saved with the game. */
     @Synchronized
     fun updateMapDraft(change: (MapState) -> MapState) = changed { game.updateMapDraft(change) }
+
+    /**
+     * The AI helper moved the party to a scene with a spot on a story map: the party
+     * marker follows on that map (a draft, like the Story Guide's own changes; with
+     * Live on and that map on the Table, the Table follows too). With no map open in
+     * the editor, that map opens there.
+     */
+    @Synchronized
+    fun moveParty(mapName: String, x: Float, y: Float) = changed {
+        val picture = pack?.pictures?.firstOrNull { it.name.equals(mapName, true) } ?: return@changed
+        if (game.mapEdit == null) game.mapEdit = MapPick(picture.key, picture.name)
+        game.updateMap(picture.key) { it.copy(marker = MapSpot(x, y)) }
+    }
 
     /** Turns Live on or off: on, every editor change goes to the Table at once while that map is on it. */
     @Synchronized
