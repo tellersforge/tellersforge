@@ -39,6 +39,8 @@
   .fighter.turn { border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .fighter.enemy .name { padding-left: 2em; }
   .spot { max-width: 100%; max-height: 360px; object-fit: contain; }
+  .spot.scene { max-height: 62vh; }
+  .situation { font-size: 22px; text-align: center; max-width: 900px; }
   [hidden] { display: none !important; }
   .hero { display: flex; flex-direction: column; gap: 12px; }
 
@@ -134,7 +136,7 @@ const state = {
   ticket: null, link: "reconnecting", hero: null, waiting: [], battle: null, table: null,
   startingHero: null, message: null, seatLost: null, whileAway: [], recent: [],
   draft: { name: "", numbers: STARTING_STATS.map(() => ""), items: "" }, problem: null,
-  leaveArmed: false, joinOffer: null, picture: null,
+  leaveArmed: false, joinOffer: null, picture: null, newItem: "",
 };
 
 // ---- Small helpers ----
@@ -271,7 +273,7 @@ async function poll() {
     if (away) state.whileAway = state.whileAway.concat(notices);
     else state.recent = state.recent.concat(notices).slice(-3);
     returning = false;
-    await showSpotlight(reply.table && reply.table.spotlightPicture);
+    await showSpotlight(reply.table && (reply.table.spotlightPicture || reply.table.scenePicture));
   } else if (r.status === 503) {
     state.link = "paused";
   } else if (r.status === 404) {
@@ -596,6 +598,7 @@ function sheetPage() {
   } else {
     if (skin === "deep-hauler") out.push(consoleSheet(hero));
     else out.push(heroSheet(hero));
+    out.push(newItemRow());
   }
   out.push(el("button", { onclick: leave }, state.leaveArmed ? "Tap again to leave this game" : "Leave this game"));
   return out;
@@ -642,6 +645,22 @@ function consoleSheet(hero) {
     line("Double-tap a number to ask for it to be restored to its full total.", "muted small")];
 }
 
+/** Asks for a new item, such as something the hero picked up. Like every player change, it waits for the Story Guide. */
+function newItemRow() {
+  const sendItem = () => {
+    const name = state.newItem.trim().slice(0, 60);
+    if (!name) return;
+    state.newItem = "";
+    document.activeElement && document.activeElement.blur();
+    ask({ type: "adjust-item", item: name, by: 1 });
+  };
+  const box = el("input", { value: state.newItem, maxlength: 60, placeholder: "New item, such as Rope", "aria-label": "New item",
+    oninput: e => { state.newItem = e.target.value; }, onkeydown: e => { if (e.key === "Enter") sendItem(); } });
+  return el("div", { class: "box" },
+    line("Picked something up? Ask for it here:", "muted small"),
+    el("div", { class: "row" }, el("div", { class: "grow" }, box), el("button", { class: "small", onclick: sendItem }, "Ask")));
+}
+
 function battleCard(b) {
   const box = f => f && el("div", { class: "box" },
     line(f.name, f.side === "ENEMIES" ? "accent" : ""),
@@ -673,12 +692,19 @@ function newHeroForm() {
 function tablePage(t) {
   const out = [el("h1", {}, t.gameName)];
   if (state.link !== "live") out.push(line(state.link === "paused" ? "Waiting for the Story Guide…" : "Reconnecting…", "accent small"));
-  if (t.round == null) { out.push(line("Table screen", "muted")); return out; }
-  out.push(line("Round " + t.round, "accent"));
+  // What the Story Guide put up: where the party is and what is going on.
+  if (t.place) out.push(line(t.place, "accent"));
+  if (t.situation) out.push(el("div", { class: "situation" }, t.situation));
+  const fight = t.round != null;
+  if (fight) out.push(line("Round " + t.round, "accent"));
+  // One picture: the enemy in the spotlight in a fight, otherwise the map or scenery.
+  const caption = t.spotlightPicture ? (t.spotlightName || "") : (t.sceneName || "");
   if (state.picture) {
-    out.push(el("img", { class: "spot", src: state.picture, alt: t.spotlightName || "" }));
-    if (t.spotlightName) out.push(line(t.spotlightName, "accent"));
+    out.push(el("img", { class: "spot" + (fight ? "" : " scene"), src: state.picture, alt: caption }));
+    if (caption) out.push(line(caption, "accent"));
   }
+  if (!fight && !t.place && !t.situation && !state.picture) out.push(line("Table screen", "muted"));
+  if (!fight) return out;
   (t.fighters || []).forEach(f => out.push(el("div", { class: "fighter" + (f.isTurn ? " turn" : "") + (f.side === "ENEMIES" ? " enemy" : "") },
     el("span", { class: "grow name" }, (f.isTurn ? "▶ " : "") + f.name),
     f.health && el("span", { class: "muted" }, f.health),

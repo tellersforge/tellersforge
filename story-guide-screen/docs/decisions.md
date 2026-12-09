@@ -105,3 +105,10 @@ Every decision about the app, with its date. Newest at the bottom.
 - **Painted at real size:** every texture is painted off the main thread at the element's own size in screen pixels (so fine detail stays one screen pixel and never repeats), kept in a small cache and repainted when the size or zoom changes.
 - **Fonts:** the skins' Google Fonts (Open Font License or Apache 2.0) ship inside the app, about 2.6 MB, with their licences.
 - **Era-true parts:** Deep Hauler's hero sheet is a black screen with its keys on the metal beside it, one pair per row; its status light is an LED lens, dark when off. Wildlands' lifted card is a ripped notebook page with the rows on its rules; manila cards roll a stain (33%) each.
+
+## 2026-12-09 (three modes checked against the concept)
+
+- **Table screen beyond fights:** the concept's Table shows the place, the current situation, a world or local map, and scenery, but until now it was blank outside a fight. The Story Guide now pushes these from a "Table screen" panel on the host (left column): a Place line (with a one-click "Use the AI scene"), a Situation line, "Show on Table", and a picture from the story's `## Pictures` section, an encounter's picture, or any picture file on the computer ("Pick a picture file…"). Nothing reaches the Table unless the Story Guide puts it there; it is saved with the game.
+- **One picture at a time on the Table:** in a fight the enemy in the spotlight takes the map's place; the place and situation stay. A picked file's path never leaves the host: the Table only ever sees a key such as `shown/…`, and only the file on show is served.
+- **New items both ways:** the host's hero cards get an "Add item" box (applies at once, the player gets a notice); the player's sheet gets "Picked something up? Ask for it here" (waits for Approve / Decline, like every player change). Before this, only items already on the sheet could change.
+- **Kept as is:** the Table stays display only and doesn't grey anyone out (the 2026-12-05 colour decision); the host picks which seat is the Table; heroes' health never reaches the Table.

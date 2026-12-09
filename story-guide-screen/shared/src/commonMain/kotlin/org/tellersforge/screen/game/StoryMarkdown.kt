@@ -32,6 +32,10 @@ package org.tellersforge.screen.game
  *     - **Creatures:** Pit Dogs Handler, Pit Dog ×3
  *     - **Notes:** The dogs never flee while the handler is alive.
  *
+ *     ## Pictures                    (maps and scenery the Story Guide can put on the Table screen)
+ *     ### World map
+ *     ![World map](pictures/world-map.jpg)
+ *
  * Anything else (story text, other sections) is kept out of the game data and
  * ignored here. Licence and credits are required: every story carries its own
  * (the hard division rule).
@@ -76,10 +80,15 @@ object StoryMarkdown {
         val encounters = entries(sections["encounters"]).map { (name, body) ->
             readEncounter(title, name, body, creatures).also { e -> picture(body)?.let { pictures["encounter:${e.id}"] = it } }
         }
+        // Maps and scenery for the Table screen: the ## Pictures section, then any encounter's own picture.
+        val tablePictures = entries(sections["pictures"]).mapNotNull { (name, body) ->
+            picture(body)?.let { StoryPicture(name, "story/${it.removePrefix("./")}") }
+        } + encounters.mapNotNull { e -> pictures["encounter:${e.id}"]?.let { StoryPicture(e.name, "story/${it.removePrefix("./")}") } }
+        entries(sections["pictures"]).forEach { (name, body) -> picture(body)?.let { pictures["picture:${slug(name)}"] = it } }
         dupes(heroes.map { it.id }, "heroes", title)
         dupes(creatures.map { it.id }, "creatures", title)
         dupes(encounters.map { it.id }, "encounters", title)
-        return Result(StoryPack(title, licence, credits, heroes, creatures, encounters, dice, skin), pictures)
+        return Result(StoryPack(title, licence, credits, heroes, creatures, encounters, dice, skin, tablePictures.distinctBy { it.key }), pictures)
     }
 
     /** "The Scout Drifter" → "the-scout-drifter". */

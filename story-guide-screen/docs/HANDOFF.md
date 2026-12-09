@@ -14,6 +14,7 @@
 - **Milestone 4:** done and merged (PRs 15 to 17).
 - **Milestone 5 (installers, Debian, browser clients):** done and merged (PRs 18 to 21, plus the icon): the Windows installer and `.deb` settings with the bundled Bestiary and the Teller's Forge icon (`packaging/README.md`), and docking the online AI's window beside the screen (`WindowDock.kt`). Linux is tested in a VirtualBox Debian machine on the Windows PC (owner's choice, 2026-12-05). Browser clients: the host serves a player and Table page at `/play`, and the QR code now holds that web link (the app reads it too); see `connection.md`.
 - **Skins (2026-12-07):** the three approved skins from `skins/` (Tavern Table, Wildlands, Deep Hauler) are built into the host, the phone app and the browser page, beside Plain. Painters: `shared/.../skin/` (Kotlin copies of the JavaScript, checked pixel by pixel). Skinned parts: `shared/.../screens/SkinParts.kt`; colours and fonts: `Theme.kt` (`LocalSkin`, `Look`). Story `Skin:` line, "Next look" in the host's Story panel. Fonts in `hostApp/src/main/resources/web/fonts/` and `androidApp/src/main/assets/fonts/`.
+- **Three modes checked (2026-12-09):** the Table screen now shows what the Story Guide pushes from the host's new "Table screen" panel (place, situation, a map or scenery picture), in and out of fights; heroes can gain new items (host "Add item", player "Ask" for a new item). See `decisions.md`.
 - The app lives in the public Teller's Forge project on GitHub, in the folder `story-guide-screen/`.
 
 ## What works (checked 2026-12-05)

@@ -17,6 +17,7 @@ import org.tellersforge.screen.connect.HostClient
 import org.tellersforge.screen.connect.JoinLink
 import org.tellersforge.screen.connect.SeatTicket
 import org.tellersforge.screen.connect.SheetReply
+import org.tellersforge.screen.game.TableShow
 import org.tellersforge.screen.game.setAttack
 
 /** The Table screen shows the picture of the enemy in the spotlight, and only pictures in play are served. */
@@ -40,7 +41,8 @@ class PictureTest {
     private val card = store.openOrCreate("The Ember Bridge")
     private val seats = store.seatBook(card)
     private val table = store.table(card).apply { addSampleHeroesIfEmpty() }
-    private val server = HostServer({ card }, seats, table, Pictures(wiki) { null })
+    private val pictures = Pictures(wiki) { null }.apply { shown = { table.tableShow() } }
+    private val server = HostServer({ card }, seats, table, pictures)
     private val http = HttpClient(CIO)
     private val phone = HostClient(http)
 
@@ -87,5 +89,26 @@ class PictureTest {
         assertIs<Answer.No>(runBlocking { phone.picture(t, "wiki/../../etc/passwd") })
         assertNull(Pictures(wiki) { null }.bytes("wiki/../secret.txt"))
         assertTrue(Pictures(wiki) { null }.bytes("wiki/Images/BE-1-rat.jpg")!!.isNotEmpty())
+    }
+
+    @Test
+    fun theTableGetsTheMapOrSceneryTheStoryGuidePutUpAndNothingElse() {
+        val t = tableSeat(48221)
+        val map = File(wikiDir.parentFile, "tf-map-${System.nanoTime()}.png").apply { writeBytes(ByteArray(512) { 3 }) }
+        try {
+            val key = Pictures.shownKey(map, 1)
+            assertIs<Answer.No>(runBlocking { phone.picture(t, key) }, "Not on the Table yet")
+            table.setTableShow(TableShow("Sunburn Springs", "Morning.", key, "Local map", map.absolutePath))
+            val view = assertIs<Answer.Yes<SheetReply>>(runBlocking { phone.sheet(t, 0) }).value.table!!
+            assertEquals("Sunburn Springs", view.place)
+            assertEquals(key, view.scenePicture)
+            assertContentEquals(map.readBytes(), assertIs<Answer.Yes<ByteArray>>(runBlocking { phone.picture(t, key) }).value)
+            // An old key, or one made up by a phone, gets nothing.
+            assertIs<Answer.No>(runBlocking { phone.picture(t, Pictures.shownKey(map, 2)) })
+            table.setTableShow(TableShow())
+            assertIs<Answer.No>(runBlocking { phone.picture(t, key) }, "Taken down")
+        } finally {
+            map.delete()
+        }
     }
 }

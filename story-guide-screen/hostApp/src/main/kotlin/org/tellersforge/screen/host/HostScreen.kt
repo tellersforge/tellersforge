@@ -51,6 +51,8 @@ import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.DiceSystem
 import org.tellersforge.screen.game.StoryPack
 import org.tellersforge.screen.game.SkinId
+import org.tellersforge.screen.game.StoryPicture
+import org.tellersforge.screen.game.TableShow
 import org.tellersforge.screen.screens.LocalSkin
 import org.tellersforge.screen.screens.Look
 import org.tellersforge.screen.screens.SkinButton
@@ -95,6 +97,10 @@ interface HostActions {
     fun addStoryHeroes()
     /** Picks the game's look (skin); null goes back to the story's own Skin line. */
     fun setSkin(skin: SkinId?)
+    /** Puts a place, a situation or a picture on the Table screen (an empty [TableShow] clears it). */
+    fun showOnTable(show: TableShow)
+    /** Lets the Story Guide pick a map or scenery picture file from the computer for the Table screen. */
+    fun pickTablePicture()
 }
 
 /**
@@ -116,6 +122,8 @@ fun HostScreen(
     storyMessage: String? = null,
     /** The AI helper panel, shown as a third column. */
     aiPanel: (@Composable () -> Unit)? = null,
+    /** The AI helper's current scene, offered as the Table screen's place. */
+    sceneName: String? = null,
 ) {
     // The look: the Story Guide's pick for this game, else the story's Skin line.
     val skin = game.skin ?: story?.skin ?: SkinId.Plain
@@ -140,6 +148,8 @@ fun HostScreen(
                             JoinPanel(status, card, paused, actions)
                             Divider()
                             SeatPanel(seats, game.heroes, actions)
+                            Divider()
+                            TablePanel(game.tableShow, seats.any { it.table }, story?.pictures.orEmpty(), sceneName, actions)
                             Divider()
                             StoryPanel(story, storyMessage, game.heroes, skin, game.skin != null, actions)
                         }
@@ -247,6 +257,43 @@ private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, actions: HostAction
     }
 }
 
+/**
+ * What the Table screen shows besides a fight: where the party is, the situation,
+ * and a map or scenery picture. Nothing reaches the Table unless it is put here.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TablePanel(show: TableShow, hasTable: Boolean, pictures: List<StoryPicture>, sceneName: String?, actions: HostActions) {
+    Heading("Table screen")
+    if (!hasTable) Small("No Table screen yet: click \"Make Table screen\" on a seat above. You can set this up anyway.", Look.Muted)
+    Small("Only what you put here reaches the Table, plus the fight's turn order. Heroes' health never shows there.", Look.Muted)
+    // On the Table now.
+    Small("Place: " + show.place.ifBlank { "none" }, Look.Text)
+    Small("Situation: " + show.situation.ifBlank { "none" }, Look.Text)
+    Small("Picture: " + (if (show.picture == null) "none" else show.pictureName.ifBlank { "shown" }), Look.Text)
+    // The words, typed here and sent with "Show on Table".
+    var place by remember(show.place) { mutableStateOf(show.place) }
+    var situation by remember(show.situation) { mutableStateOf(show.situation) }
+    Small("Place", Look.Muted)
+    TextBox(place, 240) { place = it }
+    if (sceneName != null && sceneName != place) SmallButton("Use the AI scene: $sceneName") { place = sceneName }
+    Small("Situation", Look.Muted)
+    TextBox(situation, 240) { situation = it }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Button("Show on Table") { actions.showOnTable(show.copy(place = place, situation = situation)) }
+        if (show.place.isNotBlank() || show.situation.isNotBlank()) Button("Clear words") { actions.showOnTable(show.copy(place = "", situation = "")) }
+    }
+    Small("Map or scenery picture", Look.Muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        pictures.forEach { p ->
+            SmallButton((if (show.picture == p.key) "▶ " else "") + p.name) { actions.showOnTable(show.copy(picture = p.key, pictureName = p.name, pictureFile = "")) }
+        }
+        SmallButton("Pick a picture file…") { actions.pickTablePicture() }
+        if (show.picture != null) SmallButton("No picture") { actions.showOnTable(show.copy(picture = null, pictureName = "", pictureFile = "")) }
+    }
+    Small("In a fight, the enemy in the spotlight takes the picture's place.", Look.Muted)
+}
+
 /** Player changes waiting for Approve or Decline. Nothing sticks until the Story Guide answers. */
 @Composable
 private fun RequestPanel(game: GameSave, actions: HostActions) {
@@ -301,6 +348,18 @@ private fun HeroCard(hero: Hero, actions: HostActions) {
 private fun HeroCardFoot(hero: Hero, actions: HostActions) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Small("Double-click a number to restore it to its full total.", Look.Muted)
+        // A new item for the inventory, such as loot. Applies at once; the player gets a notice.
+        var newItem by remember(hero.id) { mutableStateOf("") }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextBox(newItem, 170) { newItem = it }
+            SmallButton("Add item") {
+                val name = newItem.trim().take(60)
+                if (name.isNotEmpty()) {
+                    actions.change(hero.id, Change.AdjustItem(name, 1))
+                    newItem = ""
+                }
+            }
+        }
         var confirm by remember(hero.id) { mutableStateOf(false) }
         if (!confirm) {
             SmallButton("Remove hero") { confirm = true }

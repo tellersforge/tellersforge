@@ -58,6 +58,7 @@ Rules:
 - **Wiki creatures:** `**Wiki:** page-name` takes a creature from the wiki Bestiary (the page's file name without `.md`). Numbers written below it replace the wiki's. The heading is the name players see.
 - **Encounters:** `**Creatures:**` lists creatures by their heading names, comma separated, with `×count` for more than one.
 - **Pictures:** `![words](path)` under a creature or encounter. The picture must be in the zip.
+- **Maps and scenery:** an optional `## Pictures` section, one `### Name` per picture with its `![words](path)` line (for example `### World map`). The Story Guide can put these on the Table screen from the host's Table screen panel; encounter pictures are offered there too.
 - Names must be unique within heroes, creatures and encounters.
 
 The test story `sample-game/eggs-over-sunburn/story.md` is a full example.
