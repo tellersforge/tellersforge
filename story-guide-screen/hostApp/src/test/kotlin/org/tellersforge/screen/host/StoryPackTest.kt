@@ -51,6 +51,9 @@ class StoryPackTest {
         assertEquals(listOf("Crab Mutant", "The Scout Drifter", "The Scout Sniper", "The Universalist"), order)
     }
 
+    /** The test story's map pictures, for a zip made from it. */
+    private fun maps(top: String = "") = File(folder, "pictures").listFiles()!!.map { "${top}pictures/${it.name}" to it.readBytes() }.toTypedArray()
+
     private fun zip(vararg files: Pair<String, ByteArray>): File {
         val f = Files.createTempFile("story", ".zip").toFile()
         ZipOutputStream(f.outputStream()).use { z -> files.forEach { (n, b) -> z.putNextEntry(ZipEntry(n)); z.write(b); z.closeEntry() } }
@@ -60,7 +63,7 @@ class StoryPackTest {
     @Test
     fun aZipWithPicturesInsideATopFolderOpens() {
         val md = File(folder, "story.md").readText().replace("### Crab Mutant\n", "### Crab Mutant\n\n![Crab](pictures/crab.jpg)\n")
-        val z = zip("My story/story.md" to md.toByteArray(), "My story/pictures/crab.jpg" to byteArrayOf(1, 2, 3))
+        val z = zip("My story/story.md" to md.toByteArray(), "My story/pictures/crab.jpg" to byteArrayOf(1, 2, 3), *maps("My story/"))
         val s = StoryZip.open(z)
         assertEquals("Eggs Over Sunburn", s.pack.name)
         assertEquals(listOf<Byte>(1, 2, 3), s.picture("creature:crab-mutant")!!.toList())
@@ -83,7 +86,7 @@ class StoryPackTest {
     fun theStoryZipIsKeptWithTheGame() {
         val store = GameStore(Files.createTempDirectory("tf-games").toFile())
         val card = store.openOrCreate("Test")
-        val z = zip("story.md" to File(folder, "story.md").readBytes())
+        val z = zip("story.md" to File(folder, "story.md").readBytes(), *maps())
         store.useStory(card, z, null)
         assertTrue(store.storyFile(card).isFile)
         z.delete()

@@ -40,6 +40,12 @@ data class GameSave(
     val skin: SkinId? = null,
     /** What the Story Guide has put on the Table screen: the place, the situation and a picture. */
     val tableShow: TableShow = TableShow(),
+    /** Each map's hidden parts, party marker and zoom as the Story Guide is preparing them, by [MapPick.id]. */
+    val maps: Map<String, MapState> = emptyMap(),
+    /** The map open in the Story Guide's map editor, or null. */
+    val mapEdit: MapPick? = null,
+    /** True: every change in the map editor goes to the Table at once (when that map is on the Table). */
+    val mapLive: Boolean = false,
 )
 
 /**
@@ -61,7 +67,20 @@ data class TableShow(
      * file is. Stays on the host; the Table screen only ever sees the key.
      */
     val pictureFile: String = "",
+    /**
+     * For a map: how the Table sees it (hidden parts, party marker, zoom), as the
+     * Story Guide last sent it. The Table then gets a copy the host paints with
+     * the hidden parts blacked out, never the picture itself. Null: not a map.
+     */
+    val tableMap: MapState? = null,
+    /** Which map is on the Table ([MapPick.id]), so the editor knows when it is showing the same one. */
+    val mapId: String = "",
+    /** Goes up with every change, so the Table fetches the new painting instead of showing an old one. */
+    val mapVersion: Long = 0,
 ) {
+    /** The picture key the Table uses: the painted map ("map/…") for a map, otherwise the picture itself. */
+    val tableKey: String? get() = if (tableMap != null && picture != null) "map/$mapVersion.jpg" else picture
+
     /** True when nothing is shown. */
     val isEmpty: Boolean get() = place.isBlank() && situation.isBlank() && picture == null
 }
@@ -137,8 +156,46 @@ class Game(save: GameSave = GameSave()) {
     /** What the Story Guide has put on the Table screen. Only the Story Guide sets it. */
     var tableShow: TableShow = save.tableShow
 
+    /** Each map as the Story Guide is preparing it. Only the Story Guide changes them. */
+    val maps: MutableMap<String, MapState> = save.maps.toMutableMap()
+
+    /** The map open in the map editor. */
+    var mapEdit: MapPick? = save.mapEdit
+
+    /** True: map editor changes reach the Table at once when that map is on it. */
+    var mapLive: Boolean = save.mapLive
+
+    /** The map open in the editor, as the Story Guide is preparing it, or null. */
+    fun mapDraft(): MapState? = mapEdit?.let { maps[it.id] ?: MapState() }
+
+    /** True when the map in the editor is the one on the Table. */
+    fun editingTableMap(): Boolean = mapEdit != null && tableShow.tableMap != null && tableShow.mapId == mapEdit?.id
+
+    /** Changes the map in the editor. With [mapLive] on and that map on the Table, the Table gets it at once. */
+    fun updateMapDraft(change: (MapState) -> MapState) {
+        val pick = mapEdit ?: return
+        val map = change(mapDraft() ?: MapState())
+        maps[pick.id] = map
+        if (mapLive && editingTableMap()) tableShow = tableShow.copy(tableMap = map, mapVersion = tableShow.mapVersion + 1)
+    }
+
+    /**
+     * Puts the map in the editor on the Table, as it is now. [key] is the picture key
+     * the Table may fetch it by (the host makes one for a file on the computer).
+     */
+    fun showMapOnTable(key: String) {
+        val pick = mapEdit ?: return
+        tableShow = tableShow.copy(picture = key, pictureName = pick.name, pictureFile = pick.file, tableMap = mapDraft(), mapId = pick.id, mapVersion = tableShow.mapVersion + 1)
+    }
+
+    /** Takes the map off the Table (a plain picture stays). */
+    fun takeMapOffTable() {
+        if (tableShow.tableMap == null) return
+        tableShow = tableShow.copy(picture = null, pictureName = "", pictureFile = "", tableMap = null, mapId = "", mapVersion = tableShow.mapVersion + 1)
+    }
+
     /** A copy of everything, ready to save. */
-    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice, combat, skin, tableShow)
+    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice, combat, skin, tableShow, maps.toMap(), mapEdit, mapLive)
 
     /** The requests one hero's player is still waiting on. */
     fun requestsFor(heroId: String): List<Request> = requestsById.values.filter { it.heroId == heroId }
@@ -316,7 +373,7 @@ class Game(save: GameSave = GameSave()) {
             gameName = gameName,
             place = tableShow.place,
             situation = tableShow.situation,
-            scenePicture = tableShow.picture,
+            scenePicture = tableShow.tableKey,
             sceneName = if (tableShow.picture != null) tableShow.pictureName else "",
         )
         val c = combat ?: return shown
@@ -345,7 +402,7 @@ class Game(save: GameSave = GameSave()) {
 
     /** Picture keys the Table screen may ask for right now: the pictures of creatures in the fight, and the map or scenery shown. */
     fun picturesInPlay(): Set<String> =
-        combat?.fighters.orEmpty().mapNotNull { it.creature?.picture?.takeIf(String::isNotEmpty) }.toSet() + listOfNotNull(tableShow.picture)
+        combat?.fighters.orEmpty().mapNotNull { it.creature?.picture?.takeIf(String::isNotEmpty) }.toSet() + listOfNotNull(tableShow.tableKey)
 
     /** Notices for one hero after a given number: the "While you were away" list. */
     fun noticesSince(heroId: String, afterNumber: Long = 0): List<Notice> =

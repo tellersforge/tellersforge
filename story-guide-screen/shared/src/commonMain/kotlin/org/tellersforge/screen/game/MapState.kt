@@ -1,0 +1,75 @@
+package org.tellersforge.screen.game
+
+import kotlinx.serialization.Serializable
+
+/** A spot on a map, as fractions of the picture: x 0 is the left edge, 1 the right; y 0 the top, 1 the bottom. */
+@Serializable
+data class MapSpot(val x: Float, val y: Float)
+
+/**
+ * One stroke of the Story Guide's brush on a map: it uncovers the map along its
+ * path (or covers it again when [hide] is true). [radius] is a fraction of the
+ * picture's width; [points] are x, y pairs as fractions of the picture.
+ */
+@Serializable
+data class FogStroke(val hide: Boolean = false, val radius: Float, val points: List<Float>)
+
+/**
+ * How one map looks on the Table screen: which parts are still hidden, where the
+ * party is, and how far the Table is zoomed in. Kept per map, so going back to a
+ * map shows what the party already explored.
+ */
+@Serializable
+data class MapState(
+    /** True: the Table sees only the parts the Story Guide uncovered. False: the whole map. */
+    val fog: Boolean = true,
+    /** The brush strokes, oldest first (Undo takes off the last one). */
+    val strokes: List<FogStroke> = emptyList(),
+    /** Where the party is, or null for no marker. */
+    val marker: MapSpot? = null,
+    /** How far the Table is zoomed in: 1 shows the whole map, 2 shows a quarter of it, and so on. */
+    val zoom: Float = 1f,
+    /** The middle of what the Table sees, as fractions of the map. */
+    val centerX: Float = 0.5f,
+    val centerY: Float = 0.5f,
+) {
+    /** The part of the map the Table sees: left, top, width, height, as fractions. */
+    fun view(): List<Float> {
+        val size = 1f / zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
+        val left = (centerX - size / 2).coerceIn(0f, 1f - size)
+        val top = (centerY - size / 2).coerceIn(0f, 1f - size)
+        return listOf(left, top, size, size)
+    }
+
+    /** Zooms the Table in (factor above 1) or out, staying between the whole map and 8 times. */
+    fun zoomedBy(factor: Float) = copy(zoom = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM))
+
+    /** Points the Table's view at a spot, kept inside the map. */
+    fun centeredOn(x: Float, y: Float) = copy(centerX = x.coerceIn(0f, 1f), centerY = y.coerceIn(0f, 1f))
+
+    /** Adds a brush stroke. Very long games drop their oldest strokes rather than grow without end. */
+    fun withStroke(stroke: FogStroke): MapState {
+        val clean = stroke.copy(radius = stroke.radius.coerceIn(0.002f, 0.5f), points = stroke.points.take(MAX_POINTS).map { it.coerceIn(0f, 1f) })
+        if (clean.points.size < 2) return this
+        var list = strokes + clean
+        while (list.size > 1 && list.sumOf { it.points.size } > MAX_POINTS * 4) list = list.drop(1)
+        return copy(strokes = list, fog = true)
+    }
+
+    /** Takes off the last brush stroke. */
+    fun undo() = copy(strokes = strokes.dropLast(1))
+
+    companion object {
+        const val MIN_ZOOM = 1f
+        const val MAX_ZOOM = 8f
+        /** The most numbers one stroke keeps (x and y each count). */
+        const val MAX_POINTS = 4000
+    }
+}
+
+/** A map the Story Guide opened in the map editor: a story picture ([key] "story/…") or a file on the computer ([file]). */
+@Serializable
+data class MapPick(val key: String, val name: String, val file: String = "") {
+    /** Which map this is, for keeping its hidden parts. */
+    val id: String get() = file.ifEmpty { key }
+}

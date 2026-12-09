@@ -101,6 +101,8 @@ interface HostActions {
     fun showOnTable(show: TableShow)
     /** Lets the Story Guide pick a map or scenery picture file from the computer for the Table screen. */
     fun pickTablePicture()
+    /** Opens the map editor window (fog of war, party marker, the Table's zoom). */
+    fun openMapEditor()
 }
 
 /**
@@ -270,7 +272,10 @@ private fun TablePanel(show: TableShow, hasTable: Boolean, pictures: List<StoryP
     // On the Table now.
     Small("Place: " + show.place.ifBlank { "none" }, Look.Text)
     Small("Situation: " + show.situation.ifBlank { "none" }, Look.Text)
-    Small("Picture: " + (if (show.picture == null) "none" else show.pictureName.ifBlank { "shown" }), Look.Text)
+    Small(
+        (if (show.tableMap != null) "Map: " else "Picture: ") + (if (show.picture == null) "none" else show.pictureName.ifBlank { "shown" }),
+        Look.Text,
+    )
     // The words, typed here and sent with "Show on Table".
     var place by remember(show.place) { mutableStateOf(show.place) }
     var situation by remember(show.situation) { mutableStateOf(show.situation) }
@@ -283,15 +288,21 @@ private fun TablePanel(show: TableShow, hasTable: Boolean, pictures: List<StoryP
         Button("Show on Table") { actions.showOnTable(show.copy(place = place, situation = situation)) }
         if (show.place.isNotBlank() || show.situation.isNotBlank()) Button("Clear words") { actions.showOnTable(show.copy(place = "", situation = "")) }
     }
-    Small("Map or scenery picture", Look.Muted)
+    Small("Maps, with hidden areas the players uncover as they explore", Look.Muted)
+    Button("Open map editor") { actions.openMapEditor() }
+    Small("Scenery picture (shown whole)", Look.Muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         pictures.forEach { p ->
-            SmallButton((if (show.picture == p.key) "▶ " else "") + p.name) { actions.showOnTable(show.copy(picture = p.key, pictureName = p.name, pictureFile = "")) }
+            SmallButton((if (show.picture == p.key && show.tableMap == null) "▶ " else "") + p.name) {
+                actions.showOnTable(show.copy(picture = p.key, pictureName = p.name, pictureFile = "", tableMap = null, mapId = ""))
+            }
         }
         SmallButton("Pick a picture file…") { actions.pickTablePicture() }
-        if (show.picture != null) SmallButton("No picture") { actions.showOnTable(show.copy(picture = null, pictureName = "", pictureFile = "")) }
+        if (show.picture != null) SmallButton(if (show.tableMap != null) "No map" else "No picture") {
+            actions.showOnTable(show.copy(picture = null, pictureName = "", pictureFile = "", tableMap = null, mapId = ""))
+        }
     }
-    Small("In a fight, the enemy in the spotlight takes the picture's place.", Look.Muted)
+    Small("In a fight, the enemy in the spotlight takes the picture's or map's place.", Look.Muted)
 }
 
 /** Player changes waiting for Approve or Decline. Nothing sticks until the Story Guide answers. */
