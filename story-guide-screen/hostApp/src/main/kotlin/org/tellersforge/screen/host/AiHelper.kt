@@ -91,7 +91,11 @@ class AiHelper(
         },
     )
 
-    init { useSettings(settingsState.value) }
+    init {
+        useSettings(settingsState.value)
+        // Start Ollama with the app (if it is installed and not running yet), so the first tip doesn't wait for it.
+        queue { OllamaStarter.ensure(settingsState.value.ollamaUrl) }
+    }
 
     private fun useSettings(s: AiSettings) {
         desk.model = if (s.model.isNotBlank() && s.modelChosen) OllamaClient(s.ollamaUrl, s.model) else null
