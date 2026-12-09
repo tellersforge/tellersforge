@@ -62,5 +62,5 @@
     }
   }
 
-  global.TFArcticDecor = { items: ITEMS, strew, repeat: 'mussel', repeatN: [3, 5], rare: [], prefer: {}, areaPer: 30000, block: '.display,.hero,.keys,.console' };
+  global.TFArcticDecor = { items: ITEMS, strew, repeat: 'mussel', repeatN: [3, 5], rare: ['harpoon'], prefer: {}, areaPer: 80000, block: '.display,.hero,.keys,.console' };
 })(window);
