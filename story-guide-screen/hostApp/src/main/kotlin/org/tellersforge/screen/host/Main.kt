@@ -18,6 +18,7 @@ import org.tellersforge.screen.AppInfo
 import org.tellersforge.screen.connect.GameCard
 import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.SkinId
+import org.tellersforge.screen.game.TableShow
 import org.tellersforge.screen.screens.SkinPlatform
 import org.tellersforge.screen.game.adjust
 import org.tellersforge.screen.game.changeCreature
@@ -48,8 +49,8 @@ fun main() {
     }
     val story = savedStory ?: StoryZip.bundled(SAMPLE_STORY, wiki)
     val openStoryZip = java.util.concurrent.atomic.AtomicReference(story)
-    val pictures = Pictures(wiki) { openStoryZip.get() }
     val table = store.table(card, story?.pack).apply { addSampleHeroesIfEmpty() }
+    val pictures = Pictures(wiki) { openStoryZip.get() }.apply { shown = { table.tableShow() } }
     val server = HostServer({ cardState.value }, seatBook, table, pictures)
     val announcer = Announcer()
     val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() })
@@ -110,6 +111,25 @@ fun main() {
                 override fun declineHero(startingId: Long) { runCatching { table.declineStartingHero(startingId) } }
                 override fun addStoryHeroes() { runCatching { table.addStoryHeroes() } }
                 override fun setSkin(skin: SkinId?) { runCatching { table.setSkin(skin) } }
+                override fun showOnTable(show: TableShow) { runCatching { table.setTableShow(show) } }
+                override fun pickTablePicture() {
+                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map or scenery picture for the Table screen", java.awt.FileDialog.LOAD)
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
+                    dialog.isVisible = true
+                    val name = dialog.file ?: return
+                    val file = java.io.File(dialog.directory, name)
+                    if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
+                    val show = table.tableShow()
+                    runCatching {
+                        table.setTableShow(
+                            show.copy(
+                                picture = Pictures.shownKey(file, System.currentTimeMillis()),
+                                pictureName = file.nameWithoutExtension.replace('_', ' ').replace('-', ' '),
+                                pictureFile = file.absolutePath,
+                            ),
+                        )
+                    }
+                }
             }
         }
         val combatActions = remember {
@@ -150,9 +170,14 @@ fun main() {
             state = rememberWindowState(width = 1480.dp, height = 860.dp),
         ) {
             ai.hostWindow = window
+            // The AI helper's current scene, offered as the Table screen's place.
+            val sceneNotes by ai.desk.notes.collectAsState()
+            val sceneMap by ai.desk.map.collectAsState()
+            val aiScene = sceneMap?.scene(sceneNotes.sceneId)?.name
             HostScreen(
                 status, currentCard, paused, seats, game, currentStory?.encounters.orEmpty(), reminders, actions, combatActions,
                 story = currentStory, storyMessage = storyMessage,
+                sceneName = aiScene,
                 aiPanel = {
                     val notes by ai.desk.notes.collectAsState()
                     val map by ai.desk.map.collectAsState()

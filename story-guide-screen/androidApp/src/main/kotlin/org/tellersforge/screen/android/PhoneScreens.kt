@@ -190,6 +190,19 @@ fun SheetPage(
             SkinSheet(hero.id, hero.name, rows, titleSize = 22.sp)
             Line("Double-tap a stat to ask for it to be restored to its full total.", Look.Muted, small = true)
         }
+        // A new item, such as something the hero picked up. Like every player change, it waits for the Story Guide.
+        var newItem by remember(hero.id) { mutableStateOf("") }
+        Line("Picked something up? Ask for it here:", Look.Muted, small = true)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Input("New item, such as Rope", newItem, Modifier.weight(1f)) { newItem = it }
+            SmallButton("Ask") {
+                val name = newItem.trim().take(60)
+                if (name.isNotEmpty()) {
+                    onAsk(Change.AdjustItem(name, 1))
+                    newItem = ""
+                }
+            }
+        }
     }
     Button(if (keepScreenOn) "Keep screen on: On" else "Keep screen on: Off") { onKeepScreenOn(!keepScreenOn) }
     Button("Leave this game", onLeave)
@@ -239,7 +252,8 @@ private fun FighterBox(f: FighterView?, modifier: Modifier) {
 
 /**
  * The shared Table screen: no buttons, no touch controls. The Story Guide decides
- * what it shows. In a fight: whose turn it is and who stands where. Heroes' health never shows.
+ * what it shows: the place, the situation, a map or scenery picture, and in a fight
+ * whose turn it is and who stands where. Heroes' health never shows.
  */
 @Composable
 fun TablePage(view: TableView, link: Link, picture: ByteArray? = null) = SkinWall(Modifier.fillMaxSize()) {
@@ -248,23 +262,25 @@ fun TablePage(view: TableView, link: Link, picture: ByteArray? = null) = SkinWal
         Column(Modifier.fillMaxSize().then(if (plain) Modifier else Modifier.skinPanel("table").padding(skinPanelPadding())), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText(view.gameName, style = Look.style(color = Look.Text, fontSize = 34.sp, fontWeight = FontWeight.SemiBold))
             if (link != Link.LIVE) Line(if (link == Link.PAUSED) "Waiting for the Story Guide…" else "Reconnecting…", Look.Accent, small = true)
-            if (view.round == null) {
-                Line("Table screen", Look.Muted)
-            } else {
-                Line("Round ${view.round}", Look.Accent)
-                // The enemy in the spotlight, as big as fits: what the heroes are facing.
-                val image = remember(picture) {
-                    picture?.let { runCatching { decodeScaled(it, 1600)?.asImageBitmap() }.getOrNull() }
-                }
-                if (image != null) {
-                    Image(
-                        bitmap = image,
-                        contentDescription = view.spotlightName,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
-                    )
-                    view.spotlightName?.let { Line(it, Look.Accent) }
-                }
+            // What the Story Guide put up: where the party is and what is going on.
+            if (view.place.isNotBlank()) Line(view.place, Look.Accent)
+            if (view.situation.isNotBlank()) BasicText(view.situation, style = Look.style(color = Look.Text, fontSize = 22.sp))
+            if (view.round != null) Line("Round ${view.round}", Look.Accent)
+            // One picture, as big as fits: the enemy in the spotlight in a fight, otherwise the map or scenery.
+            val image = remember(picture) {
+                picture?.let { runCatching { decodeScaled(it, 1600)?.asImageBitmap() }.getOrNull() }
+            }
+            if (image != null) {
+                Image(
+                    bitmap = image,
+                    contentDescription = view.pictureCaption,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = if (view.round == null) 560.dp else 360.dp),
+                )
+                if (view.pictureCaption.isNotBlank()) Line(view.pictureCaption, Look.Accent)
+            }
+            if (view.round == null && view.place.isBlank() && view.situation.isBlank() && image == null) Line("Table screen", Look.Muted)
+            if (view.round != null) {
                 view.fighters.forEach { f ->
                     Row(
                         Modifier.fillMaxWidth()

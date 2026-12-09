@@ -19,6 +19,7 @@ import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.Item
 import org.tellersforge.screen.game.Request
 import org.tellersforge.screen.game.Stat
+import org.tellersforge.screen.game.TableShow
 
 /**
  * The host's master copy of the game (the rule book from step 1), saved to
@@ -75,6 +76,16 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     /** The game's look: the Story Guide's pick, else the story's Skin line, else plain black. */
     @Synchronized
     fun skin(): SkinId = game.skin ?: pack?.skin ?: SkinId.Plain
+
+    /** What the Story Guide has put on the Table screen. */
+    @Synchronized
+    fun tableShow(): TableShow = game.tableShow
+
+    /** The Story Guide puts a place, a situation or a picture on the Table screen (or clears it). Saved with the game. */
+    @Synchronized
+    fun setTableShow(show: TableShow) = changed {
+        game.tableShow = show.copy(place = show.place.trim().take(80), situation = show.situation.trim().take(400), pictureName = show.pictureName.trim().take(80))
+    }
 
     /** The Story Guide picks a skin for this game (null goes back to the story's own). Saved with the game. */
     @Synchronized

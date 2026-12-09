@@ -38,7 +38,33 @@ data class GameSave(
     val combat: Combat? = null,
     /** The skin the Story Guide picked for this game; null means the story's own Skin line. */
     val skin: SkinId? = null,
+    /** What the Story Guide has put on the Table screen: the place, the situation and a picture. */
+    val tableShow: TableShow = TableShow(),
 )
+
+/**
+ * What the Story Guide pushes to the shared Table screen, outside of what a fight
+ * shows by itself. Nothing reaches the Table unless the Story Guide puts it here.
+ */
+@Serializable
+data class TableShow(
+    /** Where the party is, such as "Sunburn Springs". */
+    val place: String = "",
+    /** The current situation in a line or two, such as "Morning. The diner is under attack." */
+    val situation: String = "",
+    /** A map or scenery picture's key (see the host's Pictures), or null for none. */
+    val picture: String? = null,
+    /** The picture's name, shown under it. */
+    val pictureName: String = "",
+    /**
+     * For a picture the Story Guide picked from the computer (key "shown/…"): where the
+     * file is. Stays on the host; the Table screen only ever sees the key.
+     */
+    val pictureFile: String = "",
+) {
+    /** True when nothing is shown. */
+    val isEmpty: Boolean get() = place.isBlank() && situation.isBlank() && picture == null
+}
 
 /** One fighter as a player sees them: an enemy's health only in words, a hero's Life only to its own player. */
 @Serializable
@@ -48,7 +74,10 @@ data class FighterView(val name: String, val side: Side, val health: String? = n
 @Serializable
 data class TableFighter(val name: String, val side: Side, val group: String = "", val isTurn: Boolean = false, val health: String? = null)
 
-/** The Table screen: the game's name and, in a fight, the turn order. No buttons, nothing private. */
+/**
+ * The Table screen: the game's name, what the Story Guide put on it (place,
+ * situation, map or scenery picture) and, in a fight, the turn order. No buttons, nothing private.
+ */
 @Serializable
 data class TableView(
     val gameName: String,
@@ -57,7 +86,20 @@ data class TableView(
     /** The enemy in the spotlight and its picture key, so the Table screen can show what the heroes face. */
     val spotlightName: String? = null,
     val spotlightPicture: String? = null,
-)
+    /** Where the party is (the Story Guide's choice). */
+    val place: String = "",
+    /** The current situation (the Story Guide's words). */
+    val situation: String = "",
+    /** The map or scenery picture the Story Guide put up, and its name. */
+    val scenePicture: String? = null,
+    val sceneName: String = "",
+) {
+    /** The one picture to show: the enemy in the spotlight during a fight, otherwise the map or scenery. */
+    val picture: String? get() = spotlightPicture ?: scenePicture
+
+    /** The words under that picture. */
+    val pictureCaption: String get() = if (spotlightPicture != null) spotlightName.orEmpty() else sceneName
+}
 
 /** The battle as one player sees it: the two fighters involved, whose turn, and their own conditions. */
 @Serializable
@@ -92,8 +134,11 @@ class Game(save: GameSave = GameSave()) {
     /** The skin the Story Guide picked for this game (null: the story's own). */
     var skin: SkinId? = save.skin
 
+    /** What the Story Guide has put on the Table screen. Only the Story Guide sets it. */
+    var tableShow: TableShow = save.tableShow
+
     /** A copy of everything, ready to save. */
-    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice, combat, skin)
+    fun save(): GameSave = GameSave(heroes, requests, startingHeroes, noticeList.toList(), nextId, nextNotice, combat, skin, tableShow)
 
     /** The requests one hero's player is still waiting on. */
     fun requestsFor(heroId: String): List<Request> = requestsById.values.filter { it.heroId == heroId }
@@ -267,9 +312,15 @@ class Game(save: GameSave = GameSave()) {
      * Enemies' health only in words; heroes' health never.
      */
     fun tableView(gameName: String): TableView {
-        val c = combat ?: return TableView(gameName)
-        return TableView(
+        val shown = TableView(
             gameName = gameName,
+            place = tableShow.place,
+            situation = tableShow.situation,
+            scenePicture = tableShow.picture,
+            sceneName = if (tableShow.picture != null) tableShow.pictureName else "",
+        )
+        val c = combat ?: return shown
+        return shown.copy(
             round = c.round,
             fighters = c.fighters.mapIndexed { i, f ->
                 TableFighter(
@@ -292,9 +343,9 @@ class Game(save: GameSave = GameSave()) {
         return pictured(c.attack?.attackerId) ?: pictured(c.attack?.targetId) ?: pictured(c.current?.id)
     }
 
-    /** Picture keys the Table screen may ask for right now: the pictures of creatures in the fight. */
+    /** Picture keys the Table screen may ask for right now: the pictures of creatures in the fight, and the map or scenery shown. */
     fun picturesInPlay(): Set<String> =
-        combat?.fighters.orEmpty().mapNotNull { it.creature?.picture?.takeIf(String::isNotEmpty) }.toSet()
+        combat?.fighters.orEmpty().mapNotNull { it.creature?.picture?.takeIf(String::isNotEmpty) }.toSet() + listOfNotNull(tableShow.picture)
 
     /** Notices for one hero after a given number: the "While you were away" list. */
     fun noticesSince(heroId: String, afterNumber: Long = 0): List<Notice> =

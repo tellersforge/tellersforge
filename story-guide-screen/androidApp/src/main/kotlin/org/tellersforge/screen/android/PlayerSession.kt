@@ -32,7 +32,7 @@ data class SheetView(
     val battle: BattleView? = null,
     /** Set when the Story Guide made this device the Table screen. */
     val table: TableView? = null,
-    /** The picture of the enemy in the Table screen's spotlight, once fetched. */
+    /** The Table screen's picture (the enemy in the spotlight, or the map or scenery), once fetched. */
     val spotlightPicture: ByteArray? = null,
     /** Notices that arrived while the app was closed or the screen was off. */
     val whileAway: List<Notice> = emptyList(),
@@ -107,7 +107,7 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
                         )
                     }
                     returning = false
-                    showSpotlight(ticket, reply.table?.spotlightPicture)
+                    showSpotlight(ticket, reply.table?.picture)
                 }
                 Answer.Paused -> state.update { it.copy(link = Link.PAUSED) }
                 is Answer.No -> {

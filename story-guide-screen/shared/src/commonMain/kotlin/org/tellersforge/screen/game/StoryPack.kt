@@ -49,6 +49,10 @@ enum class SkinId(val label: String, val era: String) {
     }
 }
 
+/** A map or scenery picture in a story, for the Table screen. [key] is "story/<path in the zip>". */
+@Serializable
+data class StoryPicture(val name: String, val key: String)
+
 /**
  * A ready-made fight from a story: which creatures, how many, and where.
  * [creatures] maps a creature id from the pack to how many of them appear.
@@ -74,6 +78,8 @@ data class StoryPack(
     val dice: DiceSystem = DiceSystem.D20,
     /** The look the story asks for (its brief's Skin line); the Story Guide can switch it in the app. */
     val skin: SkinId = SkinId.Plain,
+    /** Maps and scenery the Story Guide can put on the Table screen (## Pictures, plus encounter pictures). */
+    val pictures: List<StoryPicture> = emptyList(),
 ) {
     fun creature(id: String) = creatures.firstOrNull { it.id == id }
 
