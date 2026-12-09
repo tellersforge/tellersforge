@@ -10,6 +10,7 @@ Test map for the Story Guide screen app: short notes only, no story text.
 - **Encounters:** Breakfast raid at the Sulfur Spoon
 - **Leads to:** Geyser Basins, Pit Dogs Camp
 - **Notes:** Opening scene. The heroes start here together.
+- **Map:** Test region map @ 28, 68
 
 ### Geyser Basins
 - **Where:** Open ground of steaming vents and mud pools. Loud hisses every few minutes.
@@ -17,6 +18,7 @@ Test map for the Story Guide screen app: short notes only, no story text.
 - **Encounters:** Bi-son stampede
 - **Leads to:** Sunburn Springs, The Drake's nest
 - **Notes:** Footing is bad near the vents.
+- **Map:** Test region map @ 50, 58
 
 ### The Drake's nest
 - **Where:** A rocky hollow lined with warm ash. Eggs half buried.
@@ -24,6 +26,7 @@ Test map for the Story Guide screen app: short notes only, no story text.
 - **Encounters:** The Bearded Drake and her eggs
 - **Leads to:** Geyser Basins, Below the ridge
 - **Notes:** The heroes can talk, heal or trick their way past instead of fighting.
+- **Map:** Test region map @ 72, 43
 
 ### Below the ridge
 - **Where:** A dirt track under a long ridge. An overturned cart lies in the ditch.
@@ -31,6 +34,7 @@ Test map for the Story Guide screen app: short notes only, no story text.
 - **Encounters:** Roaches at the messenger's cart
 - **Leads to:** The Drake's nest, Pit Dogs Camp
 - **Notes:** The cart is a clue. Fire or noise scatters roaches.
+- **Map:** Test region map @ 94, 13
 
 ### Pit Dogs Camp
 - **Where:** A fenced camp of tents and cages. Barking day and night.
@@ -38,6 +42,7 @@ Test map for the Story Guide screen app: short notes only, no story text.
 - **Encounters:** Pit Dogs and their handler
 - **Leads to:** Below the ridge, Sunburn Springs
 - **Notes:** The dogs never flee while the handler is alive.
+- **Map:** Test region map @ 58, 92
 
 ## Drawers
 

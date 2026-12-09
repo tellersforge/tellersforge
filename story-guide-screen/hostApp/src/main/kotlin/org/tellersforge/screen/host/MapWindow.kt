@@ -43,7 +43,6 @@ import java.awt.image.BufferedImage
 import org.tellersforge.screen.game.FogStroke
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.MapPick
-import org.tellersforge.screen.game.MapSpot
 import org.tellersforge.screen.game.MapState
 import org.tellersforge.screen.game.StoryPicture
 import org.tellersforge.screen.screens.Look
@@ -58,6 +57,8 @@ interface MapActions {
     fun pickFile()
     /** Changes the map in the editor. */
     fun update(change: (MapState) -> MapState)
+    /** The Story Guide puts the party marker here (the AI helper's scene follows when a scene is near). */
+    fun placeParty(x: Float, y: Float)
     fun setLive(live: Boolean)
     fun sendToTable()
     fun takeOffTable()
@@ -162,7 +163,7 @@ private fun MapCanvas(source: BufferedImage, draft: MapState, actions: MapAction
         when (tool) {
             MapTool.Uncover -> "Drag over the map to show those parts to the players."
             MapTool.Cover -> "Drag over the map to hide those parts again."
-            MapTool.Party -> "Click where the party is."
+            MapTool.Party -> "Click where the party is. Near a place from the AI's context map, the AI helper moves the party there too."
             MapTool.Aim -> "Click the spot the Table should center on (zoom in with +). The gold dashes show what the Table sees."
         } + if (!draft.fog) " The whole map is uncovered now." else "",
         Look.Muted,
@@ -190,7 +191,7 @@ private fun MapCanvas(source: BufferedImage, draft: MapState, actions: MapAction
                     val down = awaitFirstDown()
                     val start = spot(down.position) ?: return@awaitEachGesture
                     when (tool) {
-                        MapTool.Party -> actions.update { it.copy(marker = MapSpot(start.first, start.second)) }
+                        MapTool.Party -> actions.placeParty(start.first, start.second)
                         MapTool.Aim -> actions.update { it.centeredOn(start.first, start.second) }
                         MapTool.Uncover, MapTool.Cover -> {
                             var points = listOf(start.first, start.second)

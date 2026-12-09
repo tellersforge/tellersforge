@@ -111,9 +111,26 @@ class AiDesk(
 
     /** The Story Guide says where the party is now (no travel roll). */
     @Synchronized
-    fun setScene(sceneId: String?) {
+    fun setScene(sceneId: String?, moveMarker: Boolean = true) {
         if (sceneId != null) requireNotNull(mapState.value?.scene(sceneId)) { "No scene $sceneId." }
         update { it.copy(sceneId = sceneId) }
+        if (moveMarker) markParty(sceneId)
+    }
+
+    /** Puts the party marker on the scene's spot on the story map, if the context map gives it one. */
+    private fun markParty(sceneId: String?) {
+        val spot = mapState.value?.scene(sceneId)?.spots?.firstOrNull() ?: return
+        runCatching { table.moveParty(spot.map, spot.x, spot.y) }
+    }
+
+    /**
+     * The Story Guide put the party marker on a map: the AI's scene follows, if a
+     * scene is near that spot. Returns the scene's name, or null.
+     */
+    fun partyPlaced(mapName: String, x: Float, y: Float): String? {
+        val near = mapState.value?.sceneNear(mapName, x, y) ?: return null
+        if (near.id != notesState.value.sceneId) setScene(near.id, moveMarker = false)
+        return near.name
     }
 
     /**
@@ -136,6 +153,7 @@ class AiDesk(
                 nextId = if (card != null) n.nextId + 1 else n.nextId,
             )
         }
+        markParty(sceneId)
         return result
     }
 
@@ -309,6 +327,12 @@ class AiDesk(
     /** The "Ask AI" packet for an online AI: the layered context plus the Story Guide's question. */
     fun askAiPacket(question: String): String = Prompts.askAi(context(question), question)
 
+    /** The story's maps for the big AI: its ## Pictures, not the encounter pictures. */
+    fun mapPictures(): List<org.tellersforge.screen.game.StoryPicture> {
+        val pack = table.story.value ?: return emptyList()
+        return pack.pictures.filter { p -> pack.encounters.none { it.name == p.name } }
+    }
+
     /** The prep packet for a big online AI: the story file and the context map format. */
     fun prepPacket(): String = Prompts.prep(story()?.markdown.orEmpty().ifBlank { "(No story file is open.)" }, table.story.value)
 
@@ -338,4 +362,19 @@ class AiDesk(
     private fun load(): AiNotes =
         if (!notesFile.isFile) AiNotes()
         else runCatching { json.decodeFromString(AiNotes.serializer(), notesFile.readText()) }.getOrDefault(AiNotes())
+}
+
+/**
+ * Writes the story's map pictures into [folder] as files named after the maps
+ * (old map files there are cleared first). Returns how many were saved.
+ */
+internal fun saveMaps(zip: StoryZip, maps: List<org.tellersforge.screen.game.StoryPicture>, folder: java.io.File): Int {
+    folder.mkdirs()
+    folder.listFiles().orEmpty().filter { it.isFile && it.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }.forEach { it.delete() }
+    return maps.count { m ->
+        val bytes = zip.file(m.key.removePrefix("story/")) ?: return@count false
+        val safe = m.name.replace(Regex("""[^A-Za-z0-9 ._-]"""), "").trim().ifEmpty { "map" }
+        java.io.File(folder, safe + "." + m.key.substringAfterLast('.', "jpg").lowercase()).writeBytes(bytes)
+        true
+    }
 }

@@ -174,9 +174,14 @@ class Game(save: GameSave = GameSave()) {
     /** Changes the map in the editor. With [mapLive] on and that map on the Table, the Table gets it at once. */
     fun updateMapDraft(change: (MapState) -> MapState) {
         val pick = mapEdit ?: return
-        val map = change(mapDraft() ?: MapState())
-        maps[pick.id] = map
-        if (mapLive && editingTableMap()) tableShow = tableShow.copy(tableMap = map, mapVersion = tableShow.mapVersion + 1)
+        updateMap(pick.id, change)
+    }
+
+    /** Changes any map by its [MapPick.id]. With [mapLive] on and that map on the Table, the Table gets it at once. */
+    fun updateMap(id: String, change: (MapState) -> MapState) {
+        val map = change(maps[id] ?: MapState())
+        maps[id] = map
+        if (mapLive && tableShow.tableMap != null && tableShow.mapId == id) tableShow = tableShow.copy(tableMap = map, mapVersion = tableShow.mapVersion + 1)
     }
 
     /**

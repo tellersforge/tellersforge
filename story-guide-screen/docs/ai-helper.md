@@ -6,6 +6,11 @@ The AI helper is on the Story Guide's computer only. No AI runs on any phone, ta
 
 **Prep (before the session), with a big online AI.** Press **Copy prep packet** and paste it into a large online AI such as Claude Opus. The packet holds the story file and the exact layout of a *context map*. Copy the map the AI writes back, then press **Paste context map**. The app checks it against the story (every scene, encounter and creature must exist) and keeps it with the game as `context-map.md`. A broken map is refused with a plain message and the old one stays. A story zip may also ship its own `context-map.md` beside `story.md`; a pasted map wins over it.
 
+**Maps in prep (location tracking).** If the story has maps (its `## Pictures`), press **Save maps for the AI**: the app saves them as picture files and opens their folder. Drag them into the same AI chat as the prep packet. The packet asks the AI to add a `- **Map:** <map name> @ <% from left>, <% from top>` line to each scene it finds on a map (two maps: join with `;`). In live play:
+- When the AI helper's scene changes (a scene button or travel), the party marker moves to that place on the map, as a draft in the map editor. With **Live** on and that map on the Table, the Table follows; otherwise nothing reaches the Table until the Story Guide sends it.
+- When the Story Guide clicks the party marker onto a map near a scene's spot (within a tenth of the map), the AI helper's scene follows.
+- The small local AI is told where the party is on the map and which places lie around it, with direction and distance ("Sunburn Springs: south-west, a fair way").
+
 **Play (at the table), with the local AI.** The local AI (Ollama, the one already set up for the Writing Suite) runs live from the map. It never gets everything at once, only these layers, picked by the app:
 
 1. **Scene card, always:** where the party is (first line: "THE PARTY IS AT: …"; the AI is told never to place them elsewhere), who is present, the dice edition, turn order and conditions in a fight.

@@ -22,6 +22,7 @@ import org.tellersforge.screen.game.SkinId
 import org.tellersforge.screen.game.TableShow
 import org.tellersforge.screen.game.MapPick
 import org.tellersforge.screen.game.MapState
+import org.tellersforge.screen.game.MapSpot
 import org.tellersforge.screen.screens.SkinProvider
 import org.tellersforge.screen.screens.SkinPlatform
 import org.tellersforge.screen.game.adjust
@@ -84,6 +85,10 @@ fun main() {
                     runCatching { table.editMap(MapPick("", file.nameWithoutExtension.replace('_', ' ').replace('-', ' '), file.absolutePath)) }
                 }
                 override fun update(change: (MapState) -> MapState) { runCatching { table.updateMapDraft(change) } }
+                override fun placeParty(x: Float, y: Float) {
+                    runCatching { table.updateMapDraft { it.copy(marker = MapSpot(x, y)) } }
+                    table.view.value.mapEdit?.let { pick -> runCatching { ai.desk.partyPlaced(pick.name, x, y) } }
+                }
                 override fun setLive(live: Boolean) { runCatching { table.setMapLive(live) } }
                 override fun sendToTable() { runCatching { table.showMapOnTable() } }
                 override fun takeOffTable() { runCatching { table.takeMapOffTable() } }

@@ -20,6 +20,8 @@ interface AiActions {
     fun setScene(sceneId: String?)
     fun travelTo(sceneId: String)
     fun copyPrepPacket()
+    /** Saves the story's maps as picture files and opens their folder, to attach to the big AI's chat with the prep packet. */
+    fun saveMapsForAi()
     fun pasteContextMap()
     fun getTips()
     fun summariseNow()
@@ -58,9 +60,11 @@ class AiHelper(
     card: GameCard,
     table: HostTable,
     gameName: () -> String,
-    story: () -> StoryZip?,
+    private val story: () -> StoryZip?,
     private val settingsFile: java.io.File = AiSettings.file(),
 ) : AiActions {
+    /** Where "Save maps for the AI" puts the story's map pictures. */
+    val mapsFolder = java.io.File(store.folder, "Maps for the AI")
     private val settingsState = MutableStateFlow(AiSettings.load(settingsFile))
     val settings: StateFlow<AiSettings> = settingsState.asStateFlow()
 
@@ -125,7 +129,25 @@ class AiHelper(
         }
     }
 
-    override fun copyPrepPacket() { copy(desk.prepPacket()); say("Prep packet copied. Paste it into a big online AI.") }
+    override fun copyPrepPacket() {
+        copy(desk.prepPacket())
+        say(
+            if (mapsFor().isEmpty()) "Prep packet copied. Paste it into a big online AI."
+            else "Prep packet copied. Paste it into a big online AI, and attach the map pictures too (Save maps for the AI)."
+        )
+    }
+
+    /** The story's maps (its ## Pictures), not the encounter pictures. */
+    private fun mapsFor() = desk.mapPictures()
+
+    override fun saveMapsForAi() {
+        val zip = story()
+        val maps = mapsFor()
+        if (zip == null || maps.isEmpty()) { say("This story has no maps. Add them under ## Pictures in the story file."); return }
+        val saved = runCatching { saveMaps(zip, maps, mapsFolder) }.getOrElse { say("Couldn't save the maps: ${it.message}"); return }
+        runCatching { java.awt.Desktop.getDesktop().open(mapsFolder) }
+        say("Saved $saved map${if (saved == 1) "" else "s"} in ${mapsFolder.path}. Drag them into the AI chat with the prep packet.")
+    }
 
     override fun pasteContextMap() {
         val text = runCatching {
@@ -183,3 +205,4 @@ class AiHelper(
         Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
     }
 }
+

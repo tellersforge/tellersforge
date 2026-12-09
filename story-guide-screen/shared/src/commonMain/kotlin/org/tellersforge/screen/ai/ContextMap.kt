@@ -22,7 +22,16 @@ data class SceneCard(
     /** Names of places the party can go next. */
     val leadsTo: List<String> = emptyList(),
     val notes: String = "",
+    /** Where this place is on the story's maps (the big AI reads them off the map pictures during prep). */
+    val spots: List<ScenePlace> = emptyList(),
 )
+
+/**
+ * A scene's spot on one of the story's maps: [map] is the map's name as the
+ * story's ## Pictures writes it; [x] and [y] are fractions (0 left/top, 1 right/bottom).
+ */
+@Serializable
+data class ScenePlace(val map: String, val x: Float, val y: Float)
 
 /**
  * Material kept out of the AI's view until the table talk calls for it (layer 4),
@@ -98,6 +107,36 @@ data class ContextMap(
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
 
+    /** The scene's spot on the named map, if it has one. */
+    fun spot(sceneId: String?, mapName: String): ScenePlace? = scene(sceneId)?.spots?.firstOrNull { it.map.equals(mapName, true) }
+
+    /**
+     * The scene the party is at when the Story Guide puts the party marker at (x, y)
+     * on a map: the nearest scene on that map, if one is close enough (within a
+     * tenth of the map). Null when nothing is near.
+     */
+    fun sceneNear(mapName: String, x: Float, y: Float, reach: Float = 0.1f): SceneCard? =
+        scenes.mapNotNull { s -> s.spots.firstOrNull { it.map.equals(mapName, true) }?.let { p -> s to ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y)) } }
+            .filter { it.second <= reach * reach }.minByOrNull { it.second }?.first
+
+    /** The other scenes on the same map as [sceneId], nearest first, with which way they lie. */
+    fun around(sceneId: String?): List<Pair<SceneCard, String>> {
+        val here = scene(sceneId)?.spots?.firstOrNull() ?: return emptyList()
+        return scenes.filter { it.id != sceneId }.mapNotNull { s ->
+            s.spots.firstOrNull { it.map.equals(here.map, true) }?.let { p -> Triple(s, p.x - here.x, p.y - here.y) }
+        }.sortedBy { (_, dx, dy) -> dx * dx + dy * dy }.map { (s, dx, dy) -> s to direction(dx, dy) }
+    }
+
+    /** "north-east, near" from a step across the map (y grows downward, north is up). */
+    private fun direction(dx: Float, dy: Float): String {
+        val d = kotlin.math.sqrt(dx * dx + dy * dy)
+        val ns = when { dy < -d * 0.38f -> "north"; dy > d * 0.38f -> "south"; else -> "" }
+        val ew = when { dx > d * 0.38f -> "east"; dx < -d * 0.38f -> "west"; else -> "" }
+        val way = listOf(ns, ew).filter { it.isNotEmpty() }.joinToString("-").ifEmpty { "here" }
+        val far = when { d < 0.12f -> "near"; d < 0.35f -> "a fair way"; else -> "far" }
+        return "$way, $far"
+    }
+
     fun card(id: String): EncounterCard? = cards.firstOrNull { it.id == id }
 
     /** The road between two scenes (by id), if the map has one. */
@@ -125,6 +164,7 @@ data class ContextMap(
  *     - **Encounters:** Breakfast raid at the Sulfur Spoon
  *     - **Leads to:** Geyser Basins, Pit Dogs Camp
  *     - **Notes:** Short facts the local AI should keep in mind here.
+ *     - **Map:** Region map @ 28, 68      (its spot on a story map: % from left, % from top; ";" between maps)
  *
  *     ## Drawers
  *     ### The cook's secret
@@ -161,6 +201,7 @@ object ContextMapMarkdown {
                 encounters = list(field(body, "Encounters")).map { e -> encounterId(title, "scene $name", e, pack) },
                 leadsTo = list(field(body, "Leads to")),
                 notes = field(body, "Notes").orEmpty(),
+                spots = spots(title, name, field(body, "Map"), pack),
             )
         }
         val sceneIds = scenes.map { it.id }.toSet()
@@ -232,6 +273,22 @@ object ContextMapMarkdown {
         }
         return pack?.encounters?.firstOrNull { it.id == id || it.name.equals(name, true) }?.id ?: id
     }
+
+    /** "Test region map @ 28, 68; Test town map @ 50, 40" (percent from the left, percent from the top). */
+    private fun spots(title: String, scene: String, text: String?, pack: StoryPack?): List<ScenePlace> =
+        text.orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }.map { part ->
+            val m = Regex("""^(.+?)\s*@\s*(\d+(?:\.\d+)?)\s*%?\s*,\s*(\d+(?:\.\d+)?)\s*%?$""").find(part)
+                ?: throw StoryMarkdown.StoryProblem("$title, scene $scene: the Map line should look like \"Region map @ 28, 68\" (percent from the left, percent from the top).")
+            val (mapName, xs, ys) = m.destructured
+            val x = xs.toFloat()
+            val y = ys.toFloat()
+            if (x > 100f || y > 100f) throw StoryMarkdown.StoryProblem("$title, scene $scene: map spots go from 0 to 100.")
+            val known = pack?.pictures?.firstOrNull { it.name.equals(mapName.trim(), true) }
+            if (pack != null && known == null) {
+                throw StoryMarkdown.StoryProblem("$title, scene $scene: the story has no map called \"${mapName.trim()}\" under ## Pictures.")
+            }
+            ScenePlace(known?.name ?: mapName.trim(), x / 100f, y / 100f)
+        }
 
     private fun isField(line: String) = Regex("""^\s*-?\s*\*\*[^*]+:\*\*""").containsMatchIn(line)
 

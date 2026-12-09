@@ -98,6 +98,12 @@ object LiveContext {
                 if (scene.present.isNotBlank()) appendLine("Also present: ${scene.present}")
                 if (scene.notes.isNotBlank()) appendLine("Keep in mind: ${scene.notes}")
                 if (scene.leadsTo.isNotEmpty()) appendLine("Can go on to: ${scene.leadsTo.joinToString(", ")}")
+                // Location tracking: where the party is on the story's map, and which places lie around it.
+                scene.spots.firstOrNull()?.let { p ->
+                    appendLine("On the map (${p.map}): ${(p.x * 100).toInt()}% from the left, ${(p.y * 100).toInt()}% from the top.")
+                    val around = map.around(scene.id).take(6)
+                    if (around.isNotEmpty()) appendLine("Places around (direction, distance): " + around.joinToString("; ") { (s, way) -> "${s.name}: $way" })
+                }
             }
             appendLine("Heroes: " + save.heroes.joinToString(", ") { it.name }.ifEmpty { "none yet" })
             if (combat != null) {
