@@ -97,10 +97,13 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
                 SkinButton("Paste the reply") { message = actions.pasteReply() }
             }
         }
-        message?.let { Say(it, Look.Accent) }
+        message?.let { Say(it, Look.Text, bold = true) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (step > 0) SkinButton("‹ Back", small = true) { step -= 1 }
-            if (step < 5) SkinButton(if (step == 1 && books.isEmpty()) "Skip ›" else "Next ›", small = true) { step += 1 }
+            if (step < 5) SkinButton("Next ›", small = true) {
+                // The AI can't make a game without the book, so that step can't be skipped.
+                if (step == 1 && books.isEmpty()) message = "Pick the book first." else step += 1
+            }
         }
     }
 }

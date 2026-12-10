@@ -87,6 +87,10 @@ fun main(args: Array<String>) {
         var storyMessage by remember { mutableStateOf(startMessage) }
         var mapOpen by remember { mutableStateOf(false) }
         var wizardOpen by remember { mutableStateOf(false) }
+        // Where the panels sit (View menu), the same for every game and remembered between runs.
+        val layoutFile = remember { PanelLayout.file(store) }
+        var layout by remember { mutableStateOf(PanelLayout.load(layoutFile)) }
+        val setLayout: (PanelLayout) -> Unit = { layout = it; it.save(layoutFile) }
         // What the game looked like when last saved to its file, for the "*" in the title.
         var savedGame by remember { mutableStateOf(if (files.path(card) != null && !files.unsaved(card)) table.view.value else null) }
         var gameFile by remember { mutableStateOf(files.path(card)) }
@@ -430,6 +434,8 @@ fun main(args: Array<String>) {
                         javax.swing.JOptionPane.showInputDialog(window, "What do you want to ask the AI?", "Ask AI", javax.swing.JOptionPane.QUESTION_MESSAGE)
                             ?.takeIf { it.isNotBlank() }?.let { ai.askAi(it) }
                     },
+                    layout = layout,
+                    setLayout = setLayout,
                 ),
             )
             // The AI helper's current scene, offered as the Table screen's place.
@@ -441,6 +447,8 @@ fun main(args: Array<String>) {
                 story = currentStory, storyMessage = storyMessage,
                 sceneName = aiScene,
                 seen = seenSeats,
+                layout = layout,
+                onLayout = setLayout,
                 preview = run {
                     // What the Table would show (the draft, or what it shows now), with its picture painted as the Table gets it.
                     val view = remember(game, tableDraft, currentCard.name) { table.tablePreview(currentCard.name) }

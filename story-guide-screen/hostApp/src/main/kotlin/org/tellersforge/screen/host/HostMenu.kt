@@ -62,6 +62,9 @@ class MenuModel(
     val stopListening: () -> Unit,
     val copyPrepPacket: () -> Unit,
     val copyAskAi: () -> Unit,
+    // View
+    val layout: PanelLayout,
+    val setLayout: (PanelLayout) -> Unit,
 )
 
 @Composable
@@ -130,6 +133,25 @@ fun FrameWindowScope.HostMenuBar(m: MenuModel) = MenuBar {
             Item("Previous look", onClick = m.previousLook)
             Item("Use the story's look", onClick = m.storyLook)
         }
+    }
+    Menu("View", mnemonic = 'V') {
+        val l = m.layout
+        PanelId.entries.forEach { p ->
+            Menu(p.label) {
+                CheckboxItem("Show", checked = l.shown(p), onCheckedChange = { m.setLayout(l.setShown(p, it)) })
+                Separator()
+                PanelLayout.COLUMN_NAMES.forEachIndexed { c, name ->
+                    RadioButtonItem(name, selected = !l.poppedOut(p) && l.column(p) == c, onClick = { m.setLayout(l.moveTo(p, c)) })
+                }
+                CheckboxItem("In its own window", checked = l.poppedOut(p), onCheckedChange = { m.setLayout(l.setPopped(p, it)) })
+                Separator()
+                Item("Move up", enabled = !l.poppedOut(p), onClick = { m.setLayout(l.shift(p, -1)) })
+                Item("Move down", enabled = !l.poppedOut(p), onClick = { m.setLayout(l.shift(p, 1)) })
+            }
+        }
+        Separator()
+        Item("Show all panels", onClick = { m.setLayout(l.copy(hidden = emptySet())) })
+        Item("Reset the layout", onClick = { m.setLayout(PanelLayout()) })
     }
     Menu("Play", mnemonic = 'P') {
         Menu("Start an encounter") {
