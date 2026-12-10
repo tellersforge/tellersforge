@@ -118,7 +118,22 @@ object StoryMarkdown {
         val stats = (base?.stats.orEmpty().map { s -> given.firstOrNull { it.name == s.name } ?: s }) +
             given.filter { g -> base?.stats.orEmpty().none { it.name == g.name } }
         val notes = listOfNotNull(base?.notes?.takeIf { it.isNotBlank() }, field(body, "Notes")).joinToString(" ")
-        return Creature(slug(name), name, stats, notes, base?.picture.orEmpty())
+        // A creature with its own numbers still gets the Bestiary's picture when the wiki has one by that name.
+        val picture = base?.picture?.takeIf { it.isNotEmpty() } ?: bestiaryPicture(name, wiki)
+        return Creature(slug(name), name, stats, notes, picture)
+    }
+
+    /**
+     * The wiki Bestiary's picture for a creature called [name]: its page by the same
+     * name, else without the first words ("Young Bearded Drake" → "bearded-drake"). Empty if none.
+     */
+    private fun bestiaryPicture(name: String, wiki: (String) -> Creature?): String {
+        val words = slug(name).split('-')
+        return words.indices.asSequence()
+            .map { words.drop(it).joinToString("-") }
+            .filter { it.length >= 3 }
+            .firstNotNullOfOrNull { id -> runCatching { wiki(id) }.getOrNull()?.picture?.takeIf { it.isNotEmpty() } }
+            .orEmpty()
     }
 
     private fun readEncounter(story: String, name: String, body: List<String>, creatures: List<Creature>): Encounter {

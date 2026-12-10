@@ -78,25 +78,32 @@ fun main() {
             object : MapActions {
                 override fun edit(pick: MapPick?) { runCatching { table.editMap(pick) } }
                 override fun pickFile() {
-                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map picture", java.awt.FileDialog.LOAD)
-                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
+                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map picture or PDF", java.awt.FileDialog.LOAD)
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in MAP_FILE_TYPES }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
                     val file = java.io.File(dialog.directory, name)
                     if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
+                    // A PDF has to be drawn as a picture first, so it is added to the game like "Add a map".
+                    if (MapIntake.isPdf(file)) { addMapFile(file); return }
                     runCatching { table.editMap(MapPick("", file.nameWithoutExtension.replace('_', ' ').replace('-', ' '), file.absolutePath)) }
                 }
                 override fun addMap() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Add a map to this game", java.awt.FileDialog.LOAD)
-                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in MAP_FILE_TYPES }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
                     val file = java.io.File(dialog.directory, name)
                     if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
-                    val title = file.nameWithoutExtension.replace('_', ' ').replace('-', ' ').replace(Regex("\\s+"), " ").trim()
+                    addMapFile(file)
+                }
+                /** Adds a picture or a PDF's pages to the game and opens the first in the editor. */
+                fun addMapFile(file: java.io.File) {
                     runCatching {
-                        val key = table.addMap(file, title)
-                        table.story.value?.pictures?.firstOrNull { it.key == key }?.let { table.editMap(MapPick(it.key, it.name)) }
+                        val keys = MapIntake.add(file, MapIntake.title(file), ::askMapPages) { f, title -> table.addMap(f, title) }
+                        keys.firstOrNull()?.let { key -> table.story.value?.pictures?.firstOrNull { it.key == key }?.let { table.editMap(MapPick(it.key, it.name)) } }
+                    }.onFailure {
+                        javax.swing.JOptionPane.showMessageDialog(null, "Couldn't add ${file.name}: ${it.message}", "Add a map", javax.swing.JOptionPane.WARNING_MESSAGE)
                     }
                 }
                 override fun update(change: (MapState) -> MapState) { runCatching { table.updateMapDraft(change) } }
@@ -144,7 +151,7 @@ fun main() {
                 override fun prepFromBook() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick the adventure book and its maps", java.awt.FileDialog.LOAD)
                     dialog.isMultipleMode = true
-                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in BookPrep.BOOK_TYPES + BookPrep.PICTURE_TYPES }
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in BookPrep.BOOK_TYPES + BookPrep.PICTURE_TYPES }  // a short "…map….pdf" is taken as a map
                     dialog.isVisible = true
                     val picked = dialog.files.orEmpty().toList()
                     if (picked.isEmpty()) return
@@ -168,14 +175,23 @@ fun main() {
                     }.getOrNull().orEmpty()
                     storyMessage = try {
                         val made = java.io.File(bookPrep.folder.parentFile, "story-from-book.zip")
-                        bookPrep.build(text, made, wiki)
+                        val built = bookPrep.build(text, made, wiki)
+                        // The maps and pictures printed in the book, cut out so they are ready to pick (before the
+                        // context map is read, since its spots name them).
+                        val fromBook = bookPrep.addBookPictures(built.pictures) { f, title -> table.addMap(f, title) }
                         val opened = store.useStory(cardState.value, made, wiki)
                         openStoryZip.set(opened)
                         table.useStory(opened.pack)
                         // The pasted map becomes this game's context map (it replaces any earlier one).
                         ai.desk.importMap(opened.contextMap.orEmpty())
                         val p = opened.pack
-                        "Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. The context map is in the AI helper."
+                        buildString {
+                            append("Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. ")
+                            if (fromBook.maps.isNotEmpty()) append("Maps from the book, ready in the map editor: ${fromBook.maps.joinToString(", ")}. ")
+                            if (fromBook.pictures.isNotEmpty()) append("Pictures from the book, ready for the Table: ${fromBook.pictures.joinToString(", ")}. ")
+                            if (fromBook.missed.isNotEmpty()) append("Couldn't cut out: ${fromBook.missed.joinToString("; ")}. ")
+                            append("The context map is in the AI helper.")
+                        }
                     } catch (e: Exception) {
                         "Couldn't use the AI's reply: ${e.message}"
                     }
@@ -324,3 +340,17 @@ private fun useSkinsOnDesktop() {
 private fun appIcon(): BitmapPainter? = runCatching {
     HostServer::class.java.getResourceAsStream("/web/icon.png")!!.use { javax.imageio.ImageIO.read(it) }.toComposeImageBitmap()
 }.getOrNull()?.let(::BitmapPainter)
+
+/** Files the map buttons take: pictures, and PDFs (drawn one map a page). */
+private val MAP_FILE_TYPES = BookPrep.PICTURE_TYPES + "pdf"
+
+/** Asks which pages of a long PDF are maps ("3, 12-14"). Null when the Story Guide cancels. */
+private fun askMapPages(count: Int): List<Int>? {
+    val answer = javax.swing.JOptionPane.showInputDialog(
+        null,
+        "This PDF has $count pages. Which pages are maps?\nFor example: 3, 12-14",
+        "Add a map",
+        javax.swing.JOptionPane.QUESTION_MESSAGE,
+    ) ?: return null
+    return MapIntake.parsePages(answer, count).takeIf { it.isNotEmpty() }
+}

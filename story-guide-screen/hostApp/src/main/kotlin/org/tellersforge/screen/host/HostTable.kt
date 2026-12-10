@@ -65,7 +65,10 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         while (target.exists()) target = File(mapsFolder, "$base-${n++}.$ext")
         picture.copyTo(target)
         val added = StoryPicture(name.trim().ifEmpty { base }, "game/${target.name}")
-        changed { game.addedMaps = (game.addedMaps.filterNot { it.name.equals(added.name, true) }) + added }
+        val replaced = game.addedMaps.filter { it.name.equals(added.name, true) }
+        changed { game.addedMaps = (game.addedMaps - replaced.toSet()) + added }
+        // A map added again under the same name replaces the old picture.
+        replaced.forEach { File(mapsFolder, it.key.removePrefix("game/")).delete() }
         packState.value = withAddedMaps(basePack)
         return added.key
     }

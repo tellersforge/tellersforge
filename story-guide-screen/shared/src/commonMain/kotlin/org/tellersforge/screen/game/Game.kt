@@ -384,7 +384,7 @@ class Game(save: GameSave = GameSave()) {
             place = tableShow.place,
             situation = tableShow.situation,
             scenePicture = tableShow.tableKey,
-            sceneName = if (tableShow.picture != null) tableShow.pictureName else "",
+            sceneName = if (tableShow.picture != null) ShownNames.forPlayers(tableShow.pictureName) else "",
         )
         val c = combat ?: return shown
         return shown.copy(
@@ -398,7 +398,7 @@ class Game(save: GameSave = GameSave()) {
                     health = f.creature?.stat("Life")?.let { Combat.health(it.current, it.full).words },
                 )
             },
-        ).let { view -> spotlight(c)?.let { view.copy(spotlightName = it.name, spotlightPicture = it.creature!!.picture) } ?: view }
+        ).let { view -> spotlight(c)?.let { view.copy(spotlightName = ShownNames.forPlayers(it.name), spotlightPicture = it.creature!!.picture) } ?: view }
     }
 
     /**

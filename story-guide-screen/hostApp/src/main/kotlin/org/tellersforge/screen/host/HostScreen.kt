@@ -238,7 +238,7 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
         Button("Prep from a book…") { actions.prepFromBook() }
         Button("Paste prep result") { actions.pastePrepResult() }
     }
-    Small("Prep from a book: pick the book (PDF or Word) and its maps. Drag the files from the folder that opens into a big online AI's chat, paste the packet, send, then copy its whole reply and press Paste prep result.", Look.Muted)
+    Small("Prep from a book: pick the book (PDF or Word) and any extra maps. Maps and pictures printed in the book are cut out for you when you paste the result. Drag the files from the folder that opens into a big online AI's chat, paste the packet, send, then copy its whole reply and press Paste prep result.", Look.Muted)
     message?.let { Small(it, Look.Accent) }
     // The look: set by the story's Skin line; the Story Guide can switch it for this game.
     Small("Look: ${skin.label} (${skin.era})" + if (picked) ", picked here" else if (story != null) ", from the story" else "", Look.Muted)

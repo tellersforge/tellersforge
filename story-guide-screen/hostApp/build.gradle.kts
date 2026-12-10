@@ -24,6 +24,7 @@ dependencies {
     implementation(libs.ktor.server.cio)
     implementation(libs.zxing.core)        // draws the QR code
     implementation(libs.jmdns)             // announces the game by name on the Wi-Fi
+    implementation(libs.pdfbox)            // turns map pages in a PDF into pictures
     implementation(libs.jna.platform)      // docks the online AI's window beside the screen on Windows
     runtimeOnly(libs.slf4j.nop)            // keeps the network library quiet
 
@@ -88,7 +89,7 @@ compose.desktop {
             // Java parts the app uses beyond the basics: the local AI and Whisper (java.net.http),
             // the game's name on the Wi-Fi (java.naming, java.logging), the microphone (java.desktop),
             // and what the network library needs (java.management, jdk.unsupported).
-            modules("java.instrument", "java.net.http", "java.naming", "java.logging", "java.management", "jdk.unsupported", "java.desktop")
+            modules("java.instrument", "java.net.http", "java.naming", "java.logging", "java.management", "jdk.unsupported", "java.desktop", "java.xml")
 
             windows {
                 menuGroup = "Teller's Forge"

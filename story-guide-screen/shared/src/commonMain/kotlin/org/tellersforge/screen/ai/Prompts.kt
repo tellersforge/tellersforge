@@ -99,12 +99,20 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append(storyMarkdown.trim()).append('\n')
     }
 
-    private fun StringBuilder.appendMapRules(mapNames: List<String>, source: String) {
-        if (mapNames.isEmpty()) return
-        append("- I've attached the story's maps as pictures: ").append(mapNames.joinToString(", ")).append(". ")
-        append("Look at them, and for every scene you can find on a map, add a Map line with the map's name exactly as written here ")
-        append("and where the place is: percent from the left edge, then percent from the top edge (for example \"")
-        append(mapNames.first()).append(" @ 28, 68\"). A place on two maps gets both, joined by \";\". ")
+    private fun StringBuilder.appendMapRules(mapNames: List<String>, source: String, bookMaps: Boolean = false) {
+        if (mapNames.isEmpty() && !bookMaps) return
+        if (mapNames.isNotEmpty()) {
+            append("- I've attached the story's maps as pictures: ").append(mapNames.joinToString(", ")).append(". ")
+            append("Look at them")
+            if (bookMaps) append(" and at the maps printed in the book (the ones you list in part 3)")
+        } else {
+            append("- Look at the maps printed in the book (the ones you list in part 3)")
+        }
+        append(", and for every scene you can find on a map, add a Map line with the map's name exactly as written ")
+        append(if (mapNames.isNotEmpty()) "here" else "in part 3")
+        append(" and where the place is: percent from the left edge, then percent from the top edge")
+        if (bookMaps) append(" of the map itself (its drawn picture, not the whole page)")
+        append(" (for example \"").append(mapNames.firstOrNull() ?: "Region map").append(" @ 28, 68\"). A place on two maps gets both, joined by \";\". ")
         append("Places on a map that $source doesn't name can become scenes too, if the party could go there. ")
         append("The app uses these spots to move the party marker and to tell the small AI which places are near.\n")
     }
@@ -121,11 +129,13 @@ Never invent names: call every hero, person and place exactly what the notes cal
         if (mapNames.isNotEmpty()) append(" and its maps")
         append(". Please read all of it and set the game up for my Story Guide screen app. ")
         append("A small local AI will run live play from what you write, so keep every entry short and factual: plain sentences, no prose.\n\n")
-        append("Reply with exactly two parts and nothing else, each starting with its marker line:\n\n")
+        append("Reply with these parts and nothing else, each starting with its marker line:\n\n")
         append(PrepReply.STORY_MARK).append('\n')
         append("(the story file)\n")
         append(PrepReply.MAP_MARK).append('\n')
-        append("(the context map)\n\n")
+        append("(the context map)\n")
+        append(PrepReply.PICTURES_MARK).append('\n')
+        append("(the maps and pictures printed in the book)\n\n")
         append("Part 1, the story file: the game data the app tracks. Write it in exactly this Markdown layout:\n\n")
         append(STORY_FORMAT)
         append("\nRules for the story file:\n")
@@ -148,8 +158,17 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append("- Routes join two scenes (\"### Place to Place\", works both ways) with a chance of a random encounter ")
         append("and the encounter cards that can happen on that road.\n")
         append("- Encounter cards and scene \"Encounters\" use only encounters from your story file; \"Creatures\" lines use only creatures from it.\n")
-        appendMapRules(mapNames, "the book")
-        append("\nIn both parts: use only names the book uses, for people, places, creatures and things, spelled exactly as the book spells them. ")
+        appendMapRules(mapNames, "the book", bookMaps = true)
+        append("\nPart 3, the book's maps and pictures: the app cuts these out of the book, so the Story Guide can show them at once. ")
+        append("List every map in the book (world, region, town, building or dungeon plans) and every picture worth showing the players ")
+        append("(scenes, places, creatures, people), one per line, exactly like this:\n")
+        append("- Map: <map name>: page <n>\n")
+        append("- Picture: <picture name>: page <n>\n")
+        append("Page n counts the PDF's pages from 1, cover included, as a PDF reader counts them, not the page numbers printed in the book. ")
+        append("Name each one as the book does; else after the place, creature or person it shows (\"The old mill\", not \"Figure 3\"). ")
+        append("Names must be unique and must not repeat the attached maps' names. One line per page: if a page has two, list the bigger one. ")
+        append("Leave out decoration, logos and page borders. Write the marker line with nothing under it if the book has none.\n")
+        append("\nIn all parts: use only names the book uses, for people, places, creatures and things, spelled exactly as the book spells them. ")
         append("Never invent a name; describe instead (\"a stranger\", \"the cook\"). New names need the Story Guide's approval.\n")
     }
 
