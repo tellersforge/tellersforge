@@ -161,6 +161,9 @@ fun HostScreen(
     seen: Map<String, Long> = emptyMap(),
     /** The Table preview, or null before the host has one. */
     preview: TablePreviewState? = null,
+    /** Where each panel sits (View menu): column, hidden, or in a window of its own. */
+    layout: PanelLayout = PanelLayout(),
+    onLayout: (PanelLayout) -> Unit = {},
 ) {
     // The look: the Story Guide's pick for this game, else the story's Skin line.
     val skin = game.skin ?: story?.skin ?: SkinId.Plain
@@ -171,45 +174,65 @@ fun HostScreen(
                 val gap = if (skin == SkinId.Plain) 16.dp else 22.dp
                 // Columns that fit the window: the side columns give up width first, and the middle
                 // never gets narrower than MIN_MAIN (below that, the whole row scrolls sideways).
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    // Three columns when they fit. On a smaller window the AI helper moves under the join
-                    // column; only if even two columns don't fit does the row scroll sideways.
-                    val joinW = ((maxWidth - gap * 4) * 0.26f).coerceIn(250.dp, 320.dp)
-                    val aiW = ((maxWidth - gap * 4) * 0.28f).coerceIn(300.dp, 360.dp)
-                    val three = aiPanel != null && maxWidth - gap * 4 - joinW - aiW >= MIN_MAIN
-                    val leftW = if (aiPanel != null && !three) max(joinW, 300.dp) else joinW
-                    val narrow = maxWidth - gap * 3 - leftW < MIN_MAIN && !three
-                    val rowWidth = if (narrow) leftW + MIN_MAIN + gap * 3 else maxWidth
-                    val join: @Composable (Modifier) -> Unit = { m ->
-                        Panel("join", m) {
-                            JoinPanel(status, card, paused, actions)
-                            Divider()
-                            SeatPanel(seats, game.heroes, seen, actions)
-                            Divider()
-                            TablePanel(game.tableShow, seats.any { it.table }, story?.pictures.orEmpty(), sceneName, preview, actions)
-                            Divider()
-                            StoryPanel(story, storyMessage, game.heroes, skin, game.skin != null, card.name, actions)
-                        }
-                    }
-                    Row(
-                        Modifier.then(if (narrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
-                            .width(rowWidth).fillMaxHeight().padding(gap),
-                        horizontalArrangement = Arrangement.spacedBy(gap),
-                    ) {
-                        if (aiPanel != null && !three) {
-                            Column(Modifier.width(leftW).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                                join(Modifier.fillMaxWidth().weight(1f))
-                                Panel("ai", Modifier.fillMaxWidth().weight(1f)) { aiPanel() }
-                            }
-                        } else join(Modifier.width(joinW).fillMaxHeight())
-                        Panel("main", Modifier.weight(1f).fillMaxHeight()) {
-                            RequestPanel(game, actions)
-                            CombatPanel(game, encounters, reminders, combatActions)
-                            Divider()
+                // What each panel holds; the View menu says where it goes.
+                val body: @Composable (PanelId) -> Unit = { id ->
+                    when (id) {
+                        PanelId.Join -> { JoinPanel(status, card, paused, actions); Divider(); SeatPanel(seats, game.heroes, seen, actions) }
+                        PanelId.Table -> TablePanel(game.tableShow, seats.any { it.table }, story?.pictures.orEmpty(), sceneName, preview, actions)
+                        PanelId.Story -> StoryPanel(story, storyMessage, game.heroes, skin, game.skin != null, card.name, actions)
+                        PanelId.Fight -> { RequestPanel(game, actions); CombatPanel(game, encounters, reminders, combatActions) }
+                        PanelId.Heroes -> {
+                            Title("Heroes")
+                            if (game.heroes.isEmpty()) Small("No heroes yet.", Look.Muted)
                             game.heroes.forEach { HeroCard(it, actions) }
                             Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
                         }
-                        if (aiPanel != null && three) Panel("ai", Modifier.width(aiW).fillMaxHeight()) { aiPanel() }
+                        PanelId.Ai -> aiPanel?.invoke()
+                    }
+                }
+                val has: (PanelId) -> Boolean = { it != PanelId.Ai || aiPanel != null }
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val cols = (0 until PanelLayout.COLUMNS).map { c -> layout.inColumn(c).filter(has) }
+                    val used = cols.indices.filter { cols[it].isNotEmpty() }
+                    // The middle column takes the spare width; with no middle, the right-most one does.
+                    val wide = if (1 in used) 1 else used.lastOrNull() ?: 1
+                    val sideW = listOf(
+                        ((maxWidth - gap * 4) * 0.26f).coerceIn(250.dp, 320.dp),
+                        0.dp,
+                        ((maxWidth - gap * 4) * 0.28f).coerceIn(300.dp, 360.dp),
+                    )
+                    val fixed = used.filter { it != wide }.fold(0.dp) { a, c -> a + sideW[c] }
+                    val need = fixed + MIN_MAIN + gap * (used.size + 1)
+                    // Below the narrowest useful width the whole row scrolls sideways.
+                    val narrow = need > maxWidth
+                    Row(
+                        Modifier.then(if (narrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
+                            .width(if (narrow) need else maxWidth).fillMaxHeight().padding(gap),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                    ) {
+                        used.forEach { c ->
+                            Column(
+                                (if (c == wide) Modifier.weight(1f) else Modifier.width(sideW[c])).fillMaxHeight(),
+                                verticalArrangement = Arrangement.spacedBy(gap),
+                            ) {
+                                cols[c].forEach { id -> Panel(id.key, Modifier.fillMaxWidth().weight(1f)) { body(id) } }
+                            }
+                        }
+                        if (used.isEmpty()) Small("Every panel is hidden or in its own window. Show them again from the View menu.", Look.Text)
+                    }
+                }
+                // Panels popped out into windows of their own (they can sit on a second screen).
+                layout.windows().filter(has).forEach { id ->
+                    androidx.compose.ui.window.Window(
+                        onCloseRequest = { onLayout(layout.setPopped(id, false)) },
+                        title = "${id.label} · ${AppInfo.NAME}",
+                        state = androidx.compose.ui.window.rememberWindowState(width = 520.dp, height = 760.dp),
+                    ) {
+                        SkinProvider(skin) {
+                            SkinWall(Modifier.fillMaxSize()) {
+                                Panel(id.key, Modifier.fillMaxSize().padding(gap)) { body(id) }
+                            }
+                        }
                     }
                 }
             }
