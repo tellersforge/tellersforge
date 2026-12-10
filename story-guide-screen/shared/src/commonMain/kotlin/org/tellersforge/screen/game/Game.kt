@@ -81,12 +81,28 @@ data class TableShow(
     val mapId: String = "",
     /** Goes up with every change, so the Table fetches the new painting instead of showing an old one. */
     val mapVersion: Long = 0,
+    /**
+     * A picture shown over the map (Danny, 2026-12-10): scenery, a creature, a picture file.
+     * It fades in over the map and fades out when the Story Guide takes it off; the map stays.
+     */
+    val overlay: String? = null,
+    val overlayName: String = "",
+    /** For an overlay picked from the computer: where the file is. Stays on the host. */
+    val overlayFile: String = "",
 ) {
     /** The picture key the Table uses: the painted map ("map/…") for a map, otherwise the picture itself. */
     val tableKey: String? get() = if (tableMap != null && picture != null) "map/$mapVersion.jpg" else picture
 
     /** True when nothing is shown. */
-    val isEmpty: Boolean get() = place.isBlank() && situation.isBlank() && picture == null
+    val isEmpty: Boolean get() = place.isBlank() && situation.isBlank() && picture == null && overlay == null
+
+    /**
+     * Older games kept a scenery picture in the map's place: it moves to the overlay, so
+     * the picture slot holds only a map from now on.
+     */
+    fun withOverlaySlot(): TableShow =
+        if (tableMap == null && picture != null) copy(overlay = picture, overlayName = pictureName, overlayFile = pictureFile, picture = null, pictureName = "", pictureFile = "", mapId = "")
+        else this
 }
 
 /** One fighter as a player sees them: an enemy's health only in words, a hero's Life only to its own player. */
@@ -95,7 +111,31 @@ data class FighterView(val name: String, val side: Side, val health: String? = n
 
 /** One fighter on the Table screen. */
 @Serializable
-data class TableFighter(val name: String, val side: Side, val group: String = "", val isTurn: Boolean = false, val health: String? = null)
+data class TableFighter(
+    val name: String,
+    val side: Side,
+    val group: String = "",
+    val isTurn: Boolean = false,
+    val health: String? = null,
+    /** An enemy's picture key, for the battle window. */
+    val picture: String? = null,
+    /** True for the two fighters in the attack being made. */
+    val inAction: Boolean = false,
+)
+
+/**
+ * One battle window on the Table (Danny, 2026-12-10): the fighters of one battle group, with
+ * the groups the Story Guide linked, since they can reach each other. The window holding
+ * the fighter whose turn it is is [active]; the others wait shrunk until their turn comes.
+ */
+@Serializable
+data class TableBattle(
+    val name: String,
+    val fighters: List<TableFighter>,
+    val active: Boolean = false,
+    /** What happens now, in a line: "Crab Mutant attacks Wren" or "Wren's turn". */
+    val action: String = "",
+)
 
 /**
  * The Table screen: the game's name, what the Story Guide put on it (place,
@@ -116,12 +156,28 @@ data class TableView(
     /** The map or scenery picture the Story Guide put up, and its name. */
     val scenePicture: String? = null,
     val sceneName: String = "",
+    /** The picture shown over the map, and its name. */
+    val overlayPicture: String? = null,
+    val overlayName: String = "",
+    /** Where the party is on the map picture, as fractions of it (the battle windows rise from here). */
+    val party: MapSpot? = null,
+    /** In a fight: one window per battle group. */
+    val battles: List<TableBattle> = emptyList(),
+    /** The heroes, one dot each around [party] on the map. */
+    val dots: List<String> = emptyList(),
+    /** The hero the Story Guide picked: their dot lights up with their name and [pickedPlace]. */
+    val pickedDot: String? = null,
+    /** Where the picked hero is (what the Story Guide typed, else the party's place). */
+    val pickedPlace: String = "",
 ) {
-    /** The one picture to show: the enemy in the spotlight during a fight, otherwise the map or scenery. */
-    val picture: String? get() = spotlightPicture ?: scenePicture
+    /** The map under everything (the Table's resting picture). */
+    val picture: String? get() = scenePicture
 
-    /** The words under that picture. */
-    val pictureCaption: String get() = if (spotlightPicture != null) spotlightName.orEmpty() else sceneName
+    /** The words under the map. */
+    val pictureCaption: String get() = sceneName
+
+    /** The battle window in front now. */
+    val activeBattle: TableBattle? get() = battles.firstOrNull { it.active }
 }
 
 /** The battle as one player sees it: the two fighters involved, whose turn, and their own conditions. */
@@ -158,7 +214,19 @@ class Game(save: GameSave = GameSave()) {
     var skin: SkinId? = save.skin
 
     /** What the Story Guide has put on the Table screen. Only the Story Guide sets it. */
-    var tableShow: TableShow = save.tableShow
+    var tableShow: TableShow = save.tableShow.withOverlaySlot()
+
+    companion object {
+        /** How many proximity groups the Story Guide can pick from. */
+        const val MAX_GROUPS = 8
+        /** The fight's battle group for proximity group [n]. */
+        fun groupName(n: Int) = "Group $n"
+        /** The proximity group a battle group stands for, or null for a group the Story Guide named. */
+        fun groupNumber(group: String): Int? = group.removePrefix("Group ").takeIf { group.startsWith("Group ") }?.toIntOrNull()?.takeIf { it in 1..MAX_GROUPS }
+    }
+
+    /** The hero the Story Guide picked to point out on the Table's map, or null. Not saved. */
+    var pickedHero: String? = null
 
     /** Each map as the Story Guide is preparing it. Only the Story Guide changes them. */
     val maps: MutableMap<String, MapState> = save.maps.toMutableMap()
@@ -309,12 +377,14 @@ class Game(save: GameSave = GameSave()) {
      * A hero's Courage comes from their sheet.
      */
     fun startCombat(heroIds: List<String>, creatures: List<Creature>): Combat {
-        val heroFighters = heroIds.map { id ->
-            val hero = heroOrFail(id)
-            Fighter(id = "hero:$id", name = hero.name, side = Side.HEROES, courage = hero.stat("Courage")?.current ?: 0, heroId = id)
+        val fighting = heroIds.map(::heroOrFail)
+        // Each hero fights in their proximity group; the creatures meet the biggest one (the Story Guide moves them).
+        val main = fighting.groupingBy { it.group }.eachCount().maxByOrNull { it.value }?.key ?: 1
+        val heroFighters = fighting.map { hero ->
+            Fighter(id = "hero:${hero.id}", name = hero.name, side = Side.HEROES, courage = hero.stat("Courage")?.current ?: 0, heroId = hero.id, group = groupName(hero.group))
         }
         val enemyFighters = creatures.map { c ->
-            Fighter(id = "creature:${c.id}", name = c.name, side = Side.ENEMIES, courage = c.stat("Courage")?.current ?: 0, creature = c)
+            Fighter(id = "creature:${c.id}", name = c.name, side = Side.ENEMIES, courage = c.stat("Courage")?.current ?: 0, creature = c, group = groupName(main))
         }
         return Combat.start(heroFighters + enemyFighters).also { combat = it }
     }
@@ -333,7 +403,41 @@ class Game(save: GameSave = GameSave()) {
     fun updateCombat(change: (Combat) -> Combat): Combat {
         val updated = change(combat ?: error("There is no fight going on."))
         combat = updated
+        // A hero moved to another proximity group in the fight moves there for good too.
+        updated.fighters.forEach { f ->
+            val id = f.heroId ?: return@forEach
+            val n = groupNumber(f.group) ?: return@forEach
+            heroesById[id]?.takeIf { it.group != n }?.let { heroesById[id] = it.copy(group = n) }
+        }
         return updated
+    }
+
+    /** Where a hero is: what the Story Guide typed, else the party's place on the Table. */
+    fun placeOf(hero: Hero): String = hero.location.ifBlank { tableShow.place }
+
+    /** The Story Guide types where a hero is (blank: follow the party's place again). */
+    fun setHeroLocation(heroId: String, location: String) {
+        heroesById[heroId] = heroOrFail(heroId).copy(location = location.trim().take(80))
+    }
+
+    /** The Story Guide moves a hero to another proximity group; in a fight, their fighter moves with them. */
+    fun setHeroGroup(heroId: String, group: Int) {
+        val n = group.coerceIn(1, MAX_GROUPS)
+        heroesById[heroId] = heroOrFail(heroId).copy(group = n)
+        combat?.let { c -> c.fighters.firstOrNull { it.heroId == heroId }?.let { f -> combat = c.setGroup(f.id, groupName(n)) } }
+    }
+
+    /**
+     * Everyone in a hero's proximity group, the hero left out: the other heroes, and in a
+     * fight the creatures and anyone else standing in that group. Name and what they are.
+     */
+    fun nearby(heroId: String): List<Pair<String, String>> {
+        val hero = heroesById[heroId] ?: return emptyList()
+        val name = groupName(hero.group)
+        val others = heroes.filter { it.id != heroId && it.group == hero.group }.map { it.name to "hero" }
+        val fighters = combat?.fighters.orEmpty().filter { it.heroId == null && (it.group == name || it.group.isBlank()) }
+            .map { (if (it.creature != null) ShownNames.forPlayers(it.name) else it.name) to if (it.side == Side.ENEMIES) "creature" else "ally" }
+        return others + fighters
     }
 
     /** Next turn. When conditions run out, the Story Guide gets them back as reminders and the player is told. */
@@ -383,27 +487,75 @@ class Game(save: GameSave = GameSave()) {
      * put up (or, for the host's preview, what it would put up).
      */
     fun tableView(gameName: String, show: TableShow = tableShow): TableView {
-        val shown = TableView(
+        val shown = show.withOverlaySlot()
+        val view = TableView(
             gameName = gameName,
-            place = show.place,
-            situation = show.situation,
-            scenePicture = show.tableKey,
-            sceneName = if (show.picture != null) ShownNames.forPlayers(show.pictureName) else "",
-        )
-        val c = combat ?: return shown
-        return shown.copy(
-            round = c.round,
-            fighters = c.fighters.mapIndexed { i, f ->
-                TableFighter(
-                    name = f.name,
-                    side = f.side,
-                    group = f.group,
-                    isTurn = i == c.turn,
-                    health = f.creature?.stat("Life")?.let { Combat.health(it.current, it.full).words },
-                )
-            },
-        ).let { view -> spotlight(c)?.let { view.copy(spotlightName = ShownNames.forPlayers(it.name), spotlightPicture = pictureOf(it)) } ?: view }
+            place = shown.place,
+            situation = shown.situation,
+            scenePicture = shown.tableKey,
+            sceneName = if (shown.picture != null) ShownNames.forPlayers(shown.pictureName) else "",
+            overlayPicture = shown.overlay,
+            overlayName = if (shown.overlay != null) ShownNames.forPlayers(shown.overlayName) else "",
+            party = shown.tableMap?.let { partySpot(it) },
+        ).let { v -> if (v.party == null) v else v.copy(dots = heroes.map { it.name }, pickedDot = pickedHero?.let(heroesById::get)?.name, pickedPlace = pickedHero?.let(heroesById::get)?.let(::placeOf).orEmpty()) }
+        val c = combat ?: return view
+        val inAction = setOfNotNull(c.attack?.attackerId, c.attack?.targetId)
+        val fighters = c.fighters.mapIndexed { i, f ->
+            TableFighter(
+                name = if (f.creature != null) ShownNames.forPlayers(f.name) else f.name,
+                side = f.side,
+                group = f.group,
+                isTurn = i == c.turn,
+                health = f.creature?.stat("Life")?.let { Combat.health(it.current, it.full).words },
+                picture = pictureOf(f),
+                inAction = f.id in inAction,
+            )
+        }
+        return view.copy(round = c.round, fighters = fighters, battles = battles(c, fighters))
+            .let { v -> spotlight(c)?.let { v.copy(spotlightName = ShownNames.forPlayers(it.name), spotlightPicture = pictureOf(it)) } ?: v }
     }
+
+    /** The party marker on the part of the map the Table sees, as fractions of that part; null when off it. */
+    private fun partySpot(map: MapState): MapSpot? {
+        val m = map.marker ?: return null
+        val (l, t, w, h) = map.view()
+        val x = (m.x - l) / w
+        val y = (m.y - t) / h
+        return if (x in 0f..1f && y in 0f..1f) MapSpot(x, y) else null
+    }
+
+    /**
+     * One battle window per battle group, joined with the groups linked to it (they can reach
+     * each other). Fighters with no group are in reach of everyone, so they stand in every window.
+     */
+    private fun battles(c: Combat, shown: List<TableFighter>): List<TableBattle> {
+        val groups = c.groups
+        // Groups that can reach each other, through links, end up in one window.
+        val root = groups.associateWith { it }.toMutableMap()
+        fun find(g: String): String { var r = g; while (root[r] != r) r = root.getValue(r); return r }
+        c.links.forEach { (a, b) -> if (a in root && b in root) root[find(a)] = find(b) }
+        val windows = groups.groupBy(::find).values.toList()
+        val loose = c.fighters.indices.filter { c.fighters[it].group.isBlank() }
+        val sets = if (windows.isEmpty()) listOf(c.fighters.indices.toList())
+        else windows.map { gs -> (c.fighters.indices.filter { c.fighters[it].group in gs } + loose).sorted() }
+        val action = c.attack?.let { a ->
+            val by = c.fighter(a.attackerId); val at = c.fighter(a.targetId)
+            if (by != null && at != null) "${shownName(by)} attacks ${shownName(at)}" else null
+        }
+        return sets.mapIndexed { n, idx ->
+            val gs = windows.getOrNull(n).orEmpty()
+            val active = c.turn in idx
+            TableBattle(
+                name = gs.joinToString(" + ").ifEmpty { "The fight" },
+                fighters = idx.map { shown[it] },
+                active = active,
+                action = if (!active) "Waiting" else action?.takeIf { c.attack?.attackerId?.let { id -> c.fighters.indexOfFirst { it.id == id } in idx } == true }
+                    ?: c.current?.let { "${shownName(it)}'s turn" }.orEmpty(),
+            )
+        }
+    }
+
+    private fun shownName(f: Fighter) = if (f.creature != null) ShownNames.forPlayers(f.name) else f.name
 
     /**
      * Which enemy the Table screen shows: one in the attack being made (the
@@ -428,7 +580,7 @@ class Game(save: GameSave = GameSave()) {
 
     /** Picture keys the Table screen may ask for right now: the pictures of creatures in the fight, and the map or scenery shown. */
     fun picturesInPlay(): Set<String> =
-        combat?.fighters.orEmpty().mapNotNull { pictureOf(it) }.toSet() + listOfNotNull(tableShow.tableKey)
+        combat?.fighters.orEmpty().mapNotNull { pictureOf(it) }.toSet() + listOfNotNull(tableShow.tableKey, tableShow.overlay)
 
     /** Notices for one hero after a given number: the "While you were away" list. */
     fun noticesSince(heroId: String, afterNumber: Long = 0): List<Notice> =

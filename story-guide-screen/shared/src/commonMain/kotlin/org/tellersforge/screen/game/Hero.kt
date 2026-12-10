@@ -47,6 +47,10 @@ data class Hero(
     val name: String,
     val stats: List<Stat>,
     val items: List<Item> = emptyList(),
+    /** Where the hero is, typed by the Story Guide. Blank: the party's place on the Table (filled in for you). */
+    val location: String = "",
+    /** The hero's proximity group: who is close enough to act together. 1 unless the Story Guide splits the party. */
+    val group: Int = 1,
 ) {
     init {
         require(id.isNotBlank()) { "A hero needs an id." }

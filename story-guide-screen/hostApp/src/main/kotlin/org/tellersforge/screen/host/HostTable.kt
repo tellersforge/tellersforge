@@ -231,7 +231,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     /** The Story Guide puts a place, a situation or a picture on the Table screen (or clears it). Saved with the game. */
     @Synchronized
     fun setTableShow(show: TableShow) = changed {
-        game.tableShow = show.copy(
+        game.tableShow = show.withOverlaySlot().copy(
             place = show.place.trim().take(80), situation = show.situation.trim().take(400), pictureName = show.pictureName.trim().take(80),
             // A new number, so the Table fetches a map painted fresh rather than an old copy.
             mapVersion = maxOf(show.mapVersion, game.tableShow.mapVersion) + 1,
@@ -290,6 +290,28 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     /** Takes the map off the Table. */
     @Synchronized
     fun takeMapOffTable() = changed { game.takeMapOffTable(); keepDraftPicture() }
+
+    private val pickedState = MutableStateFlow<String?>(null)
+    /** The hero the Story Guide points out on the Table's map (their dot lights up with their name). */
+    val pickedHero: StateFlow<String?> = pickedState.asStateFlow()
+
+    /** Points out [heroId] on the Table's map, or nobody. Not saved: it's for the moment. */
+    @Synchronized
+    fun pickHero(heroId: String?) {
+        game.pickedHero = heroId?.takeIf { game.hero(it) != null }
+        pickedState.value = game.pickedHero
+    }
+
+    /** Where a hero is; blank follows the party's place. */
+    @Synchronized
+    fun setHeroLocation(heroId: String, location: String) = changed { game.setHeroLocation(heroId, location) }
+
+    /** Moves a hero to another proximity group (and their fighter, in a fight). */
+    @Synchronized
+    fun setHeroGroup(heroId: String, group: Int) = changed { game.setHeroGroup(heroId, group) }
+
+    @Synchronized
+    fun nearby(heroId: String) = game.nearby(heroId)
 
     /** The Story Guide picks a skin for this game (null goes back to the story's own). Saved with the game. */
     @Synchronized

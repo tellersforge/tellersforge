@@ -101,7 +101,8 @@ class PictureTest {
             table.setTableShow(TableShow("Sunburn Springs", "Morning.", key, "Local map", map.absolutePath))
             val view = assertIs<Answer.Yes<SheetReply>>(runBlocking { phone.sheet(t, 0) }).value.table!!
             assertEquals("Sunburn Springs", view.place)
-            assertEquals(key, view.scenePicture)
+            // A plain picture (not a map) shows over the map.
+            assertEquals(key, view.overlayPicture)
             assertContentEquals(map.readBytes(), assertIs<Answer.Yes<ByteArray>>(runBlocking { phone.picture(t, key) }).value)
             // An old key, or one made up by a phone, gets nothing.
             assertIs<Answer.No>(runBlocking { phone.picture(t, Pictures.shownKey(map, 2)) })

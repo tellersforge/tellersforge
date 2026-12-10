@@ -28,15 +28,17 @@ class TableShowTest {
         val view = game.tableView("Eggs Over Sunburn")
         assertEquals("Sunburn Springs", view.place)
         assertEquals("Morning. Smoke over the diner.", view.situation)
-        assertEquals("story/pictures/map.jpg", view.picture)
-        assertEquals("Local map", view.pictureCaption)
+        // A picture that isn't a map shows over the map, in the overlay.
+        assertNull(view.picture)
+        assertEquals("story/pictures/map.jpg", view.overlayPicture)
+        assertEquals("Local map", view.overlayName)
         assertNull(view.round)
         // The Table may fetch the shown picture, and nothing else.
         assertEquals(setOf("story/pictures/map.jpg"), game.picturesInPlay())
     }
 
     @Test
-    fun inAFightTheEnemyInTheSpotlightTakesThePicturesPlaceButTheWordsStay() {
+    fun inAFightTheBattleWindowShowsTheEnemyAndThePictureStays() {
         val game = Game().apply {
             addHero(hero())
             tableShow = TableShow("Sunburn Springs", "The crabs attack.", "story/pictures/map.jpg", "Local map")
@@ -46,8 +48,10 @@ class TableShowTest {
         assertEquals(1, view.round)
         assertEquals("Sunburn Springs", view.place)
         assertEquals("The crabs attack.", view.situation)
-        assertEquals("story/pictures/crab.jpg", view.picture)
-        assertEquals("Crab Mutant", view.pictureCaption)
+        assertEquals("story/pictures/map.jpg", view.overlayPicture)
+        val battle = view.activeBattle!!
+        assertEquals("story/pictures/crab.jpg", battle.fighters.first { it.side == Side.ENEMIES }.picture)
+        assertTrue(battle.action.endsWith("'s turn"), battle.action)
         // Heroes' health never shows on the Table.
         assertNull(view.fighters.first { it.side == Side.HEROES }.health)
     }
@@ -65,6 +69,90 @@ class TableShowTest {
         val show = TableShow("Geyser Basins", "Steam everywhere.")
         val again = Game(Game().apply { tableShow = show }.save())
         assertEquals(show, again.tableShow)
+    }
+
+    @Test
+    fun anOldGamesSceneryPictureMovesOverTheMap() {
+        val old = GameSave(tableShow = TableShow(picture = "story/pictures/diner.jpg", pictureName = "Diner"))
+        val show = Game(old).tableShow
+        assertNull(show.picture)
+        assertEquals("story/pictures/diner.jpg", show.overlay)
+        assertEquals("Diner", show.overlayName)
+    }
+
+    @Test
+    fun eachBattleGroupGetsAWindowAndTheTurnPicksTheActiveOne() {
+        val game = Game().apply {
+            addHero(hero())
+            addHero(Hero("bo", "Bo", listOf(Stat("Life", 12, 12), Stat("Courage", 3, 3))))
+            startCombat(listOf("wren", "bo"), listOf(crab()))
+        }
+        val c = game.combat!!
+        game.updateCombat { it.setGroup("hero:wren", "Diner").setGroup("creature:crab", "Diner").setGroup("hero:bo", "Road") }
+        var view = game.tableView("G")
+        assertEquals(listOf("Diner", "Road"), view.battles.map { it.name })
+        assertEquals(listOf("Crab Mutant", "Wren"), view.battles[0].fighters.map { it.name }.sorted())
+        // Crab (Courage 14) goes first: its window is in front.
+        assertEquals("Diner", view.activeBattle!!.name)
+        assertEquals("Waiting", view.battles[1].action)
+        game.updateCombat { it.copy(turn = it.fighters.indexOfFirst { f -> f.id == "hero:bo" }) }
+        view = game.tableView("G")
+        assertEquals("Road", view.activeBattle!!.name)
+        // Linked groups can reach each other, so they share one window.
+        game.updateCombat { it.setLink("Diner", "Road", true) }
+        assertEquals(1, game.tableView("G").battles.size)
+        assertTrue(c.fighters.isNotEmpty())
+    }
+
+    @Test
+    fun heroesHaveAPlaceAndAProximityGroupThatFollowTheFight() {
+        val game = Game().apply {
+            addHero(hero())
+            addHero(Hero("bo", "Bo", listOf(Stat("Life", 12, 12), Stat("Courage", 3, 3))))
+            tableShow = TableShow(place = "Sunburn Springs")
+        }
+        // The place follows the party until the Story Guide types one.
+        assertEquals("Sunburn Springs", game.placeOf(game.hero("wren")!!))
+        game.setHeroLocation("wren", "Diner roof")
+        assertEquals("Diner roof", game.placeOf(game.hero("wren")!!))
+        game.setHeroLocation("wren", "")
+        assertEquals("Sunburn Springs", game.placeOf(game.hero("wren")!!))
+        // Everyone starts in group 1, together.
+        assertEquals(1, game.hero("bo")!!.group)
+        assertEquals(listOf("Bo" to "hero"), game.nearby("wren"))
+        // A fight puts each hero in their group; creatures meet the biggest group.
+        game.setHeroGroup("bo", 2)
+        game.startCombat(listOf("wren", "bo"), listOf(crab()))
+        assertEquals("Group 1", game.combat!!.fighter("creature:crab")!!.group)
+        assertEquals("Group 2", game.combat!!.fighter("hero:bo")!!.group)
+        assertEquals(listOf("Crab Mutant" to "creature"), game.nearby("wren"))
+        assertEquals(emptyList(), game.nearby("bo"))
+        // Moving Bo's fighter in the fight moves Bo's group too.
+        game.updateCombat { it.setGroup("hero:bo", "Group 1") }
+        assertEquals(1, game.hero("bo")!!.group)
+        // And the Story Guide's dropdown moves the fighter.
+        game.setHeroGroup("wren", 3)
+        assertEquals("Group 3", game.combat!!.fighter("hero:wren")!!.group)
+    }
+
+    @Test
+    fun thePartySpotIsWhereTheMarkerSitsInWhatTheTableSees() {
+        val map = MapState(fog = false, marker = MapSpot(0.75f, 0.25f), zoom = 2f, centerX = 0.75f, centerY = 0.25f)
+        val game = Game().apply { tableShow = TableShow(picture = "story/pictures/map.jpg", pictureName = "Map", tableMap = map, mapId = "m") }
+        game.addHero(hero())
+        game.pickedHero = "wren"
+        val seen = game.tableView("G")
+        assertEquals(listOf("Wren"), seen.dots)
+        assertEquals("Wren", seen.pickedDot)
+        assertEquals("", seen.pickedPlace)
+        game.setHeroLocation("wren", "The old mill")
+        assertEquals("The old mill", game.tableView("G").pickedPlace)
+        val spot = seen.party!!
+        assertEquals(0.5f, spot.x, 0.001f)
+        assertEquals(0.5f, spot.y, 0.001f)
+        // A marker outside the part the Table sees gives no spot.
+        game.tableShow = game.tableShow.copy(tableMap = map.copy(centerX = 0.25f, centerY = 0.75f))
+        assertNull(game.tableView("G").party)
     }
 
     @Test
