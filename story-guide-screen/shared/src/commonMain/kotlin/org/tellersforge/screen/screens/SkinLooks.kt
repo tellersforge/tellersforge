@@ -181,8 +181,8 @@ object SkinLooks {
         "roman" to JsLook(
             ink = Ink(Color(0xFF7A2A1E), Color(0xFFECE6D6), Color(0x595A3C1E), Color(0xFF2A1C10), Color(0xFF6A5236), Color(0xFF8A2416), Color(0xFF8A2416), Color(0xFF3A2A18), Color(0x4CFFFFFF)),
             heroInk = Ink(Color(0xFF141416), Color(0xFF141416), Color(0x4CDECCA0), Color(0xFFDECCA0), Color(0xBFDECCA0), Color(0xFFDECCA0), Color(0xFFDECCA0), Color(0xFFDECCA0), Color(0x26FFFFFF)),
-            body = "Gentium Book Plus", head = "Marcellus SC", headWeight = 400, numbers = "Architects Daughter", numbersWeight = 400,
-            title = TextSpec("Marcellus SC", 400, Color(0xFF6E6658), 0.1f, false, TextGlow(Color(0x8C3C3228), 0.0f, -1.0f, 0.0f), 34.0f),
+            body = "Gentium Book Plus", head = "Marcellus SC", headWeight = 400, numbers = "Cinzel", numbersWeight = 800,
+            title = TextSpec("Marcellus SC", 400, Color(0xFF3A2A18), 0.1f, false, TextGlow(Color(0x73FFFFFF), 0.0f, 1.0f, 0.0f), 34.0f),
             subtitle = Color(0xFF4A4236),
             button = TextSpec("Cinzel", 800, Color(0xFF120E0A), 0.05f, false, TextGlow(Color(0xFFF6F2E8), 0.0f, 0.0f, 2.0f), 18.0f),
             heroHead = TextSpec("Architects Daughter", 400, Color(0xFFDECCA0), 0.08f, true, TextGlow(Color(0xD9000000), -1.0f, -1.0f, 0.0f), 25.0f),

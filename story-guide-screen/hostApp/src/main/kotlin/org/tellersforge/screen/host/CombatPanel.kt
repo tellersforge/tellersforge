@@ -80,7 +80,8 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
         encounters.forEach { e ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Btn(e.name) { actions.startFight(e.id) }
-                Small(e.place, Look.Muted)
+                // the place takes what's left of the row and wraps there (Danny's rule: text never runs out of its frame)
+                Small(e.place, Look.Muted, Modifier.weight(1f, fill = false))
             }
         }
         if (encounters.isEmpty()) Btn("Start a fight (every hero against the sample creatures)") { actions.startFight(null) }

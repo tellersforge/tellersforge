@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package org.tellersforge.screen.host
 
 import androidx.compose.foundation.background
@@ -34,6 +36,7 @@ import org.tellersforge.screen.ai.describe
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.StoryPack
 import org.tellersforge.screen.screens.Look
+import androidx.compose.foundation.layout.FlowRow
 import org.tellersforge.screen.screens.SkinButton
 import org.tellersforge.screen.screens.SkinDivider
 
@@ -53,7 +56,7 @@ fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions)
     Scenes(view, actions)
 
     Line()
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Btn(if (view.busy) "Thinking…" else "Get tips now") { if (!view.busy) actions.getTips() }
         Btn("Summarise now") { if (!view.busy) actions.summariseNow() }
     }
@@ -81,12 +84,13 @@ fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions)
     var question by remember { mutableStateOf("") }
     Small("Ask an online AI (copies a packet to paste in):", Look.Muted)
     Field(question, 300) { question = it }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Btn(if (view.settings.onlineAi == "Copy only") "Ask AI (copy)" else "Ask AI (${view.settings.onlineAi})") { actions.askAi(question) }
         SmallBtn("Service ›") { actions.changeSettings { it.copy(onlineAi = OnlineAi.next(it.onlineAi)) } }
     }
     SmallBtn("Browser: ${view.settings.browser}  ›") { actions.changeSettings { it.copy(browser = OnlineAi.nextBrowser(it.browser)) } }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // wraps onto two lines in a narrow panel instead of squeezing a button
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SmallBtn("Put AI window beside screen") { actions.dockAi() }
         SmallBtn(if (view.settings.dockAi) "After Ask AI: beside screen" else "After Ask AI: leave it") {
             actions.changeSettings { it.copy(dockAi = !it.dockAi) }
@@ -95,7 +99,7 @@ fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions)
 
     Line()
     Small("Prep: copy the prep packet into a big online AI (such as Claude Opus), then copy its context map and paste it here.", Look.Muted)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Btn("Copy prep packet") { actions.copyPrepPacket() }
         Btn("Paste context map") { actions.pasteContextMap() }
     }
@@ -127,7 +131,7 @@ private fun Listen(listening: Listening, actions: AiActions) {
                 Btn("Start listening…") { asking = true }
             } else {
                 Small("Have the players agreed to the app listening? Sound stays on this computer.", Look.Accent)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Btn("Yes, start listening") { asking = false; actions.startListening() }
                     Btn("Not yet") { asking = false }
                 }
@@ -178,7 +182,7 @@ private fun Card(card: Suggestion, game: GameSave, story: StoryPack?, actions: A
         if (!editing) {
             Small(card.text, Look.Text)
             Small(effect.describe(game, story), Look.Muted)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SmallBtn("Accept") { actions.accept(card.id, null) }
                 SmallBtn("Edit") { editing = true }
                 SmallBtn("Decline") { actions.decline(card.id) }

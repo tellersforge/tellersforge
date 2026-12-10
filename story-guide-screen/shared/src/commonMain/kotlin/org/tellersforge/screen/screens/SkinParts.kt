@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
@@ -445,7 +447,7 @@ fun Modifier.skinPanel(key: String): Modifier {
         SkinId.TavernTable -> this.parchment(seed, big = true, lighter = false, dpr = dpr)
         SkinId.Wildlands -> this.manilaCard(seed, dpr)
         SkinId.DeepHauler -> this.aluPlate(seed, dpr)
-        else -> this.jsPage(skin, key, seed)
+        else -> this.jsPage(skin, seed)
     }
 }
 
@@ -461,17 +463,46 @@ fun skinPanelPadding() = when (LocalSkin.current) {
 private val panelOrder = mutableMapOf<String, Int>()
 
 /**
- * A JavaScript skin's panel: its page painter at this size, with the drop shadow round it, and
- * the skin's decor lying on it. Decor goes only where the panel's own content leaves the page
- * empty (Danny's rule: never on text or buttons): the content is drawn into a layer, and once the
- * panel has stopped changing size, the empty places are read from it.
+ * A JavaScript skin's panel: its page painter at this size, with the drop shadow round it. Until the
+ * picture is painted, a plain sheet in the page's colour, so the text is readable at once.
+ * The decor lies on the panel's content instead (see [skinPanelContent]), so it scrolls with it.
  */
 @Composable
-private fun Modifier.jsPage(skin: SkinId, key: String, seed: Int): Modifier {
+private fun Modifier.jsPage(skin: SkinId, seed: Int): Modifier {
     val dpr = LocalDensity.current.density
     var sz by remember { mutableStateOf(IntSize.Zero) }
     val pad = (JS_PAD_DP * dpr).roundToInt()
     val page = jsPainted(skin, "page", sz.width, sz.height, seed, wait = true)
+    val blank = Look.Panel
+    return this
+        .onSizeChanged { sz = it }
+        .drawBehind {
+            if (page != null) drawImage(page, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(page.width, page.height))
+            else drawRect(blank)
+        }
+}
+
+/**
+ * How far in from a panel's edge its scrolling content starts: inside the painted frame, so content
+ * never runs over or past it (Danny, PC test 2026-12-10). Plain and the Kotlin skins keep 0.
+ */
+@Composable
+fun skinPanelInset(): Dp = if (LocalSkin.current.js) 14.dp else 0.dp
+
+/**
+ * Goes on a panel's content, inside its scrolling: a JavaScript skin's decor lying on the page, so it
+ * scrolls with the text (Danny's rule: decor scrolls with the content, never fixed behind it). Decor
+ * goes only where the content leaves the page empty (Danny's rule: never on text or buttons): the
+ * content is drawn into a layer, and once it has stopped changing size, the empty places are read
+ * from it. Star Liner's decor is its dead controls, in a strip of their own at the foot, with
+ * blinking lamps.
+ */
+@Composable
+fun Modifier.skinPanelContent(key: String): Modifier {
+    val skin = LocalSkin.current
+    if (!skin.js) return this
+    val dpr = LocalDensity.current.density
+    var sz by remember { mutableStateOf(IntSize.Zero) }
     val layer = rememberGraphicsLayer()
     val pageNo = remember(key) { panelOrder.getOrPut(key) { panelOrder.size } }
     var free by remember(skin) { mutableStateOf<String?>(null) }
@@ -482,21 +513,40 @@ private fun Modifier.jsPage(skin: SkinId, key: String, seed: Int): Modifier {
         val shot = runCatching { layer.toImageBitmap() }.getOrNull() ?: return@LaunchedEffect
         free = withContext(Dispatchers.Default) { occupancy(shot, dpr, pageNo, max(3, panelOrder.size)) }
     }
-    val decor by produceState<ImageBitmap?>(null, skin, sz, free) {
+    val decor by produceState<JsDecor?>(null, skin, sz, free) {
         val f = free ?: return@produceState
         val paint = SkinPlatform.jsDecor ?: return@produceState
-        value = withContext(Dispatchers.Default) {
-            TextureCache.getImage("decor:${skin.folder}:$seed:${sz.width}x${sz.height}:${f.hashCode()}") { paint(skin.folder, sz.width, sz.height, SEED, dpr.toDouble(), f) }
-        }
+        value = withContext(Dispatchers.Default) { runCatching { paint(skin.folder, sz.width, sz.height, SEED, dpr.toDouble(), f) }.getOrNull() }
+    }
+    // Star Liner's blinking lamps: a clock in seconds, read only while drawing, so only the drawing repeats
+    val clock = remember { mutableStateOf(0f) }
+    val blinking = decor?.let { it.lit != null && it.blinks.isNotEmpty() } == true
+    LaunchedEffect(blinking) {
+        if (!blinking) return@LaunchedEffect
+        val start = withFrameMillis { it }
+        while (true) withFrameMillis { clock.value = (it - start) / 1000f }
     }
     return this
         .onSizeChanged { sz = it }
         .drawWithContent {
-            if (page != null) drawImage(page, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(page.width, page.height))
-            decor?.let { if (free != null) drawImage(it, dstOffset = IntOffset.Zero, dstSize = IntSize(it.width, it.height)) }
+            decor?.let { d ->
+                if (free != null) {
+                    drawImage(d.image, dstOffset = IntOffset.Zero, dstSize = IntSize(d.image.width, d.image.height))
+                    val lit = d.lit
+                    if (lit != null) {
+                        val t = clock.value
+                        for (b in d.blinks) {
+                            val a = b.lit(t)
+                            if (a > 0.01f) drawImage(lit, srcOffset = IntOffset(b.x, b.y), srcSize = IntSize(b.w, b.h), dstOffset = IntOffset(b.x, b.y), dstSize = IntSize(b.w, b.h), alpha = a)
+                        }
+                    }
+                }
+            }
             layer.record { this@drawWithContent.drawContent() }
             drawLayer(layer)
         }
+        // Star Liner's dead controls (lamps, toggles, a lever, knobs, jewels) get their own strip at the foot of each page
+        .then(if (skin == SkinId.Starliner) Modifier.padding(bottom = 150.dp) else Modifier)
 }
 
 /**
@@ -811,7 +861,13 @@ fun SkinButton(
                 .defaultMinSize(minHeight = if (small) 32.dp else 42.dp)
                 .padding(horizontal = if (small) 12.dp else j.buttonPadH.coerceAtLeast(14).dp, vertical = if (small) 5.dp else 9.dp),
             contentAlignment = Alignment.Center,
-        ) { BasicText(shown, Modifier.onSizeChanged { textW = it.width }, style = style) }
+        ) {
+            // A halo round the letters (a shadow with no offset): the previews stack three, which keeps the
+            // letters readable on a busy plate such as Roman Villa's mosaic; Compose takes one, so stack the text.
+            val halo = b.glow?.let { it.dx == 0f && it.dy == 0f } == true
+            if (halo) repeat(2) { BasicText(shown, style = style.copy(shadow = style.shadow?.let { it.copy(blurRadius = it.blurRadius * 2) })) }
+            BasicText(shown, Modifier.onSizeChanged { textW = it.width }, style = style)
+        }
         return
     }
     when (skin) {

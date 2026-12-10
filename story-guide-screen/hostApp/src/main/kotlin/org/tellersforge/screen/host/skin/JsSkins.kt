@@ -80,13 +80,29 @@ object JsSkins {
         }
     }
 
-    /** Lays out a page's decor: JSON list of things to draw, see TFApp.decor in app-skins.js. */
-    fun decor(skin: String, w: Int, h: Int, seed: Int, scale: Double, free: String): Image? {
+    /** A page's decor picture; Star Liner's also carries its blinking lamps (lit look and timings). */
+    class Decor(val image: Image, val lit: Image?, val blinks: List<BlinkSpot>)
+    class BlinkSpot(val x: Int, val y: Int, val w: Int, val h: Int, val period: Float, val duty: Float, val phase: Float)
+
+    /** Lays out a page's decor on a clear picture the page's size (see TFApp.decor in app-skins.js). */
+    fun decor(skin: String, w: Int, h: Int, seed: Int, scale: Double, free: String): Decor? {
         val call = "TFApp.decor(${q(skin)}, $w, $h, $seed, $scale, $free)"
         return run(turn.getAndIncrement()) { rt, b ->
             try {
-                val id = rt.getExecutor("(() => { const c = $call; const id = c ? c._id() : -1; __tfCanvas.sweep(c ? [c] : []); return id; })()").executeInteger()
-                if (id < 0) null else b.take(id)?.let { s -> s.makeImageSnapshot().also { s.close() } }
+                // "id litId n x y w h period duty phase ..." as one line of numbers
+                val line = rt.getExecutor("(() => { const c = $call; if (!c) { __tfCanvas.sweep([]); return ''; }" +
+                    " const keep = c.lit ? [c, c.lit] : [c]; const out = [c._id(), c.lit ? c.lit._id() : -1];" +
+                    " for (const k of (c.blinkList || [])) out.push(k.x, k.y, k.w, k.h, k.period, k.duty, k.phase);" +
+                    " __tfCanvas.sweep(keep); return out.join(' '); })()").executeString()
+                if (line.isNullOrBlank()) return@run null
+                val n = line.trim().split(' ').map { it.toDouble() }
+                val snap = { id: Int -> if (id < 0) null else b.take(id)?.let { s -> s.makeImageSnapshot().also { s.close() } } }
+                val image = snap(n[0].toInt()) ?: return@run null
+                val lit = snap(n[1].toInt())
+                val spots = n.drop(2).chunked(7).filter { it.size == 7 }.map {
+                    BlinkSpot(it[0].toInt(), it[1].toInt(), it[2].toInt(), it[3].toInt(), it[4].toFloat(), it[5].toFloat(), it[6].toFloat())
+                }
+                Decor(image, lit, spots)
             } finally {
                 rt.getExecutor("__tfCanvas.sweep([])").executeVoid()
             }

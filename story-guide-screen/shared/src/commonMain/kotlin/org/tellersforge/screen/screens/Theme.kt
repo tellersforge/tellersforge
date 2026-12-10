@@ -89,7 +89,29 @@ object SkinPlatform {
     var jsPaint: ((skin: String, role: String, w: Int, h: Int, seed: Int, scale: Double, extra: String) -> ImageBitmap?)? = null
 
     /** Paints a page's decor (small things lying on it) on a clear picture; free says where text and buttons are. */
-    var jsDecor: ((skin: String, w: Int, h: Int, seed: Int, scale: Double, free: String) -> ImageBitmap?)? = null
+    var jsDecor: ((skin: String, w: Int, h: Int, seed: Int, scale: Double, free: String) -> JsDecor?)? = null
+}
+
+/**
+ * A page's decor: the picture, and for Star Liner its blinking lamps (their lit look in [lit], where and
+ * how fast each blinks in [blinks], screen pixels of the page).
+ */
+class JsDecor(val image: ImageBitmap, val lit: ImageBitmap? = null, val blinks: List<Blink> = emptyList())
+
+/** One blinking lamp: its box, seconds per blink, and where in the blink it starts (0 to 1). Long = lit most of the time. */
+class Blink(val x: Int, val y: Int, val w: Int, val h: Int, val period: Float, val long: Boolean, val phase: Float) {
+    /** How lit the lamp is at [seconds] (the preview's blinkS and blinkL: a quick warm-up and cool-down). */
+    fun lit(seconds: Float): Float {
+        val p = ((seconds / period + phase) % 1f + 1f) % 1f
+        val (offA, offB, onA, onB) = if (long) listOf(0.30f, 0.36f, 0.58f, 0.64f) else listOf(0.06f, 0.12f, 0.52f, 0.58f)
+        return when {
+            p < offA -> 1f
+            p < offB -> 1f - (p - offA) / (offB - offA)
+            p < onA -> 0f
+            p < onB -> (p - onA) / (onB - onA)
+            else -> 1f
+        }
+    }
 }
 
 /** The skin as this app can show it: JavaScript skins show as Plain where their painters can't run. */

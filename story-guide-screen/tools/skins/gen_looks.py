@@ -93,6 +93,10 @@ def textspec(s, fallback_family):
 # Hero cards whose preview letters are cut into the material (the app can't draw that yet): a plain
 # colour that reads on it. Roman Villa's wax tablet: pale letters, as the tablet's scratched capitals.
 HERO_TEXT = {'roman': (222, 204, 160, 1.0)}
+# The same tablet's numbers: the preview's thin scratched hand is too faint on wax at the app's size (PC test 2026-12-10).
+NUMBERS = {'roman': ('Cinzel', 800)}
+# Titles carved into pale stone in the preview read too faint in the app: dark ink instead.
+TITLE_INK = {'roman': (58, 42, 24)}
 
 out, enum, js = [], [], {}
 for d, name, era in rows:
@@ -129,14 +133,17 @@ for d, name, era in rows:
     hfield = (255, 255, 255, 0.15) if hlum >= 128 else (255, 255, 255, 0.3)
     hmuted = (cellspan[0], cellspan[1], cellspan[2], 0.75) if cellspan == cell else cellspan
     numfam = fam(v['cellB']) or body
-    need(numfam, weight(v['cellB']) if v['cellB'] else 600)
+    numw = weight(v['cellB']) if v['cellB'] else 600
+    if d in NUMBERS: numfam, numw = NUMBERS[d]
+    need(numfam, numw)
+    if d in TITLE_INK: v['h1'] = dict(v['h1'], color='rgb(%d,%d,%d)' % TITLE_INK[d], **{'text-shadow': 'rgba(255,255,255,0.45) 0px 1px 0px'})
     face = v['face'] or {}
     pad = round(px(face.get('padding-left', '28px')) * 0.75)
     btn = v['btn'] or v['body']
     btnbox = v['btnBox'] or {}
     js[d] = {'ink': {'text': css(text), 'muted': css(muted), 'accent': css(accent), 'live': css(live), 'frame': css(frame), 'field': css(field), 'desk': css(desk)},
              'hero': {'text': css(cell), 'muted': css(hmuted), 'head': css(cellh3), 'frame': css((cell[0], cell[1], cell[2], 0.3)), 'field': css(hfield)},
-             'body': body, 'head': head, 'headWeight': weight(v['h2']), 'numbers': numfam,
+             'body': body, 'head': head, 'headWeight': weight(v['h2']), 'numbers': numfam, 'numbersWeight': numw,
              'title': textjs(v['h1'], head), 'button': textjs(btn, body), 'pagePad': pad,
              'buttonPadH': round(px(btnbox.get('padding-left', '24px')) * 0.55)}
     ident = ''.join(p.capitalize() for p in re.split(r'[^a-z0-9]+', d))
@@ -144,7 +151,7 @@ for d, name, era in rows:
     out.append(f'''        "{d}" to JsLook(
             ink = Ink({k(desk)}, {k(panel)}, {k(frame)}, {k(text)}, {k(muted)}, {k(accent)}, {k(live)}, {k(ai)}, {k(field)}),
             heroInk = Ink({k(hpanel)}, {k(hpanel)}, {k((cell[0], cell[1], cell[2], 0.3))}, {k(cell)}, {k(hmuted)}, {k(cellh3)}, {k(cell)}, {k(cell)}, {k(hfield)}),
-            body = "{body}", head = "{head}", headWeight = {weight(v['h2'])}, numbers = "{numfam}", numbersWeight = {weight(v['cellB']) if v['cellB'] else 600},
+            body = "{body}", head = "{head}", headWeight = {weight(v['h2'])}, numbers = "{numfam}", numbersWeight = {numw},
             title = {textspec(v['h1'], head)},
             subtitle = {k(color(v['barSmall']['color'], (220, 220, 220, 1)) if v['barSmall'] else (220, 220, 220, 1))},
             button = {textspec(btn, body)},
