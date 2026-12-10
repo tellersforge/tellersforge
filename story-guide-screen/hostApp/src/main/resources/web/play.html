@@ -513,7 +513,7 @@ function dressJs() {
       const c = TFApp.decor(id, w, h, SEED, d, free); if (!c) return { img: "none", blinks: [] };
       // Star Liner's blinking lamps: each its own small sprite cut from c.lit, faded in and out by CSS
       const blinks = (c.blinkList || []).map(b => { const sp = document.createElement("canvas"); sp.width = b.w; sp.height = b.h;
-        sp.getContext("2d").drawImage(c.lit, -b.x, -b.y); return Object.assign({}, b, { url: sp.toDataURL() }); });
+        sp.getContext("2d").drawImage(c.lit, -b.sx, -b.sy); return Object.assign({}, b, { url: sp.toDataURL() }); });
       return { img: dataUrl(c), blinks };
     });
     app.style.setProperty("--tx-decor", got.img === "none" ? "none" : `url(${got.img})`);
