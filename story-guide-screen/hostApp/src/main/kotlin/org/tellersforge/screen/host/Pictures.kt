@@ -16,7 +16,15 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
     /** What is on the Table screen, for a picture the Story Guide picked from the computer ("shown/…"). */
     var shown: () -> TableShow = { TableShow() }
 
-    fun bytes(key: String): ByteArray? = when {
+    /**
+     * A picture for a screen. A drawn (SVG) map goes out as a JPEG, since phones and
+     * browsers on the Table may not draw SVG, and an SVG file could carry more than a picture.
+     */
+    fun bytes(key: String): ByteArray? = raw(key)?.let { b ->
+        if (VectorMap.isSvg(b)) VectorMap.read(b)?.let { MapPainter.jpeg(it, 0.9f) } else b
+    }
+
+    private fun raw(key: String): ByteArray? = when {
         key.startsWith("wiki/") -> wiki.folder?.let { inside(it, key.removePrefix("wiki/")) }?.readBytes()
         key.startsWith("story/") -> story()?.file(key.removePrefix("story/"))
         // A map the Story Guide added to this game (its maps folder).
@@ -52,7 +60,7 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
         decoded[id]?.let { return it }
         val bytes = when {
             file.isNotEmpty() -> File(file).takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
-            key.startsWith("wiki/") || key.startsWith("story/") || key.startsWith("game/") -> bytes(key)
+            key.startsWith("wiki/") || key.startsWith("story/") || key.startsWith("game/") -> raw(key)
             else -> null
         } ?: return null
         return MapPainter.decode(bytes)?.also {

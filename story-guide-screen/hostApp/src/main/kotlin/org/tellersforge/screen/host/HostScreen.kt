@@ -113,7 +113,22 @@ interface HostActions {
     fun pickTablePicture()
     /** Opens the map editor window (fog of war, party marker, the Table's zoom). */
     fun openMapEditor()
+    /** On: Table changes wait in the preview until sent. Off: they go at once. */
+    fun setPreviewFirst(on: Boolean)
+    /** Sends what waits in the preview to the Table. */
+    fun sendTableDraft()
+    /** Drops what waits in the preview; the Table keeps what it shows. */
+    fun discardTableDraft()
 }
+
+/** The host's Table preview: what the Table would show, its picture, and whether it waits to be sent. */
+class TablePreviewState(
+    val view: org.tellersforge.screen.game.TableView,
+    val picture: androidx.compose.ui.graphics.ImageBitmap?,
+    /** The changes waiting to be sent, or null when the preview is what the Table shows now. */
+    val draft: TableShow?,
+    val previewFirst: Boolean,
+)
 
 /**
  * The Story Guide's screen: joining and seats on the left, requests and heroes on
@@ -138,6 +153,8 @@ fun HostScreen(
     sceneName: String? = null,
     /** When each seat's device last talked to the host. */
     seen: Map<String, Long> = emptyMap(),
+    /** The Table preview, or null before the host has one. */
+    preview: TablePreviewState? = null,
 ) {
     // The look: the Story Guide's pick for this game, else the story's Skin line.
     val skin = game.skin ?: story?.skin ?: SkinId.Plain
@@ -163,7 +180,7 @@ fun HostScreen(
                             Divider()
                             SeatPanel(seats, game.heroes, seen, actions)
                             Divider()
-                            TablePanel(game.tableShow, seats.any { it.table }, story?.pictures.orEmpty(), sceneName, actions)
+                            TablePanel(game.tableShow, seats.any { it.table }, story?.pictures.orEmpty(), sceneName, preview, actions)
                             Divider()
                             StoryPanel(story, storyMessage, game.heroes, skin, game.skin != null, actions)
                         }
@@ -244,7 +261,7 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
         Button("Prep from a book…") { actions.prepFromBook() }
         Button("Paste prep result") { actions.pastePrepResult() }
     }
-    Small("Prep from a book: pick the book (PDF or Word) and its maps. Drag the files from the folder that opens into a big online AI's chat, paste the packet, send, then copy its whole reply and press Paste prep result.", Look.Muted)
+    Small("Prep from a book: pick the book (PDF or Word) and any extra maps. Maps and pictures printed in the book are cut out for you when you paste the result. Drag the files from the folder that opens into a big online AI's chat, paste the packet, send, then copy its whole reply and press Paste prep result.", Look.Muted)
     message?.let { Small(it, Look.Accent) }
     // The look: set by the story's Skin line; the Story Guide can switch it for this game.
     Small("Look: ${skin.label} (${skin.era})" + if (picked) ", picked here" else if (story != null) ", from the story" else "", Look.Muted)
@@ -299,18 +316,25 @@ private fun SeatPanel(seats: List<Seat>, heroes: List<Hero>, seen: Map<String, L
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TablePanel(show: TableShow, hasTable: Boolean, pictures: List<StoryPicture>, sceneName: String?, actions: HostActions) {
+private fun TablePanel(onTable: TableShow, hasTable: Boolean, pictures: List<StoryPicture>, sceneName: String?, preview: TablePreviewState?, actions: HostActions) {
     Heading("Table screen")
     if (!hasTable) Small("No Table screen yet: click \"Make Table screen\" on a seat above. You can set this up anyway.", Look.Muted)
-    Small("Only what you put here reaches the Table, plus the fight's turn order. Heroes' health never shows there.", Look.Muted)
-    // On the Table now.
-    Small("Place: " + show.place.ifBlank { "none" }, Look.Text)
-    Small("Situation: " + show.situation.ifBlank { "none" }, Look.Text)
-    Small(
-        (if (show.tableMap != null) "Map: " else "Picture: ") + (if (show.picture == null) "none" else show.pictureName.ifBlank { "shown" }),
-        Look.Text,
-    )
-    // The words, typed here and sent with "Show on Table".
+    // What the players will see: the draft while one waits, else what the Table shows now.
+    val draft = preview?.draft
+    val show = draft ?: onTable
+    if (preview != null) {
+        Small(if (draft != null) "Preview: not sent yet" else "On the Table now", if (draft != null) Look.Accent else Look.Muted)
+        TablePreview(preview.view, preview.picture)
+        if (draft != null) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button("Send to Table") { actions.sendTableDraft() }
+                SmallButton("Discard") { actions.discardTableDraft() }
+            }
+        }
+        SmallButton(if (preview.previewFirst) "Preview first: on" else "Preview first: off (changes go at once)") { actions.setPreviewFirst(!preview.previewFirst) }
+    }
+    Small("Only what you send reaches the Table, plus the fight's turn order. Heroes' health never shows there.", Look.Muted)
+    // The words, typed here and put up with "Show on Table".
     var place by remember(show.place) { mutableStateOf(show.place) }
     var situation by remember(show.situation) { mutableStateOf(show.situation) }
     Small("Place", Look.Muted)
@@ -319,7 +343,7 @@ private fun TablePanel(show: TableShow, hasTable: Boolean, pictures: List<StoryP
     Small("Situation", Look.Muted)
     TextBox(situation, 240) { situation = it }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Button("Show on Table") { actions.showOnTable(show.copy(place = place, situation = situation)) }
+        Button(if (preview?.previewFirst == true) "Put in preview" else "Show on Table") { actions.showOnTable(show.copy(place = place, situation = situation)) }
         if (show.place.isNotBlank() || show.situation.isNotBlank()) Button("Clear words") { actions.showOnTable(show.copy(place = "", situation = "")) }
     }
     Small("Maps, with hidden areas the players uncover as they explore", Look.Muted)

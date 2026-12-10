@@ -44,6 +44,9 @@ class MapTrackingTest {
         // Two maps for one place, joined by ";", with or without % signs.
         val two = ContextMapMarkdown.read("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** test region map @ 10%, 20%; Test town map @ 50, 50\n", story.pack)
         assertEquals(listOf("Test region map", "Test town map"), two.scenes.single().spots.map { it.map })
+        // A drawn map still to come (the AI went on in a later reply) is passed over until it is added.
+        val later = ContextMapMarkdown.read("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** Test region map @ 10, 20; Camp (drawn) @ 40, 40\n", story.pack)
+        assertEquals(listOf("Test region map"), later.scenes.single().spots.map { it.map })
     }
 
     @Test

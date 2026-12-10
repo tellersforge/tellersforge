@@ -28,7 +28,8 @@ object MapPainter {
 
     /** The picture in [bytes], or null if it can't be read. */
     fun decode(bytes: ByteArray): BufferedImage? =
-        runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull() ?: runCatching { decodeOther(bytes) }.getOrNull()
+        (if (VectorMap.isSvg(bytes)) VectorMap.read(bytes) else null)
+            ?: runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull() ?: runCatching { decodeOther(bytes) }.getOrNull()
 
     /** The Table's painting: its zoomed-in part of the map, hidden parts black, and the party marker. No bigger than [maxSide] a side. */
     fun table(map: BufferedImage, state: MapState, maxSide: Int = 1920): BufferedImage {
@@ -37,7 +38,9 @@ object MapPainter {
         val top = t * map.height
         val srcW = w * map.width
         val srcH = h * map.height
-        val scale = minOf(1.0, maxSide / maxOf(srcW, srcH).toDouble())
+        // A drawn (vector) map is drawn afresh at full size however far it is zoomed; a picture is never blown up.
+        val fit = maxSide / maxOf(srcW, srcH).toDouble()
+        val scale = if (map is VectorMap) fit else minOf(1.0, fit)
         val out = BufferedImage(maxOf(1, (srcW * scale).toInt()), maxOf(1, (srcH * scale).toInt()), BufferedImage.TYPE_INT_RGB)
         val g = out.createGraphics()
         smooth(g)
@@ -47,7 +50,13 @@ object MapPainter {
         }
         g.scale(scale, scale)
         g.translate(-left.toDouble(), -top.toDouble())
-        g.drawImage(map, 0, 0, null)
+        if (map is VectorMap) {
+            g.color = Color.WHITE
+            g.fillRect(0, 0, map.width, map.height)
+            map.draw(g)
+        } else {
+            g.drawImage(map, 0, 0, null)
+        }
         if (state.fog) {
             val fog = fogLayer(map.width, map.height, state.strokes, out.width, out.height, scale, left.toDouble(), top.toDouble(), FOG)
             val placed = g.transform

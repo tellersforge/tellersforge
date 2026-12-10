@@ -72,31 +72,40 @@ fun main() {
         var paused by remember { mutableStateOf(false) }
         var reminders by remember { mutableStateOf(emptyList<String>()) }
         val currentStory by table.story.collectAsState()
+        val tableDraft by table.tableDraft.collectAsState()
+        val previewFirst by table.previewFirst.collectAsState()
         var storyMessage by remember { mutableStateOf(startMessage) }
         var mapOpen by remember { mutableStateOf(false) }
         val mapActions = remember {
             object : MapActions {
                 override fun edit(pick: MapPick?) { runCatching { table.editMap(pick) } }
                 override fun pickFile() {
-                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map picture", java.awt.FileDialog.LOAD)
-                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
+                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map picture or PDF", java.awt.FileDialog.LOAD)
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in MAP_FILE_TYPES }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
                     val file = java.io.File(dialog.directory, name)
                     if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
+                    // A PDF has to be drawn as a picture first, so it is added to the game like "Add a map".
+                    if (MapIntake.isPdf(file)) { addMapFile(file); return }
                     runCatching { table.editMap(MapPick("", file.nameWithoutExtension.replace('_', ' ').replace('-', ' '), file.absolutePath)) }
                 }
                 override fun addMap() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Add a map to this game", java.awt.FileDialog.LOAD)
-                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in MAP_FILE_TYPES }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
                     val file = java.io.File(dialog.directory, name)
                     if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
-                    val title = file.nameWithoutExtension.replace('_', ' ').replace('-', ' ').replace(Regex("\\s+"), " ").trim()
+                    addMapFile(file)
+                }
+                /** Adds a picture or a PDF's pages to the game and opens the first in the editor. */
+                fun addMapFile(file: java.io.File) {
                     runCatching {
-                        val key = table.addMap(file, title)
-                        table.story.value?.pictures?.firstOrNull { it.key == key }?.let { table.editMap(MapPick(it.key, it.name)) }
+                        val keys = MapIntake.add(file, MapIntake.title(file), ::askMapPages) { f, title -> table.addMap(f, title) }
+                        keys.firstOrNull()?.let { key -> table.story.value?.pictures?.firstOrNull { it.key == key }?.let { table.editMap(MapPick(it.key, it.name)) } }
+                    }.onFailure {
+                        javax.swing.JOptionPane.showMessageDialog(null, "Couldn't add ${file.name}: ${it.message}", "Add a map", javax.swing.JOptionPane.WARNING_MESSAGE)
                     }
                 }
                 override fun update(change: (MapState) -> MapState) { runCatching { table.updateMapDraft(change) } }
@@ -144,12 +153,12 @@ fun main() {
                 override fun prepFromBook() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick the adventure book and its maps", java.awt.FileDialog.LOAD)
                     dialog.isMultipleMode = true
-                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in BookPrep.BOOK_TYPES + BookPrep.PICTURE_TYPES }
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in BookPrep.BOOK_TYPES + BookPrep.PICTURE_TYPES }  // a short "…map….pdf" is taken as a map
                     dialog.isVisible = true
                     val picked = dialog.files.orEmpty().toList()
                     if (picked.isEmpty()) return
                     storyMessage = runCatching {
-                        val existing = table.view.value.addedMaps.map { it.name to java.io.File(table.mapsFolder, it.key.removePrefix("game/")) }
+                        val existing = table.view.value.addedMaps.filter { it.isMap }.map { it.name to java.io.File(table.mapsFolder, it.key.removePrefix("game/")) }
                         val g = bookPrep.gather(picked, existing) { f, name -> table.addMap(f, name); name }
                         Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(bookPrep.packet(g)), null)
                         runCatching { java.awt.Desktop.getDesktop().open(bookPrep.folder) }
@@ -167,15 +176,43 @@ fun main() {
                         Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
                     }.getOrNull().orEmpty()
                     storyMessage = try {
-                        val made = java.io.File(bookPrep.folder.parentFile, "story-from-book.zip")
-                        bookPrep.build(text, made, wiki)
-                        val opened = store.useStory(cardState.value, made, wiki)
-                        openStoryZip.set(opened)
-                        table.useStory(opened.pack)
-                        // The pasted map becomes this game's context map (it replaces any earlier one).
-                        ai.desk.importMap(opened.contextMap.orEmpty())
-                        val p = opened.pack
-                        "Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. The context map is in the AI helper."
+                        val parts = org.tellersforge.screen.ai.PrepReply.split(text)
+                        val addDrawn = { f: java.io.File, title: String, notes: List<String> -> table.addMap(f, title, notes) }
+                        if (parts.mapsOnly) {
+                            // The AI going on with more drawn maps: add them, then read the context map again so their spots count.
+                            val drawn = bookPrep.addDrawnMaps(parts.drawn, addDrawn)
+                            ai.desk.reloadMap()
+                            buildString {
+                                append("Added ${drawn.names.size} drawn maps: ${drawn.names.joinToString(", ")}. ")
+                                if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
+                                if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
+                                if (parts.drawn.isNotEmpty() && text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more: tell it to continue, then paste again.")
+                            }
+                        } else {
+                            val made = java.io.File(bookPrep.folder.parentFile, "story-from-book.zip")
+                            val built = bookPrep.build(parts, made, wiki)
+                            // The maps and pictures printed in the book, cut out, and the maps the AI drew, so all are ready
+                            // to pick (before the context map is read, since its spots name them).
+                            val fromBook = bookPrep.addBookPictures(built.pictures) { f, title, isMap -> table.addMap(f, title, isMap = isMap) }
+                            val drawn = bookPrep.addDrawnMaps(built.drawn, addDrawn)
+                            val opened = store.useStory(cardState.value, made, wiki)
+                            openStoryZip.set(opened)
+                            table.useStory(opened.pack)
+                            // The pasted map becomes this game's context map (it replaces any earlier one).
+                            ai.desk.importMap(opened.contextMap.orEmpty())
+                            val p = opened.pack
+                            buildString {
+                                append("Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. ")
+                                if (fromBook.maps.isNotEmpty()) append("Maps from the book, ready in the map editor: ${fromBook.maps.joinToString(", ")}. ")
+                                if (fromBook.pictures.isNotEmpty()) append("Pictures from the book, ready for the Table: ${fromBook.pictures.joinToString(", ")}. ")
+                                if (fromBook.missed.isNotEmpty()) append("Couldn't cut out: ${fromBook.missed.joinToString("; ")}. ")
+                                if (drawn.names.isNotEmpty()) append("Maps the AI drew: ${drawn.names.joinToString(", ")}. ")
+                                if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
+                                if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
+                                if (text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more maps: tell it to continue, then press Paste prep result again with its next reply. ")
+                                append("The context map is in the AI helper.")
+                            }
+                        }
                     } catch (e: Exception) {
                         "Couldn't use the AI's reply: ${e.message}"
                     }
@@ -195,7 +232,10 @@ fun main() {
                 override fun declineHero(startingId: Long) { runCatching { table.declineStartingHero(startingId) } }
                 override fun addStoryHeroes() { runCatching { table.addStoryHeroes() } }
                 override fun setSkin(skin: SkinId?) { runCatching { table.setSkin(skin) } }
-                override fun showOnTable(show: TableShow) { runCatching { table.setTableShow(show) } }
+                override fun showOnTable(show: TableShow) { runCatching { table.proposeTableShow(show) } }
+                override fun setPreviewFirst(on: Boolean) { runCatching { table.setPreviewFirst(on) } }
+                override fun sendTableDraft() { runCatching { table.sendTableDraft() } }
+                override fun discardTableDraft() { table.discardTableDraft() }
                 override fun openMapEditor() { mapOpen = true }
                 override fun pickTablePicture() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map or scenery picture for the Table screen", java.awt.FileDialog.LOAD)
@@ -204,9 +244,9 @@ fun main() {
                     val name = dialog.file ?: return
                     val file = java.io.File(dialog.directory, name)
                     if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
-                    val show = table.tableShow()
+                    val show = table.tableShowOrDraft()
                     runCatching {
-                        table.setTableShow(
+                        table.proposeTableShow(
                             show.copy(
                                 picture = Pictures.shownKey(file, System.currentTimeMillis()),
                                 pictureName = file.nameWithoutExtension.replace('_', ' ').replace('-', ' '),
@@ -266,6 +306,17 @@ fun main() {
                 story = currentStory, storyMessage = storyMessage,
                 sceneName = aiScene,
                 seen = seenSeats,
+                preview = run {
+                    // What the Table would show (the draft, or what it shows now), with its picture painted as the Table gets it.
+                    val view = remember(game, tableDraft, currentCard.name) { table.tablePreview(currentCard.name) }
+                    val show = tableDraft ?: game.tableShow
+                    val bitmap = remember(view.picture, show.picture, show.pictureFile, show.tableMap) {
+                        previewPicture(pictures, show, view)?.let { b ->
+                            runCatching { org.jetbrains.skia.Image.makeFromEncoded(b).toComposeImageBitmap() }.getOrNull()
+                        }
+                    }
+                    TablePreviewState(view, bitmap, tableDraft, previewFirst)
+                },
                 aiPanel = {
                     val notes by ai.desk.notes.collectAsState()
                     val map by ai.desk.map.collectAsState()
@@ -341,3 +392,29 @@ private fun useSkinsOnDesktop() {
 private fun appIcon(): BitmapPainter? = runCatching {
     HostServer::class.java.getResourceAsStream("/web/icon.png")!!.use { javax.imageio.ImageIO.read(it) }.toComposeImageBitmap()
 }.getOrNull()?.let(::BitmapPainter)
+
+/** Files the map buttons take: pictures, and PDFs (drawn one map a page). */
+private val MAP_FILE_TYPES = BookPrep.PICTURE_TYPES + "pdf"
+
+/** Asks which pages of a long PDF are maps ("3, 12-14"). Null when the Story Guide cancels. */
+private fun askMapPages(count: Int): List<Int>? {
+    val answer = javax.swing.JOptionPane.showInputDialog(
+        null,
+        "This PDF has $count pages. Which pages are maps?\nFor example: 3, 12-14",
+        "Add a map",
+        javax.swing.JOptionPane.QUESTION_MESSAGE,
+    ) ?: return null
+    return MapIntake.parsePages(answer, count).takeIf { it.isNotEmpty() }
+}
+
+/** The picture the Table would show for [show] and [view]: the spotlit enemy, the painted map, or the scenery. */
+private fun previewPicture(pictures: Pictures, show: TableShow, view: org.tellersforge.screen.game.TableView): ByteArray? = runCatching {
+    view.spotlightPicture?.let { return@runCatching pictures.bytes(it) }
+    val key = show.picture ?: return@runCatching null
+    val map = show.tableMap
+    when {
+        map != null -> pictures.picture(show.mapId, key, show.pictureFile)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280)) }
+        show.pictureFile.isNotEmpty() -> java.io.File(show.pictureFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
+        else -> pictures.bytes(key)
+    }
+}.getOrNull()

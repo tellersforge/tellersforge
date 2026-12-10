@@ -376,15 +376,16 @@ class Game(save: GameSave = GameSave()) {
 
     /**
      * What the shared Table screen shows: whose turn it is and who stands where.
-     * Enemies' health only in words; heroes' health never.
+     * Enemies' health only in words; heroes' health never. [show] is what the Story Guide
+     * put up (or, for the host's preview, what it would put up).
      */
-    fun tableView(gameName: String): TableView {
+    fun tableView(gameName: String, show: TableShow = tableShow): TableView {
         val shown = TableView(
             gameName = gameName,
-            place = tableShow.place,
-            situation = tableShow.situation,
-            scenePicture = tableShow.tableKey,
-            sceneName = if (tableShow.picture != null) tableShow.pictureName else "",
+            place = show.place,
+            situation = show.situation,
+            scenePicture = show.tableKey,
+            sceneName = if (show.picture != null) ShownNames.forPlayers(show.pictureName) else "",
         )
         val c = combat ?: return shown
         return shown.copy(
@@ -398,7 +399,7 @@ class Game(save: GameSave = GameSave()) {
                     health = f.creature?.stat("Life")?.let { Combat.health(it.current, it.full).words },
                 )
             },
-        ).let { view -> spotlight(c)?.let { view.copy(spotlightName = it.name, spotlightPicture = it.creature!!.picture) } ?: view }
+        ).let { view -> spotlight(c)?.let { view.copy(spotlightName = ShownNames.forPlayers(it.name), spotlightPicture = it.creature!!.picture) } ?: view }
     }
 
     /**

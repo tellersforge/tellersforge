@@ -24,27 +24,47 @@ class BookPrep(
      * Empties [folder] and copies the picked [files] into it. Pictures are maps:
      * each one goes to [addMap] (which adds it to the game and gives back its name)
      * and is saved here under that name, so the AI sees the same name as the app.
+     * A short PDF with "map" in its name is a map sheet: its pages become map
+     * pictures (see [MapIntake.add]).
      * [existingMaps] (name to file) are maps the game already has; they go along too.
      */
-    fun gather(files: List<File>, existingMaps: List<Pair<String, File>>, addMap: (File, String) -> String): Gathered {
+    fun gather(
+        files: List<File>,
+        existingMaps: List<Pair<String, File>>,
+        addMap: (File, String) -> String,
+    ): Gathered {
         folder.mkdirs()
         folder.listFiles().orEmpty().filter { it.isFile }.forEach { it.delete() }
         val books = mutableListOf<String>()
         val maps = linkedMapOf<String, File>()
         val skipped = mutableListOf<String>()
         files.filter { it.isFile }.forEach { f ->
-            when (f.extension.lowercase()) {
-                in PICTURE_TYPES -> {
+            when {
+                MapIntake.isPdf(f) && isMapSheet(f) -> {
+                    // Each page drawn as a picture; the AI gets the same pictures the app keeps.
+                    val shown = mutableListOf<Pair<String, File>>()
+                    val names = runCatching {
+                        MapIntake.add(f, mapName(f), { null }) { picture, name ->
+                            val key = addMap(picture, name)
+                            val kept = File(folder, ".page-" + shown.size + ".jpg").also { picture.copyTo(it, overwrite = true) }
+                            shown += key to kept
+                            key
+                        }
+                    }.getOrNull()
+                    if (names.isNullOrEmpty()) skipped += f.name else shown.forEach { (name, file) -> maps[name] = file }
+                }
+                f.extension.lowercase() in PICTURE_TYPES -> {
                     val name = runCatching { addMap(f, mapName(f)) }.getOrNull()
                     if (name == null) skipped += f.name else maps[name] = f
                 }
-                in BOOK_TYPES -> { f.copyTo(free(f.name), overwrite = true); books += f.name }
+                f.extension.lowercase() in BOOK_TYPES -> { f.copyTo(free(f.name), overwrite = true); books += f.name }
                 else -> skipped += f.name
             }
         }
         existingMaps.filter { (name, file) -> file.isFile && maps.keys.none { it.equals(name, ignoreCase = true) } }
             .forEach { (name, file) -> maps[name] = file }
         maps.forEach { (name, file) -> file.copyTo(free(safe(name) + "." + file.extension.lowercase()), overwrite = true) }
+        folder.listFiles().orEmpty().filter { it.name.startsWith(".page-") }.forEach { it.delete() }
         return Gathered(books, maps.keys.toList(), skipped)
     }
 
@@ -53,11 +73,14 @@ class BookPrep(
 
     /**
      * Turns the AI's pasted [reply] into a story zip at [target] (story.md and
-     * context-map.md), checked first. Returns the opened story and the map text.
+     * context-map.md), checked first. Returns the opened story, the map text and the book's pictures.
      * Throws with a plain message if the reply isn't usable.
      */
-    fun build(reply: String, target: File, wiki: WikiLibrary?): Pair<StoryZip, String> {
-        val parts = PrepReply.split(reply)
+    fun build(reply: String, target: File, wiki: WikiLibrary?): Built = build(PrepReply.split(reply), target, wiki)
+
+    /** As [build] for a reply already split. Not for a reply with only drawn maps. */
+    fun build(parts: PrepReply.Parts, target: File, wiki: WikiLibrary?): Built {
+        require(!parts.mapsOnly) { "This reply only has drawn maps." }
         // The AI was asked for no pictures: any picture lines it wrote anyway would point at files that aren't there.
         val story = parts.story.lines().filterNot { it.trim().startsWith("![") }.joinToString("\n") + "\n"
         val map = parts.contextMap + "\n"
@@ -69,16 +92,93 @@ class BookPrep(
             files.forEach { (name, bytes) -> zip.putNextEntry(ZipEntry(name)); zip.write(bytes); zip.closeEntry() }
         }
         if (!temp.renameTo(target)) { target.delete(); check(temp.renameTo(target)) { "Couldn't save ${target.path}." } }
-        return opened to parts.contextMap
+        return Built(opened, parts.contextMap, parts.pictures, parts.drawn)
+    }
+
+    /** The story made from the AI's reply, its context map, the maps and pictures it found in the book, and the maps it drew. */
+    data class Built(
+        val story: StoryZip,
+        val contextMap: String,
+        val pictures: List<PrepReply.BookPicture>,
+        val drawn: List<PrepReply.DrawnMap> = emptyList(),
+    )
+
+    /** The drawn maps added, how many notes they carry, and the ones that couldn't be drawn. */
+    data class DrawnAdded(val names: List<String>, val notes: Int, val missed: List<String>)
+
+    /**
+     * Adds the maps the AI drew to the game through [addMap] (SVG file, name, notes → key),
+     * each checked first: one that can't be drawn is left out and named in [DrawnAdded.missed].
+     */
+    fun addDrawnMaps(drawn: List<PrepReply.DrawnMap>, addMap: (File, String, List<String>) -> String): DrawnAdded {
+        if (drawn.isEmpty()) return DrawnAdded(emptyList(), 0, emptyList())
+        val work = java.nio.file.Files.createTempDirectory("tf-drawn-maps").toFile()
+        try {
+            val names = mutableListOf<String>()
+            val missed = mutableListOf<String>()
+            var notes = 0
+            drawn.forEachIndexed { i, d ->
+                val bytes = d.svg.toByteArray()
+                if (VectorMap.read(bytes, 64) == null) { missed += d.name; return@forEachIndexed }
+                val file = File(work, "drawn-$i.svg").apply { writeBytes(bytes) }
+                runCatching { addMap(file, d.name, d.notes) }
+                    .onSuccess { names += d.name; notes += d.notes.size }
+                    .onFailure { missed += d.name }
+            }
+            return DrawnAdded(names, notes, missed)
+        } finally {
+            work.deleteRecursively()
+        }
+    }
+
+    /** What came out of the book: the names added, and the lines that couldn't be used, in plain words. */
+    data class BookPictures(val maps: List<String>, val pictures: List<String>, val missed: List<String>)
+
+    /**
+     * Cuts the maps and pictures the AI listed out of the book (the biggest PDF in
+     * [folder]) and adds each one to the game through [addMap] (picture, name, is it a map → key),
+     * so the Story Guide can pick them at once. One named like a map handed to the AI
+     * (a picture in [folder]) is left out, so the Story Guide's own map isn't replaced.
+     * One added before under the same name is replaced.
+     */
+    fun addBookPictures(pictures: List<PrepReply.BookPicture>, addMap: (File, String, Boolean) -> String): BookPictures {
+        val handed = folder.listFiles().orEmpty().filter { it.extension.lowercase() in PICTURE_TYPES }.map { it.nameWithoutExtension }
+        val wanted = pictures.filter { p -> handed.none { it.equals(safe(p.name), ignoreCase = true) } }
+        if (wanted.isEmpty()) return BookPictures(emptyList(), emptyList(), emptyList())
+        val book = folder.listFiles().orEmpty().filter { it.isFile && MapIntake.isPdf(it) }.maxByOrNull { it.length() }
+            ?: return BookPictures(emptyList(), emptyList(), listOf("the book's maps and pictures: no PDF of the book in ${folder.name}"))
+        val work = java.nio.file.Files.createTempDirectory("tf-book-pages").toFile()
+        try {
+            val drawn = MapIntake.renderPages(book, wanted.map { it.page }, work)
+            val maps = mutableListOf<String>()
+            val shown = mutableListOf<String>()
+            val missed = mutableListOf<String>()
+            wanted.forEach { p ->
+                val picture = drawn[p.page]
+                if (picture == null) { missed += "${p.name} (the book has no page ${p.page})"; return@forEach }
+                runCatching { addMap(picture, p.name, p.isMap) }
+                    .onSuccess { if (p.isMap) maps += p.name else shown += p.name }
+                    .onFailure { missed += "${p.name} (${it.message})" }
+            }
+            return BookPictures(maps, shown, missed)
+        } catch (e: Exception) {
+            return BookPictures(emptyList(), emptyList(), listOf("the book's maps and pictures (${e.message})"))
+        } finally {
+            work.deleteRecursively()
+        }
     }
 
     private fun free(name: String) = File(folder, name)
 
     companion object {
         val BOOK_TYPES = setOf("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "epub")
-        val PICTURE_TYPES = setOf("png", "jpg", "jpeg", "webp", "gif")
+        val PICTURE_TYPES = setOf("png", "jpg", "jpeg", "webp", "gif", "svg")
 
         /** "Wildlands_Hero_Map-2.jpg" → "Wildlands Hero Map 2". */
+        /** A PDF that is a map sheet rather than the book: "map" in its file name, and only a few pages. */
+        fun isMapSheet(f: File) = f.nameWithoutExtension.contains("map", ignoreCase = true) &&
+            (runCatching { MapIntake.pageCount(f) }.getOrNull() ?: Int.MAX_VALUE) <= MapIntake.ALL_PAGES_UP_TO
+
         fun mapName(f: File) = f.nameWithoutExtension.replace('_', ' ').replace('-', ' ').replace(Regex("\\s+"), " ").trim()
 
         private fun safe(name: String) = name.replace(Regex("[^A-Za-z0-9 ._'-]"), "").trim().ifEmpty { "map" }
