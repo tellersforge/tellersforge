@@ -482,18 +482,19 @@ private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, 
                 Small("Group", Look.Muted)
                 SmallButton("${hero.group}  ▾") { choosing = !choosing }
             }
+        }, side = {
+            // Everyone in the same proximity group, beside the stats (Danny, 2026-12-10).
+            val near = actions.nearby(hero.id)
+            Small("In group ${hero.group}", Look.Muted)
+            if (near.isEmpty()) Small("Nobody else", Look.Muted)
+            near.forEach { (name, kind) -> Small(if (kind == "hero") name else "$name ($kind)", if (kind == "creature") Look.Accent else Look.Text) }
         })
         if (choosing) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             (1..org.tellersforge.screen.game.Game.MAX_GROUPS).forEach { n ->
                 SmallButton(if (n == hero.group) "• $n" else "$n") { actions.setHeroGroup(hero.id, n); choosing = false }
             }
         }
-        // Everyone in the same proximity group.
-        val near = actions.nearby(hero.id)
-        Small(
-            "Group ${hero.group}: " + if (near.isEmpty()) "alone" else near.joinToString(", ") { (name, kind) -> if (kind == "hero") name else "$name ($kind)" },
-            Look.Text,
-        )
+
         // Lights up this hero's dot on the Table's map, with their name and where they are.
         SmallButton(if (picked) "● Shown on the Table map (click to stop)" else "Point out on the Table map") { actions.pickHero(if (picked) null else hero.id) }
         HeroCardFoot(hero, actions)

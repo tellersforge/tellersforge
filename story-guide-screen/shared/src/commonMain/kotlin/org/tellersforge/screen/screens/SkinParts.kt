@@ -1061,6 +1061,8 @@ fun SkinSheet(
     titleSize: androidx.compose.ui.unit.TextUnit = 16.sp,
     /** More beside the title, at the right (the host's hero cards put location and group there). */
     headerExtra: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
+    /** More to the right of the rows, under [headerExtra] (the host's hero cards list who is in the hero's group there). */
+    side: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null,
 ) {
     @Composable
     fun Value(r: SheetRow, fixed: Boolean) = BasicText(
@@ -1085,14 +1087,25 @@ fun SkinSheet(
     if (LocalSkin.current != SkinId.DeepHauler) {
         SkinLifted(key) {
             heading()
-            rows.forEach { r ->
-                Row(Modifier.fillMaxWidth().skinRule(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    Label(r, if (labelWidth != null) Modifier.width(labelWidth) else Modifier.weight(1f))
-                    if (!r.header) {
-                        Value(r, fixed = true)
-                        r.keys.forEach { (k, act) -> SkinButton(k, small = true, onClick = act) }
+            val lines: @Composable (Modifier) -> Unit = { m ->
+                Column(m) {
+                    rows.forEach { r ->
+                        Row(Modifier.fillMaxWidth().skinRule(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                            Label(r, if (labelWidth != null) Modifier.width(labelWidth) else Modifier.weight(1f))
+                            if (!r.header) {
+                                Value(r, fixed = true)
+                                r.keys.forEach { (k, act) -> SkinButton(k, small = true, onClick = act) }
+                            }
+                        }
                     }
                 }
+            }
+            if (side == null || labelWidth == null) {
+                lines(Modifier.fillMaxWidth())
+                if (side != null) Column(content = side)
+            } else Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                lines(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max))
+                Column(Modifier.weight(1f).padding(top = 6.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp), content = side)
             }
         }
         return
@@ -1117,5 +1130,6 @@ fun SkinSheet(
                 }
             }
         }
+        if (side != null) Column(Modifier.weight(1f).padding(top = 3.dp + 14.dp + headH - 14.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp), content = side)
     }
 }
