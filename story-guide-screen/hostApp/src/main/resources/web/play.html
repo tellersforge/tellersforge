@@ -997,7 +997,7 @@ function placeDots(t) {
     const a = -Math.PI / 2 + i * 2 * Math.PI / n;
     kids.push(el("div", { class: "pdot" + (names[i] === t.pickedDot ? " picked" : ""), style: `left:${cx + ring * Math.cos(a)}px;top:${cy + ring * Math.sin(a)}px;background:${DOT_COLOURS[i]}` }));
   }
-  if (t.pickedDot) kids.push(el("div", { class: "dotlabel", style: `left:${cx + ring + 24}px;top:${cy}px` }, t.pickedDot, t.place ? el("div", { class: "where" }, t.place) : null));
+  if (t.pickedDot) kids.push(el("div", { class: "dotlabel", style: `left:${cx + ring + 24}px;top:${cy}px` }, t.pickedDot, (t.pickedPlace || t.place) ? el("div", { class: "where" }, t.pickedPlace || t.place) : null));
   stage.dots.replaceChildren(...kids);
 }
 

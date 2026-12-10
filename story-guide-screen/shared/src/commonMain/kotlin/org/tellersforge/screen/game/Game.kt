@@ -165,8 +165,10 @@ data class TableView(
     val battles: List<TableBattle> = emptyList(),
     /** The heroes, one dot each around [party] on the map. */
     val dots: List<String> = emptyList(),
-    /** The hero the Story Guide picked: their dot lights up with their name and [place]. */
+    /** The hero the Story Guide picked: their dot lights up with their name and [pickedPlace]. */
     val pickedDot: String? = null,
+    /** Where the picked hero is (what the Story Guide typed, else the party's place). */
+    val pickedPlace: String = "",
 ) {
     /** The map under everything (the Table's resting picture). */
     val picture: String? get() = scenePicture
@@ -213,6 +215,15 @@ class Game(save: GameSave = GameSave()) {
 
     /** What the Story Guide has put on the Table screen. Only the Story Guide sets it. */
     var tableShow: TableShow = save.tableShow.withOverlaySlot()
+
+    companion object {
+        /** How many proximity groups the Story Guide can pick from. */
+        const val MAX_GROUPS = 8
+        /** The fight's battle group for proximity group [n]. */
+        fun groupName(n: Int) = "Group $n"
+        /** The proximity group a battle group stands for, or null for a group the Story Guide named. */
+        fun groupNumber(group: String): Int? = group.removePrefix("Group ").takeIf { group.startsWith("Group ") }?.toIntOrNull()?.takeIf { it in 1..MAX_GROUPS }
+    }
 
     /** The hero the Story Guide picked to point out on the Table's map, or null. Not saved. */
     var pickedHero: String? = null
@@ -366,12 +377,14 @@ class Game(save: GameSave = GameSave()) {
      * A hero's Courage comes from their sheet.
      */
     fun startCombat(heroIds: List<String>, creatures: List<Creature>): Combat {
-        val heroFighters = heroIds.map { id ->
-            val hero = heroOrFail(id)
-            Fighter(id = "hero:$id", name = hero.name, side = Side.HEROES, courage = hero.stat("Courage")?.current ?: 0, heroId = id)
+        val fighting = heroIds.map(::heroOrFail)
+        // Each hero fights in their proximity group; the creatures meet the biggest one (the Story Guide moves them).
+        val main = fighting.groupingBy { it.group }.eachCount().maxByOrNull { it.value }?.key ?: 1
+        val heroFighters = fighting.map { hero ->
+            Fighter(id = "hero:${hero.id}", name = hero.name, side = Side.HEROES, courage = hero.stat("Courage")?.current ?: 0, heroId = hero.id, group = groupName(hero.group))
         }
         val enemyFighters = creatures.map { c ->
-            Fighter(id = "creature:${c.id}", name = c.name, side = Side.ENEMIES, courage = c.stat("Courage")?.current ?: 0, creature = c)
+            Fighter(id = "creature:${c.id}", name = c.name, side = Side.ENEMIES, courage = c.stat("Courage")?.current ?: 0, creature = c, group = groupName(main))
         }
         return Combat.start(heroFighters + enemyFighters).also { combat = it }
     }
@@ -390,7 +403,41 @@ class Game(save: GameSave = GameSave()) {
     fun updateCombat(change: (Combat) -> Combat): Combat {
         val updated = change(combat ?: error("There is no fight going on."))
         combat = updated
+        // A hero moved to another proximity group in the fight moves there for good too.
+        updated.fighters.forEach { f ->
+            val id = f.heroId ?: return@forEach
+            val n = groupNumber(f.group) ?: return@forEach
+            heroesById[id]?.takeIf { it.group != n }?.let { heroesById[id] = it.copy(group = n) }
+        }
         return updated
+    }
+
+    /** Where a hero is: what the Story Guide typed, else the party's place on the Table. */
+    fun placeOf(hero: Hero): String = hero.location.ifBlank { tableShow.place }
+
+    /** The Story Guide types where a hero is (blank: follow the party's place again). */
+    fun setHeroLocation(heroId: String, location: String) {
+        heroesById[heroId] = heroOrFail(heroId).copy(location = location.trim().take(80))
+    }
+
+    /** The Story Guide moves a hero to another proximity group; in a fight, their fighter moves with them. */
+    fun setHeroGroup(heroId: String, group: Int) {
+        val n = group.coerceIn(1, MAX_GROUPS)
+        heroesById[heroId] = heroOrFail(heroId).copy(group = n)
+        combat?.let { c -> c.fighters.firstOrNull { it.heroId == heroId }?.let { f -> combat = c.setGroup(f.id, groupName(n)) } }
+    }
+
+    /**
+     * Everyone in a hero's proximity group, the hero left out: the other heroes, and in a
+     * fight the creatures and anyone else standing in that group. Name and what they are.
+     */
+    fun nearby(heroId: String): List<Pair<String, String>> {
+        val hero = heroesById[heroId] ?: return emptyList()
+        val name = groupName(hero.group)
+        val others = heroes.filter { it.id != heroId && it.group == hero.group }.map { it.name to "hero" }
+        val fighters = combat?.fighters.orEmpty().filter { it.heroId == null && (it.group == name || it.group.isBlank()) }
+            .map { (if (it.creature != null) ShownNames.forPlayers(it.name) else it.name) to if (it.side == Side.ENEMIES) "creature" else "ally" }
+        return others + fighters
     }
 
     /** Next turn. When conditions run out, the Story Guide gets them back as reminders and the player is told. */
@@ -450,7 +497,7 @@ class Game(save: GameSave = GameSave()) {
             overlayPicture = shown.overlay,
             overlayName = if (shown.overlay != null) ShownNames.forPlayers(shown.overlayName) else "",
             party = shown.tableMap?.let { partySpot(it) },
-        ).let { v -> if (v.party == null) v else v.copy(dots = heroes.map { it.name }, pickedDot = pickedHero?.let(heroesById::get)?.name) }
+        ).let { v -> if (v.party == null) v else v.copy(dots = heroes.map { it.name }, pickedDot = pickedHero?.let(heroesById::get)?.name, pickedPlace = pickedHero?.let(heroesById::get)?.let(::placeOf).orEmpty()) }
         val c = combat ?: return view
         val inAction = setOfNotNull(c.attack?.attackerId, c.attack?.targetId)
         val fighters = c.fighters.mapIndexed { i, f ->

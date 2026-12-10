@@ -56,13 +56,6 @@ fun main(args: Array<String>) {
     var startMessage: String? = null
     val savedStory = store.storyFile(card).takeIf { it.isFile }?.let { f ->
         runCatching { StoryZip.open(f, wiki) }.onFailure { startMessage = "Couldn't open the saved story: ${it.message}" }.getOrNull()
-
-/** The picture shown over the map, as the Table gets it. */
-private fun previewOverlay(pictures: Pictures, show: TableShow): ByteArray? = runCatching {
-    val key = show.overlay ?: return@runCatching null
-    if (show.overlayFile.isNotEmpty()) java.io.File(show.overlayFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
-    else pictures.bytes(key)
-}.getOrNull()
     }
     // Only the sample game falls back to the test story; a new game starts empty, waiting for its book.
     val isSample = card.name.equals(SAMPLE_GAME, ignoreCase = true)
@@ -280,6 +273,9 @@ private fun previewOverlay(pictures: Pictures, show: TableShow): ByteArray? = ru
                 override fun sendTableDraft() { runCatching { table.sendTableDraft() } }
                 override fun discardTableDraft() { table.discardTableDraft() }
                 override fun pickHero(heroId: String?) { table.pickHero(heroId) }
+                override fun setHeroLocation(heroId: String, location: String) { runCatching { table.setHeroLocation(heroId, location) } }
+                override fun setHeroGroup(heroId: String, group: Int) { runCatching { table.setHeroGroup(heroId, group) } }
+                override fun nearby(heroId: String) = runCatching { table.nearby(heroId) }.getOrDefault(emptyList())
                 override fun openMapEditor() { mapOpen = true }
                 override fun games(): List<String> = store.all().map { it.name }
                 override fun newGame() {
@@ -606,4 +602,11 @@ private fun previewPicture(pictures: Pictures, show: TableShow): ByteArray? = ru
         show.pictureFile.isNotEmpty() -> java.io.File(show.pictureFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
         else -> pictures.bytes(key)
     }
+}.getOrNull()
+
+/** The picture shown over the map, as the Table gets it. */
+private fun previewOverlay(pictures: Pictures, show: TableShow): ByteArray? = runCatching {
+    val key = show.overlay ?: return@runCatching null
+    if (show.overlayFile.isNotEmpty()) java.io.File(show.overlayFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
+    else pictures.bytes(key)
 }.getOrNull()

@@ -105,6 +105,37 @@ class TableShowTest {
     }
 
     @Test
+    fun heroesHaveAPlaceAndAProximityGroupThatFollowTheFight() {
+        val game = Game().apply {
+            addHero(hero())
+            addHero(Hero("bo", "Bo", listOf(Stat("Life", 12, 12), Stat("Courage", 3, 3))))
+            tableShow = TableShow(place = "Sunburn Springs")
+        }
+        // The place follows the party until the Story Guide types one.
+        assertEquals("Sunburn Springs", game.placeOf(game.hero("wren")!!))
+        game.setHeroLocation("wren", "Diner roof")
+        assertEquals("Diner roof", game.placeOf(game.hero("wren")!!))
+        game.setHeroLocation("wren", "")
+        assertEquals("Sunburn Springs", game.placeOf(game.hero("wren")!!))
+        // Everyone starts in group 1, together.
+        assertEquals(1, game.hero("bo")!!.group)
+        assertEquals(listOf("Bo" to "hero"), game.nearby("wren"))
+        // A fight puts each hero in their group; creatures meet the biggest group.
+        game.setHeroGroup("bo", 2)
+        game.startCombat(listOf("wren", "bo"), listOf(crab()))
+        assertEquals("Group 1", game.combat!!.fighter("creature:crab")!!.group)
+        assertEquals("Group 2", game.combat!!.fighter("hero:bo")!!.group)
+        assertEquals(listOf("Crab Mutant" to "creature"), game.nearby("wren"))
+        assertEquals(emptyList(), game.nearby("bo"))
+        // Moving Bo's fighter in the fight moves Bo's group too.
+        game.updateCombat { it.setGroup("hero:bo", "Group 1") }
+        assertEquals(1, game.hero("bo")!!.group)
+        // And the Story Guide's dropdown moves the fighter.
+        game.setHeroGroup("wren", 3)
+        assertEquals("Group 3", game.combat!!.fighter("hero:wren")!!.group)
+    }
+
+    @Test
     fun thePartySpotIsWhereTheMarkerSitsInWhatTheTableSees() {
         val map = MapState(fog = false, marker = MapSpot(0.75f, 0.25f), zoom = 2f, centerX = 0.75f, centerY = 0.25f)
         val game = Game().apply { tableShow = TableShow(picture = "story/pictures/map.jpg", pictureName = "Map", tableMap = map, mapId = "m") }
@@ -113,6 +144,9 @@ class TableShowTest {
         val seen = game.tableView("G")
         assertEquals(listOf("Wren"), seen.dots)
         assertEquals("Wren", seen.pickedDot)
+        assertEquals("", seen.pickedPlace)
+        game.setHeroLocation("wren", "The old mill")
+        assertEquals("The old mill", game.tableView("G").pickedPlace)
         val spot = seen.party!!
         assertEquals(0.5f, spot.x, 0.001f)
         assertEquals(0.5f, spot.y, 0.001f)

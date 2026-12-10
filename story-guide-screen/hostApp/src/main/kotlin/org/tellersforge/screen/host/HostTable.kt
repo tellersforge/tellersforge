@@ -302,6 +302,17 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         pickedState.value = game.pickedHero
     }
 
+    /** Where a hero is; blank follows the party's place. */
+    @Synchronized
+    fun setHeroLocation(heroId: String, location: String) = changed { game.setHeroLocation(heroId, location) }
+
+    /** Moves a hero to another proximity group (and their fighter, in a fight). */
+    @Synchronized
+    fun setHeroGroup(heroId: String, group: Int) = changed { game.setHeroGroup(heroId, group) }
+
+    @Synchronized
+    fun nearby(heroId: String) = game.nearby(heroId)
+
     /** The Story Guide picks a skin for this game (null goes back to the story's own). Saved with the game. */
     @Synchronized
     fun setSkin(id: SkinId?) = changed { game.skin = id }

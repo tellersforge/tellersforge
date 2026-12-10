@@ -1059,6 +1059,8 @@ fun SkinSheet(
     labelWidth: androidx.compose.ui.unit.Dp? = null,
     valueWidth: androidx.compose.ui.unit.Dp? = null,
     titleSize: androidx.compose.ui.unit.TextUnit = 16.sp,
+    /** More beside the title, at the right (the host's hero cards put location and group there). */
+    headerExtra: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
 ) {
     @Composable
     fun Value(r: SheetRow, fixed: Boolean) = BasicText(
@@ -1073,7 +1075,13 @@ fun SkinSheet(
         BasicText(r.label, style = Look.style(if (r.header) Look.Muted else Look.Text, 13.sp))
         if (r.note.isNotBlank()) BasicText(r.note, style = Look.style(Look.Muted, 11.sp))
     }
-    val heading: @Composable () -> Unit = { BasicText(title, style = Look.style(Look.Text, titleSize, FontWeight.SemiBold)) }
+    val heading: @Composable () -> Unit = {
+        if (headerExtra == null) BasicText(title, style = Look.style(Look.Text, titleSize, FontWeight.SemiBold))
+        else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+            BasicText(title, modifier = Modifier.weight(1f), style = Look.style(Look.Text, titleSize, FontWeight.SemiBold))
+            headerExtra()
+        }
+    }
     if (LocalSkin.current != SkinId.DeepHauler) {
         SkinLifted(key) {
             heading()

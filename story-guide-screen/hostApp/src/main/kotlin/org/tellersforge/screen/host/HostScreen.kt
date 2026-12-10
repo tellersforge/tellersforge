@@ -127,6 +127,12 @@ interface HostActions {
     fun discardTableDraft()
     /** Points out a hero on the Table's map (null: nobody). */
     fun pickHero(heroId: String?) {}
+    /** Where a hero is (blank: follow the party's place). */
+    fun setHeroLocation(heroId: String, location: String) {}
+    /** Moves a hero to another proximity group. */
+    fun setHeroGroup(heroId: String, group: Int) {}
+    /** Everyone in a hero's proximity group: name and what they are. */
+    fun nearby(heroId: String): List<Pair<String, String>> = emptyList()
 }
 
 /** The host's Table preview: what the Table would show, its picture, and whether it waits to be sent. */
@@ -192,7 +198,7 @@ fun HostScreen(
                         PanelId.Heroes -> {
                             Title("Heroes")
                             if (game.heroes.isEmpty()) Small("No heroes yet.", Look.Muted)
-                            game.heroes.forEach { HeroCard(it, actions, picked = it.id == pickedHero) }
+                            game.heroes.forEach { HeroCard(it, actions, picked = it.id == pickedHero, partyPlace = game.tableShow.place) }
                             Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
                         }
                         PanelId.Ai -> aiPanel?.invoke()
@@ -443,9 +449,9 @@ private fun RequestPanel(game: GameSave, actions: HostActions) {
 }
 
 /** One hero's sheet with − and + beside each number. Double-click a number to restore its full total. */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false) {
+private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, partyPlace: String = "") {
     val rows = hero.stats.map { stat ->
         SheetRow(
             stat.name, "${stat.current} / ${stat.full}", highlight = stat.current < stat.full,
@@ -459,7 +465,35 @@ private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false) 
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SkinSheet(hero.id, hero.name, rows, labelWidth = 110.dp, valueWidth = 76.dp)
+        var choosing by remember(hero.id) { mutableStateOf(false) }
+        SkinSheet(hero.id, hero.name, rows, labelWidth = 110.dp, valueWidth = 76.dp, headerExtra = {
+            // Where the hero is: filled in from the party's place unless typed over (Danny, 2026-12-10).
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Small("Location" + if (hero.location.isBlank()) " (auto)" else "", Look.Muted)
+                var typed by remember(hero.id, partyPlace) { mutableStateOf(hero.location.ifBlank { partyPlace }) }
+                TextBox(typed, 170) {
+                    typed = it
+                    // Typing the party's place, or nothing, goes back to following the party.
+                    actions.setHeroLocation(hero.id, if (it.trim() == partyPlace.trim()) "" else it)
+                }
+            }
+            // The proximity group: 1 unless the party splits up; a fight moves it too.
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Small("Group", Look.Muted)
+                SmallButton("${hero.group}  ▾") { choosing = !choosing }
+            }
+        })
+        if (choosing) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            (1..org.tellersforge.screen.game.Game.MAX_GROUPS).forEach { n ->
+                SmallButton(if (n == hero.group) "• $n" else "$n") { actions.setHeroGroup(hero.id, n); choosing = false }
+            }
+        }
+        // Everyone in the same proximity group.
+        val near = actions.nearby(hero.id)
+        Small(
+            "Group ${hero.group}: " + if (near.isEmpty()) "alone" else near.joinToString(", ") { (name, kind) -> if (kind == "hero") name else "$name ($kind)" },
+            Look.Text,
+        )
         // Lights up this hero's dot on the Table's map, with their name and where they are.
         SmallButton(if (picked) "● Shown on the Table map (click to stop)" else "Point out on the Table map") { actions.pickHero(if (picked) null else hero.id) }
         HeroCardFoot(hero, actions)

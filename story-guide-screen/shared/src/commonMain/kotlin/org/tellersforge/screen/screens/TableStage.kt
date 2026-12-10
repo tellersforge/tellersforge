@@ -197,7 +197,7 @@ private fun PartyDots(view: TableView, origin: Offset, w: Dp, h: Dp) {
             .clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Say(picked, Color.White, 22, bold = true, start = true)
-        if (view.place.isNotBlank()) Say(view.place, Color(0xFFF2C14E), 16, start = true)
+        view.pickedPlace.ifBlank { view.place }.takeIf { it.isNotBlank() }?.let { Say(it, Color(0xFFF2C14E), 16, start = true) }
     }
 }
 
