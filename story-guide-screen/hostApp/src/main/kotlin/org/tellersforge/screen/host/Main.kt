@@ -329,7 +329,11 @@ private fun useSkinsOnDesktop() {
         org.tellersforge.screen.host.skin.JsSkins.paint(skin, role, w, h, seed, scale, extra)?.toComposeImageBitmap()
     }
     SkinPlatform.jsDecor = { skin, w, h, seed, scale, free ->
-        org.tellersforge.screen.host.skin.JsSkins.decor(skin, w, h, seed, scale, free)?.toComposeImageBitmap()
+        org.tellersforge.screen.host.skin.JsSkins.decor(skin, w, h, seed, scale, free)?.let { d ->
+            org.tellersforge.screen.screens.JsDecor(d.image.toComposeImageBitmap(), d.lit?.toComposeImageBitmap(), d.blinks.map {
+                org.tellersforge.screen.screens.Blink(it.x, it.y, it.w, it.h, it.period, it.duty > 0.5f, it.phase)
+            })
+        }
     }
 }
 

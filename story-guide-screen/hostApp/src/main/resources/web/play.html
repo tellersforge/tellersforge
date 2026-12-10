@@ -112,6 +112,11 @@
   body[data-js] .hero { --text: var(--h-text); --muted: var(--h-muted); --accent: var(--h-head); --frame: var(--h-frame); color: var(--h-text);
     padding: 16px 22px; background: var(--tx-hero, none) 0 0/100% 100% no-repeat; filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
   body[data-js] .hero h1 { color: var(--h-head); text-shadow: none; }
+  body[data-skin="starliner"] main { padding-bottom: 148px; }
+  .blink { position: absolute; pointer-events: none; background: 0 0/100% 100% no-repeat; animation: blinkS 1.6s infinite linear; }
+  @keyframes blinkS { 0%,6% { opacity: 1 } 12%,52% { opacity: 0 } 58%,100% { opacity: 1 } }
+  @keyframes blinkL { 0%,30% { opacity: 1 } 36%,58% { opacity: 0 } 64%,100% { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
   body[data-js] .num { font-family: var(--f-num), var(--f-body), serif; font-weight: var(--w-num, 400); }
   body[data-js] button { font-family: var(--f-btn), var(--f-body), serif; font-weight: var(--w-btn); color: var(--c-btn); letter-spacing: var(--ls-btn);
     text-transform: var(--tt-btn); text-shadow: var(--sh-btn); min-height: 40px; padding: 8px var(--btn-pad, 14px); background: #555 0 0/100% 100% no-repeat; border-radius: 0; }
@@ -504,9 +509,37 @@ function dressJs() {
   jsDressTimer = setTimeout(() => {
     if (skin !== id || !TFApp.decor) return;
     const free = occupancy(app), w = Math.round(app.offsetWidth * d), h = Math.round(app.offsetHeight * d);
-    const img = paintedFor("js-decor:" + id + ":" + textSeed(free.occ), w, h, () => { const c = TFApp.decor(id, w, h, SEED, d, free); return c ? dataUrl(c) : "none"; });
-    app.style.setProperty("--tx-decor", img === "none" ? "none" : `url(${img})`);
+    const got = paintedFor("js-decor:" + id + ":" + textSeed(free.occ), w, h, () => {
+      const c = TFApp.decor(id, w, h, SEED, d, free); if (!c) return { img: "none", blinks: [] };
+      // Star Liner's blinking lamps: each its own small sprite cut from c.lit, faded in and out by CSS
+      const blinks = (c.blinkList || []).map(b => { const sp = document.createElement("canvas"); sp.width = b.w; sp.height = b.h;
+        sp.getContext("2d").drawImage(c.lit, -b.x, -b.y); return Object.assign({}, b, { url: sp.toDataURL() }); });
+      return { img: dataUrl(c), blinks };
+    });
+    app.style.setProperty("--tx-decor", got.img === "none" ? "none" : `url(${got.img})`);
+    lastBlinks = { id, list: got.blinks };
+    putBlinks(d);
   }, 900);
+  // a redraw replaced the page's contents: put the lamps back at once (moved, if the page changed, after the wait above)
+  putBlinks(d);
+}
+let lastBlinks = { id: null, list: [] }, shownBlinks = null;
+/** Star Liner's blinking lamps, in a layer of their own over the page (a redraw of the page leaves them blinking in step). */
+const blinkLayer = document.createElement("div");
+blinkLayer.style.cssText = "position:absolute;pointer-events:none;z-index:1";
+document.body.append(blinkLayer);
+function putBlinks(d) {
+  const list = lastBlinks.id === skin ? lastBlinks.list : [];
+  const r = app.getBoundingClientRect();
+  Object.assign(blinkLayer.style, { left: (r.left + scrollX) + "px", top: (r.top + scrollY) + "px", width: r.width + "px", height: r.height + "px" });
+  if (shownBlinks === list) return;
+  shownBlinks = list;
+  blinkLayer.replaceChildren();
+  for (const b of list) {
+    const n = document.createElement("i"); n.className = "blink"; n.setAttribute("aria-hidden", "true");
+    n.style.cssText = `left:${b.x / d}px;top:${b.y / d}px;width:${b.w / d}px;height:${b.h / d}px;background-image:url(${b.url});animation-duration:${b.period.toFixed(2)}s;animation-delay:-${(b.phase * b.period).toFixed(2)}s`;
+    n.style.animationName = b.duty > 0.5 ? "blinkL" : "blinkS"; blinkLayer.append(n);
+  }
 }
 
 const fontsLoaded = new Set();
@@ -611,6 +644,7 @@ const textSeed = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 17
 
 /** Dresses the parts that are painted at their own size: enamel plates, aluminium plates, the notebook page, the glass screen. */
 function dress() {
+  if (shownBlinks && shownBlinks.length && lastBlinks.id !== skin) putBlinks(dprNow());
   if (!document.body.dataset.skin) return;
   if (document.body.dataset.js != null && window.TFApp) { dressJs(); return; }
   const T = window.TFTex, X = window.TFWild, H = window.TFHaul, d = dprNow();

@@ -185,6 +185,7 @@
    * page: this page's number, pages: how many pages share the list }.
    */
   function decor(id, W, H, seed, sc, free) {
+    if (id === 'starliner') return deadControls(W, H, seed, sc, free);
     const opt = decorOpt(id); if (!opt) return null;
     const cw = W / sc, ch = H / sc; if (cw < 60 || ch < 60) return null;
     const G = free.g || 6, nx = free.nx, ny = free.ny, occ = new Uint8Array(nx * ny);
@@ -220,7 +221,47 @@
     return c;
   }
 
-  function catalogue() { return Object.keys(SKINS).map(id => ({ id, name: SKINS[id].name, era: SKINS[id].era, decor: !!decorOpt(id) })); }
+  /**
+   * Star Liner's decor is its dead controls (Danny: lamp banks, toggles, a lever, knobs and jewels that do
+   * nothing, as in its preview's .grp.deco strips): one strip, 96 dp tall, across the widest empty band of the
+   * page, framed like the preview's groups. The preview's blinking lamps stay unlit here.
+   */
+  function deadControls(W, H, seed, sc, free) {
+    const S = global.TFStar; if (!S || !S.deco) return null;
+    const G = free.g || 6, nx = free.nx, ny = free.ny, cw = W / sc, ch = H / sc, edge = 22, need = 96 + 2 * 8;
+    const x0 = Math.floor(edge / G), x1 = Math.min(nx, Math.ceil((cw - edge) / G));
+    let best = null, run = 0;
+    for (let y = Math.ceil(edge / G); y < Math.min(ny, Math.floor((ch - edge) / G)); y++) {
+      let empty = true;
+      for (let x = x0; x < x1 && empty; x++) if (free.occ.charCodeAt(y * nx + x) === 49) empty = false;
+      run = empty ? run + 1 : 0;
+      if (run * G >= need && (!best || run > best.run)) best = { run, end: y };
+    }
+    if (!best || cw - 2 * edge < 200) return null;
+    const top = (best.end - best.run + 1) * G, mid = top + best.run * G / 2, sw = cw - 2 * edge, y = mid - 48;
+    const c = mk(W, H), g = c.getContext('2d');
+    const strip = S.deco(Math.round(sw * sc), Math.round(96 * sc), seed * 53 + ((free.page || 0) * 17), { scale: sc });
+    const ox = Math.round(edge * sc), oy = Math.round(y * sc);
+    g.drawImage(strip, ox, oy);
+    // the blinking lamps: their lit look on a second canvas (c.lit), and where and how fast each blinks
+    // (c.blinkList, in screen pixels of the page); the screen fades each in and out like the preview's .blink
+    const bl = strip.blinks || [];
+    if (bl.length) {
+      const lit = mk(W, H), lg = lit.getContext('2d');
+      c.blinkList = bl.map(b => {
+        const x = ox + Math.round(b.x * sc), yy = oy + Math.round(b.y * sc), w = b.c.width, h = b.c.height;
+        lg.drawImage(b.c, x, yy);
+        return { x, y: yy, w, h, period: b.period, duty: b.duty, phase: b.phase };
+      });
+      c.lit = lit;
+    }
+    // the group's thin printed outline (Danny's rule: sub-sections of a panel are framed in)
+    g.strokeStyle = 'rgba(225,228,232,.82)'; g.lineWidth = 1.5 * sc;
+    g.strokeRect(Math.round(edge * sc), Math.round(y * sc), Math.round(sw * sc), Math.round(96 * sc));
+    return c;
+  }
+
+  function catalogue() { return Object.keys(SKINS).map(id => ({ id, name: SKINS[id].name, era: SKINS[id].era, decor: id === 'starliner' || !!decorOpt(id) })); }
 
   global.TFApp = { paint, decor, catalogue, PAD, SKINS };
 })(globalThis);

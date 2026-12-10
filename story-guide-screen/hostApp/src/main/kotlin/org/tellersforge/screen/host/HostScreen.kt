@@ -18,6 +18,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import org.tellersforge.screen.screens.skinPanelContent
+import org.tellersforge.screen.screens.skinPanelInset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -416,13 +422,28 @@ private fun HeroCardFoot(hero: Hero, actions: HostActions) {
 
 @Composable
 private fun Panel(key: String, modifier: Modifier, content: @Composable () -> Unit) {
+    // The content scrolls inside the painted frame (clipped there), and the skin's decor lies on the
+    // content, so it scrolls with it. The content reaches at least the panel's height, so the decor can
+    // use the empty page below a short list.
+    val inset = skinPanelInset()
+    val density = LocalDensity.current
+    var viewH by remember { mutableStateOf(0) }
     Column(
         modifier
             .skinPanel(key)
-            .verticalScroll(rememberScrollState())
-            .padding(skinPanelPadding()),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) { content() }
+            .padding(inset)
+            .onSizeChanged { viewH = it.height }
+            .clipToBounds()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .heightIn(min = with(density) { viewH.toDp() })
+                .skinPanelContent(key)
+                .padding(max(0.dp, skinPanelPadding() - inset)),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) { content() }
+    }
 }
 
 @Composable
