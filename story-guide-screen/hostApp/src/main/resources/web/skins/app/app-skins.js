@@ -164,7 +164,7 @@
     if (role === 'button') {
       const o = { scale: sc, textW: extra.textW == null ? W / sc * 0.6 : extra.textW };
       const d = SKINS[id];
-      if (id === 'starliner') { const looks = [['white', 'rect'], ['red', 'rect'], ['blue', 'round'], ['white', 'rect']], k = looks[Math.abs(seed) % looks.length]; o.color = k[0]; o.shape = k[1]; }
+      if (id === 'starliner') { const looks = [['white', 'rect'], ['red', 'rect'], ['blue', 'rect'], ['white', 'rect']] /* the preview's round caps carry their label beside them; the app's buttons hold their text, so rectangles only */, k = looks[Math.abs(seed) % looks.length]; o.color = k[0]; o.shape = k[1]; }
       if (id === 'neon') o.glow = Math.abs(seed) % 2 ? [255, 56, 170] : [40, 226, 255];
       return call(id, 'button', W, H, seed, o);
     }
