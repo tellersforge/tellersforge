@@ -546,7 +546,7 @@ fun Modifier.skinPanelContent(key: String): Modifier {
             drawLayer(layer)
         }
         // Star Liner's dead controls (lamps, toggles, a lever, knobs, jewels) get their own strip at the foot of each page
-        .then(if (skin == SkinId.Starliner) Modifier.padding(bottom = 124.dp) else Modifier)
+        .then(if (skin == SkinId.Starliner) Modifier.padding(bottom = 150.dp) else Modifier)
 }
 
 /**
