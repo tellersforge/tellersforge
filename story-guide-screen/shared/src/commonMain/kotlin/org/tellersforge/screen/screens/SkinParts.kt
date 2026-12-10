@@ -537,7 +537,7 @@ fun Modifier.skinPanelContent(key: String): Modifier {
                         val t = clock.value
                         for (b in d.blinks) {
                             val a = b.lit(t)
-                            if (a > 0.01f) drawImage(lit, srcOffset = IntOffset(b.x, b.y), srcSize = IntSize(b.w, b.h), dstOffset = IntOffset(b.x, b.y), dstSize = IntSize(b.w, b.h), alpha = a)
+                            if (a > 0.01f) drawImage(lit, srcOffset = IntOffset(b.sx, b.sy), srcSize = IntSize(b.w, b.h), dstOffset = IntOffset(b.x, b.y), dstSize = IntSize(b.w, b.h), alpha = a)
                         }
                     }
                 }

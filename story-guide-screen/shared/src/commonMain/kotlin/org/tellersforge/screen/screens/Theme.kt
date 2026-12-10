@@ -98,8 +98,8 @@ object SkinPlatform {
  */
 class JsDecor(val image: ImageBitmap, val lit: ImageBitmap? = null, val blinks: List<Blink> = emptyList())
 
-/** One blinking lamp: its box, seconds per blink, and where in the blink it starts (0 to 1). Long = lit most of the time. */
-class Blink(val x: Int, val y: Int, val w: Int, val h: Int, val period: Float, val long: Boolean, val phase: Float) {
+/** One blinking lamp: where its lit look is in the lit picture (sx, sy), its box on the page, seconds per blink, and where in the blink it starts (0 to 1). Long = lit most of the time. */
+class Blink(val sx: Int, val sy: Int, val x: Int, val y: Int, val w: Int, val h: Int, val period: Float, val long: Boolean, val phase: Float) {
     /** How lit the lamp is at [seconds] (the preview's blinkS and blinkL: a quick warm-up and cool-down). */
     fun lit(seconds: Float): Float {
         val p = ((seconds / period + phase) % 1f + 1f) % 1f

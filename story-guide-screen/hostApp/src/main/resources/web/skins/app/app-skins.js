@@ -243,15 +243,17 @@
     const strip = S.deco(Math.round(sw * sc), Math.round(96 * sc), seed * 53 + ((free.page || 0) * 17), { scale: sc });
     const ox = Math.round(edge * sc), oy = Math.round(y * sc);
     g.drawImage(strip, ox, oy);
-    // the blinking lamps: their lit look on a second canvas (c.lit), and where and how fast each blinks
-    // (c.blinkList, in screen pixels of the page); the screen fades each in and out like the preview's .blink
+    // the blinking lamps: each lamp's lit look side by side on a second canvas (c.lit, never overlapping, so
+    // lighting one lamp never lights a slice of its neighbour), and where each goes and how fast it blinks
+    // (c.blinkList: sx, sy in c.lit; x, y on the page; w, h; in screen pixels)
     const bl = strip.blinks || [];
     if (bl.length) {
-      const lit = mk(W, H), lg = lit.getContext('2d');
+      const lit = mk(bl.reduce((a, b) => a + b.c.width + 2, 0), Math.max(...bl.map(b => b.c.height))), lg = lit.getContext('2d');
+      let sx = 0;
       c.blinkList = bl.map(b => {
-        const x = ox + Math.round(b.x * sc), yy = oy + Math.round(b.y * sc), w = b.c.width, h = b.c.height;
-        lg.drawImage(b.c, x, yy);
-        return { x, y: yy, w, h, period: b.period, duty: b.duty, phase: b.phase };
+        const w = b.c.width, h = b.c.height, at = sx;
+        lg.drawImage(b.c, at, 0); sx += w + 2;
+        return { sx: at, sy: 0, x: ox + Math.round(b.x * sc), y: oy + Math.round(b.y * sc), w, h, period: b.period, duty: b.duty, phase: b.phase };
       });
       c.lit = lit;
     }
