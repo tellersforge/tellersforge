@@ -399,21 +399,33 @@ class Game(save: GameSave = GameSave()) {
                     health = f.creature?.stat("Life")?.let { Combat.health(it.current, it.full).words },
                 )
             },
-        ).let { view -> spotlight(c)?.let { view.copy(spotlightName = ShownNames.forPlayers(it.name), spotlightPicture = it.creature!!.picture) } ?: view }
+        ).let { view -> spotlight(c)?.let { view.copy(spotlightName = ShownNames.forPlayers(it.name), spotlightPicture = pictureOf(it)) } ?: view }
     }
 
     /**
      * Which enemy the Table screen shows: one in the attack being made (the
      * attacker first), otherwise the enemy whose turn it is. Only enemies with a picture.
      */
+    /**
+     * Finds a creature's picture when the fighter itself has none (say, a fight started
+     * before the story's pictures were found). Set by the host to look in the open story.
+     */
+    var storyPicture: (Creature) -> String? = { null }
+
+    /** The picture of a creature in the fight: its own, else the story's for that creature. */
+    fun pictureOf(f: Fighter): String? {
+        val c = f.creature ?: return null
+        return c.picture.takeIf { it.isNotEmpty() } ?: storyPicture(c)?.takeIf { it.isNotEmpty() }
+    }
+
     private fun spotlight(c: Combat): Fighter? {
-        fun pictured(id: String?) = id?.let(c::fighter)?.takeIf { it.creature?.picture?.isNotEmpty() == true }
+        fun pictured(id: String?) = id?.let(c::fighter)?.takeIf { pictureOf(it) != null }
         return pictured(c.attack?.attackerId) ?: pictured(c.attack?.targetId) ?: pictured(c.current?.id)
     }
 
     /** Picture keys the Table screen may ask for right now: the pictures of creatures in the fight, and the map or scenery shown. */
     fun picturesInPlay(): Set<String> =
-        combat?.fighters.orEmpty().mapNotNull { it.creature?.picture?.takeIf(String::isNotEmpty) }.toSet() + listOfNotNull(tableShow.tableKey)
+        combat?.fighters.orEmpty().mapNotNull { pictureOf(it) }.toSet() + listOfNotNull(tableShow.tableKey)
 
     /** Notices for one hero after a given number: the "While you were away" list. */
     fun noticesSince(heroId: String, afterNumber: Long = 0): List<Notice> =

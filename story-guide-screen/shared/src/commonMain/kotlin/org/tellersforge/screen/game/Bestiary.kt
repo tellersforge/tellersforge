@@ -12,6 +12,35 @@ package org.tellersforge.screen.game
  * Courage). Everything else the Story Guide needs at the table goes in the notes.
  */
 object Bestiary {
+    /** Words that say little about what a creature looks like. */
+    private val PLAIN_WORDS = setOf("a", "an", "the", "of", "and", "young", "old", "adult", "baby", "small", "big", "giant", "great",
+        "swarm", "pack", "handler", "rider", "leader", "boss", "elder", "cooked", "dead", "wild")
+
+    /** Same-meaning words between a story's names and the Bestiary's. */
+    private val SAME = mapOf("bot" to "robot", "dogs" to "dog", "hounds" to "hound")
+
+    private fun words(text: String): Set<String> {
+        val raw = text.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        val joined = text.lowercase().replace(Regex("[^a-z ]"), "").split(' ').filter { it.isNotEmpty() }  // "Bi-son" → "bison"
+        return (raw + joined).map { w -> SAME[w] ?: if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w.dropLast(1) else w }.toSet()
+    }
+
+    /**
+     * The Bestiary picture that best fits a story creature called [name], from
+     * [entries], or empty if none fits: the page sharing the most telling words
+     * with the name ("Crab Mutant" → a crab page), the shortest page on a tie.
+     */
+    fun guessPicture(name: String, entries: List<Creature>): String {
+        val wanted = words(name) - PLAIN_WORDS
+        if (wanted.isEmpty()) return ""
+        return entries.asSequence()
+            .filter { it.picture.isNotEmpty() }
+            .map { c -> c to (words(c.name) + words(c.id)).intersect(wanted).size }
+            .filter { it.second > 0 }
+            .sortedWith(compareByDescending<Pair<Creature, Int>> { it.second }.thenBy { (words(it.first.name) - PLAIN_WORDS).size }.thenBy { it.first.id })
+            .firstOrNull()?.first?.picture.orEmpty()
+    }
+
     /** One creature page, read. [summary] is the first plain paragraph, for the picker. */
     data class Entry(val creature: Creature, val catalogue: String, val tags: String, val summary: String, val threat: String)
 

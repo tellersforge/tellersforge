@@ -63,6 +63,8 @@ fun main(args: Array<String>) {
     if (story == null && startMessage == null) startMessage = "New game ${card.name}. Next: press Prep from a book… (or Open story zip…)."
     val openStoryZip = java.util.concurrent.atomic.AtomicReference(story)
     val table = store.table(card, story?.pack).apply { if (isSample) addSampleHeroesIfEmpty() }
+    // Maps an older version saved as PDFs under a picture's name are turned into real pictures.
+    runCatching { table.repairPdfMaps() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { startMessage = "Mended the map ${it.joinToString(", ")}: each page is now a map in the map editor." }
     val pictures = Pictures(wiki) { openStoryZip.get() }.apply { shown = { table.tableShow() }; gameMaps = { table.mapsFolder } }
     val server = HostServer({ cardState.value }, seatBook, table, pictures)
     val announcer = Announcer()
