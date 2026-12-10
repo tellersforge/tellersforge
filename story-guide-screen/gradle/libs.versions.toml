@@ -16,6 +16,7 @@ jmdns = "3.6.5"
 jna = "5.19.1"
 pdfbox = "3.0.8"
 jsvg = "2.2.0"
+javet = "6.0.4"
 
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
@@ -37,6 +38,7 @@ jmdns = { module = "org.jmdns:jmdns", version.ref = "jmdns" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 jsvg = { module = "com.github.weisj:jsvg", version.ref = "jsvg" }
+javet = { module = "com.caoccao.javet:javet", version.ref = "javet" }
 slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
 
 [plugins]

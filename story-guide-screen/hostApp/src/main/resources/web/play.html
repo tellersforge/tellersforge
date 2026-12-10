@@ -102,6 +102,28 @@
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.85),inset 0 0 8px rgba(120,160,175,.55),0 0 0 1px #1a2023,0 0 9px 1px rgba(200,235,245,.38),0 2px 3px rgba(0,0,0,.5); }
   body[data-skin="deep-hauler"] input, body[data-skin="deep-hauler"] textarea { background: rgba(255,255,255,.35); border: 0; border-radius: 2px; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); color: var(--text); }
   body[data-skin="deep-hauler"] .dot { box-shadow: 0 0 0 1.5px #59636a, 0 0 0 2.5px rgba(0,0,0,.45); }
+  /* Every other skin: painted by the skin's own painters (TFApp in /skins/app/app-skins.js), its colours
+     and fonts from /skins/app/looks.js (set below as --text, --f-body and the rest). */
+  body[data-js] { --panel: transparent; background: var(--bg) var(--tx-wall) center/cover fixed; color: var(--text); font-family: var(--f-body), Georgia, serif; }
+  body[data-js] main { padding: var(--page-pad, 24px) 22px; background: var(--tx-decor, none) 0 0/100% 100% no-repeat, var(--tx-page, none) 0 0/100% 100% no-repeat;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 7px 10px rgba(0,0,0,.45)); }
+  body[data-js] h1 { font-family: var(--f-title), var(--f-head), serif; font-weight: var(--w-title); color: var(--c-title); letter-spacing: var(--ls-title);
+    text-transform: var(--tt-title); text-shadow: var(--sh-title); }
+  body[data-js] .hero { --text: var(--h-text); --muted: var(--h-muted); --accent: var(--h-head); --frame: var(--h-frame); color: var(--h-text);
+    padding: 16px 22px; background: var(--tx-hero, none) 0 0/100% 100% no-repeat; filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
+  body[data-js] .hero h1 { color: var(--h-head); text-shadow: none; }
+  body[data-skin="starliner"] main { padding-bottom: 148px; }
+  .blink { position: absolute; pointer-events: none; background: 0 0/100% 100% no-repeat; animation: blinkS 1.6s infinite linear; }
+  @keyframes blinkS { 0%,6% { opacity: 1 } 12%,52% { opacity: 0 } 58%,100% { opacity: 1 } }
+  @keyframes blinkL { 0%,30% { opacity: 1 } 36%,58% { opacity: 0 } 64%,100% { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
+  body[data-js] .num { font-family: var(--f-num), var(--f-body), serif; font-weight: var(--w-num, 400); }
+  body[data-js] button { font-family: var(--f-btn), var(--f-body), serif; font-weight: var(--w-btn); color: var(--c-btn); letter-spacing: var(--ls-btn);
+    text-transform: var(--tt-btn); text-shadow: var(--sh-btn); min-height: 40px; padding: 8px var(--btn-pad, 14px); background: #555 0 0/100% 100% no-repeat; border-radius: 0; }
+  body[data-js] button.small { min-height: 34px; padding: 4px 12px; }
+  body[data-js] button:hover { filter: brightness(1.06); }
+  body[data-js] button:active { transform: translateY(1px); filter: brightness(.9); }
+  body[data-js] input, body[data-js] textarea { background: var(--field); border: 0; border-bottom: 1.5px solid var(--frame); border-radius: 0; color: var(--text); }
   /* the hero sheet on a black glass screen; its keys sit off the glass, on the metal, one pair per row */
   .console { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 14px; align-items: center; }
   .console > .display { grid-column: 1; grid-row: 1 / -1; align-self: stretch; border-radius: 12px/10px;
@@ -390,17 +412,134 @@ function loadScript(f) {
  *  then the whole page, hero card and all, changes at once. */
 let wanted = "plain";
 function useSkin(id) {
-  if (!SKIN_FILES[id]) id = "plain";
+  id = id || "plain";
   if (id === wanted) return;
   wanted = id;
-  if (id === "plain") { skin = id; delete document.body.dataset.skin; render(); return; }
-  Promise.all([loadFonts(id), SKIN_FILES[id].reduce((p, f) => p.then(() => loadScript(f)), Promise.resolve()).then(() => paintSkin(id))])
-    .then(([, vars]) => {
-      if (wanted !== id || !vars) return;
+  const plain = () => { skin = "plain"; delete document.body.dataset.skin; delete document.body.dataset.js; render(); };
+  if (id === "plain") { plain(); return; }
+  const ready = SKIN_FILES[id]
+    ? Promise.all([loadFonts(id), SKIN_FILES[id].reduce((p, f) => p.then(() => loadScript(f)), Promise.resolve()).then(() => paintSkin(id))]).then(([, vars]) => vars)
+    : loadJsSkins().then(() => jsSkin(id) ? Promise.all([loadJsFonts(id), paintSkin(id)]).then(([, vars]) => vars) : null);
+  ready.then(vars => {
+      if (wanted !== id) return;
+      if (!vars) { plain(); return; }
       for (const [k, v] of Object.entries(vars)) rootStyle.setProperty(k, v);
+      if (jsSkin(id)) { setLookVars(id); document.body.dataset.js = ""; } else delete document.body.dataset.js;
       skin = id; document.body.dataset.skin = id; render();
     })
-    .catch(() => {});
+    .catch(() => { if (wanted === id) plain(); });
+}
+
+// ---- The skins painted by their own JavaScript (every skin but the three above) ----
+
+const jsSkin = id => !SKIN_FILES[id] && !!(window.TFApp && TFApp.SKINS[id] && window.TFLooks && TFLooks.skins[id]);
+const srcLoaded = new Set();
+function loadSrc(url) {
+  if (srcLoaded.has(url)) return Promise.resolve();
+  return new Promise((ok, no) => { const s = document.createElement("script"); s.src = url; s.onload = () => { srcLoaded.add(url); ok(); }; s.onerror = no; document.head.append(s); });
+}
+/** The skins' painters, in the order their previews load them (about 2 MB the first time; the browser keeps them a day). */
+let jsScripts = null;
+function loadJsSkins() {
+  if (!jsScripts) jsScripts = fetch("/skins/app/scripts.txt").then(r => r.text())
+    .then(t => t.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => location.origin + "/skins/" + l)
+      .concat([location.origin + "/skins/app/app-skins.js", location.origin + "/skins/app/looks.js"]))
+    .then(urls => urls.reduce((p, u) => p.then(() => loadSrc(u)), Promise.resolve()).then(() => urls));
+  return jsScripts;
+}
+function loadJsFonts(id) {
+  const L = TFLooks.skins[id];
+  if (!window.FontFace || !document.fonts) return Promise.resolve();
+  const fams = new Set([L.body, L.head, L.numbers, L.title.family, L.button.family]);
+  return Promise.all([...fams].flatMap(fam => (TFLooks.fonts[fam] || []).map(([w, it, file]) => {
+    if (fontsLoaded.has(file)) return null;
+    const f = new FontFace(fam, `url(/skin/${file})`, { weight: String(w), style: it ? "italic" : "normal" });
+    return f.load().then(ok => { document.fonts.add(ok); fontsLoaded.add(file); }).catch(() => {});
+  })));
+}
+/** The skin's colours and text styles, as the CSS variables the body[data-js] rules use. */
+function setLookVars(id) {
+  const L = TFLooks.skins[id], q = f => `"${f}"`, t = L.title, b = L.button;
+  const v = { "--bg": L.ink.desk, "--text": L.ink.text, "--muted": L.ink.muted, "--accent": L.ink.accent, "--live": L.ink.live, "--frame": L.ink.frame,
+    "--field": L.ink.field, "--h-text": L.hero.text, "--h-muted": L.hero.muted, "--h-head": L.hero.head, "--h-frame": L.hero.frame,
+    "--f-body": q(L.body), "--f-head": q(L.head), "--f-num": q(L.numbers), "--w-num": L.numbersWeight || 400, "--page-pad": L.pagePad + "px", "--btn-pad": Math.max(14, L.buttonPadH) + "px",
+    "--f-title": q(t.family), "--w-title": t.weight, "--c-title": L.ink.text, "--ls-title": t.ls + "em", "--tt-title": t.upper ? "uppercase" : "none", "--sh-title": "none",
+    "--f-btn": q(b.family), "--w-btn": b.weight, "--c-btn": b.color, "--ls-btn": b.ls + "em", "--tt-btn": b.upper ? "uppercase" : "none", "--sh-btn": !b.shadow ? "none" : b.shadow.startsWith("0px 0px") ? [1, 2, 4].map(k => b.shadow.replace(/^0px 0px ([\d.]+)px/, (m, r) => `0px 0px ${r * k}px`)).join(",") : b.shadow };
+  for (const [k, x] of Object.entries(v)) rootStyle.setProperty(k, String(x));
+}
+/** A painted sheet comes with its drop shadow round it (TFApp.PAD); the page draws its own shadow, so cut it off. */
+function inner(c, d) {
+  const p = Math.round(TFApp.PAD * d), out = document.createElement("canvas");
+  out.width = Math.max(1, c.width - 2 * p); out.height = Math.max(1, c.height - 2 * p);
+  out.getContext("2d").drawImage(c, -p, -p);
+  return out;
+}
+/** Where the page's text and buttons are, as TFApp.decor wants it (6 px cells, 1 = something there). */
+function occupancy(box) {
+  const r0 = box.getBoundingClientRect(), G = 6, nx = Math.ceil(r0.width / G), ny = Math.ceil(r0.height / G), occ = new Uint8Array(nx * ny);
+  const mark = r => { for (let y = Math.max(0, Math.floor((r.top - r0.top) / G)); y < Math.min(ny, Math.ceil((r.bottom - r0.top) / G)); y++)
+    for (let x = Math.max(0, Math.floor((r.left - r0.left) / G)); x < Math.min(nx, Math.ceil((r.right - r0.left) / G)); x++) occ[y * nx + x] = 1; };
+  box.querySelectorAll("button, input, textarea, img, canvas, .hero, .box, .dot").forEach(e => mark(e.getBoundingClientRect()));
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent.trim()) continue;
+    const rg = document.createRange(); rg.selectNodeContents(n);
+    for (const r of rg.getClientRects()) mark(r);
+  }
+  return { g: G, nx, ny, occ: Array.from(occ).join(""), page: 0, pages: 1 };
+}
+let jsDressTimer = 0;
+/** Paints the page, the hero card and each button at its own size; the decor waits until the page stops changing. */
+function dressJs() {
+  const id = skin, d = dprNow(), seed = SEED;
+  const pw = Math.round(app.offsetWidth * d), ph = Math.round(Math.ceil(app.offsetHeight / 40) * 40 * d);
+  if (pw >= 8 && ph >= 8) app.style.setProperty("--tx-page", `url(${paintedFor("js-page:" + id, pw, ph, () => { const c = TFApp.paint(id, "page", pw, ph, seed + 11, d, {}); return c ? dataUrl(inner(c, d)) : ""; })})`);
+  app.querySelectorAll(".hero").forEach((h, i) => {
+    const w = Math.round(h.offsetWidth * d), hh = Math.round(h.offsetHeight * d);
+    if (w >= 8 && hh >= 8) h.style.setProperty("--tx-hero", `url(${paintedFor("js-hero:" + id + i, w, hh, () => { const c = TFApp.paint(id, "hero", w, hh, seed * 3 + i, d, {}); return c ? dataUrl(inner(c, d)) : ""; })})`);
+  });
+  app.querySelectorAll("button").forEach(b => {
+    const w = Math.round(b.offsetWidth * d), h = Math.round(b.offsetHeight * d);
+    if (w < 8 || h < 8) return;
+    const ts = textSeed(b.textContent), tw = Math.round(b.scrollWidth - 28);
+    const img = paintedFor("js-btn:" + id + ":" + ts, w, h, () => { const c = TFApp.paint(id, "button", w, h, SEED * 17 + ts * 101, d, { textW: Math.max(8, tw) }); return c ? dataUrl(c) : ""; });
+    if (img) b.style.backgroundImage = `url(${img})`;
+  });
+  clearTimeout(jsDressTimer);
+  jsDressTimer = setTimeout(() => {
+    if (skin !== id || !TFApp.decor) return;
+    const free = occupancy(app), w = Math.round(app.offsetWidth * d), h = Math.round(app.offsetHeight * d);
+    const got = paintedFor("js-decor:" + id + ":" + textSeed(free.occ), w, h, () => {
+      const c = TFApp.decor(id, w, h, SEED, d, free); if (!c) return { img: "none", blinks: [] };
+      // Star Liner's blinking lamps: each its own small sprite cut from c.lit, faded in and out by CSS
+      const blinks = (c.blinkList || []).map(b => { const sp = document.createElement("canvas"); sp.width = b.w; sp.height = b.h;
+        sp.getContext("2d").drawImage(c.lit, -b.sx, -b.sy); return Object.assign({}, b, { url: sp.toDataURL() }); });
+      return { img: dataUrl(c), blinks };
+    });
+    app.style.setProperty("--tx-decor", got.img === "none" ? "none" : `url(${got.img})`);
+    lastBlinks = { id, list: got.blinks };
+    putBlinks(d);
+  }, 900);
+  // a redraw replaced the page's contents: put the lamps back at once (moved, if the page changed, after the wait above)
+  putBlinks(d);
+}
+let lastBlinks = { id: null, list: [] }, shownBlinks = null;
+/** Star Liner's blinking lamps, in a layer of their own over the page (a redraw of the page leaves them blinking in step). */
+const blinkLayer = document.createElement("div");
+blinkLayer.style.cssText = "position:absolute;pointer-events:none;z-index:1";
+document.body.append(blinkLayer);
+function putBlinks(d) {
+  const list = lastBlinks.id === skin ? lastBlinks.list : [];
+  const r = app.getBoundingClientRect();
+  Object.assign(blinkLayer.style, { left: (r.left + scrollX) + "px", top: (r.top + scrollY) + "px", width: r.width + "px", height: r.height + "px" });
+  if (shownBlinks === list) return;
+  shownBlinks = list;
+  blinkLayer.replaceChildren();
+  for (const b of list) {
+    const n = document.createElement("i"); n.className = "blink"; n.setAttribute("aria-hidden", "true");
+    n.style.cssText = `left:${b.x / d}px;top:${b.y / d}px;width:${b.w / d}px;height:${b.h / d}px;background-image:url(${b.url});animation-duration:${b.period.toFixed(2)}s;animation-delay:-${(b.phase * b.period).toFixed(2)}s`;
+    n.style.animationName = b.duty > 0.5 ? "blinkL" : "blinkS"; blinkLayer.append(n);
+  }
 }
 
 const fontsLoaded = new Set();
@@ -422,8 +561,8 @@ function paintSkin(id) {
   const W = Math.min(3840, Math.ceil(innerWidth * d)), Hh = Math.min(2400, Math.ceil(innerHeight * d));
   const key = id + ":" + W + "x" + Hh + "@" + d;
   if (paintedSets.has(key)) return paintedSets.get(key);
-  const job = { id, W, H: Hh, d, seed: SEED, files: SKIN_FILES[id].map(f => location.origin + "/skin/" + f) };
-  const work = (painter() ? inWorker(job) : Promise.reject()).catch(() => paintHere(job))
+  const files = SKIN_FILES[id] ? Promise.resolve(SKIN_FILES[id].map(f => location.origin + "/skin/" + f)) : loadJsSkins();
+  const work = files.then(fs => { const job = { id, W, H: Hh, d, seed: SEED, files: fs }; return (painter() ? inWorker(job) : Promise.reject()).catch(() => paintHere(job)); })
     .then(urls => {
       const vars = {};
       for (const [k, u] of Object.entries(urls)) vars[k] = `url(${u})`;
@@ -447,6 +586,8 @@ const PAINT_JOBS = String.raw`function paintJobs(j) {
   if (j.id === "wildlands") return [
     ["--tx-wall", function () { return X.barnBoards(W, h, S + 3, { scale: d }); }, true],
     ["--tx-card", function () { return X.manila(512, S + 11); }, true]];
+  if (self.TFApp && TFApp.SKINS[j.id]) return [
+    ["--tx-wall", function () { return TFApp.paint(j.id, "wall", W, h, S + 3, d, {}); }, true]];
   if (j.id === "deep-hauler") return [
     ["--tx-wall", function () { return H.deckMat(W, h, S + 3, { scale: d }); }, true],
     ["--tx-frost", function () { return H.frost(Math.round(256 * d), Math.round(256 * d), S + 5); }, false]];
@@ -503,7 +644,9 @@ const textSeed = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 17
 
 /** Dresses the parts that are painted at their own size: enamel plates, aluminium plates, the notebook page, the glass screen. */
 function dress() {
+  if (shownBlinks && shownBlinks.length && lastBlinks.id !== skin) putBlinks(dprNow());
   if (!document.body.dataset.skin) return;
+  if (document.body.dataset.js != null && window.TFApp) { dressJs(); return; }
   const T = window.TFTex, X = window.TFWild, H = window.TFHaul, d = dprNow();
   const main = app;
   if (skin === "tavern-table" && T) {

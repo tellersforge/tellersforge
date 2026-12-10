@@ -76,7 +76,49 @@ object SkinPlatform {
 
     /** Loads one font file by name (for example "Alegreya-Regular.ttf"), or null if it can't. */
     var loadFont: ((file: String, weight: FontWeight) -> Font?)? = null
+
+    /** Loads one font file in italic, or null if it can't (falls back to [loadFont]'s upright face). */
+    var loadItalicFont: ((file: String, weight: FontWeight) -> Font?)? = null
+
+    /**
+     * Paints one part of a JavaScript skin (SkinId.js): role is wall, header, page, hero, button or
+     * status; w and h in screen pixels; scale = screen pixels per dp; extra = a small JavaScript
+     * object of options. Set only where the app can run the skins' JavaScript (the host app);
+     * where it is null those skins show as Plain.
+     */
+    var jsPaint: ((skin: String, role: String, w: Int, h: Int, seed: Int, scale: Double, extra: String) -> ImageBitmap?)? = null
+
+    /** Paints a page's decor (small things lying on it) on a clear picture; free says where text and buttons are. */
+    var jsDecor: ((skin: String, w: Int, h: Int, seed: Int, scale: Double, free: String) -> JsDecor?)? = null
 }
+
+/**
+ * A page's decor: the picture, and for Star Liner its blinking lamps (their lit look in [lit], where and
+ * how fast each blinks in [blinks], screen pixels of the page).
+ */
+class JsDecor(val image: ImageBitmap, val lit: ImageBitmap? = null, val blinks: List<Blink> = emptyList())
+
+/** One blinking lamp: where its lit look is in the lit picture (sx, sy), its box on the page, seconds per blink, and where in the blink it starts (0 to 1). Long = lit most of the time. */
+class Blink(val sx: Int, val sy: Int, val x: Int, val y: Int, val w: Int, val h: Int, val period: Float, val long: Boolean, val phase: Float) {
+    /** How lit the lamp is at [seconds] (the preview's blinkS and blinkL: a quick warm-up and cool-down). */
+    fun lit(seconds: Float): Float {
+        val p = ((seconds / period + phase) % 1f + 1f) % 1f
+        val (offA, offB, onA, onB) = if (long) listOf(0.30f, 0.36f, 0.58f, 0.64f) else listOf(0.06f, 0.12f, 0.52f, 0.58f)
+        return when {
+            p < offA -> 1f
+            p < offB -> 1f - (p - offA) / (offB - offA)
+            p < onA -> 0f
+            p < onB -> (p - onA) / (onB - onA)
+            else -> 1f
+        }
+    }
+}
+
+/** The skin as this app can show it: JavaScript skins show as Plain where their painters can't run. */
+fun shownSkin(skin: SkinId): SkinId = if (skin.js && (SkinPlatform.jsPaint == null || SkinLooks.all[skin.folder] == null)) SkinId.Plain else skin
+
+/** The JavaScript skin's look (colours, fonts), or null for Plain and the Kotlin-painted skins. */
+fun jsLook(skin: SkinId): JsLook? = if (skin.js) SkinLooks.all[skin.folder] else null
 
 /** The fonts each skin uses, loaded once. Missing files fall back to the system font. */
 object SkinFonts {
@@ -96,6 +138,17 @@ object SkinFonts {
     val barlow by lazy { family("Barlow-Regular.ttf" to FontWeight.Normal, "Barlow-SemiBold.ttf" to FontWeight.SemiBold) }
     val shareTech by lazy { family("ShareTechMono-Regular.ttf" to FontWeight.Normal) }
 
+    private val byName = HashMap<String, FontFamily>()
+
+    /** A font family of the JavaScript skins (SkinLooks.fonts), loaded once; the system font if it can't load. */
+    fun of(family: String): FontFamily = byName.getOrPut(family) {
+        val load = SkinPlatform.loadFont ?: return@getOrPut FontFamily.Default
+        val fonts = SkinLooks.fonts[family].orEmpty().mapNotNull { (file, w, italic) ->
+            runCatching { if (italic) SkinPlatform.loadItalicFont?.invoke(file, FontWeight(w)) else load(file, FontWeight(w)) }.getOrNull()
+        }
+        if (fonts.isEmpty()) FontFamily.Default else FontFamily(fonts)
+    }
+
     /** Every font file the skins use, for the browser page and the installers. */
     val files = listOf(
         "IMFellEnglish-Regular.ttf", "Alegreya-Regular.ttf", "Alegreya-SemiBold.ttf", "Rye-Regular.ttf", "PermanentMarker-Regular.ttf",
@@ -114,9 +167,14 @@ fun inkFor(skin: SkinId): Ink = when (skin) {
     SkinId.TavernTable -> TavernInk
     SkinId.Wildlands -> WildInk
     SkinId.DeepHauler -> HaulInk
+    else -> jsLook(skin)?.ink ?: PlainInk
 }
 
-fun liftedInkFor(skin: SkinId): Ink = if (skin == SkinId.DeepHauler) HaulScreenInk else inkFor(skin)
+fun liftedInkFor(skin: SkinId): Ink = when {
+    skin == SkinId.DeepHauler -> HaulScreenInk
+    skin.js -> jsLook(skin)?.heroInk ?: PlainInk
+    else -> inkFor(skin)
+}
 
 /**
  * The colours and text styles every screen uses. They follow the skin being
@@ -144,18 +202,24 @@ object Look {
         val heading = fontWeight != null && fontWeight >= FontWeight.SemiBold && fontSize.value >= 16f
         if (skin == SkinId.Plain) return TextStyle(color = color, fontSize = fontSize, fontWeight = fontWeight, textAlign = textAlign ?: TextAlign.Unspecified)
         val size = fontSize * when (skin) { SkinId.Wildlands -> 1.1f; else -> 1.06f }
+        jsLook(skin)?.let { j ->
+            val (family, weight) = if (heading) SkinFonts.of(j.head) to FontWeight(j.headWeight) else SkinFonts.of(j.body) to (fontWeight ?: FontWeight.Normal)
+            return TextStyle(color = color, fontSize = size, fontWeight = weight, fontFamily = family, textAlign = textAlign ?: TextAlign.Unspecified)
+        }
         val (family, weight) = when (skin) {
             SkinId.TavernTable -> if (heading) SkinFonts.fell to FontWeight.Normal else SkinFonts.alegreya to (fontWeight ?: FontWeight.Normal)
             SkinId.Wildlands -> if (heading) SkinFonts.marker to FontWeight.Normal else SkinFonts.kalam to (if (fontWeight != null && fontWeight >= FontWeight.SemiBold) FontWeight.Bold else FontWeight.Normal)
             SkinId.DeepHauler -> if (heading) SkinFonts.chakra to FontWeight.SemiBold else SkinFonts.barlow to (fontWeight ?: FontWeight.Normal)
-            SkinId.Plain -> FontFamily.Default to fontWeight
+            else -> FontFamily.Default to fontWeight
         }
         return TextStyle(color = color, fontSize = size, fontWeight = weight, fontFamily = family, textAlign = textAlign ?: TextAlign.Unspecified)
     }
 
     /** Numbers on a stat line (the Deep Hauler shows them in its monospace screen face). */
     @Composable
-    fun numberStyle(color: Color, fontSize: TextUnit = 15.sp): TextStyle =
-        if (LocalSkin.current == SkinId.DeepHauler) TextStyle(color = color, fontSize = fontSize * 1.08f, fontFamily = SkinFonts.shareTech)
+    fun numberStyle(color: Color, fontSize: TextUnit = 15.sp): TextStyle {
+        jsLook(LocalSkin.current)?.let { j -> return TextStyle(color = color, fontSize = fontSize * 1.06f, fontFamily = SkinFonts.of(j.numbers), fontWeight = FontWeight(j.numbersWeight)) }
+        return if (LocalSkin.current == SkinId.DeepHauler) TextStyle(color = color, fontSize = fontSize * 1.08f, fontFamily = SkinFonts.shareTech)
         else style(color, fontSize)
+    }
 }

@@ -37,6 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -62,6 +68,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
@@ -102,7 +109,8 @@ private const val SEED = 1207
 /** Wears a skin: everything inside draws in its colours, fonts and textures. */
 @Composable
 fun SkinProvider(skin: SkinId, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalSkin provides skin, LocalInk provides inkFor(skin)) { content() }
+    val shown = shownSkin(skin)
+    CompositionLocalProvider(LocalSkin provides shown, LocalInk provides inkFor(shown)) { content() }
 }
 
 /** True inside a Wildlands notebook page: rows draw a faded blue rule under themselves. */
@@ -127,7 +135,40 @@ private object TextureCache {
         }
         return img
     }
+
+    /** The same for a picture painted straight into an ImageBitmap (the JavaScript skins). */
+    suspend fun getImage(key: String, paint: () -> ImageBitmap?): ImageBitmap? {
+        lock.withLock { map[key]?.let { return it } }
+        val img = runCatching { paint() }.getOrNull() ?: return null
+        lock.withLock {
+            map[key] = img
+            while (map.size > MAX) map.remove(map.keys.first())
+        }
+        return img
+    }
 }
+
+/**
+ * One part of a JavaScript skin (wall, header, page, hero, button or status), painted by the
+ * skin's own painters for this size in screen pixels (see SkinPlatform.jsPaint). Like [painted],
+ * the last picture stays up until the new one is ready.
+ */
+@Composable
+private fun jsPainted(skin: SkinId, role: String, w: Int, h: Int, seed: Int, extra: String = "{}", wait: Boolean = false, scale: Float? = null): ImageBitmap? {
+    val dpr = scale ?: LocalDensity.current.density
+    val image by produceState<ImageBitmap?>(null, skin, role, w, h, seed, extra, dpr) {
+        if (w < 4 || h < 4) return@produceState
+        val paint = SkinPlatform.jsPaint ?: return@produceState
+        if (wait) delay(180)
+        value = withContext(Dispatchers.Default) {
+            TextureCache.getImage("js:${skin.folder}:$role:$seed:$extra:$dpr:${w}x$h") { paint(skin.folder, role, w, h, seed, dpr.toDouble(), extra) }
+        }
+    }
+    return image
+}
+
+/** How far a JavaScript skin's page and hero pictures reach past the element, for their drop shadow (TFApp.PAD in app-skins.js). */
+private const val JS_PAD_DP = 16
 
 /**
  * A texture painted for one size in screen pixels. Painting happens on a
@@ -230,12 +271,16 @@ fun SkinWall(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> 
         SkinId.Wildlands -> painted("barn", w, h, wait = true) { a, b -> Wild.barnBoards(a, b, SEED + 3, dpr.toDouble()) }
         SkinId.DeepHauler -> painted("deck", w, h, wait = true) { a, b -> Haul.deckMat(a, b, SEED + 3, dpr.toDouble()) }
         SkinId.Plain -> null
+        // the JavaScript skins' wall comes back already darkened (as in their previews)
+        else -> jsPainted(skin, "wall", w, h, SEED + 3, wait = true)
     }
     Box(
         modifier.onSizeChanged { sz = it }
             .background(Look.Background)
             .drawBehind {
-                if (img != null) {
+                if (img != null && skin.js) {
+                    drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset.Zero, dstSize = IntSize(max(img.width, size.width.roundToInt()), max(img.height, size.height.roundToInt())))
+                } else if (img != null) {
                     drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset.Zero, dstSize = IntSize(max(img.width, size.width.roundToInt()), max(img.height, size.height.roundToInt())))
                     // Danny (2026-12-07): every skin's wall is darkened to half, with a soft shade toward the edges
                     drawRect(Color(0f, 0f, 0f, 0.5f))
@@ -258,6 +303,7 @@ fun SkinWall(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> 
 fun SkinHeader(title: String, subtitle: String, modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit = {}) {
     val skin = LocalSkin.current
     if (skin == SkinId.Plain) return
+    jsLook(skin)?.let { j -> return JsHeader(skin, j, title, subtitle, modifier, end) }
     val dpr = LocalDensity.current.density
     var sz by remember { mutableStateOf(IntSize.Zero) }
     val leather = if (skin == SkinId.TavernTable) tile("leather:$dpr") { Tavern.leather((384 * dpr).roundToInt(), SEED + 91) } else null
@@ -302,6 +348,40 @@ fun SkinHeader(title: String, subtitle: String, modifier: Modifier = Modifier, e
     ) {
         BasicText(title, style = titleStyle.copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0xCC000000), Offset(0f, 1.5f), 3f)))
         BasicText(subtitle, Modifier.padding(start = 14.dp), style = Look.style(subColor, 14.sp))
+        Box(Modifier.weight(1f))
+        end()
+    }
+}
+
+/** A JavaScript skin's bar across the top, painted by its own header painter. */
+@Composable
+private fun JsHeader(skin: SkinId, j: JsLook, title: String, subtitle: String, modifier: Modifier, end: @Composable RowScope.() -> Unit) {
+    val dpr = LocalDensity.current.density
+    var sz by remember { mutableStateOf(IntSize.Zero) }
+    var titleW by remember { mutableStateOf(0) }
+    // a header that leaves the title's place clear (the Tea House beam) is told how wide the title is
+    val clear = ((titleW / dpr) + 20 + 40).roundToInt()
+    val bar = jsPainted(skin, "header", sz.width, sz.height, SEED + 61, extra = "{clearLeft:$clear}", wait = true)
+    val t = j.title
+    val titleStyle = TextStyle(
+        color = t.color, fontSize = t.size.coerceIn(24f, 30f).sp, fontFamily = SkinFonts.of(t.family), fontWeight = FontWeight(t.weight),
+        letterSpacing = t.letterSpacing.toDouble().em(),
+        shadow = t.glow?.let { androidx.compose.ui.graphics.Shadow(it.color, Offset(it.dx * dpr, it.dy * dpr), it.blur * dpr) }
+            ?: androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 1.5f), 3f),
+    )
+    Row(
+        modifier.fillMaxWidth()
+            .onSizeChanged { sz = it }
+            .shadow(8.dp, RoundedCornerShape(0.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+            .drawBehind {
+                drawRect(j.ink.background)
+                whole(bar)
+            }
+            .padding(start = 20.dp, end = 20.dp, top = j.barTop.dp, bottom = j.barBottom.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(if (t.upper) title.uppercase() else title, Modifier.onSizeChanged { titleW = it.width }, style = titleStyle)
+        BasicText(subtitle, Modifier.padding(start = 14.dp), style = Look.style(j.subtitle, 14.sp))
         Box(Modifier.weight(1f))
         end()
     }
@@ -367,6 +447,7 @@ fun Modifier.skinPanel(key: String): Modifier {
         SkinId.TavernTable -> this.parchment(seed, big = true, lighter = false, dpr = dpr)
         SkinId.Wildlands -> this.manilaCard(seed, dpr)
         SkinId.DeepHauler -> this.aluPlate(seed, dpr)
+        else -> this.jsPage(skin, seed)
     }
 }
 
@@ -375,7 +456,120 @@ fun Modifier.skinPanel(key: String): Modifier {
 fun skinPanelPadding() = when (LocalSkin.current) {
     SkinId.Plain -> 16.dp
     SkinId.DeepHauler -> 24.dp
-    else -> 20.dp
+    else -> jsLook(LocalSkin.current)?.pagePad?.dp ?: 20.dp
+}
+
+/** The order panels were first seen in, so the decor list can be shared out between them. */
+private val panelOrder = mutableMapOf<String, Int>()
+
+/**
+ * A JavaScript skin's panel: its page painter at this size, with the drop shadow round it. Until the
+ * picture is painted, a plain sheet in the page's colour, so the text is readable at once.
+ * The decor lies on the panel's content instead (see [skinPanelContent]), so it scrolls with it.
+ */
+@Composable
+private fun Modifier.jsPage(skin: SkinId, seed: Int): Modifier {
+    val dpr = LocalDensity.current.density
+    var sz by remember { mutableStateOf(IntSize.Zero) }
+    val pad = (JS_PAD_DP * dpr).roundToInt()
+    val page = jsPainted(skin, "page", sz.width, sz.height, seed, wait = true)
+    val blank = Look.Panel
+    return this
+        .onSizeChanged { sz = it }
+        .drawBehind {
+            if (page != null) drawImage(page, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(page.width, page.height))
+            else drawRect(blank)
+        }
+}
+
+/**
+ * How far in from a panel's edge its scrolling content starts: inside the painted frame, so content
+ * never runs over or past it (Danny, PC test 2026-12-10). Plain and the Kotlin skins keep 0.
+ */
+@Composable
+fun skinPanelInset(): Dp = if (LocalSkin.current.js) 14.dp else 0.dp
+
+/**
+ * Goes on a panel's content, inside its scrolling: a JavaScript skin's decor lying on the page, so it
+ * scrolls with the text (Danny's rule: decor scrolls with the content, never fixed behind it). Decor
+ * goes only where the content leaves the page empty (Danny's rule: never on text or buttons): the
+ * content is drawn into a layer, and once it has stopped changing size, the empty places are read
+ * from it. Star Liner's decor is its dead controls, in a strip of their own at the foot, with
+ * blinking lamps.
+ */
+@Composable
+fun Modifier.skinPanelContent(key: String): Modifier {
+    val skin = LocalSkin.current
+    if (!skin.js) return this
+    val dpr = LocalDensity.current.density
+    var sz by remember { mutableStateOf(IntSize.Zero) }
+    val layer = rememberGraphicsLayer()
+    val pageNo = remember(key) { panelOrder.getOrPut(key) { panelOrder.size } }
+    var free by remember(skin) { mutableStateOf<String?>(null) }
+    LaunchedEffect(skin, sz) {
+        free = null
+        if (sz.width < 60 || sz.height < 60 || SkinPlatform.jsDecor == null) return@LaunchedEffect
+        delay(1200)
+        val shot = runCatching { layer.toImageBitmap() }.getOrNull() ?: return@LaunchedEffect
+        free = withContext(Dispatchers.Default) { occupancy(shot, dpr, pageNo, max(3, panelOrder.size)) }
+    }
+    val decor by produceState<JsDecor?>(null, skin, sz, free) {
+        val f = free ?: return@produceState
+        val paint = SkinPlatform.jsDecor ?: return@produceState
+        value = withContext(Dispatchers.Default) { runCatching { paint(skin.folder, sz.width, sz.height, SEED, dpr.toDouble(), f) }.getOrNull() }
+    }
+    // Star Liner's blinking lamps: a clock in seconds, read only while drawing, so only the drawing repeats
+    val clock = remember { mutableStateOf(0f) }
+    val blinking = decor?.let { it.lit != null && it.blinks.isNotEmpty() } == true
+    LaunchedEffect(blinking) {
+        if (!blinking) return@LaunchedEffect
+        val start = withFrameMillis { it }
+        while (true) withFrameMillis { clock.value = (it - start) / 1000f }
+    }
+    return this
+        .onSizeChanged { sz = it }
+        .drawWithContent {
+            decor?.let { d ->
+                if (free != null) {
+                    drawImage(d.image, dstOffset = IntOffset.Zero, dstSize = IntSize(d.image.width, d.image.height))
+                    val lit = d.lit
+                    if (lit != null) {
+                        val t = clock.value
+                        for (b in d.blinks) {
+                            val a = b.lit(t)
+                            if (a > 0.01f) drawImage(lit, srcOffset = IntOffset(b.sx, b.sy), srcSize = IntSize(b.w, b.h), dstOffset = IntOffset(b.x, b.y), dstSize = IntSize(b.w, b.h), alpha = a)
+                        }
+                    }
+                }
+            }
+            layer.record { this@drawWithContent.drawContent() }
+            drawLayer(layer)
+        }
+        // Star Liner's dead controls (lamps, toggles, a lever, knobs, jewels) get their own strip at the foot of each page
+        .then(if (skin == SkinId.Starliner) Modifier.padding(bottom = 150.dp) else Modifier)
+}
+
+/**
+ * Where a panel's content is, as the decor painter wants it: the page cut into 6 dp cells, 1 where
+ * anything is drawn (text, buttons, pictures, the hero card), 0 where the page shows.
+ */
+private fun occupancy(shot: ImageBitmap, dpr: Float, page: Int, pages: Int): String {
+    val pm = shot.toPixelMap()
+    val cell = 6 * dpr
+    val nx = ceil(pm.width / cell).toInt()
+    val ny = ceil(pm.height / cell).toInt()
+    val occ = CharArray(nx * ny) { '0' }
+    val step = max(1, (dpr / 1.5f).roundToInt())
+    var y = 0
+    while (y < pm.height) {
+        var x = 0
+        while (x < pm.width) {
+            if (pm[x, y].alpha > 0.15f) occ[(y / cell).toInt().coerceAtMost(ny - 1) * nx + (x / cell).toInt().coerceAtMost(nx - 1)] = '1'
+            x += step
+        }
+        y += step
+    }
+    return "{g:6,nx:$nx,ny:$ny,occ:'${occ.concatToString()}',page:$page,pages:$pages}"
 }
 
 @Composable
@@ -512,7 +706,31 @@ fun SkinLifted(key: String, modifier: Modifier = Modifier, content: @Composable 
         SkinId.DeepHauler -> CompositionLocalProvider(LocalInk provides liftedInkFor(skin)) {
             GlassScreen(seed, dpr, modifier, content)
         }
+        else -> CompositionLocalProvider(LocalInk provides liftedInkFor(skin)) {
+            JsHero(skin, seed, modifier, content)
+        }
     }
+}
+
+/** A JavaScript skin's hero card, painted by its hero painter, with its drop shadow. */
+@Composable
+private fun JsHero(skin: SkinId, seed: Int, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val dpr = LocalDensity.current.density
+    var sz by remember { mutableStateOf(IntSize.Zero) }
+    val pad = (JS_PAD_DP * dpr).roundToInt()
+    val card = jsPainted(skin, "hero", sz.width, sz.height, seed, wait = true)
+    val panel = Look.Panel
+    Column(
+        modifier.fillMaxWidth()
+            .onSizeChanged { sz = it }
+            .drawBehind {
+                if (card != null) drawImage(card, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(card.width, card.height))
+                else drawRect(panel)
+            }
+            .padding(horizontal = 22.dp, vertical = 16.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        content = content,
+    )
 }
 
 @Composable
@@ -620,6 +838,38 @@ fun SkinButton(
         .clickable(interactionSource = src, indication = null, onClick = onClick)
         .then(if (pressed) Modifier.graphicsLayer(translationY = dpr) else Modifier)
         .onSizeChanged { sz = it }
+    jsLook(skin)?.let { j ->
+        val seed = SEED * 17 + keyOf(text) * 101
+        val b = j.button
+        val shown = if (b.upper) text.uppercase() else text
+        val style = TextStyle(
+            color = b.color, fontSize = if (small) 13.sp else 14.5.sp, fontFamily = SkinFonts.of(b.family), fontWeight = FontWeight(b.weight),
+            letterSpacing = b.letterSpacing.toDouble().em(),
+            shadow = b.glow?.let { g -> androidx.compose.ui.graphics.Shadow(g.color, Offset(g.dx * dpr, g.dy * dpr), g.blur * dpr) },
+        )
+        var textW by remember { mutableStateOf(0) }
+        val plate = jsPainted(skin, "button", sz.width, sz.height, seed, extra = "{textW:${(textW / dpr).roundToInt()}}")
+        val frame = Look.Frame
+        Box(
+            modifier.then(base)
+                .drawBehind {
+                    if (plate != null) whole(plate) else drawRoundRect(frame, cornerRadius = CornerRadius(4 * dpr))
+                    if (pressed) drawRect(Brush.verticalGradient(0f to Color(0x9E140A00), 3 * dpr / max(1f, size.height) to Color(0x4D140A00), 1f to Color(0x0F140A00)))
+                    else if (hovered) drawRect(Color(0x14FFFFFF))
+                }
+                .then(if (focused) Modifier.border(2.dp, Look.Accent, RoundedCornerShape(4.dp)) else Modifier)
+                .defaultMinSize(minHeight = if (small) 32.dp else 42.dp)
+                .padding(horizontal = if (small) 12.dp else j.buttonPadH.coerceAtLeast(14).dp, vertical = if (small) 5.dp else 9.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            // A halo round the letters (a shadow with no offset): the previews stack three, which keeps the
+            // letters readable on a busy plate such as Roman Villa's mosaic; Compose takes one, so stack the text.
+            val halo = b.glow?.let { it.dx == 0f && it.dy == 0f } == true
+            if (halo) repeat(2) { BasicText(shown, style = style.copy(shadow = style.shadow?.let { it.copy(blurRadius = it.blurRadius * 2) })) }
+            BasicText(shown, Modifier.onSizeChanged { textW = it.width }, style = style)
+        }
+        return
+    }
     when (skin) {
         SkinId.TavernTable -> {
             val brass = tile("brass:$dpr") { Tavern.brass((512 * dpr).roundToInt(), (256 * dpr).roundToInt(), SEED + 47, stroke = max(1, (14 * dpr).roundToInt())) }
@@ -681,7 +931,7 @@ fun SkinButton(
                 focused,
             )
         }
-        else -> {
+        SkinId.DeepHauler -> {
             val frost = tile("frost:$dpr") { Haul.frost((256 * dpr).roundToInt(), (256 * dpr).roundToInt(), SEED + 5) }
             val lit = hovered || pressed || focused
             val shape = RoundedCornerShape(3.dp)
@@ -709,6 +959,7 @@ fun SkinButton(
                 focused,
             )
         }
+        else -> {}
     }
 }
 
@@ -737,6 +988,7 @@ fun SkinDivider() {
             drawRect(Color(0x591E2428), Offset.Zero, Size(size.width, density))
             drawRect(Color(0x73FFFFFF), Offset(0f, density), Size(size.width, density))
         })
+        else -> Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp).background(Look.Frame))
     }
 }
 
@@ -747,7 +999,14 @@ fun SkinDivider() {
 @Composable
 fun SkinStatus(color: Color, text: String, on: Boolean = true) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (LocalSkin.current == SkinId.DeepHauler) {
+        val skin = LocalSkin.current
+        if (skin.js) {
+            // the skin's own lamp, 30 x 32 in its preview, here at three quarters of that
+            val dpr = LocalDensity.current.density
+            val lamp = jsPainted(skin, "status", 30, 32, SEED + 41 + if (on) 0 else 7, extra = "{on:$on}", scale = dpr * 0.75f)
+            Box(Modifier.padding(end = 8.dp).size(22.5.dp, 24.dp).drawBehind { whole(lamp) })
+            BasicText(text, style = Look.style(if (on) Look.Live else Look.Muted, 15.sp, FontWeight.SemiBold))
+        } else if (skin == SkinId.DeepHauler) {
             Box(Modifier.padding(end = 10.dp).size(9.dp).drawBehind {
                 val r = size.minDimension / 2
                 drawCircle(Color(0x73000000), r + 2.5f * density)

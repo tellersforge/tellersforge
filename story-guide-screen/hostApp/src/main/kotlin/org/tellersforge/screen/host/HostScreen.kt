@@ -18,6 +18,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import org.tellersforge.screen.screens.skinPanelContent
+import org.tellersforge.screen.screens.skinPanelInset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -259,9 +265,20 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
     message?.let { Small(it, Look.Accent) }
     // The look: set by the story's Skin line; the Story Guide can switch it for this game.
     Small("Look: ${skin.label} (${skin.era})" + if (picked) ", picked here" else if (story != null) ", from the story" else "", Look.Muted)
+    var showAll by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Button("‹  Back") { actions.setSkin(skin.previous()) }
         Button("Next look  ›") { actions.setSkin(skin.next()) }
+        Button(if (showAll) "Hide the list" else "All looks (${SkinId.entries.size})…") { showAll = !showAll }
         if (picked) Button("Use the story's look") { actions.setSkin(null) }
+    }
+    // Every look by name: click one to try it (each look paints itself the first time, which takes a moment).
+    if (showAll) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SkinId.entries.forEach { s ->
+                SkinButton(if (s == skin) "• ${s.label}" else s.label, small = true) { actions.setSkin(s) }
+            }
+        }
     }
 }
 
@@ -429,13 +446,28 @@ private fun HeroCardFoot(hero: Hero, actions: HostActions) {
 
 @Composable
 private fun Panel(key: String, modifier: Modifier, content: @Composable () -> Unit) {
+    // The content scrolls inside the painted frame (clipped there), and the skin's decor lies on the
+    // content, so it scrolls with it. The content reaches at least the panel's height, so the decor can
+    // use the empty page below a short list.
+    val inset = skinPanelInset()
+    val density = LocalDensity.current
+    var viewH by remember { mutableStateOf(0) }
     Column(
         modifier
             .skinPanel(key)
-            .verticalScroll(rememberScrollState())
-            .padding(skinPanelPadding()),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) { content() }
+            .padding(inset)
+            .onSizeChanged { viewH = it.height }
+            .clipToBounds()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .heightIn(min = with(density) { viewH.toDp() })
+                .skinPanelContent(key)
+                .padding(max(0.dp, skinPanelPadding() - inset)),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) { content() }
+    }
 }
 
 @Composable
