@@ -104,6 +104,18 @@ class HostServer(
                     call.response.header(HttpHeaders.CacheControl, "max-age=86400")
                     call.respondBytes(bytes, if (name.endsWith(".js")) ContentType.Application.JavaScript else ContentType("font", "ttf"))
                 }
+                // Every skin's own painters (skins/<skin>/*.js, copied in by the build), the app's
+                // catalogue of them and the list of scripts in load order. One folder deep, plain names only.
+                get("/skins/{dir}/{file}") {
+                    val dir = call.parameters["dir"].orEmpty()
+                    val name = call.parameters["file"].orEmpty()
+                    if (!Regex("[A-Za-z0-9_-]+").matches(dir) || !Regex("[A-Za-z0-9._-]+\\.(js|txt)").matches(name) || name.startsWith("."))
+                        return@get call.respond(HttpStatusCode.NotFound)
+                    val bytes = HostServer::class.java.getResourceAsStream("/web/skins/$dir/$name")?.use { it.readBytes() }
+                        ?: return@get call.respond(HttpStatusCode.NotFound)
+                    call.response.header(HttpHeaders.CacheControl, "max-age=86400")
+                    call.respondBytes(bytes, if (name.endsWith(".js")) ContentType.Application.JavaScript else ContentType.Text.Plain)
+                }
                 get("/tf/hello") {
                     val game = card()
                     call.respondJson(Hello.serializer(), Hello(AppInfo.NAME, AppInfo.VERSION, game.gameId, game.name))

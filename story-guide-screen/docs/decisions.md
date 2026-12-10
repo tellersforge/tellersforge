@@ -127,3 +127,10 @@ Every decision about the app, with its date. Newest at the bottom.
 
 Danny: "the idea for the prep is to hand a PDF or DOC and maybe some image files and the AI understands what to do with it." So prep no longer needs a story file first. **Prep from a book…** gathers the book and its maps for a big online AI, and **Paste prep result** turns the AI's reply (story file plus context map) into the game's story zip. The app never reads the PDF itself; the big AI does. The online-AI hookup stays copy and paste (no paid API).
 
+
+## 2026-12-10 (every drafted skin in the app)
+
+- **Why:** Danny alpha tests by looking: he wants every drafted skin in the app to judge how the screens feel. By his skin lock rule, unvetted drafts are usable as they are.
+- **The skins' own JavaScript, not Kotlin copies:** porting about 19,000 lines of painters by hand would drift from the previews. The host runs the very files in `skins/` in V8 (Javet, about 12 MB on Windows) through a stand-in canvas drawn with Skia, the same graphics library Compose uses. Checked against Chromium painting the same calls: the same pictures apart from faint edge pixels on a few status lamps. One source of truth: change a painter in `skins/` and the app follows on the next build.
+- **Android:** no V8 in the phone app yet, so these skins fall back to Plain there; the browser page shows them on any phone.
+- **Hero text in Roman Villa:** the wax tablet's letters are cut in (the app can't draw that yet), so the app uses pale wax letters there.

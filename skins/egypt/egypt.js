@@ -477,5 +477,5 @@
     }
   }
 
-  global.TFEgypt = { dressPages, strew, limestone, gorge, papyrus: global.TFRoman.papyrus, faience, ebony, bead, PIGMENT: P };
+  global.TFEgypt = { dressPages, strew, ITEMS, limestone, gorge, papyrus: global.TFRoman.papyrus, faience, ebony, bead, PIGMENT: P };
 })(window);

@@ -12,6 +12,18 @@ kotlin {
     jvmToolchain(21)
 }
 
+// The V8 engine for the system this build runs on (the installer is built on the system it is for).
+val javetV8: String = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arm = System.getProperty("os.arch").lowercase().let { it.contains("aarch64") || it.contains("arm64") }
+    val name = when {
+        os.contains("win") -> "windows-x86_64"
+        os.contains("mac") -> if (arm) "macos-arm64" else "macos-x86_64"
+        else -> if (arm) "linux-arm64" else "linux-x86_64"
+    }
+    "com.caoccao.javet:javet-v8-$name:${libs.versions.javet.get()}"
+}
+
 dependencies {
     implementation(project(":shared"))
     // Compose for the desktop window. These hold the screen libraries for every desktop system;
@@ -26,6 +38,10 @@ dependencies {
     implementation(libs.jmdns)             // announces the game by name on the Wi-Fi
     implementation(libs.jna.platform)      // docks the online AI's window beside the screen on Windows
     runtimeOnly(libs.slf4j.nop)            // keeps the network library quiet
+    // Runs the skins' own JavaScript painters (skins/) inside the app, so every drafted skin works
+    // without a hand-made Kotlin copy. V8 comes as one native library for the system being built.
+    implementation(libs.javet)
+    runtimeOnly(javetV8)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.ktor.client.core)
@@ -45,6 +61,12 @@ tasks.processResources {
     from("../../skins") {
         include("lib/textures.js", "wildlands/wildlands.js", "hauler/hauler.js")
         eachFile { path = "web/skin/$name" }
+        includeEmptyDirs = false
+    }
+    // Every skin's painters and decor, for the host window (run in V8) and the browser page.
+    from("../../skins") {
+        include("**/*.js")
+        into("web/skins")
         includeEmptyDirs = false
     }
 }
