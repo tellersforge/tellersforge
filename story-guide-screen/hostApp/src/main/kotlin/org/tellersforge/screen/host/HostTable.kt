@@ -263,7 +263,9 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         val picture = pack?.pictures?.firstOrNull { it.name.equals(mapName, true) } ?: return@changed
         val pick = MapPick(picture.key, picture.name)
         if (game.mapEdit == null) game.mapEdit = pick
-        game.updateMap(picture.key) { it.copy(marker = MapSpot(x, y)) }
+        // The party sees where it stands: on a fogged map, the area around the new spot is uncovered (Danny wants the
+        // map to run itself; the Story Guide can still paint more by hand or cover it again).
+        game.updateMap(picture.key) { m -> m.copy(marker = MapSpot(x, y)).let { if (it.fog) it.uncoverAround(x, y) else it } }
         // The map runs itself (Danny, 2026-12-10): the party's map goes up on the Table, unless a map is already
         // there and it is this one. Another map on the Table gives way, since the party has moved onto this one.
         if (game.tableShow.mapId != pick.id) { game.putMapOnTable(pick); keepDraftPicture() }

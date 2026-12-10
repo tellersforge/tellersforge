@@ -165,6 +165,14 @@ class TableShowTest {
     }
 
     @Test
+    fun arrivingOnAFoggedMapUncoversTheSpotOnce() {
+        val m = MapState().uncoverAround(0.6f, 0.3f)
+        assertEquals(listOf(0.6f, 0.3f), m.strokes.single().points)
+        assertEquals(1, m.uncoverAround(0.6f, 0.3f).strokes.size)
+        assertEquals(2, m.uncoverAround(0.4f, 0.5f).strokes.size)
+    }
+
+    @Test
     fun aMapGoingUpClearsThePictureOverItAndANewSceneClearsATypedPlace() {
         val game = Game().apply {
             addHero(hero())
