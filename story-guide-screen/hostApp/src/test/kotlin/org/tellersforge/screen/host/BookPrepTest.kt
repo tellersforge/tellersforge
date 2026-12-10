@@ -177,6 +177,58 @@ class BookPrepTest {
         dir.deleteRecursively()
     }
 
+    private val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect width="200" height="100" fill="#eee"/><path d="M0 50 L200 50" stroke="#a52" stroke-width="4"/><text x="20" y="40" font-family="serif">Mill</text></svg>"""
+
+    @Test fun readsAndAddsTheMapsTheAiDrew() {
+        val text = reply() + "\n${PrepReply.PICTURES_MARK}\n- Map: Valley map: page 3\n\n${PrepReply.DRAWN_MARK}\n" +
+            "### Valley map (drawn)\n- Note: The river's course was unclear; check it.\n- **Note:** Mill guessed from the text.\n```svg\n$svg\n```\n\n" +
+            "### Cellar\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\"\n```\n${PrepReply.MORE_MAPS}\n"
+        val parts = PrepReply.split(text)
+        assertTrue(parts.contextMap.startsWith("# Context map") && "<svg" !in parts.contextMap)
+        assertEquals(listOf(PrepReply.BookPicture("Valley map", 3, true)), parts.pictures)
+        // The cut-off map is left out; the whole one keeps its notes.
+        val valley = parts.drawn.single()
+        assertEquals("Valley map (drawn)", valley.name)
+        assertEquals(listOf("The river's course was unclear; check it.", "Mill guessed from the text."), valley.notes)
+        assertTrue(valley.svg.trim().startsWith("<svg") && valley.svg.trim().endsWith("</svg>"))
+
+        // The AI going on: a reply with only drawn maps.
+        val more = PrepReply.split("${PrepReply.DRAWN_MARK}\n### Cellar\n$svg\n### Broken\n<svg><g></svg>\n")
+        assertTrue(more.mapsOnly)
+        assertEquals(listOf("Cellar", "Broken"), more.drawn.map { it.name })
+        assertFailsWith<PrepReply.ReplyProblem> { PrepReply.split("${PrepReply.DRAWN_MARK}\nnothing here") }
+
+        val dir = Files.createTempDirectory("bookprep").toFile()
+        val added = mutableMapOf<String, Pair<String, List<String>>>()
+        val got = BookPrep(dir).addDrawnMaps(valley.let { listOf(it) } + more.drawn) { f, name, notes -> added[name] = f.readText() to notes; name }
+        assertEquals(listOf("Valley map (drawn)", "Cellar"), got.names)
+        assertEquals(2, got.notes)
+        assertEquals(listOf("Broken"), got.missed)
+        assertEquals(valley.notes, added.getValue("Valley map (drawn)").second)
+        assertTrue(VectorMap.isSvg(added.getValue("Cellar").first.toByteArray()))
+        dir.deleteRecursively()
+    }
+
+    @Test fun aDrawnMapStaysSharpWhenZoomed() {
+        val map = MapPainter.decode(svg.toByteArray())
+        assertTrue(map is VectorMap)
+        assertEquals(VectorMap.BASE_SIDE, map.width)
+        assertEquals(VectorMap.BASE_SIDE / 2, map.height)
+        // Zoomed 8 times, a picture would give a 256-pixel-wide painting; the drawn map is drawn afresh at full size.
+        val zoomed = MapPainter.table(map, org.tellersforge.screen.game.MapState(fog = false, zoom = 8f), 1920)
+        assertEquals(1920, maxOf(zoomed.width, zoomed.height))
+        val photo = java.awt.image.BufferedImage(map.width, map.height, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        assertTrue(MapPainter.table(photo, org.tellersforge.screen.game.MapState(fog = false, zoom = 8f), 1920).width <= 256)
+        // Screens get a JPEG, never the SVG itself.
+        val dir = Files.createTempDirectory("svgmap").toFile()
+        File(dir, "Mill.svg").writeText(svg)
+        val pictures = Pictures(WikiLibrary(null), { null }).apply { gameMaps = { dir } }
+        val sent = pictures.bytes("game/Mill.svg")!!
+        assertTrue(!VectorMap.isSvg(sent) && javax.imageio.ImageIO.read(sent.inputStream()) != null)
+        assertTrue(pictures.picture("m", "game/Mill.svg") is VectorMap)
+        dir.deleteRecursively()
+    }
+
     @Test fun refusesAStoryFileWithoutALicence() {
         val dir = Files.createTempDirectory("bookprep").toFile()
         val bad = reply().replace("- **Licence:** The Story Guide's own copy, for private play\n", "")

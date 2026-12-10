@@ -102,9 +102,13 @@ fun MapEditor(game: GameSave, pictures: List<StoryPicture>, actions: MapActions)
                 Words("Pick a map above, or add one with \"Add a map to this game…\" (it is then also handed to the big AI in prep). Maps start fully hidden from the players; you uncover them as the party explores.", Look.Muted)
                 return@Column
             }
+            // The AI's notes on a map it drew: what to check or improve.
+            pictures.firstOrNull { it.key == pick.key }?.notes?.takeIf { it.isNotEmpty() }?.let { notes ->
+                Words("AI notes on this map: " + notes.joinToString("  •  "), Look.Accent)
+            }
             val source = remember(pick) { actions.picture(pick.id, pick.key, pick.file) }
             if (source == null) {
-                Words("Couldn't read this picture. Try a PNG or JPG file.", Look.Accent)
+                Words("Couldn't read this picture. Try a PNG, JPG, SVG or PDF file.", Look.Accent)
                 return@Column
             }
             MapCanvas(source, draft, actions, Modifier.weight(1f).fillMaxWidth())

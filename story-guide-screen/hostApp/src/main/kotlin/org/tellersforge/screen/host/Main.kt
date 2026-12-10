@@ -174,23 +174,42 @@ fun main() {
                         Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
                     }.getOrNull().orEmpty()
                     storyMessage = try {
-                        val made = java.io.File(bookPrep.folder.parentFile, "story-from-book.zip")
-                        val built = bookPrep.build(text, made, wiki)
-                        // The maps and pictures printed in the book, cut out so they are ready to pick (before the
-                        // context map is read, since its spots name them).
-                        val fromBook = bookPrep.addBookPictures(built.pictures) { f, title -> table.addMap(f, title) }
-                        val opened = store.useStory(cardState.value, made, wiki)
-                        openStoryZip.set(opened)
-                        table.useStory(opened.pack)
-                        // The pasted map becomes this game's context map (it replaces any earlier one).
-                        ai.desk.importMap(opened.contextMap.orEmpty())
-                        val p = opened.pack
-                        buildString {
-                            append("Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. ")
-                            if (fromBook.maps.isNotEmpty()) append("Maps from the book, ready in the map editor: ${fromBook.maps.joinToString(", ")}. ")
-                            if (fromBook.pictures.isNotEmpty()) append("Pictures from the book, ready for the Table: ${fromBook.pictures.joinToString(", ")}. ")
-                            if (fromBook.missed.isNotEmpty()) append("Couldn't cut out: ${fromBook.missed.joinToString("; ")}. ")
-                            append("The context map is in the AI helper.")
+                        val parts = org.tellersforge.screen.ai.PrepReply.split(text)
+                        val addDrawn = { f: java.io.File, title: String, notes: List<String> -> table.addMap(f, title, notes) }
+                        if (parts.mapsOnly) {
+                            // The AI going on with more drawn maps: add them, then read the context map again so their spots count.
+                            val drawn = bookPrep.addDrawnMaps(parts.drawn, addDrawn)
+                            ai.desk.reloadMap()
+                            buildString {
+                                append("Added ${drawn.names.size} drawn maps: ${drawn.names.joinToString(", ")}. ")
+                                if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
+                                if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
+                                if (parts.drawn.isNotEmpty() && text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more: tell it to continue, then paste again.")
+                            }
+                        } else {
+                            val made = java.io.File(bookPrep.folder.parentFile, "story-from-book.zip")
+                            val built = bookPrep.build(parts, made, wiki)
+                            // The maps and pictures printed in the book, cut out, and the maps the AI drew, so all are ready
+                            // to pick (before the context map is read, since its spots name them).
+                            val fromBook = bookPrep.addBookPictures(built.pictures) { f, title -> table.addMap(f, title) }
+                            val drawn = bookPrep.addDrawnMaps(built.drawn, addDrawn)
+                            val opened = store.useStory(cardState.value, made, wiki)
+                            openStoryZip.set(opened)
+                            table.useStory(opened.pack)
+                            // The pasted map becomes this game's context map (it replaces any earlier one).
+                            ai.desk.importMap(opened.contextMap.orEmpty())
+                            val p = opened.pack
+                            buildString {
+                                append("Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. ")
+                                if (fromBook.maps.isNotEmpty()) append("Maps from the book, ready in the map editor: ${fromBook.maps.joinToString(", ")}. ")
+                                if (fromBook.pictures.isNotEmpty()) append("Pictures from the book, ready for the Table: ${fromBook.pictures.joinToString(", ")}. ")
+                                if (fromBook.missed.isNotEmpty()) append("Couldn't cut out: ${fromBook.missed.joinToString("; ")}. ")
+                                if (drawn.names.isNotEmpty()) append("Maps the AI drew: ${drawn.names.joinToString(", ")}. ")
+                                if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
+                                if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
+                                if (text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more maps: tell it to continue, then press Paste prep result again with its next reply. ")
+                                append("The context map is in the AI helper.")
+                            }
                         }
                     } catch (e: Exception) {
                         "Couldn't use the AI's reply: ${e.message}"

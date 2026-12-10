@@ -76,8 +76,11 @@ class BookPrep(
      * context-map.md), checked first. Returns the opened story, the map text and the book's pictures.
      * Throws with a plain message if the reply isn't usable.
      */
-    fun build(reply: String, target: File, wiki: WikiLibrary?): Built {
-        val parts = PrepReply.split(reply)
+    fun build(reply: String, target: File, wiki: WikiLibrary?): Built = build(PrepReply.split(reply), target, wiki)
+
+    /** As [build] for a reply already split. Not for a reply with only drawn maps. */
+    fun build(parts: PrepReply.Parts, target: File, wiki: WikiLibrary?): Built {
+        require(!parts.mapsOnly) { "This reply only has drawn maps." }
         // The AI was asked for no pictures: any picture lines it wrote anyway would point at files that aren't there.
         val story = parts.story.lines().filterNot { it.trim().startsWith("![") }.joinToString("\n") + "\n"
         val map = parts.contextMap + "\n"
@@ -89,11 +92,44 @@ class BookPrep(
             files.forEach { (name, bytes) -> zip.putNextEntry(ZipEntry(name)); zip.write(bytes); zip.closeEntry() }
         }
         if (!temp.renameTo(target)) { target.delete(); check(temp.renameTo(target)) { "Couldn't save ${target.path}." } }
-        return Built(opened, parts.contextMap, parts.pictures)
+        return Built(opened, parts.contextMap, parts.pictures, parts.drawn)
     }
 
-    /** The story made from the AI's reply, its context map, and the maps and pictures it found in the book. */
-    data class Built(val story: StoryZip, val contextMap: String, val pictures: List<PrepReply.BookPicture>)
+    /** The story made from the AI's reply, its context map, the maps and pictures it found in the book, and the maps it drew. */
+    data class Built(
+        val story: StoryZip,
+        val contextMap: String,
+        val pictures: List<PrepReply.BookPicture>,
+        val drawn: List<PrepReply.DrawnMap> = emptyList(),
+    )
+
+    /** The drawn maps added, how many notes they carry, and the ones that couldn't be drawn. */
+    data class DrawnAdded(val names: List<String>, val notes: Int, val missed: List<String>)
+
+    /**
+     * Adds the maps the AI drew to the game through [addMap] (SVG file, name, notes → key),
+     * each checked first: one that can't be drawn is left out and named in [DrawnAdded.missed].
+     */
+    fun addDrawnMaps(drawn: List<PrepReply.DrawnMap>, addMap: (File, String, List<String>) -> String): DrawnAdded {
+        if (drawn.isEmpty()) return DrawnAdded(emptyList(), 0, emptyList())
+        val work = java.nio.file.Files.createTempDirectory("tf-drawn-maps").toFile()
+        try {
+            val names = mutableListOf<String>()
+            val missed = mutableListOf<String>()
+            var notes = 0
+            drawn.forEachIndexed { i, d ->
+                val bytes = d.svg.toByteArray()
+                if (VectorMap.read(bytes, 64) == null) { missed += d.name; return@forEachIndexed }
+                val file = File(work, "drawn-$i.svg").apply { writeBytes(bytes) }
+                runCatching { addMap(file, d.name, d.notes) }
+                    .onSuccess { names += d.name; notes += d.notes.size }
+                    .onFailure { missed += d.name }
+            }
+            return DrawnAdded(names, notes, missed)
+        } finally {
+            work.deleteRecursively()
+        }
+    }
 
     /** What came out of the book: the names added, and the lines that couldn't be used, in plain words. */
     data class BookPictures(val maps: List<String>, val pictures: List<String>, val missed: List<String>)
@@ -136,7 +172,7 @@ class BookPrep(
 
     companion object {
         val BOOK_TYPES = setOf("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "epub")
-        val PICTURE_TYPES = setOf("png", "jpg", "jpeg", "webp", "gif")
+        val PICTURE_TYPES = setOf("png", "jpg", "jpeg", "webp", "gif", "svg")
 
         /** "Wildlands_Hero_Map-2.jpg" → "Wildlands Hero Map 2". */
         /** A PDF that is a map sheet rather than the book: "map" in its file name, and only a few pages. */

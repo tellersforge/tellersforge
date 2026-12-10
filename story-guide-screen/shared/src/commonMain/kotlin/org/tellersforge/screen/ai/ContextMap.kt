@@ -276,7 +276,7 @@ object ContextMapMarkdown {
 
     /** "Test region map @ 28, 68; Test town map @ 50, 40" (percent from the left, percent from the top). */
     private fun spots(title: String, scene: String, text: String?, pack: StoryPack?): List<ScenePlace> =
-        text.orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }.map { part ->
+        text.orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }.mapNotNull { part ->
             val m = Regex("""^(.+?)\s*@\s*(\d+(?:\.\d+)?)\s*%?\s*,\s*(\d+(?:\.\d+)?)\s*%?$""").find(part)
                 ?: throw StoryMarkdown.StoryProblem("$title, scene $scene: the Map line should look like \"Region map @ 28, 68\" (percent from the left, percent from the top).")
             val (mapName, xs, ys) = m.destructured
@@ -284,6 +284,8 @@ object ContextMapMarkdown {
             val y = ys.toFloat()
             if (x > 100f || y > 100f) throw StoryMarkdown.StoryProblem("$title, scene $scene: map spots go from 0 to 100.")
             val known = pack?.pictures?.firstOrNull { it.name.equals(mapName.trim(), true) }
+            // A map the AI drew but that hasn't been pasted yet (it went on in a later reply): its spots count once it is.
+            if (pack != null && known == null && mapName.trim().endsWith("(drawn)", ignoreCase = true)) return@mapNotNull null
             if (pack != null && known == null) {
                 throw StoryMarkdown.StoryProblem("$title, scene $scene: the story has no map called \"${mapName.trim()}\" under ## Pictures.")
             }

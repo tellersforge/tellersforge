@@ -370,11 +370,12 @@ class AiDesk(
  */
 internal fun saveMaps(bytesOf: (String) -> ByteArray?, maps: List<org.tellersforge.screen.game.StoryPicture>, folder: java.io.File): Int {
     folder.mkdirs()
-    folder.listFiles().orEmpty().filter { it.isFile && it.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }.forEach { it.delete() }
+    folder.listFiles().orEmpty().filter { it.isFile && it.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif", "svg") }.forEach { it.delete() }
     return maps.count { m ->
         val bytes = bytesOf(m.key) ?: return@count false
         val safe = m.name.replace(Regex("""[^A-Za-z0-9 ._-]"""), "").trim().ifEmpty { "map" }
-        java.io.File(folder, safe + "." + m.key.substringAfterLast('.', "jpg").lowercase()).writeBytes(bytes)
+        val ext = m.key.substringAfterLast('.', "jpg").lowercase().let { if (it == "svg" && !VectorMap.isSvg(bytes)) "jpg" else it }
+        java.io.File(folder, "$safe.$ext").writeBytes(bytes)
         true
     }
 }

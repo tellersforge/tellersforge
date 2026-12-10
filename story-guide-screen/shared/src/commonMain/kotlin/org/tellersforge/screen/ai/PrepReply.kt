@@ -8,12 +8,29 @@ object PrepReply {
     const val STORY_MARK = "=== STORY FILE ==="
     const val MAP_MARK = "=== CONTEXT MAP ==="
     const val PICTURES_MARK = "=== BOOK PICTURES ==="
+    const val DRAWN_MARK = "=== DRAWN MAPS ==="
+
+    /** Said by the AI when its drawn maps go on in its next reply. */
+    const val MORE_MAPS = "MORE MAPS FOLLOW"
+
+    /** A map the AI drew as an SVG vector picture, with its notes for the Story Guide (what to check or improve). */
+    data class DrawnMap(val name: String, val svg: String, val notes: List<String>)
 
     /** A map or picture printed in the book, on [page] (counted from 1, as a PDF reader counts). */
     data class BookPicture(val name: String, val page: Int, val isMap: Boolean)
 
-    /** The parts, each trimmed and without code fences. [pictures] is empty when the book has none. */
-    data class Parts(val story: String, val contextMap: String, val pictures: List<BookPicture> = emptyList())
+    /**
+     * The parts, each trimmed and without code fences. [pictures] is empty when the book has none.
+     * A reply with only drawn maps (the AI going on after "$MORE_MAPS") has an empty [story] and [contextMap].
+     */
+    data class Parts(
+        val story: String,
+        val contextMap: String,
+        val pictures: List<BookPicture> = emptyList(),
+        val drawn: List<DrawnMap> = emptyList(),
+    ) {
+        val mapsOnly: Boolean get() = story.isEmpty() && contextMap.isEmpty()
+    }
 
     /** A problem with the pasted reply, said in plain words for the Story Guide. */
     class ReplyProblem(message: String) : IllegalArgumentException(message)
@@ -22,13 +39,20 @@ object PrepReply {
         val text = reply.replace("\r\n", "\n").trim()
         if (text.isEmpty()) throw ReplyProblem("Nothing to paste: copy the AI's whole reply first.")
         var lines = text.lines()
-        // The book's pictures come last, in their own part; take them out first.
-        val picturesAt = lines.indexOfFirst { isMark(it, PICTURES_MARK) }
-        var pictures = emptyList<BookPicture>()
-        if (picturesAt >= 0) {
-            val end = lines.withIndex().firstOrNull { (i, l) -> i > picturesAt && (isMark(l, STORY_MARK) || isMark(l, MAP_MARK)) }?.index ?: lines.size
-            pictures = bookPictures(lines.subList(picturesAt + 1, end))
-            lines = lines.subList(0, picturesAt) + lines.subList(end, lines.size)
+        // The book's pictures and the drawn maps come last, each in its own part; take them out first.
+        fun takePart(mark: String): List<String>? {
+            val at = lines.indexOfFirst { isMark(it, mark) }
+            if (at < 0) return null
+            val end = lines.withIndex().firstOrNull { (i, l) -> i > at && MARKS.any { isMark(l, it) } }?.index ?: lines.size
+            return lines.subList(at + 1, end).also { lines = lines.subList(0, at) + lines.subList(end, lines.size) }
+        }
+        val pictures = takePart(PICTURES_MARK)?.let { bookPictures(it) }.orEmpty()
+        val drawnLines = takePart(DRAWN_MARK)
+        val drawn = drawnLines?.let { drawnMaps(it) }.orEmpty()
+        if (drawnLines != null && lines.none { isMark(it, STORY_MARK) || isMark(it, MAP_MARK) || it.trim().startsWith("# Context map", true) }) {
+            // The AI going on with more drawn maps: nothing else in this reply.
+            if (drawn.isEmpty()) throw ReplyProblem("The AI's reply has a \"$DRAWN_MARK\" line but no whole drawn map under it.")
+            return Parts("", "", emptyList(), drawn)
         }
         val storyAt = lines.indexOfFirst { isMark(it, STORY_MARK) }
         val mapAt = lines.indexOfFirst { isMark(it, MAP_MARK) }
@@ -46,7 +70,35 @@ object PrepReply {
         val map = clean(mapLines)
         if (story.lines().none { it.startsWith("# ") }) throw ReplyProblem("The AI's reply has no story file (a part starting with a \"# \" title line).")
         if (map.isEmpty()) throw ReplyProblem("The AI's reply has no context map.")
-        return Parts(story, map, pictures)
+        return Parts(story, map, pictures, drawn)
+    }
+
+    private val MARKS = listOf(STORY_MARK, MAP_MARK, PICTURES_MARK, DRAWN_MARK)
+
+    /**
+     * Drawn maps, each under its "### <name>" line: "- Note:" lines, then the SVG
+     * (in a code block or not). A map whose SVG was cut off (no closing tag) is left out.
+     */
+    fun drawnMaps(lines: List<String>): List<DrawnMap> {
+        val out = mutableListOf<DrawnMap>()
+        var name: String? = null
+        val body = mutableListOf<String>()
+        fun finish() {
+            val n = name?.trim()?.trim('*', '"', ' ')?.takeIf { it.isNotEmpty() } ?: return
+            val text = body.joinToString("\n")
+            val start = text.indexOf("<svg")
+            val end = text.lastIndexOf("</svg>")
+            if (start < 0 || end < start) return
+            val notes = body.map { it.trim().replace("**", "") }
+                .filter { it.startsWith("- Note:", true) || it.startsWith("Note:", true) }
+                .map { it.substringAfter(':').trim() }.filter { it.isNotEmpty() }
+            out += DrawnMap(n, text.substring(start, end + "</svg>".length).trim() + "\n", notes)
+        }
+        lines.forEach { line ->
+            if (line.startsWith("### ")) { finish(); name = line.removePrefix("### "); body.clear() } else body += line
+        }
+        finish()
+        return out.distinctBy { it.name.lowercase() }
     }
 
     /**
