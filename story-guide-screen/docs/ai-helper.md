@@ -107,3 +107,8 @@ After **Ask AI** opens the service, the app puts the AI's window beside the scre
 ## Not done yet
 
 - d100: the dice edition reaches every AI packet, so the AI is told not to use d20 maths. Check helpers wait for the d100 rules.
+
+
+## Table preview
+
+The host's Table panel shows a small copy of the Table screen, laid out as the landscape tablet lays it out. With **Preview first** on (the default), changes made in the Table panel (place, situation, scenery picture) wait in the preview, marked "Preview: not sent yet", until **Send to Table**; **Discard** drops them. Nothing in a waiting draft can be fetched by any screen. Turning Preview first off sends what waits and makes later changes go at once. A fight's turn order and the map editor's own Send to Table / Live always go at once (the map editor has its own preview).

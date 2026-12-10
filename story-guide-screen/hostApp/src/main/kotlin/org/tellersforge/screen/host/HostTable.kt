@@ -115,6 +115,49 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     @Synchronized
     fun tableShow(): TableShow = game.tableShow
 
+    // The Table preview: with "Preview first" on, the Story Guide's changes to the Table screen wait
+    // as a draft, shown in the host's preview, until "Send to Table". Fights' turn order always goes at once.
+    private val draftState = MutableStateFlow<TableShow?>(null)
+    private val previewFirstState = MutableStateFlow(true)
+
+    /** What the Story Guide has set up for the Table but not sent yet, or null when nothing waits. */
+    val tableDraft: StateFlow<TableShow?> = draftState.asStateFlow()
+
+    /** True: changes to the Table screen wait in the preview until sent. False: they go at once. */
+    val previewFirst: StateFlow<Boolean> = previewFirstState.asStateFlow()
+
+    @Synchronized
+    fun setPreviewFirst(on: Boolean) {
+        previewFirstState.value = on
+        if (!on) sendTableDraft()
+    }
+
+    /** A change to the Table screen from the host: into the draft with "Preview first" on, else straight to the Table. */
+    @Synchronized
+    fun proposeTableShow(show: TableShow) {
+        if (previewFirstState.value) draftState.value = show else setTableShow(show)
+    }
+
+    /** What a Table change should start from: the draft if one waits, else what the Table shows. */
+    @Synchronized
+    fun tableShowOrDraft(): TableShow = draftState.value ?: game.tableShow
+
+    /** Sends the waiting draft to the Table. */
+    @Synchronized
+    fun sendTableDraft() {
+        val d = draftState.value ?: return
+        draftState.value = null
+        setTableShow(d)
+    }
+
+    /** Drops the waiting draft: the Table keeps what it shows. */
+    @Synchronized
+    fun discardTableDraft() { draftState.value = null }
+
+    /** What the Table screen would show with [show] up, for the host's preview (the fight as it is now). */
+    @Synchronized
+    fun tablePreview(gameName: String, show: TableShow = tableShowOrDraft()) = game.tableView(gameName, show)
+
     /** The Story Guide puts a place, a situation or a picture on the Table screen (or clears it). Saved with the game. */
     @Synchronized
     fun setTableShow(show: TableShow) = changed {
@@ -165,11 +208,18 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         val pick = game.mapEdit ?: return@changed
         val key = if (pick.file.isEmpty()) pick.key else Pictures.shownKey(java.io.File(pick.file), System.currentTimeMillis())
         game.showMapOnTable(key)
+        keepDraftPicture()
+    }
+
+    /** The map editor sent or took off a map: a waiting draft follows it, so sending the draft later doesn't undo that. */
+    private fun keepDraftPicture() {
+        val t = game.tableShow
+        draftState.value = draftState.value?.copy(picture = t.picture, pictureName = t.pictureName, pictureFile = t.pictureFile, tableMap = t.tableMap, mapId = t.mapId, mapVersion = t.mapVersion)
     }
 
     /** Takes the map off the Table. */
     @Synchronized
-    fun takeMapOffTable() = changed { game.takeMapOffTable() }
+    fun takeMapOffTable() = changed { game.takeMapOffTable(); keepDraftPicture() }
 
     /** The Story Guide picks a skin for this game (null goes back to the story's own). Saved with the game. */
     @Synchronized

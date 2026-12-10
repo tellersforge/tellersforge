@@ -72,6 +72,8 @@ fun main() {
         var paused by remember { mutableStateOf(false) }
         var reminders by remember { mutableStateOf(emptyList<String>()) }
         val currentStory by table.story.collectAsState()
+        val tableDraft by table.tableDraft.collectAsState()
+        val previewFirst by table.previewFirst.collectAsState()
         var storyMessage by remember { mutableStateOf(startMessage) }
         var mapOpen by remember { mutableStateOf(false) }
         val mapActions = remember {
@@ -230,7 +232,10 @@ fun main() {
                 override fun declineHero(startingId: Long) { runCatching { table.declineStartingHero(startingId) } }
                 override fun addStoryHeroes() { runCatching { table.addStoryHeroes() } }
                 override fun setSkin(skin: SkinId?) { runCatching { table.setSkin(skin) } }
-                override fun showOnTable(show: TableShow) { runCatching { table.setTableShow(show) } }
+                override fun showOnTable(show: TableShow) { runCatching { table.proposeTableShow(show) } }
+                override fun setPreviewFirst(on: Boolean) { runCatching { table.setPreviewFirst(on) } }
+                override fun sendTableDraft() { runCatching { table.sendTableDraft() } }
+                override fun discardTableDraft() { table.discardTableDraft() }
                 override fun openMapEditor() { mapOpen = true }
                 override fun pickTablePicture() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map or scenery picture for the Table screen", java.awt.FileDialog.LOAD)
@@ -239,9 +244,9 @@ fun main() {
                     val name = dialog.file ?: return
                     val file = java.io.File(dialog.directory, name)
                     if (!file.isFile || file.length() >= Pictures.MAX_SHOWN) return
-                    val show = table.tableShow()
+                    val show = table.tableShowOrDraft()
                     runCatching {
-                        table.setTableShow(
+                        table.proposeTableShow(
                             show.copy(
                                 picture = Pictures.shownKey(file, System.currentTimeMillis()),
                                 pictureName = file.nameWithoutExtension.replace('_', ' ').replace('-', ' '),
@@ -301,6 +306,17 @@ fun main() {
                 story = currentStory, storyMessage = storyMessage,
                 sceneName = aiScene,
                 seen = seenSeats,
+                preview = run {
+                    // What the Table would show (the draft, or what it shows now), with its picture painted as the Table gets it.
+                    val view = remember(game, tableDraft, currentCard.name) { table.tablePreview(currentCard.name) }
+                    val show = tableDraft ?: game.tableShow
+                    val bitmap = remember(view.picture, show.picture, show.pictureFile, show.tableMap) {
+                        previewPicture(pictures, show, view)?.let { b ->
+                            runCatching { org.jetbrains.skia.Image.makeFromEncoded(b).toComposeImageBitmap() }.getOrNull()
+                        }
+                    }
+                    TablePreviewState(view, bitmap, tableDraft, previewFirst)
+                },
                 aiPanel = {
                     val notes by ai.desk.notes.collectAsState()
                     val map by ai.desk.map.collectAsState()
@@ -373,3 +389,15 @@ private fun askMapPages(count: Int): List<Int>? {
     ) ?: return null
     return MapIntake.parsePages(answer, count).takeIf { it.isNotEmpty() }
 }
+
+/** The picture the Table would show for [show] and [view]: the spotlit enemy, the painted map, or the scenery. */
+private fun previewPicture(pictures: Pictures, show: TableShow, view: org.tellersforge.screen.game.TableView): ByteArray? = runCatching {
+    view.spotlightPicture?.let { return@runCatching pictures.bytes(it) }
+    val key = show.picture ?: return@runCatching null
+    val map = show.tableMap
+    when {
+        map != null -> pictures.picture(show.mapId, key, show.pictureFile)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280)) }
+        show.pictureFile.isNotEmpty() -> java.io.File(show.pictureFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
+        else -> pictures.bytes(key)
+    }
+}.getOrNull()
