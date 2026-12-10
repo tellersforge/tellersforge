@@ -330,7 +330,7 @@ class AiDesk(
     /** The story's maps for the big AI: its ## Pictures, not the encounter pictures. */
     fun mapPictures(): List<org.tellersforge.screen.game.StoryPicture> {
         val pack = table.story.value ?: return emptyList()
-        return pack.pictures.filter { p -> pack.encounters.none { it.name == p.name } }
+        return pack.pictures.filter { p -> p.isMap && pack.encounters.none { it.name == p.name } }
     }
 
     /** The prep packet for a big online AI: the story file and the context map format. */

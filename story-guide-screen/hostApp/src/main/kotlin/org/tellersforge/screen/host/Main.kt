@@ -158,7 +158,7 @@ fun main() {
                     val picked = dialog.files.orEmpty().toList()
                     if (picked.isEmpty()) return
                     storyMessage = runCatching {
-                        val existing = table.view.value.addedMaps.map { it.name to java.io.File(table.mapsFolder, it.key.removePrefix("game/")) }
+                        val existing = table.view.value.addedMaps.filter { it.isMap }.map { it.name to java.io.File(table.mapsFolder, it.key.removePrefix("game/")) }
                         val g = bookPrep.gather(picked, existing) { f, name -> table.addMap(f, name); name }
                         Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(bookPrep.packet(g)), null)
                         runCatching { java.awt.Desktop.getDesktop().open(bookPrep.folder) }
@@ -193,7 +193,7 @@ fun main() {
                             val built = bookPrep.build(parts, made, wiki)
                             // The maps and pictures printed in the book, cut out, and the maps the AI drew, so all are ready
                             // to pick (before the context map is read, since its spots name them).
-                            val fromBook = bookPrep.addBookPictures(built.pictures) { f, title -> table.addMap(f, title) }
+                            val fromBook = bookPrep.addBookPictures(built.pictures) { f, title, isMap -> table.addMap(f, title, isMap = isMap) }
                             val drawn = bookPrep.addDrawnMaps(built.drawn, addDrawn)
                             val opened = store.useStory(cardState.value, made, wiki)
                             openStoryZip.set(opened)

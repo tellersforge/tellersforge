@@ -55,8 +55,19 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
      * offered everywhere the story's own maps are (map editor, AI prep). Returns its key.
      */
     @Synchronized
-    fun addMap(picture: File, name: String, notes: List<String> = emptyList()): String {
+    fun addMap(picture: File, name: String, notes: List<String> = emptyList(), isMap: Boolean = true): String {
         require(picture.isFile) { "No picture at ${picture.path}." }
+        // The same picture added again under the same name (say, prep after "Add a map"): keep the one there.
+        game.addedMaps.firstOrNull { it.name.equals(name.trim(), true) }?.let { old ->
+            val there = File(mapsFolder, old.key.removePrefix("game/"))
+            if (there.isFile && there.length() == picture.length() && there.readBytes().contentEquals(picture.readBytes())) {
+                if (old.notes != notes || old.isMap != isMap) {
+                    changed { game.addedMaps = game.addedMaps.map { if (it == old) it.copy(notes = notes, isMap = isMap) else it } }
+                    packState.value = withAddedMaps(basePack)
+                }
+                return old.key
+            }
+        }
         mapsFolder.mkdirs()
         val ext = picture.extension.lowercase().takeIf { it in setOf("png", "jpg", "jpeg", "webp", "gif", "svg") } ?: "jpg"
         val base = name.replace(Regex("[^A-Za-z0-9 ._-]"), "").trim().replace(' ', '-').ifEmpty { "map" }
@@ -64,7 +75,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         var n = 2
         while (target.exists()) target = File(mapsFolder, "$base-${n++}.$ext")
         picture.copyTo(target)
-        val added = StoryPicture(name.trim().ifEmpty { base }, "game/${target.name}", notes)
+        val added = StoryPicture(name.trim().ifEmpty { base }, "game/${target.name}", notes, isMap)
         val replaced = game.addedMaps.filter { it.name.equals(added.name, true) }
         changed { game.addedMaps = (game.addedMaps - replaced.toSet()) + added }
         // A map added again under the same name replaces the old picture.

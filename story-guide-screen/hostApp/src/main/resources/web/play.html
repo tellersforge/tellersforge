@@ -43,8 +43,9 @@
   .spot.scene { max-height: 62vh; }
   .situation { font-size: 22px; text-align: center; max-width: 900px; }
   .table-split { display: flex; gap: 24px; width: 100%; height: calc(100vh - 48px); }
-  .table-pic { flex: 3; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .table-pic .spot, .table-pic .spot.scene { flex: 1; min-height: 0; width: 100%; max-height: none; object-fit: contain; }
+  .table-pic { flex: 3; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  /* Only as big as the picture needs, so the caption sits right under it. */
+  .table-pic .spot, .table-pic .spot.scene { flex: 0 1 auto; min-height: 0; width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 120px); object-fit: contain; }
   .table-words { flex: 2; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   [hidden] { display: none !important; }
   .hero { display: flex; flex-direction: column; gap: 12px; }

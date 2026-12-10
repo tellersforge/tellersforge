@@ -149,7 +149,7 @@ class BookPrepTest {
                 PrepReply.BookPicture("Valley map", 5, true),  // named like a map the Story Guide handed in: left alone
                 PrepReply.BookPicture("Lost map", 30, true),
             ),
-        ) { f, name -> added[name] = javax.imageio.ImageIO.read(f); name }
+        ) { f, name, _ -> added[name] = javax.imageio.ImageIO.read(f); name }
         assertEquals(listOf("River map"), got.maps)
         assertEquals(listOf("Title page"), got.pictures)
         assertEquals(1, got.missed.size)

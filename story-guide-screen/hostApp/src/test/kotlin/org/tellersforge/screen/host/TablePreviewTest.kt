@@ -47,4 +47,17 @@ class TablePreviewTest {
         assertNull(table.tableDraft.value)
         dir.deleteRecursively()
     }
+
+    @Test
+    fun theSamePictureAddedAgainIsKeptOnce() {
+        val pic = File(dir, "page.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val key = table.addMap(pic, "White map, page 1")
+        assertEquals(key, table.addMap(pic, "White map, page 1"))
+        assertEquals(1, table.mapsFolder.list()!!.size)
+        // A book picture is kept out of the map list but offered for the Table.
+        val poster = File(dir, "poster.jpg").apply { writeBytes(byteArrayOf(4, 5)) }
+        table.addMap(poster, "Poster", isMap = false)
+        assertEquals(listOf(true, false), table.view.value.addedMaps.map { it.isMap })
+        dir.deleteRecursively()
+    }
 }

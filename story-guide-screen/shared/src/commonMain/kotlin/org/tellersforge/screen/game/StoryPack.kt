@@ -116,7 +116,14 @@ enum class SkinId(val label: String, val era: String) {
 
 /** A map or scenery picture in a story, for the Table screen. [key] is "story/<path in the zip>". */
 @Serializable
-data class StoryPicture(val name: String, val key: String, val notes: List<String> = emptyList())
+data class StoryPicture(
+    val name: String,
+    val key: String,
+    /** The AI's notes on a map it drew: what the Story Guide should check or improve. */
+    val notes: List<String> = emptyList(),
+    /** False for a scenery picture (one the book shows, not a map): kept out of the map editor's list. */
+    val isMap: Boolean = true,
+)
 
 /**
  * A ready-made fight from a story: which creatures, how many, and where.

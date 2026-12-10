@@ -136,12 +136,12 @@ class BookPrep(
 
     /**
      * Cuts the maps and pictures the AI listed out of the book (the biggest PDF in
-     * [folder]) and adds each one to the game through [addMap] (picture, name → key),
+     * [folder]) and adds each one to the game through [addMap] (picture, name, is it a map → key),
      * so the Story Guide can pick them at once. One named like a map handed to the AI
      * (a picture in [folder]) is left out, so the Story Guide's own map isn't replaced.
      * One added before under the same name is replaced.
      */
-    fun addBookPictures(pictures: List<PrepReply.BookPicture>, addMap: (File, String) -> String): BookPictures {
+    fun addBookPictures(pictures: List<PrepReply.BookPicture>, addMap: (File, String, Boolean) -> String): BookPictures {
         val handed = folder.listFiles().orEmpty().filter { it.extension.lowercase() in PICTURE_TYPES }.map { it.nameWithoutExtension }
         val wanted = pictures.filter { p -> handed.none { it.equals(safe(p.name), ignoreCase = true) } }
         if (wanted.isEmpty()) return BookPictures(emptyList(), emptyList(), emptyList())
@@ -156,7 +156,7 @@ class BookPrep(
             wanted.forEach { p ->
                 val picture = drawn[p.page]
                 if (picture == null) { missed += "${p.name} (the book has no page ${p.page})"; return@forEach }
-                runCatching { addMap(picture, p.name) }
+                runCatching { addMap(picture, p.name, p.isMap) }
                     .onSuccess { if (p.isMap) maps += p.name else shown += p.name }
                     .onFailure { missed += "${p.name} (${it.message})" }
             }

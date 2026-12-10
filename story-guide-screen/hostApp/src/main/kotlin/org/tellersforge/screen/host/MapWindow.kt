@@ -92,7 +92,7 @@ fun MapEditor(game: GameSave, pictures: List<StoryPicture>, actions: MapActions)
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Words("Map:", Look.Muted)
-                pictures.forEach { p ->
+                pictures.filter { it.isMap }.forEach { p ->
                     SkinButton((if (pick?.id == p.key) "▶ " else "") + p.name, small = true) { actions.edit(MapPick(p.key, p.name)) }
                 }
                 SkinButton("Add a map to this game…", small = true) { actions.addMap() }
