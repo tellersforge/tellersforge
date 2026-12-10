@@ -34,6 +34,9 @@ class NewGameTest {
         // What the older version did: the PDF copied in under a .jpg name.
         val key = table.addMap(pdf, "Player Map")
         assertEquals("game/Player-Map.jpg", key)
+        // It was open in the editor and on the Table.
+        table.editMap(org.tellersforge.screen.game.MapPick(key, "Player Map"))
+        table.showMapOnTable()
         assertEquals(listOf("Player Map"), table.repairPdfMaps())
         assertEquals(listOf("Player Map, page 1", "Player Map, page 2", "Player Map, page 3"), table.view.value.addedMaps.map { it.name })
         table.view.value.addedMaps.forEach { m ->
@@ -41,6 +44,10 @@ class NewGameTest {
             kotlin.test.assertNotNull(javax.imageio.ImageIO.read(f), m.name)
         }
         assertEquals(emptyList(), table.repairPdfMaps())
+        // The editor and the Table moved to page 1.
+        val first = table.view.value.addedMaps.first().key
+        assertEquals(first, table.view.value.mapEdit?.key)
+        assertEquals(first, table.tableShow().picture)
         dir.deleteRecursively()
     }
 
@@ -59,6 +66,9 @@ class NewGameTest {
         assertEquals("giant-irradiated-roach", guess("Roach Swarm"))
         kotlin.test.assertTrue("robot" in guess("Defense Bot"))
         assertEquals("", guess("Mongo Rider"))
+        val withPit = bestiary + c("buried-pit-maw", "Buried pit maw") + c("feral-dog", "Feral dog")
+        assertEquals("wiki/Images/feral-dog.jpg", org.tellersforge.screen.game.Bestiary.guessPicture("Pit Dog", withPit))
+        assertEquals("", org.tellersforge.screen.game.Bestiary.guessPicture("Pit Dog", bestiary + c("buried-pit-maw", "Buried pit maw")))
     }
 
     @Test

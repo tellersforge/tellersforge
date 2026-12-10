@@ -115,13 +115,35 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
             if (!added.isNullOrEmpty()) {
                 // The old entry under the same name was replaced (one page) or taken out (several); the PDF copy stays beside them.
                 if (f.exists() && game.addedMaps.none { it.key == m.key }) f.delete()
+                // The editor, the Table and the map's hidden parts move to the first page.
+                val first = added.first()
+                val firstName = game.addedMaps.firstOrNull { it.key == first }?.name ?: m.name
+                if (first != m.key) changed {
+                    game.maps.remove(m.key)?.let { game.maps.putIfAbsent(first, it) }
+                    if (game.mapEdit?.key == m.key) game.mapEdit = MapPick(first, firstName)
+                    val t = game.tableShow
+                    if (t.picture == m.key || t.mapId == m.key) {
+                        game.tableShow = t.copy(picture = first, pictureName = firstName, mapId = if (t.mapId == m.key) first else t.mapId, mapVersion = t.mapVersion + 1)
+                    }
+                }
             }
         }
         packState.value = withAddedMaps(basePack)
         return broken.map { it.name }
     }
 
-    private fun withAddedMaps(p: StoryPack?): StoryPack? = p?.copy(pictures = (game.addedMaps + p.pictures).distinctBy { it.name.lowercase() })
+    private fun withAddedMaps(p: StoryPack?): StoryPack? = p?.copy(
+        pictures = (game.addedMaps + p.pictures).distinctBy { it.name.lowercase() },
+        creatures = p.creatures.map { c -> game.creaturePictures[c.name.lowercase()]?.let { c.copy(picture = it) } ?: c },
+    )
+
+    /** Pictures for the story's creatures (name → key), over the story's own; saved with the game. */
+    @Synchronized
+    fun setCreaturePictures(pictures: Map<String, String>) {
+        if (pictures.isEmpty()) return
+        changed { game.creaturePictures = game.creaturePictures + pictures.mapKeys { it.key.trim().lowercase() } }
+        packState.value = withAddedMaps(basePack)
+    }
     private val state = MutableStateFlow(game.save())
 
     /** Everything, live: the host window redraws when this changes. */

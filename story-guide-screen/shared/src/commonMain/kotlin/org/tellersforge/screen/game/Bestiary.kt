@@ -19,6 +19,13 @@ object Bestiary {
     /** Same-meaning words between a story's names and the Bestiary's. */
     private val SAME = mapOf("bot" to "robot", "dogs" to "dog", "hounds" to "hound")
 
+    /** What a name is: its last telling word ("Pit Dogs Handler" → "dog", "Crab Mutant" → "mutant"). */
+    private fun head(name: String): String? {
+        val raw = name.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+            .map { w -> SAME[w] ?: if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w.dropLast(1) else w }
+        return raw.lastOrNull { it !in PLAIN_WORDS }
+    }
+
     private fun words(text: String): Set<String> {
         val raw = text.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         val joined = text.lowercase().replace(Regex("[^a-z ]"), "").split(' ').filter { it.isNotEmpty() }  // "Bi-son" → "bison"
@@ -36,7 +43,8 @@ object Bestiary {
         return entries.asSequence()
             .filter { it.picture.isNotEmpty() }
             .map { c -> c to (words(c.name) + words(c.id)).intersect(wanted).size }
-            .filter { it.second > 0 }
+            // A shared word must be what one of the two is ("Pit Dog" is a dog, so a "buried pit maw" doesn't fit it).
+            .filter { (c, n) -> n > 0 && (head(name) in words(c.name) + words(c.id) || head(c.name) in wanted) }
             .sortedWith(compareByDescending<Pair<Creature, Int>> { it.second }.thenBy { (words(it.first.name) - PLAIN_WORDS).size }.thenBy { it.first.id })
             .firstOrNull()?.first?.picture.orEmpty()
     }

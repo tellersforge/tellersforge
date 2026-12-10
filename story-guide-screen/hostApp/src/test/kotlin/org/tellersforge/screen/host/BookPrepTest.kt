@@ -88,7 +88,7 @@ class BookPrepTest {
         assertEquals(listOf("Valley map", "Town map"), g.maps)
         assertEquals(listOf("Valley map"), added)
         assertEquals(listOf("notes.xyz"), g.skipped)
-        assertEquals(setOf("Old_Mill_Book.pdf", "Valley map.jpg", "Town map.png"), prep.folder.list()!!.toSet())
+        assertEquals(setOf("Old_Mill_Book.pdf", "Valley map.jpg", "Town map.png"), prep.folder.list()!!.filterNot { it.startsWith(".") }.toSet())
 
         val packet = prep.packet(g)
         assertContains(packet, PrepReply.STORY_MARK)
@@ -123,9 +123,9 @@ class BookPrepTest {
         val parts = PrepReply.split(text)
         assertEquals(
             listOf(
-                PrepReply.BookPicture("Valley of the mill", 4, true),
-                PrepReply.BookPicture("The old mill", 2, false),
-                PrepReply.BookPicture("Cellar plan", 9, true),
+                PrepReply.BookPicture("Valley of the mill", 4),
+                PrepReply.BookPicture("The old mill", 2, "picture"),
+                PrepReply.BookPicture("Cellar plan", 9),
             ),
             parts.pictures,
         )
@@ -143,13 +143,17 @@ class BookPrepTest {
         prep.gather(listOf(book, handed), emptyList()) { _, name -> name }
         val added = mutableMapOf<String, java.awt.image.BufferedImage>()
         val got = prep.addBookPictures(
-            listOf(
-                PrepReply.BookPicture("River map", 3, true),
-                PrepReply.BookPicture("Title page", 1, false),
-                PrepReply.BookPicture("Valley map", 5, true),  // named like a map the Story Guide handed in: left alone
-                PrepReply.BookPicture("Lost map", 30, true),
+            pictures = listOf(
+                PrepReply.BookPicture("River map", 3),
+                PrepReply.BookPicture("Title page", 1, "picture"),
+                PrepReply.BookPicture("Valley map", 5),  // named like a map the Story Guide handed in: left alone
+                PrepReply.BookPicture("Lost map", 30),
             ),
         ) { f, name, _ -> added[name] = javax.imageio.ImageIO.read(f); name }
+        // A creature's picture from the Bestiary instead of the book.
+        val beast = prep.addBookPictures(listOf(PrepReply.BookPicture("Crab Mutant", 0, "creature", "giant-crab"), PrepReply.BookPicture("Roach", 0, "creature", "nothing")), bestiary = { id -> "wiki/Images/$id.jpg".takeIf { id == "giant-crab" } }) { _, _, _ -> error("nothing from the book") }
+        assertEquals(mapOf("Crab Mutant" to "wiki/Images/giant-crab.jpg"), beast.creatures)
+        assertEquals(1, beast.missed.size)
         assertEquals(listOf("River map"), got.maps)
         assertEquals(listOf("Title page"), got.pictures)
         assertEquals(1, got.missed.size)
@@ -173,7 +177,7 @@ class BookPrepTest {
         assertEquals(listOf("Mill_Book.pdf"), g.books)
         assertEquals(listOf("Mill White Map"), g.maps)
         assertEquals(listOf("Mill White Map"), added)
-        assertEquals(setOf("Mill_Book.pdf", "Mill White Map.jpg"), prep.folder.list()!!.toSet())
+        assertEquals(setOf("Mill_Book.pdf", "Mill White Map.jpg"), prep.folder.list()!!.filterNot { it.startsWith(".") }.toSet())
         dir.deleteRecursively()
     }
 
@@ -185,7 +189,7 @@ class BookPrepTest {
             "### Cellar\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\"\n```\n${PrepReply.MORE_MAPS}\n"
         val parts = PrepReply.split(text)
         assertTrue(parts.contextMap.startsWith("# Context map") && "<svg" !in parts.contextMap)
-        assertEquals(listOf(PrepReply.BookPicture("Valley map", 3, true)), parts.pictures)
+        assertEquals(listOf(PrepReply.BookPicture("Valley map", 3)), parts.pictures)
         // The cut-off map is left out; the whole one keeps its notes.
         val valley = parts.drawn.single()
         assertEquals("Valley map (drawn)", valley.name)

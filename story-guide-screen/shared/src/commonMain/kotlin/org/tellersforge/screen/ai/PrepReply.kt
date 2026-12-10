@@ -10,14 +10,24 @@ object PrepReply {
     const val PICTURES_MARK = "=== BOOK PICTURES ==="
     const val DRAWN_MARK = "=== DRAWN MAPS ==="
 
+    const val MAP = "map"
+    /** The kinds of picture part 3 lists; anything but a map is shown whole on the Table. */
+    val KINDS = listOf(MAP, "picture", "creature", "prop", "character", "landscape")
+
     /** Said by the AI when its drawn maps go on in its next reply. */
     const val MORE_MAPS = "MORE MAPS FOLLOW"
 
     /** A map the AI drew as an SVG vector picture, with its notes for the Story Guide (what to check or improve). */
     data class DrawnMap(val name: String, val svg: String, val notes: List<String>)
 
-    /** A map or picture printed in the book, on [page] (counted from 1, as a PDF reader counts). */
-    data class BookPicture(val name: String, val page: Int, val isMap: Boolean)
+    /**
+     * A map or picture for the game: printed in the book on [page] (counted from 1, as a
+     * PDF reader counts), or for a creature, a wiki Bestiary page ([bestiary], page 0).
+     * [kind] is map, picture, creature, prop, character or landscape.
+     */
+    data class BookPicture(val name: String, val page: Int, val kind: String = MAP, val bestiary: String = "") {
+        val isMap: Boolean get() = kind == MAP
+    }
 
     /**
      * The parts, each trimmed and without code fences. [pictures] is empty when the book has none.
@@ -102,20 +112,32 @@ object PrepReply {
     }
 
     /**
-     * "- Map: Wildlands map: page 12" or "- Picture: The old mill: page 7".
-     * A line without "Map" or "Picture" in front is taken as a map. Names are kept
-     * once; lines that don't fit are skipped.
+     * "- Map: Wildlands map: page 12", "- Landscape: The springs: page 7",
+     * "- Creature: Crab Mutant: bestiary giant-crab". A line without a kind in front
+     * is taken as a map. Names are kept once; lines that don't fit are skipped.
      */
     fun bookPictures(lines: List<String>): List<BookPicture> {
-        val line = Regex("""^\s*(?:[-*•]|\d+[.)])?\s*(?:(map|picture|image|art)\s*[:—–-]\s*)?(.+?)\s*[:—–,(-]\s*(?:pdf\s+)?(?:page|p\.?|pg\.?)\s*(\d+)\)?\s*${'$'}""", RegexOption.IGNORE_CASE)
+        val kinds = (KINDS + listOf("image", "art", "scene", "item", "person", "npc")).joinToString("|")
+        val line = Regex("""^\s*(?:[-*•]|\d+[.)])?\s*(?:($kinds)\s*[:—–-]\s*)?(.+?)\s*[:—–,(-]\s*(?:(?:pdf\s+)?(?:page|p\.?|pg\.?)\s*(\d+)|bestiary\s*[:/]?\s*([a-z0-9-]+))\)?\s*${'$'}""", RegexOption.IGNORE_CASE)
         return lines.mapNotNull { raw ->
             val m = line.find(raw.replace("**", "").replace("`", "")) ?: return@mapNotNull null
-            val (kind, name, page) = m.destructured
+            val (kindWord, name, page, bestiary) = m.destructured
             val clean = name.trim().trim('"', '*', ' ')
-            if (clean.isEmpty()) null else BookPicture(clean, page.toInt(), !kind.lowercase().let { it == "picture" || it == "image" || it == "art" })
-        }.filter { it.page >= 1 }.distinctBy { it.name.lowercase() }
+            val kind = when (kindWord.lowercase()) {
+                "", MAP -> MAP
+                "image", "art" -> "picture"
+                "scene" -> "landscape"
+                "item" -> "prop"
+                "person", "npc" -> "character"
+                else -> kindWord.lowercase()
+            }
+            when {
+                clean.isEmpty() -> null
+                bestiary.isNotEmpty() -> BookPicture(clean, 0, if (kind == MAP) "creature" else kind, bestiary.lowercase())
+                else -> BookPicture(clean, page.toInt(), kind)
+            }
+        }.filter { it.page >= 1 || it.bestiary.isNotEmpty() }.distinctBy { it.name.lowercase() + "/" + it.kind }
     }
-
     /** "=== STORY FILE ===", also with Markdown bold or heading marks around it. */
     private fun isMark(line: String, mark: String) =
         line.trim().trim('*', '#', ' ', '`').equals(mark, ignoreCase = true) ||

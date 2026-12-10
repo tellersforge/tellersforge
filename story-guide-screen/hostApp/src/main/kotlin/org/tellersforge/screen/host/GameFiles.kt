@@ -1,0 +1,126 @@
+package org.tellersforge.screen.host
+
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import kotlinx.serialization.json.Json
+import org.tellersforge.screen.connect.GameCard
+
+/**
+ * Games work like files: a game can be saved to a ".tfgame" file anywhere, opened
+ * again from one, started new or cleared. The app keeps working on its own copy
+ * in its games folder (saved after every change, so nothing is lost); a game file
+ * is a snapshot of that copy: the card, the state, the story, the maps and the AI notes.
+ */
+class GameFiles(private val store: GameStore) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** Where Clear game keeps a copy first, so a clear can be undone by opening it. */
+    val backups: File get() = File(store.folder.parentFile ?: store.folder, "backups")
+
+    private fun dir(card: GameCard) = File(store.folder, card.gameId)
+
+    /** The game file this game was last saved to or opened from, or null. */
+    fun path(card: GameCard): File? =
+        File(dir(card), PATH_FILE).takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }?.let(::File)
+
+    /** True when the game changed since it was last saved to its file (or was never saved). */
+    fun unsaved(card: GameCard): Boolean {
+        val saved = File(dir(card), PATH_FILE).takeIf { it.isFile }?.lastModified() ?: return true
+        return dir(card).walkTopDown().filter { it.isFile && it.name != PATH_FILE && !it.path.contains(PREP_DIR) }.any { it.lastModified() > saved }
+    }
+
+    /** Saves the game to [target] (".tfgame" is added if missing) and remembers it as the game's file. */
+    fun save(card: GameCard, target: File): File {
+        val file = if (target.name.endsWith(EXT, ignoreCase = true)) target else File(target.path + EXT)
+        file.absoluteFile.parentFile?.mkdirs()
+        val temp = File(file.path + ".tmp")
+        ZipOutputStream(temp.outputStream()).use { zip ->
+            val root = dir(card)
+            root.walkTopDown().filter { it.isFile && keep(root, it) }.forEach { f ->
+                zip.putNextEntry(ZipEntry(f.relativeTo(root).invariantSeparatorsPath))
+                f.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+        if (!temp.renameTo(file)) { file.delete(); check(temp.renameTo(file)) { "Couldn't save ${file.path}." } }
+        File(dir(card), PATH_FILE).writeText(file.absolutePath)
+        return file
+    }
+
+    /**
+     * Opens a game file: its game goes into the games folder (over the working copy of
+     * the same game, which is backed up first) and becomes the current game. Returns its card.
+     */
+    fun open(file: File): GameCard {
+        val entries = readZip(file)
+        val cardBytes = entries[GameStore.CARD_FILE] ?: throw IllegalArgumentException("${file.name} isn't a Teller's Forge game file.")
+        val card = runCatching { json.decodeFromString(GameCard.serializer(), cardBytes.decodeToString()) }
+            .getOrElse { throw IllegalArgumentException("${file.name} has a damaged game card.") }
+        val target = dir(card)
+        if (target.isDirectory) {
+            backup(card)
+            target.deleteRecursively()
+        }
+        target.mkdirs()
+        entries.forEach { (name, bytes) -> File(target, name).apply { parentFile.mkdirs(); writeBytes(bytes) } }
+        File(target, PATH_FILE).writeText(file.absolutePath)
+        store.setCurrent(card)
+        return card
+    }
+
+    /**
+     * Clears the game to a blank slate: no story, heroes, fight, maps, Table or AI notes.
+     * The card (name, join code) and the seats stay, so devices stay joined. A copy is kept
+     * in [backups] first; returns it.
+     */
+    fun clear(card: GameCard): File {
+        val copy = backup(card)
+        val root = dir(card)
+        root.listFiles().orEmpty().filter { it.name != GameStore.CARD_FILE && it.name != GameStore.SEATS_FILE }.forEach { it.deleteRecursively() }
+        return copy
+    }
+
+    /** A copy of the game in [backups], named after it and the time. */
+    fun backup(card: GameCard): File {
+        val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+        val safe = card.name.replace(Regex("[^A-Za-z0-9 ._-]"), "").trim().ifEmpty { "game" }
+        val keep = path(card)
+        var target = File(backups, "$safe-$stamp$EXT")
+        var n = 2
+        while (target.exists()) target = File(backups, "$safe-$stamp-${n++}$EXT")
+        val copy = save(card, target)
+        // A backup isn't the game's own file: keep pointing at the one the Story Guide chose.
+        File(dir(card), PATH_FILE).let { if (keep != null) it.writeText(keep.absolutePath) else it.delete() }
+        return copy
+    }
+
+    private fun keep(root: File, f: File): Boolean {
+        val rel = f.relativeTo(root).invariantSeparatorsPath
+        return rel != PATH_FILE && !rel.startsWith("$PREP_DIR/") && !rel.endsWith(".tmp")
+    }
+
+    private fun readZip(file: File): Map<String, ByteArray> {
+        require(file.isFile) { "No file at ${file.path}." }
+        val out = linkedMapOf<String, ByteArray>()
+        runCatching {
+            ZipInputStream(file.inputStream()).use { zip ->
+                generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.forEach { e ->
+                    val name = e.name.replace('\\', '/').removePrefix("./")
+                    // Nothing may climb out of the game's folder.
+                    if (name.split('/').any { it == ".." } || name.startsWith("/")) return@forEach
+                    out[name] = zip.readBytes()
+                }
+            }
+        }.getOrElse { throw IllegalArgumentException("${file.name} isn't a game file that can be read.") }
+        return out
+    }
+
+    companion object {
+        const val EXT = ".tfgame"
+        /** In the game's folder: where its game file is. */
+        const val PATH_FILE = "game-file.txt"
+        private const val PREP_DIR = "Prep files"
+    }
+}

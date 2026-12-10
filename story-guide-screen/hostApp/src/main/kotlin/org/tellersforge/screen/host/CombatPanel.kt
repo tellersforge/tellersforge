@@ -84,7 +84,7 @@ fun CombatPanel(game: GameSave, encounters: List<Encounter>, reminders: List<Str
                 Small(e.place, Look.Muted, Modifier.weight(1f, fill = false))
             }
         }
-        if (encounters.isEmpty()) Btn("Start a fight (every hero against the sample creatures)") { actions.startFight(null) }
+        if (encounters.isEmpty()) Small("No encounters in the story yet. Pick creatures from the Bestiary to start a fight.", Look.Muted)
         BestiaryPicker(actions, fightGoingOn = false)
         return
     }

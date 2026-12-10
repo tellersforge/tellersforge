@@ -252,18 +252,7 @@ private fun JoinPanel(status: HostStatus, card: GameCard, paused: Boolean, actio
 private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, skin: SkinId, picked: Boolean, gameName: String, actions: HostActions) {
     Title("Game")
     Small(gameName, Look.Text)
-    var showGames by remember { mutableStateOf(false) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Button("New game…") { actions.newGame() }
-        Button(if (showGames) "Hide games" else "Open another game…") { showGames = !showGames }
-    }
-    if (showGames) {
-        val names = remember { actions.games() }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            names.forEach { n -> SmallButton(if (n == gameName) "• $n" else n) { actions.openGame(n) } }
-        }
-        Small("The app closes and opens again with the game you pick. Players rejoin with that game's QR code.", Look.Muted)
-    }
+    Small("New, open, save and clear games in the Games menu at the top.", Look.Muted)
     Title("Story")
     if (story == null) {
         Small("No story open.", Look.Muted)

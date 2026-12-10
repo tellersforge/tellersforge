@@ -71,6 +71,7 @@ fun main(args: Array<String>) {
     val bookPrep = BookPrep(java.io.File(store.storyFile(card).parentFile, "Prep files"))
     val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() }, pictureBytes = { pictures.bytes(it) })
     val status = startHosting(card, server, announcer)
+    val files = GameFiles(store)
     Runtime.getRuntime().addShutdownHook(Thread { ai.listener.stop(); announcer.stop(); server.stop() })
 
     application {
@@ -85,6 +86,82 @@ fun main(args: Array<String>) {
         val previewFirst by table.previewFirst.collectAsState()
         var storyMessage by remember { mutableStateOf(startMessage) }
         var mapOpen by remember { mutableStateOf(false) }
+        var wizardOpen by remember { mutableStateOf(false) }
+        // What the game looked like when last saved to its file, for the "*" in the title.
+        var savedGame by remember { mutableStateOf(if (files.path(card) != null && !files.unsaved(card)) table.view.value else null) }
+        var gameFile by remember { mutableStateOf(files.path(card)) }
+        /** Gathers the book, maps and character sheets for the big AI and copies its packet. Says what happened. */
+        fun prepare(books: List<java.io.File>, maps: List<java.io.File>, sheets: List<java.io.File>, askFirst: Boolean): String = runCatching {
+            val existing = table.view.value.addedMaps.filter { it.isMap }.map { it.name to java.io.File(table.mapsFolder, it.key.removePrefix("game/")) }
+            val g = bookPrep.gather(books + maps, existing, sheets) { f, name -> table.addMap(f, name); name }
+            // Only Bestiary pages with real pictures are worth offering.
+            val bestiary = wiki.creatures.filter { it.creature.picture.isNotEmpty() }.map { it.creature.id }
+            Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(bookPrep.packet(g, bestiary, askFirst)), null)
+            runCatching { java.awt.Desktop.getDesktop().open(bookPrep.folder) }
+            buildString {
+                append("Prep packet copied. ")
+                if (g.books.isEmpty() && g.links.isEmpty()) append("No book picked (PDF or Word): the AI needs one. ")
+                append("Drag the ${bookPrep.folder.listFiles().orEmpty().count { it.isFile && !it.name.startsWith(".") }} files in the folder that opened into a new chat with a big online AI (such as Claude Opus), paste, and send. ")
+                if (g.links.isNotEmpty()) append("The Google Docs go as links in the packet; if the AI can't open them, download them as PDF and add those. ")
+                append("Then copy its whole reply and paste it (Games > New game > Import game packet > Paste the AI's reply).")
+                if (g.skipped.isNotEmpty()) append(" Skipped: ${g.skipped.joinToString(", ")}.")
+            }
+        }.getOrElse { "Couldn't gather the files: ${it.message}" }
+
+        /** Makes the game from the big AI's reply on the clipboard. Says what happened. */
+        fun pasteReply(): String {
+            val text = runCatching {
+                Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
+            }.getOrNull().orEmpty()
+            return try {
+                val parts = org.tellersforge.screen.ai.PrepReply.split(text)
+                val addDrawn = { f: java.io.File, title: String, notes: List<String> -> table.addMap(f, title, notes) }
+                if (parts.mapsOnly) {
+                    // The AI going on with more drawn maps: add them, then read the context map again so their spots count.
+                    val drawn = bookPrep.addDrawnMaps(parts.drawn, addDrawn)
+                    ai.desk.reloadMap()
+                    buildString {
+                        append("Added ${drawn.names.size} drawn maps: ${drawn.names.joinToString(", ")}. ")
+                        if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
+                        if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
+                        if (parts.drawn.isNotEmpty() && text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more: tell it to continue, then paste again.")
+                    }
+                } else {
+                    val made = java.io.File(bookPrep.folder.parentFile, "story-from-book.zip")
+                    val built = bookPrep.build(parts, made, wiki)
+                    // The maps and pictures printed in the book, cut out, and the maps the AI drew, so all are ready
+                    // to pick (before the context map is read, since its spots name them).
+                    val fromBook = bookPrep.addBookPictures(
+                        built.pictures,
+                        bestiary = { id -> wiki.creatures.firstOrNull { it.creature.id == id }?.creature?.picture?.takeIf { it.isNotEmpty() } },
+                    ) { f, title, isMap -> table.addMap(f, title, isMap = isMap) }
+                    val drawn = bookPrep.addDrawnMaps(built.drawn, addDrawn)
+                    val opened = store.useStory(cardState.value, made, wiki)
+                    openStoryZip.set(opened)
+                    table.useStory(opened.pack)
+                    // Pictures the AI chose for the story's creatures (from the book or the Bestiary).
+                    table.setCreaturePictures(fromBook.creatures)
+                    // The pasted map becomes this game's context map (it replaces any earlier one).
+                    ai.desk.importMap(opened.contextMap.orEmpty())
+                    val p = opened.pack
+                    buildString {
+                        append("Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. ")
+                        if (fromBook.maps.isNotEmpty()) append("Maps from the book, ready in the map editor: ${fromBook.maps.joinToString(", ")}. ")
+                        if (fromBook.pictures.isNotEmpty()) append("Pictures from the book, ready for the Table: ${fromBook.pictures.joinToString(", ")}. ")
+                        if (fromBook.creatures.isNotEmpty()) append("Creature pictures: ${fromBook.creatures.size}. ")
+                        if (fromBook.missed.isNotEmpty()) append("Couldn't cut out: ${fromBook.missed.joinToString("; ")}. ")
+                        if (drawn.names.isNotEmpty()) append("Maps the AI drew: ${drawn.names.joinToString(", ")}. ")
+                        if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
+                        if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
+                        if (text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more maps: tell it to continue, then press Paste prep result again with its next reply. ")
+                        append("The context map is in the AI helper.")
+                    }
+                }
+            } catch (e: Exception) {
+                "Couldn't use the AI's reply: ${e.message}"
+            }
+        }
+
         val mapActions = remember {
             object : MapActions {
                 override fun edit(pick: MapPick?) { runCatching { table.editMap(pick) } }
@@ -162,70 +239,13 @@ fun main(args: Array<String>) {
                 override fun prepFromBook() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick the adventure book and its maps", java.awt.FileDialog.LOAD)
                     dialog.isMultipleMode = true
-                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in BookPrep.BOOK_TYPES + BookPrep.PICTURE_TYPES }  // a short "…map….pdf" is taken as a map
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in BookPrep.BOOK_TYPES + BookPrep.PICTURE_TYPES + BookPrep.LINK_TYPES }  // a short "…map….pdf" is taken as a map
                     dialog.isVisible = true
                     val picked = dialog.files.orEmpty().toList()
                     if (picked.isEmpty()) return
-                    storyMessage = runCatching {
-                        val existing = table.view.value.addedMaps.filter { it.isMap }.map { it.name to java.io.File(table.mapsFolder, it.key.removePrefix("game/")) }
-                        val g = bookPrep.gather(picked, existing) { f, name -> table.addMap(f, name); name }
-                        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(bookPrep.packet(g)), null)
-                        runCatching { java.awt.Desktop.getDesktop().open(bookPrep.folder) }
-                        buildString {
-                            append("Prep packet copied. ")
-                            if (g.books.isEmpty()) append("No book picked (PDF or Word): the AI needs one. ")
-                            append("Drag the ${g.books.size + g.maps.size} files in the folder that opened into a new chat with a big online AI (such as Claude Opus), paste, and send. ")
-                            append("Then copy its whole reply and press Paste prep result.")
-                            if (g.skipped.isNotEmpty()) append(" Skipped: ${g.skipped.joinToString(", ")}.")
-                        }
-                    }.getOrElse { "Couldn't gather the files: ${it.message}" }
+                    storyMessage = prepare(picked, emptyList(), emptyList(), false)
                 }
-                override fun pastePrepResult() {
-                    val text = runCatching {
-                        Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
-                    }.getOrNull().orEmpty()
-                    storyMessage = try {
-                        val parts = org.tellersforge.screen.ai.PrepReply.split(text)
-                        val addDrawn = { f: java.io.File, title: String, notes: List<String> -> table.addMap(f, title, notes) }
-                        if (parts.mapsOnly) {
-                            // The AI going on with more drawn maps: add them, then read the context map again so their spots count.
-                            val drawn = bookPrep.addDrawnMaps(parts.drawn, addDrawn)
-                            ai.desk.reloadMap()
-                            buildString {
-                                append("Added ${drawn.names.size} drawn maps: ${drawn.names.joinToString(", ")}. ")
-                                if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
-                                if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
-                                if (parts.drawn.isNotEmpty() && text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more: tell it to continue, then paste again.")
-                            }
-                        } else {
-                            val made = java.io.File(bookPrep.folder.parentFile, "story-from-book.zip")
-                            val built = bookPrep.build(parts, made, wiki)
-                            // The maps and pictures printed in the book, cut out, and the maps the AI drew, so all are ready
-                            // to pick (before the context map is read, since its spots name them).
-                            val fromBook = bookPrep.addBookPictures(built.pictures) { f, title, isMap -> table.addMap(f, title, isMap = isMap) }
-                            val drawn = bookPrep.addDrawnMaps(built.drawn, addDrawn)
-                            val opened = store.useStory(cardState.value, made, wiki)
-                            openStoryZip.set(opened)
-                            table.useStory(opened.pack)
-                            // The pasted map becomes this game's context map (it replaces any earlier one).
-                            ai.desk.importMap(opened.contextMap.orEmpty())
-                            val p = opened.pack
-                            buildString {
-                                append("Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. ")
-                                if (fromBook.maps.isNotEmpty()) append("Maps from the book, ready in the map editor: ${fromBook.maps.joinToString(", ")}. ")
-                                if (fromBook.pictures.isNotEmpty()) append("Pictures from the book, ready for the Table: ${fromBook.pictures.joinToString(", ")}. ")
-                                if (fromBook.missed.isNotEmpty()) append("Couldn't cut out: ${fromBook.missed.joinToString("; ")}. ")
-                                if (drawn.names.isNotEmpty()) append("Maps the AI drew: ${drawn.names.joinToString(", ")}. ")
-                                if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
-                                if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
-                                if (text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more maps: tell it to continue, then press Paste prep result again with its next reply. ")
-                                append("The context map is in the AI helper.")
-                            }
-                        }
-                    } catch (e: Exception) {
-                        "Couldn't use the AI's reply: ${e.message}"
-                    }
-                }
+                override fun pastePrepResult() { storyMessage = pasteReply() }
                 override fun acceptHero(startingId: Long) {
                     runCatching {
                         val (hero, seatId) = table.acceptStartingHero(startingId)
@@ -312,12 +332,106 @@ fun main(args: Array<String>) {
         }
         Window(
             onCloseRequest = ::exitApplication,
-            title = AppInfo.NAME,
+            // The game, its file, and "*" when it changed since it was saved.
+            title = currentCard.name + (gameFile?.let { " · ${it.name}" } ?: "") + (if (savedGame != game) " *" else "") + " · " + AppInfo.NAME,
             // The Teller's Forge d20 icon in the title bar and taskbar (owner's rule: the d20 icon wherever it's shown small).
             icon = remember { appIcon() },
             state = rememberWindowState(width = 1480.dp, height = 860.dp),
         ) {
             ai.hostWindow = window
+            val listeningNow by ai.listener.status.collectAsState()
+            HostMenuBar(
+                MenuModel(
+                    games = remember(currentCard) { store.all().map { it.name } },
+                    currentGame = currentCard.name,
+                    hasFile = gameFile != null,
+                    seats = seats,
+                    game = game,
+                    encounters = currentStory?.encounters.orEmpty(),
+                    paused = paused,
+                    previewFirst = previewFirst,
+                    hasDraft = tableDraft != null,
+                    listening = listeningNow == Listening.On,
+                    newEmptyGame = { actions.newGame() },
+                    openWizard = { wizardOpen = true },
+                    pastePrepResult = { actions.pastePrepResult() },
+                    openStoryZip = { actions.openStory() },
+                    openGameFile = {
+                        val dialog = java.awt.FileDialog(window, "Open a game file", java.awt.FileDialog.LOAD)
+                        dialog.setFilenameFilter { _, name -> name.endsWith(GameFiles.EXT, ignoreCase = true) }
+                        dialog.isVisible = true
+                        dialog.file?.let { name ->
+                            val file = java.io.File(dialog.directory, name)
+                            storyMessage = runCatching {
+                                files.open(file)
+                                if (!restartApp()) "Opened ${file.name}. Close and start the app again to see it." else null
+                            }.getOrElse { "Couldn't open ${file.name}: ${it.message}" }
+                        }
+                    },
+                    openGame = { actions.openGame(it) },
+                    save = {
+                        val target = gameFile ?: askSaveFile(window, cardState.value.name)
+                        if (target != null) storyMessage = runCatching {
+                            val saved = files.save(cardState.value, target)
+                            gameFile = saved; savedGame = table.view.value
+                            "Saved to ${saved.path}."
+                        }.getOrElse { "Couldn't save: ${it.message}" }
+                    },
+                    saveAs = {
+                        askSaveFile(window, cardState.value.name, gameFile)?.let { target ->
+                            storyMessage = runCatching {
+                                val saved = files.save(cardState.value, target)
+                                gameFile = saved; savedGame = table.view.value
+                                "Saved to ${saved.path}."
+                            }.getOrElse { "Couldn't save: ${it.message}" }
+                        }
+                    },
+                    clearGame = {
+                        val sure = javax.swing.JOptionPane.showConfirmDialog(
+                            window,
+                            "Clear ${cardState.value.name} to a blank slate?\nThe story, heroes, fight, maps, Table and AI notes go. Joined devices stay.\nA copy is kept in ${files.backups.path} first.",
+                            "Clear game",
+                            javax.swing.JOptionPane.OK_CANCEL_OPTION,
+                            javax.swing.JOptionPane.WARNING_MESSAGE,
+                        )
+                        if (sure == javax.swing.JOptionPane.OK_OPTION) storyMessage = runCatching {
+                            val copy = files.clear(cardState.value)
+                            if (!restartApp()) "Cleared (a copy is in ${copy.name}). Close and start the app again." else null
+                        }.getOrElse { "Couldn't clear the game: ${it.message}" }
+                    },
+                    quit = ::exitApplication,
+                    copyJoinLink = {
+                        (status as? HostStatus.Hosting)?.let { h ->
+                            actions.copyJoinLink(org.tellersforge.screen.connect.JoinLink.of(cardState.value, h.address, h.port).toWebText())
+                        }
+                    },
+                    newJoinCode = { actions.newJoinCode() },
+                    setPaused = { actions.setPaused(it) },
+                    setTable = { id, on -> actions.setTable(id, on) },
+                    giveHero = { id, hero -> actions.giveHero(id, hero) },
+                    removeSeat = { actions.removeSeat(it) },
+                    setPreviewFirst = { actions.setPreviewFirst(it) },
+                    sendTableDraft = { actions.sendTableDraft() },
+                    discardTableDraft = { actions.discardTableDraft() },
+                    openMapEditor = { mapOpen = true },
+                    addMap = { mapActions.addMap() },
+                    pickTablePicture = { actions.pickTablePicture() },
+                    addStoryHeroes = { actions.addStoryHeroes() },
+                    nextLook = { actions.setSkin((game.skin ?: currentStory?.skin ?: SkinId.Plain).next()) },
+                    previousLook = { actions.setSkin((game.skin ?: currentStory?.skin ?: SkinId.Plain).previous()) },
+                    storyLook = { actions.setSkin(null) },
+                    startEncounter = { combatActions.startFight(it) },
+                    nextTurn = { combatActions.nextTurn() },
+                    endFight = { combatActions.endFight() },
+                    startListening = { ai.startListening() },
+                    stopListening = { ai.stopListening() },
+                    copyPrepPacket = { ai.copyPrepPacket() },
+                    copyAskAi = {
+                        javax.swing.JOptionPane.showInputDialog(window, "What do you want to ask the AI?", "Ask AI", javax.swing.JOptionPane.QUESTION_MESSAGE)
+                            ?.takeIf { it.isNotBlank() }?.let { ai.askAi(it) }
+                    },
+                ),
+            )
             // The AI helper's current scene, offered as the Table screen's place.
             val sceneNotes by ai.desk.notes.collectAsState()
             val sceneMap by ai.desk.map.collectAsState()
@@ -349,6 +463,19 @@ fun main(args: Array<String>) {
                     AiPanel(AiView(notes, map, message, busy, listening, settings, done), game, currentStory, ai)
                 },
             )
+        }
+        // The Send to AI wizard (Games > New game > Game prep), in a window of its own.
+        if (wizardOpen) {
+            Window(
+                onCloseRequest = { wizardOpen = false },
+                title = "Game prep · " + AppInfo.NAME,
+                icon = remember { appIcon() },
+                state = rememberWindowState(width = 900.dp, height = 760.dp),
+            ) {
+                SkinProvider(game.skin ?: currentStory?.skin ?: SkinId.Plain) {
+                    PrepWizard(WizardActions(::prepare, { url -> OnlineAi.open(url, ai.settings.value.browser) }, { pasteReply().also { storyMessage = it } }))
+                }
+            }
         }
         // The map editor, in a window of its own (it can sit on a second screen).
         if (mapOpen) {
@@ -426,6 +553,16 @@ private fun useSkinsOnDesktop() {
 private fun appIcon(): BitmapPainter? = runCatching {
     HostServer::class.java.getResourceAsStream("/web/icon.png")!!.use { javax.imageio.ImageIO.read(it) }.toComposeImageBitmap()
 }.getOrNull()?.let(::BitmapPainter)
+
+/** Asks where to save the game file; starts in Documents (or beside [current]) with the game's name. */
+private fun askSaveFile(owner: java.awt.Frame, name: String, current: java.io.File? = null): java.io.File? {
+    val dialog = java.awt.FileDialog(owner, "Save the game", java.awt.FileDialog.SAVE)
+    dialog.directory = (current?.parentFile ?: java.io.File(System.getProperty("user.home"), "Documents").takeIf { it.isDirectory } ?: java.io.File(System.getProperty("user.home"))).path
+    dialog.file = current?.name ?: (name.replace(Regex("[^A-Za-z0-9 ._-]"), "").trim().ifEmpty { "game" } + GameFiles.EXT)
+    dialog.isVisible = true
+    val file = dialog.file ?: return null
+    return java.io.File(dialog.directory, file)
+}
 
 /** Files the map buttons take: pictures, and PDFs (drawn one map a page). */
 private val MAP_FILE_TYPES = BookPrep.PICTURE_TYPES + "pdf"
