@@ -28,8 +28,8 @@ class GameFilesTest {
         val saved = files.save(card, File(dir, "My games/Mill"))
         assertEquals("Mill.tfgame", saved.name)
         assertEquals(saved.absolutePath, files.path(card)!!.absolutePath)
-        // The prep folder stays out of the file.
-        assertFalse(java.util.zip.ZipFile(saved).use { z -> z.entries().toList().any { it.name.startsWith("Prep files") } })
+        // The prep folder goes in the file too.
+        assertTrue(java.util.zip.ZipFile(saved).use { z -> z.entries().toList().any { it.name.startsWith("Prep files") } })
 
         // Changed after saving, then opened from the file again: back to the saved state, the working copy backed up.
         Thread.sleep(20)

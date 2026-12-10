@@ -53,7 +53,7 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
     val steps = listOf("AI", "Book", "Maps", "Character sheets", "Questions", "Send", "Paste the reply")
     Column(Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Say("Game prep: send to AI", Look.Text, 22, bold = true)
-        Say(steps.mapIndexed { i, s -> if (i == step) "[${i + 1}. $s]" else "${i + 1}. $s" }.joinToString("   "), Look.Muted, 13)
+        Say(steps.mapIndexed { i, s -> if (i == step) "[${i + 1}. $s]" else "${i + 1}. $s" }.joinToString("   "), Look.Text, 13)
         when (step) {
             0 -> {
                 Say("Which AI will read the book? Use its most capable model (such as Claude Opus): the bigger the model, the better the maps and the game data.", Look.Text)
@@ -82,8 +82,10 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
             }
             5 -> {
                 Say("Ready: ${books.size} book file(s), ${maps.size} extra map(s), ${sheets.size} character sheet(s). Questions first: ${if (askFirst) "yes" else "no"}.", Look.Text)
-                Say("Send copies the packet, opens the folder with the files, and opens $ai. In $ai: start a new chat, drag every file from the folder in, paste, and send. Answer its questions if it asks. When it has written its whole reply, copy all of it.", Look.Muted)
+                Say("Send copies the packet, opens the folder with the files, and opens $ai. In $ai: start a new chat, drag every file from the folder in, paste, and send. Answer its questions if it asks. When it has written its whole reply, copy all of it.", Look.Text)
                 SkinButton("Send") {
+                    // The AI can't make a game without the book.
+                    if (books.isEmpty()) { message = "Pick the book first (step 2: Book)."; step = 1; return@SkinButton }
                     val prepared = actions.prepare(books, maps, sheets, askFirst)
                     val url = OnlineAi.services[ai].orEmpty()
                     message = prepared + (if (url.isNotEmpty()) actions.openAi(url)?.let { " $it" }.orEmpty() else "")

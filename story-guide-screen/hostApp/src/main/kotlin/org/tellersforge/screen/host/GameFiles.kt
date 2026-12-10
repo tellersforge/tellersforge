@@ -98,7 +98,8 @@ class GameFiles(private val store: GameStore) {
 
     private fun keep(root: File, f: File): Boolean {
         val rel = f.relativeTo(root).invariantSeparatorsPath
-        return rel != PATH_FILE && !rel.startsWith("$PREP_DIR/") && !rel.endsWith(".tmp")
+        // The prep copies (book, maps, sheets) go in too, so Clear and Open never lose them.
+        return rel != PATH_FILE && !rel.endsWith(".tmp")
     }
 
     private fun readZip(file: File): Map<String, ByteArray> {
