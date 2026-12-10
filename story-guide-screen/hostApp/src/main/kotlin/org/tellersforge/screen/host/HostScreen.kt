@@ -485,13 +485,17 @@ private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, 
                 // A real drop-down: a box with the number that opens the list of groups under it.
                 Box {
                     Box(
-                        Modifier.width(64.dp).height(34.dp)
+                        Modifier.width(72.dp).height(34.dp)
                             .border(1.dp, Look.Frame, RoundedCornerShape(4.dp))
                             .background(Look.Panel, RoundedCornerShape(4.dp))
                             .clickable { choosing = !choosing }
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.CenterStart,
-                    ) { BasicText("${hero.group}   ▾", style = Look.style(Look.Text, 16.sp, FontWeight.SemiBold)) }
+                    ) {
+                        // Number on the left, arrow pinned right, so a wide digit never pushes the arrow out.
+                        BasicText("${hero.group}", style = Look.style(Look.Text, 16.sp, FontWeight.SemiBold))
+                        BasicText("▾", Modifier.align(Alignment.CenterEnd), style = Look.style(Look.Text, 16.sp, FontWeight.SemiBold))
+                    }
                     if (choosing) androidx.compose.ui.window.Popup(
                         alignment = Alignment.TopStart,
                         offset = androidx.compose.ui.unit.IntOffset(0, with(LocalDensity.current) { 38.dp.roundToPx() }),

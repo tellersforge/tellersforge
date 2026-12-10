@@ -116,7 +116,9 @@ class AiDesk(
     @Synchronized
     fun setScene(sceneId: String?, moveMarker: Boolean = true) {
         if (sceneId != null) requireNotNull(mapState.value?.scene(sceneId)) { "No scene $sceneId." }
+        val moved = sceneId != notesState.value.sceneId
         update { it.copy(sceneId = sceneId) }
+        if (moved && sceneId != null) runCatching { table.sceneChanged() }
         if (moveMarker) markParty(sceneId)
     }
 
@@ -145,6 +147,7 @@ class AiDesk(
         val m = mapState.value ?: error("No context map yet.")
         val to = m.scene(sceneId) ?: error("No scene $sceneId.")
         val result = Travel.roll(m, notesState.value.sceneId, sceneId, random)
+        if (sceneId != notesState.value.sceneId) runCatching { table.sceneChanged() }
         update { n ->
             val card = result.card?.let { c ->
                 Suggestion(n.nextId, "On the way to ${to.name}: ${c.name}." + if (c.text.isNotBlank()) " ${c.text}" else "", Travel.effectOf(c), CardSource.TRAVEL)

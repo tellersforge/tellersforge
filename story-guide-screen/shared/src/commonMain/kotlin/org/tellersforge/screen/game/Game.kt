@@ -103,6 +103,9 @@ data class TableShow(
     fun withOverlaySlot(): TableShow =
         if (tableMap == null && picture != null) copy(overlay = picture, overlayName = pictureName, overlayFile = pictureFile, picture = null, pictureName = "", pictureFile = "", mapId = "")
         else this
+
+    /** A map going up on the Table clears the picture over it, so the map and the heroes' dots show (Danny's game had one hiding them). */
+    fun withoutOverlay(): TableShow = copy(overlay = null, overlayName = "", overlayFile = "")
 }
 
 /** One fighter as a player sees them: an enemy's health only in words, a hero's Life only to its own player. */
@@ -274,7 +277,7 @@ class Game(save: GameSave = GameSave()) {
      */
     fun showMapOnTable(key: String) {
         val pick = mapEdit ?: return
-        tableShow = tableShow.copy(picture = key, pictureName = pick.name, pictureFile = pick.file, tableMap = mapDraft(), mapId = pick.id, mapVersion = tableShow.mapVersion + 1)
+        tableShow = tableShow.copy(picture = key, pictureName = pick.name, pictureFile = pick.file, tableMap = mapDraft(), mapId = pick.id, mapVersion = tableShow.mapVersion + 1).withoutOverlay()
     }
 
     /** Takes the map off the Table (a plain picture stays). */
@@ -431,7 +434,12 @@ class Game(save: GameSave = GameSave()) {
      * picture key the Table may fetch it by; the map keeps its own hidden parts and marker.
      */
     fun putMapOnTable(pick: MapPick, key: String = pick.key) {
-        tableShow = tableShow.copy(picture = key, pictureName = pick.name, pictureFile = pick.file, tableMap = maps[pick.id] ?: MapState(), mapId = pick.id, mapVersion = tableShow.mapVersion + 1)
+        tableShow = tableShow.copy(picture = key, pictureName = pick.name, pictureFile = pick.file, tableMap = maps[pick.id] ?: MapState(), mapId = pick.id, mapVersion = tableShow.mapVersion + 1).withoutOverlay()
+    }
+
+    /** The party moved to another scene: a place typed on the Table gives way, so the scene's name shows there. */
+    fun sceneChanged() {
+        if (tableShow.place.isNotBlank()) tableShow = tableShow.copy(place = "")
     }
 
     /** The Story Guide types where a hero is (blank: follow the party's place again). */
