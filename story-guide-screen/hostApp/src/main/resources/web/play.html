@@ -42,6 +42,10 @@
   .spot { max-width: 100%; max-height: 360px; object-fit: contain; }
   .spot.scene { max-height: 62vh; }
   .situation { font-size: 22px; text-align: center; max-width: 900px; }
+  .table-split { display: flex; gap: 24px; width: 100%; height: calc(100vh - 48px); }
+  .table-pic { flex: 3; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .table-pic .spot, .table-pic .spot.scene { flex: 1; min-height: 0; width: 100%; max-height: none; object-fit: contain; }
+  .table-words { flex: 2; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   [hidden] { display: none !important; }
   .hero { display: flex; flex-direction: column; gap: 12px; }
 
@@ -642,6 +646,13 @@ function dress() {
   }
 }
 
+// Turning the tablet between portrait and landscape changes the Table's layout.
+let wasLandscape = innerWidth > innerHeight;
+addEventListener("resize", () => {
+  const now = innerWidth > innerHeight;
+  if (now !== wasLandscape) { wasLandscape = now; if (state.table) render(); }
+});
+
 // The wall and the fine detail are painted for this window and zoom: repaint when either changes.
 let repaintTimer = 0;
 addEventListener("resize", () => {
@@ -807,30 +818,33 @@ function newHeroForm() {
 }
 
 function tablePage(t) {
-  const out = [el("h1", {}, t.gameName)];
-  if (state.link !== "live") out.push(line(state.link === "paused" ? "Waiting for the Story Guide…" : "Reconnecting…", "accent small"));
+  const words = [el("h1", {}, t.gameName)];
+  if (state.link !== "live") words.push(line(state.link === "paused" ? "Waiting for the Story Guide…" : "Reconnecting…", "accent small"));
   // What the Story Guide put up: where the party is and what is going on.
-  if (t.place) out.push(line(t.place, "accent"));
-  if (t.situation) out.push(el("div", { class: "situation" }, t.situation));
+  if (t.place) words.push(line(t.place, "accent"));
+  if (t.situation) words.push(el("div", { class: "situation" }, t.situation));
   const fight = t.round != null;
-  if (fight) out.push(line("Round " + t.round, "accent"));
+  if (fight) words.push(line("Round " + t.round, "accent"));
   // One picture: the enemy in the spotlight in a fight, otherwise the map or scenery.
   const caption = t.spotlightPicture ? (t.spotlightName || "") : (t.sceneName || "");
-  if (state.picture) {
-    out.push(el("img", { class: "spot" + (fight ? "" : " scene"), src: state.picture, alt: caption }));
-    if (caption) out.push(line(caption, "accent"));
+  const pic = state.picture ? [el("img", { class: "spot" + (fight ? "" : " scene"), src: state.picture, alt: caption }), caption && line(caption, "accent")] : [];
+  const fighters = fight ? (t.fighters || []).map(f => el("div", { class: "fighter" + (f.isTurn ? " turn" : "") + (f.side === "ENEMIES" ? " enemy" : "") },
+    el("span", { class: "grow name" }, (f.isTurn ? "▶ " : "") + f.name),
+    f.health && el("span", { class: "muted" }, f.health),
+    f.group && el("span", { class: "muted small" }, "· " + f.group))) : [];
+  // The Table tablet stands in landscape (Danny's Galaxy Tab S9): picture on the left, words and turn order beside it.
+  if (innerWidth > innerHeight && (pic.length || fight)) {
+    return [el("div", { class: "table-split" },
+      pic.length ? el("div", { class: "table-pic" }, pic) : null,
+      el("div", { class: "table-words" }, words, fighters))];
   }
+  const out = words.concat(pic);
   if (!fight && !t.place && !t.situation && !state.picture) {
     out.push(line("Table screen", "muted"));
     // Nothing on show yet: say which seat this is, so the Story Guide can match it with the seat list.
     out.push(el("div", { class: "seat-badge" }, "Seat " + state.ticket.seatNumber));
   }
-  if (!fight) return out;
-  (t.fighters || []).forEach(f => out.push(el("div", { class: "fighter" + (f.isTurn ? " turn" : "") + (f.side === "ENEMIES" ? " enemy" : "") },
-    el("span", { class: "grow name" }, (f.isTurn ? "▶ " : "") + f.name),
-    f.health && el("span", { class: "muted" }, f.health),
-    f.group && el("span", { class: "muted small" }, "· " + f.group))));
-  return out;
+  return out.concat(fighters);
 }
 
 // ---- Start ----

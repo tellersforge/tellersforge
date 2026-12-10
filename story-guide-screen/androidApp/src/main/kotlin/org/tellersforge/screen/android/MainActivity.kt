@@ -126,7 +126,7 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
         withNetwork {
             page = Page.Busy("Joining ${link.gameName}…")
             scope.launch {
-                page = when (val answer = host.join(link, deviceName(), store.load())) {
+                page = when (val answer = host.join(link, deviceName(activity), store.load())) {
                     is Answer.Yes -> {
                         store.clear()
                         store.save(answer.value)
@@ -190,7 +190,15 @@ fun PhoneApp(activity: MainActivity, store: SeatStore, host: HostClient, onScree
 }
 
 /** The phone's name as the Story Guide will see it in the seat list, such as "Pixel 8". */
-private fun deviceName(): String = Build.MODEL.orEmpty().ifBlank { "Phone" }
+/**
+ * The name the Story Guide sees in the seat list: the device's own name from its
+ * settings (such as "Danny's Galaxy Tab S9"), else its model.
+ */
+private fun deviceName(context: Context): String =
+    runCatching { android.provider.Settings.Global.getString(context.contentResolver, android.provider.Settings.Global.DEVICE_NAME) }.getOrNull()
+        ?.trim().orEmpty()
+        .ifBlank { listOf(Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }, Build.MODEL.orEmpty()).filter { it.isNotBlank() }.joinToString(" ") }
+        .ifBlank { "Phone" }
 
 private fun readClipboard(context: Context): String {
     val clipboard = context.getSystemService(ClipboardManager::class.java)

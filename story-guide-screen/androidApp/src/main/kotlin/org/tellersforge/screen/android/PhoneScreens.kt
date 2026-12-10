@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -130,7 +132,7 @@ fun SheetPage(
         "Seat ${view.ticket.seatNumber}",
         style = Look.style(color = Look.Accent, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
     )
-    Line("Player screen. The Story Guide sees this phone as Seat ${view.ticket.seatNumber}.", Look.Muted, small = true)
+    Line("Player screen. The Story Guide sees this device as Seat ${view.ticket.seatNumber}.", Look.Muted, small = true)
     if (view.link == Link.PAUSED) Line("Waiting for the Story Guide to resume ${view.ticket.gameName}… Showing your last known sheet.", Look.Muted, small = true)
 
     if (view.whileAway.isNotEmpty()) {
@@ -264,56 +266,97 @@ private fun FighterBox(f: FighterView?, modifier: Modifier) {
 @Composable
 fun TablePage(view: TableView, link: Link, picture: ByteArray? = null, seatNumber: Int? = null) = SkinWall(Modifier.fillMaxSize()) {
     val plain = LocalSkin.current == SkinId.Plain
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
-        Column(Modifier.fillMaxSize().then(if (plain) Modifier else Modifier.skinPanel("table").padding(skinPanelPadding())), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(view.gameName, style = Look.style(color = Look.Text, fontSize = 34.sp, fontWeight = FontWeight.SemiBold))
-            if (link != Link.LIVE) Line(if (link == Link.PAUSED) "Waiting for the Story Guide…" else "Reconnecting…", Look.Accent, small = true)
-            // What the Story Guide put up: where the party is and what is going on.
-            if (view.place.isNotBlank()) Line(view.place, Look.Accent)
-            if (view.situation.isNotBlank()) BasicText(view.situation, style = Look.style(color = Look.Text, fontSize = 22.sp))
-            if (view.round != null) Line("Round ${view.round}", Look.Accent)
-            // One picture, as big as fits: the enemy in the spotlight in a fight, otherwise the map or scenery.
-            val image = remember(picture) {
-                picture?.let { runCatching { decodeScaled(it, 1600)?.asImageBitmap() }.getOrNull() }
-            }
-            if (image != null) {
-                Image(
-                    bitmap = image,
-                    contentDescription = view.pictureCaption,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = if (view.round == null) 560.dp else 360.dp),
-                )
-                if (view.pictureCaption.isNotBlank()) Line(view.pictureCaption, Look.Accent)
-            }
-            if (view.round == null && view.place.isBlank() && view.situation.isBlank() && image == null) {
-                Line("Table screen", Look.Muted)
-                // Nothing on show yet: say which seat this is, so the Story Guide can match it with the seat list.
-                seatNumber?.let { BasicText("Seat $it", style = Look.style(color = Look.Accent, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)) }
-            }
-            if (view.round != null) {
-                view.fighters.forEach { f ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .border(1.dp, if (f.isTurn) Look.Accent else Look.Frame, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BasicText(
-                            // Enemies are set in from the right side of the name column, like the host's tracker,
-                            // so the two sides read apart without greying anyone out.
-                            (if (f.isTurn) "\u25b6 " else "   ") + (if (f.side == Side.ENEMIES) "      " else "") + f.name,
-                            modifier = Modifier.weight(1f),
-                            style = Look.style(
-                                color = if (f.isTurn) Look.Accent else Look.Text,
-                                fontSize = 24.sp,
-                                fontWeight = if (f.isTurn) FontWeight.SemiBold else FontWeight.Normal,
-                            ),
+    // One picture, as big as fits: the enemy in the spotlight in a fight, otherwise the map or scenery.
+    val image = remember(picture) {
+        picture?.let { runCatching { decodeScaled(it, 2560)?.asImageBitmap() }.getOrNull() }
+    }
+    val idle = view.round == null && view.place.isBlank() && view.situation.isBlank() && image == null
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
+        val panel = Modifier.fillMaxSize().then(if (plain) Modifier else Modifier.skinPanel("table").padding(skinPanelPadding()))
+        val boxHeight = maxHeight
+        // The Table tablet stands in landscape (Danny's Galaxy Tab S9): the picture takes the left side,
+        // and the words and the turn order sit beside it, so neither has to shrink.
+        if (maxWidth > maxHeight && (image != null || view.round != null)) {
+            Row(panel, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                if (image != null) {
+                    Column(Modifier.weight(1.5f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Image(
+                            bitmap = image,
+                            contentDescription = view.pictureCaption,
+                            contentScale = ContentScale.Fit,
+                            // Only as tall as the picture needs, so the caption sits right under it.
+                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                         )
-                        f.health?.let { Line(it, Look.Muted) }
-                        if (f.group.isNotBlank()) Line("  \u00b7 ${f.group}", Look.Muted, small = true)
+                        if (view.pictureCaption.isNotBlank()) Line(view.pictureCaption, Look.Accent)
                     }
                 }
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    TableWords(view, link)
+                    TableFighters(view)
+                }
             }
+        } else {
+            Column(panel.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                TableWords(view, link)
+                if (image != null) {
+                    Image(
+                        bitmap = image,
+                        contentDescription = view.pictureCaption,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = if (view.round == null) boxHeight * 0.7f else boxHeight * 0.45f),
+                    )
+                    if (view.pictureCaption.isNotBlank()) Line(view.pictureCaption, Look.Accent)
+                }
+                if (idle) {
+                    Line("Table screen", Look.Muted)
+                    // Nothing on show yet: say which seat this is, so the Story Guide can match it with the seat list.
+                    seatNumber?.let { BasicText("Seat $it", style = Look.style(color = Look.Accent, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)) }
+                }
+                TableFighters(view)
+            }
+        }
+    }
+}
+
+/** The Table's words: the game, the link, and what the Story Guide put up (place, situation, round). */
+@Composable
+private fun TableWords(view: TableView, link: Link) {
+    BasicText(view.gameName, style = Look.style(color = Look.Text, fontSize = 34.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+    if (link != Link.LIVE) Line(if (link == Link.PAUSED) "Waiting for the Story Guide…" else "Reconnecting…", Look.Accent, small = true)
+    if (view.place.isNotBlank()) Line(view.place, Look.Accent)
+    if (view.situation.isNotBlank()) BasicText(view.situation, style = Look.style(color = Look.Text, fontSize = 22.sp, textAlign = TextAlign.Center))
+    if (view.round != null) Line("Round ${view.round}", Look.Accent)
+}
+
+/** The turn order in a fight. Heroes' health never shows. */
+@Composable
+private fun TableFighters(view: TableView) {
+    if (view.round == null) return
+    view.fighters.forEach { f ->
+        Row(
+            Modifier.fillMaxWidth()
+                .border(1.dp, if (f.isTurn) Look.Accent else Look.Frame, RoundedCornerShape(4.dp))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(
+                // Enemies are set in from the right side of the name column, like the host's tracker,
+                // so the two sides read apart without greying anyone out.
+                (if (f.isTurn) "\u25b6 " else "   ") + f.name,
+                modifier = Modifier.weight(1f).padding(start = if (f.side == Side.ENEMIES) 48.dp else 0.dp),
+                style = Look.style(
+                    color = if (f.isTurn) Look.Accent else Look.Text,
+                    fontSize = 24.sp,
+                    fontWeight = if (f.isTurn) FontWeight.SemiBold else FontWeight.Normal,
+                    textAlign = TextAlign.Start,
+                ),
+            )
+            f.health?.let { Line(it, Look.Muted) }
+            if (f.group.isNotBlank()) Line("  \u00b7 ${f.group}", Look.Muted, small = true)
         }
     }
 }
