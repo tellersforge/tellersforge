@@ -318,6 +318,19 @@ private fun useSkinsOnDesktop() {
     SkinPlatform.loadFont = { file, weight ->
         HostServer::class.java.getResourceAsStream("/web/fonts/$file")?.use { androidx.compose.ui.text.platform.Font(file, it.readBytes(), weight) }
     }
+    SkinPlatform.loadItalicFont = { file, weight ->
+        HostServer::class.java.getResourceAsStream("/web/fonts/$file")?.use {
+            androidx.compose.ui.text.platform.Font(file, it.readBytes(), weight, androidx.compose.ui.text.font.FontStyle.Italic)
+        }
+    }
+    // The other skins run their own JavaScript painters (skins/ in the Teller's Forge project) in
+    // the V8 engine. If the engine can't start on this computer, those skins show as Plain.
+    SkinPlatform.jsPaint = { skin, role, w, h, seed, scale, extra ->
+        org.tellersforge.screen.host.skin.JsSkins.paint(skin, role, w, h, seed, scale, extra)?.toComposeImageBitmap()
+    }
+    SkinPlatform.jsDecor = { skin, w, h, seed, scale, free ->
+        org.tellersforge.screen.host.skin.JsSkins.decor(skin, w, h, seed, scale, free)?.toComposeImageBitmap()
+    }
 }
 
 /** The d20 icon from the app's own files, or null (the default icon) if it can't be read. */

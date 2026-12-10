@@ -242,9 +242,20 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
     message?.let { Small(it, Look.Accent) }
     // The look: set by the story's Skin line; the Story Guide can switch it for this game.
     Small("Look: ${skin.label} (${skin.era})" + if (picked) ", picked here" else if (story != null) ", from the story" else "", Look.Muted)
+    var showAll by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Button("‹  Back") { actions.setSkin(skin.previous()) }
         Button("Next look  ›") { actions.setSkin(skin.next()) }
+        Button(if (showAll) "Hide the list" else "All looks (${SkinId.entries.size})…") { showAll = !showAll }
         if (picked) Button("Use the story's look") { actions.setSkin(null) }
+    }
+    // Every look by name: click one to try it (each look paints itself the first time, which takes a moment).
+    if (showAll) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SkinId.entries.forEach { s ->
+                SkinButton(if (s == skin) "• ${s.label}" else s.label, small = true) { actions.setSkin(s) }
+            }
+        }
     }
 }
 

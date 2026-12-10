@@ -34,7 +34,72 @@ enum class SkinId(val label: String, val era: String) {
     @SerialName("plain") Plain("Plain black", "any"),
     @SerialName("tavern-table") TavernTable("Tavern Table", "fantasy"),
     @SerialName("wildlands") Wildlands("Wildlands", "post-apocalyptic"),
-    @SerialName("deep-hauler") DeepHauler("Deep Hauler", "far-future sci-fi");
+    @SerialName("deep-hauler") DeepHauler("Deep Hauler", "far-future sci-fi"),
+
+    // Painted by the skins' own JavaScript (skins/<id>/ in the Teller's Forge project) where the
+    // app can run it (the host app and the browser page); elsewhere they show as Plain.
+    // In the order of skins/README.md. Made by tools/skins/gen_looks.py.
+    @SerialName("imperial") Imperial("Georgian Study", "18th century (1700s England, Roman touches)"),
+    @SerialName("cabin") Cabin("Captain's Cabin", "18th century, tropical pirates (from Georgian Study)"),
+    @SerialName("trading") Trading("Trading Post", "18th century, colonial Boston (from Georgian Study)"),
+    @SerialName("baroque") Baroque("Baroque Court", "18th century, Central Europe (from Georgian Study)"),
+    @SerialName("medieval") Medieval("Medieval Hall", "Middle Ages"),
+    @SerialName("office") Office("Investigator's Office", "1920s (cosmic horror)"),
+    @SerialName("gothic") Gothic("Gothic Haven", "Modern day (gothic horror)"),
+    @SerialName("starliner") Starliner("Star Liner", "far future (space opera, galactic empire)"),
+    @SerialName("cathedral") Cathedral("Cathedral Ship", "far future (grimdark future fantasy)"),
+    @SerialName("neon") Neon("Neon Alley", "near future (cyberpunk)"),
+    @SerialName("border") Border("Border Town", "1870s frontier (Western)"),
+    @SerialName("steam") Steam("Inventor's Workshop", "Victorian steampunk"),
+    @SerialName("manor") Manor("Gothic Manor", "1880s (Victorian gothic horror)"),
+    @SerialName("roman") Roman("Roman Villa", "Early Roman Empire"),
+    @SerialName("egypt") Egypt("Scribe's Hall", "Ancient Egypt (New Kingdom Thebes)"),
+    @SerialName("wa") Wa("Tea House", "Edo-period Japan"),
+    @SerialName("hold") Hold("Warlord's Hold", "Bronze-age barbaric fantasy"),
+    @SerialName("dune") Dune("Desert Refuge", "Desert-planet science fiction"),
+    @SerialName("greek") Greek("Philosopher's Stoa", "Classical Athens"),
+    @SerialName("verne") Verne("Deep Sea Salon", "Pulp sci-fi (1870s submarine)"),
+    @SerialName("persia") Persia("Garden Pavilion", "Safavid Persia"),
+    @SerialName("china") China("Scholar's Studio", "Song China"),
+    @SerialName("thai") Thai("Teak House", "Ayutthaya Siam"),
+    @SerialName("india") India("Haveli Court", "Mughal-era Rajasthan"),
+    @SerialName("israel") Israel("Hill Country House", "Iron Age Israel (everyday life only)"),
+    @SerialName("iceage") Iceage("Mammoth Camp", "Ice Age"),
+    @SerialName("jungle") Jungle("Rainforest Shelter", "Stone-age rainforest"),
+    @SerialName("coast") Coast("Shell Beach Camp", "Stone-age tropical coast"),
+    @SerialName("sands") Sands("Ochre Cliff Camp", "Stone-age desert"),
+    @SerialName("arctic") Arctic("Snow House", "Stone-age far north"),
+    @SerialName("victorian") Victorian("Victorian Parlour", "Genteel Victorian front parlour of the 1870s (not gothic)"),
+    @SerialName("florence") Florence("Florentine Studio", "Scholar-merchant's studio in a Florentine palazzo, about 1480"),
+    @SerialName("antwerp") Antwerp("Counting House", "Merchant's counting house in Antwerp, about 1530"),
+    @SerialName("baghdad") Baghdad("House of Learning", "Scholar's room in Abbasid Baghdad, about 830"),
+    @SerialName("sahel") Sahel("Salt Road House", "Trading house on the Saharan salt and gold road, about 1340"),
+    @SerialName("zimbabwe") Zimbabwe("Stone Enclosure", "Royal stone enclosure in southern Africa, about 1350"),
+    @SerialName("maya") Maya("Jungle Palace", "Palace court in a Classic Maya city, about 750"),
+    @SerialName("inca") Inca("Mountain Hall", "Hall in an Andean mountain capital, about 1500"),
+    @SerialName("cliff") Cliff("Cliff Dwelling", "Room in a canyon-wall cliff village, about 1250"),
+    @SerialName("cedar") Cedar("Cedar Plank House", "Cedar plank big-house on the Pacific Northwest coast"),
+    @SerialName("longhouse") Longhouse("Woodland Longhouse", "Bark longhouse of the Eastern Woodlands"),
+    @SerialName("castle") Castle("Mountain Castle", "Guest chamber in a lonely mountain castle, about 1890"),
+    @SerialName("lab") Lab("Galvanic Laboratory", "Tower laboratory of an obsessed electrical experimenter"),
+    @SerialName("wonder") Wonder("Topsy-Turvy Parlour", "Dreamlike Victorian parlour where nothing sits quite straight"),
+    @SerialName("bunker") Bunker("Resistance Bunker", "Buried command bunker of the human resistance"),
+    @SerialName("diner") Diner("Rocket Diner", "Retro atomic-age diner on a far-future space lane"),
+    @SerialName("forge") Forge("Underworld Forge", "Forge hall deep in a dark lord's underworld"),
+    @SerialName("camp") Camp("Lakeside Camp Cabin", "Counsellors' cabin at a lakeside summer camp, the night things go wrong"),
+    @SerialName("loft") Loft("City Loft", "Converted warehouse loft in a big modern city"),
+    @SerialName("tech") Tech("Research Lab", "Clean near-future research lab"),
+    @SerialName("farm") Farm("Farmhouse Kitchen", "Modern country farmhouse kitchen"),
+    @SerialName("subway") Subway("Subway Station", "Old city subway station");
+
+    /** True for the skins painted by their JavaScript (the folder name is the id); false for Plain and the three painted in Kotlin. */
+    val js: Boolean get() = ordinal > DeepHauler.ordinal
+
+    /** The skin's folder in skins/ (and its id in the app's skin catalogue). */
+    val folder: String get() = when (this) { Plain -> "plain"; TavernTable -> "tavern-table"; Wildlands -> "wildlands"; DeepHauler -> "hauler"; else -> name.lowercase() }
+
+    /** The skin before this one, for the Story Guide's "‹" button. */
+    fun previous(): SkinId = entries[(ordinal - 1 + entries.size) % entries.size]
 
     /** The next skin, for the Story Guide's "Skin ›" button. */
     fun next(): SkinId = entries[(ordinal + 1) % entries.size]
