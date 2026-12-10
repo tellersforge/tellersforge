@@ -364,7 +364,7 @@ private fun JsHeader(skin: SkinId, j: JsLook, title: String, subtitle: String, m
     val bar = jsPainted(skin, "header", sz.width, sz.height, SEED + 61, extra = "{clearLeft:$clear}", wait = true)
     val t = j.title
     val titleStyle = TextStyle(
-        color = t.color, fontSize = 24.sp, fontFamily = SkinFonts.of(t.family), fontWeight = FontWeight(t.weight),
+        color = t.color, fontSize = t.size.coerceIn(24f, 30f).sp, fontFamily = SkinFonts.of(t.family), fontWeight = FontWeight(t.weight),
         letterSpacing = t.letterSpacing.toDouble().em(),
         shadow = t.glow?.let { androidx.compose.ui.graphics.Shadow(it.color, Offset(it.dx * dpr, it.dy * dpr), it.blur * dpr) }
             ?: androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 1.5f), 3f),
@@ -377,7 +377,7 @@ private fun JsHeader(skin: SkinId, j: JsLook, title: String, subtitle: String, m
                 drawRect(j.ink.background)
                 whole(bar)
             }
-            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
+            .padding(start = 20.dp, end = 20.dp, top = j.barTop.dp, bottom = j.barBottom.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(if (t.upper) title.uppercase() else title, Modifier.onSizeChanged { titleW = it.width }, style = titleStyle)
