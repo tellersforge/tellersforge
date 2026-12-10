@@ -39,6 +39,7 @@ import org.tellersforge.screen.game.Change
 import org.tellersforge.screen.game.FighterView
 import org.tellersforge.screen.game.Side
 import org.tellersforge.screen.game.TableView
+import org.tellersforge.screen.screens.TableStage
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Image
@@ -260,103 +261,31 @@ private fun FighterBox(f: FighterView?, modifier: Modifier) {
 
 /**
  * The shared Table screen: no buttons, no touch controls. The Story Guide decides
- * what it shows: the place, the situation, a map or scenery picture, and in a fight
- * whose turn it is and who stands where. Heroes' health never shows.
+ * what it shows. The map lies under everything with the heroes as dots; a picture
+ * fades in over it; in a fight, battle windows rise from the party's dots
+ * (see TableStage). Heroes' health never shows.
  */
 @Composable
-fun TablePage(view: TableView, link: Link, picture: ByteArray? = null, seatNumber: Int? = null) = SkinWall(Modifier.fillMaxSize()) {
-    val plain = LocalSkin.current == SkinId.Plain
-    // One picture, as big as fits: the enemy in the spotlight in a fight, otherwise the map or scenery.
-    val image = remember(picture) {
-        picture?.let { runCatching { decodeScaled(it, 2560)?.asImageBitmap() }.getOrNull() }
-    }
-    val idle = view.round == null && view.place.isBlank() && view.situation.isBlank() && image == null
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
-        val panel = Modifier.fillMaxSize().then(if (plain) Modifier else Modifier.skinPanel("table").padding(skinPanelPadding()))
-        val boxHeight = maxHeight
-        // The Table tablet stands in landscape (Danny's Galaxy Tab S9): the picture takes the left side,
-        // and the words and the turn order sit beside it, so neither has to shrink.
-        if (maxWidth > maxHeight && (image != null || view.round != null)) {
-            Row(panel, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                if (image != null) {
-                    Column(Modifier.weight(1.5f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Image(
-                            bitmap = image,
-                            contentDescription = view.pictureCaption,
-                            contentScale = ContentScale.Fit,
-                            // Only as tall as the picture needs, so the caption sits right under it.
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                        )
-                        if (view.pictureCaption.isNotBlank()) Line(view.pictureCaption, Look.Accent)
-                    }
-                }
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    TableWords(view, link)
-                    TableFighters(view)
-                }
-            }
-        } else {
-            Column(panel.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                TableWords(view, link)
-                if (image != null) {
-                    Image(
-                        bitmap = image,
-                        contentDescription = view.pictureCaption,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = if (view.round == null) boxHeight * 0.7f else boxHeight * 0.45f),
-                    )
-                    if (view.pictureCaption.isNotBlank()) Line(view.pictureCaption, Look.Accent)
-                }
-                if (idle) {
-                    Line("Table screen", Look.Muted)
-                    // Nothing on show yet: say which seat this is, so the Story Guide can match it with the seat list.
-                    seatNumber?.let { BasicText("Seat $it", style = Look.style(color = Look.Accent, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)) }
-                }
-                TableFighters(view)
-            }
-        }
-    }
-}
-
-/** The Table's words: the game, the link, and what the Story Guide put up (place, situation, round). */
-@Composable
-private fun TableWords(view: TableView, link: Link) {
-    BasicText(view.gameName, style = Look.style(color = Look.Text, fontSize = 34.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
-    if (link != Link.LIVE) Line(if (link == Link.PAUSED) "Waiting for the Story Guide…" else "Reconnecting…", Look.Accent, small = true)
-    if (view.place.isNotBlank()) Line(view.place, Look.Accent)
-    if (view.situation.isNotBlank()) BasicText(view.situation, style = Look.style(color = Look.Text, fontSize = 22.sp, textAlign = TextAlign.Center))
-    if (view.round != null) Line("Round ${view.round}", Look.Accent)
-}
-
-/** The turn order in a fight. Heroes' health never shows. */
-@Composable
-private fun TableFighters(view: TableView) {
-    if (view.round == null) return
-    view.fighters.forEach { f ->
-        Row(
-            Modifier.fillMaxWidth()
-                .border(1.dp, if (f.isTurn) Look.Accent else Look.Frame, RoundedCornerShape(4.dp))
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+fun TablePage(
+    view: TableView,
+    link: Link,
+    picture: ByteArray? = null,
+    overlay: ByteArray? = null,
+    faces: Map<String, ByteArray> = emptyMap(),
+    seatNumber: Int? = null,
+) = SkinWall(Modifier.fillMaxSize()) {
+    fun decode(b: ByteArray?) = b?.let { runCatching { decodeScaled(it, 2560)?.asImageBitmap() }.getOrNull() }
+    val map = remember(picture) { decode(picture) }
+    val over = remember(overlay) { decode(overlay) }
+    val faceBitmaps = remember(faces) { faces.mapNotNull { (k, v) -> runCatching { decodeScaled(v, 1024)?.asImageBitmap() }.getOrNull()?.let { k to it } }.toMap() }
+    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TableStage(
+            view, map, over, faceBitmaps,
+            status = when (link) { Link.LIVE -> null; Link.PAUSED -> "Waiting for the Story Guide…"; else -> "Reconnecting…" },
         ) {
-            BasicText(
-                // Enemies are set in from the right side of the name column, like the host's tracker,
-                // so the two sides read apart without greying anyone out.
-                (if (f.isTurn) "\u25b6 " else "   ") + f.name,
-                modifier = Modifier.weight(1f).padding(start = if (f.side == Side.ENEMIES) 48.dp else 0.dp),
-                style = Look.style(
-                    color = if (f.isTurn) Look.Accent else Look.Text,
-                    fontSize = 24.sp,
-                    fontWeight = if (f.isTurn) FontWeight.SemiBold else FontWeight.Normal,
-                    textAlign = TextAlign.Start,
-                ),
-            )
-            f.health?.let { Line(it, Look.Muted) }
-            if (f.group.isNotBlank()) Line("  \u00b7 ${f.group}", Look.Muted, small = true)
+            Line("Table screen", Look.Muted)
+            // Nothing on show yet: say which seat this is, so the Story Guide can match it with the seat list.
+            seatNumber?.let { BasicText("Seat $it", style = Look.style(color = Look.Accent, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)) }
         }
     }
 }

@@ -30,8 +30,13 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
         // A map the Story Guide added to this game (its maps folder).
         key.startsWith("game/") -> gameMaps()?.let { inside(it, key.removePrefix("game/")) }?.readBytes()
         // Only the one file the Story Guide picked, and only while it is on the Table as a plain picture (a map goes as "map/…").
-        key.startsWith("shown/") -> shown().takeIf { it.picture == key && it.pictureFile.isNotEmpty() && it.tableMap == null }
-            ?.let { File(it.pictureFile) }?.takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
+        key.startsWith("shown/") -> shown().let { s ->
+            when {
+                s.overlay == key && s.overlayFile.isNotEmpty() -> s.overlayFile
+                s.picture == key && s.pictureFile.isNotEmpty() && s.tableMap == null -> s.pictureFile
+                else -> null
+            }
+        }?.let(::File)?.takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
         // The map on the Table, painted with its hidden parts blacked out: only the current one.
         key.startsWith("map/") -> shown().takeIf { it.tableKey == key }?.let { show ->
             synchronized(this) {

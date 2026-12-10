@@ -23,7 +23,7 @@ class TablePreviewTest {
         assertEquals("The diner", table.tableDraft.value!!.place)
         // A second change builds on the draft.
         table.proposeTableShow(table.tableShowOrDraft().copy(picture = "wiki/Images/x.jpg", pictureName = "BE039 Bestiary Bearded Drake"))
-        assertEquals("Bearded Drake", table.tablePreview("Game").pictureCaption)
+        assertEquals("Bearded Drake", table.tablePreview("Game").overlayName)
         assertTrue(table.picturesInPlay().isEmpty())
         table.sendTableDraft()
         assertNull(table.tableDraft.value)

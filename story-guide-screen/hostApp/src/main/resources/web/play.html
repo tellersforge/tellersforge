@@ -47,6 +47,39 @@
   /* Only as big as the picture needs, so the caption sits right under it. */
   .table-pic .spot, .table-pic .spot.scene { flex: 0 1 auto; min-height: 0; width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 120px); object-fit: contain; }
   .table-words { flex: 2; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  /* The Table stage (Danny's design, 2026-12-10): the map under everything with the heroes as
+     dots, a picture fading in over it, and battle windows rising from the party's dots. */
+  .stage { position: fixed; inset: 0; overflow: hidden; color: var(--text); }
+  .stage .map { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .6s; }
+  .stage .words { position: absolute; left: 16px; top: 16px; max-width: 42%; padding: 12px 16px; background: var(--bg); border: 1px solid var(--frame); border-radius: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .stage .middle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
+  .stage .middle h1 { font-size: 34px; }
+  .stage .dots { position: absolute; inset: 0; pointer-events: none; }
+  .pdot { position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 4px solid rgba(0,0,0,.8); transform: translate(-50%,-50%); }
+  .pdot.picked { width: 24px; height: 24px; box-shadow: 0 0 0 3px #fff; animation: tfpulse 1.8s infinite; }
+  .dotlabel { position: absolute; background: rgba(0,0,0,.72); color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 22px; font-weight: 600; transform: translateY(-50%); }
+  .dotlabel .where { color: #f2c14e; font-size: 16px; font-weight: 400; }
+  .stage .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px; gap: 10px; opacity: 0; transition: opacity .9s; pointer-events: none; }
+  .stage .overlay.show { opacity: 1; }
+  .stage .overlay img { max-width: 100%; max-height: calc(100vh - 110px); object-fit: contain; }
+  .stage .overlay .cap { color: #fff; font-size: 24px; font-weight: 600; }
+  .battle { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 6%; display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--bg); border: 2px solid var(--frame); border-radius: 10px; transform: scale(.05); opacity: 0; transition: transform .42s ease-out, opacity .3s; }
+  .battle.open { transform: scale(1); opacity: 1; }
+  .battle .head { display: flex; justify-content: space-between; font-size: 22px; }
+  .battle .head .name { color: var(--accent); font-weight: 600; }
+  .foes { flex: 1.35; display: flex; justify-content: flex-end; align-items: flex-end; gap: 14px; min-height: 0; }
+  .foe { max-width: 260px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; border: 1px solid var(--frame); border-radius: 8px; padding: 8px; min-height: 0; font-size: 20px; font-weight: 600; text-align: center; }
+  .foe img { flex: 0 1 auto; min-height: 0; max-width: 100%; object-fit: contain; }
+  .foe.lit { border: 3px solid var(--accent); color: var(--accent); animation: tfglow 1.4s infinite; }
+  .foe .muted { font-size: 16px; font-weight: 400; }
+  .plates { display: flex; gap: 12px; flex-wrap: wrap; }
+  .plate { border: 1px solid var(--frame); border-radius: 6px; padding: 10px 16px; font-size: 22px; }
+  .plate.lit { border: 3px solid var(--accent); color: var(--accent); font-weight: 600; }
+  .msg { height: 64px; border: 2px solid var(--frame); border-radius: 6px; padding: 0 18px; display: flex; align-items: center; font-size: 26px; font-weight: 600; }
+  .tabs { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 10px; }
+  .tab { background: var(--bg); border: 1px solid var(--frame); border-radius: 6px; padding: 8px 14px; font-weight: 600; }
+  @keyframes tfpulse { 50% { transform: translate(-50%,-50%) scale(1.35); } }
+  @keyframes tfglow { 50% { border-color: transparent; } }
   [hidden] { display: none !important; }
   .hero { display: flex; flex-direction: column; gap: 12px; }
 
@@ -306,7 +339,7 @@ async function poll() {
     if (away) state.whileAway = state.whileAway.concat(notices);
     else state.recent = state.recent.concat(notices).slice(-3);
     returning = false;
-    await showSpotlight(reply.table && (reply.table.spotlightPicture || reply.table.scenePicture));
+    await showTablePictures(reply.table);
   } else if (r.status === 503) {
     state.link = "paused";
   } else if (r.status === 404) {
@@ -326,16 +359,25 @@ async function poll() {
 }
 
 const pictures = new Map();
-async function showSpotlight(key) {
-  if (!key) { state.picture = null; return; }
+async function fetchPicture(key) {
+  if (!key) return null;
   if (!pictures.has(key)) {
     const r = await send("/tf/picture", { seat: seatCheck(), key }, true);
-    if (!r.ok) { state.picture = null; return; }
+    if (!r.ok) return null;
     pictures.set(key, URL.createObjectURL(r.value));
     // Keep only the last few, so a long fight doesn't fill the memory.
-    while (pictures.size > 6) { const [old, url] = pictures.entries().next().value; URL.revokeObjectURL(url); pictures.delete(old); }
+    while (pictures.size > 16) { const [old, url] = pictures.entries().next().value; URL.revokeObjectURL(url); pictures.delete(old); }
   }
-  state.picture = pictures.get(key);
+  return pictures.get(key);
+}
+
+/** The Table's pictures: the map, the picture over it, and the enemies in the battle windows. */
+async function showTablePictures(t) {
+  state.picture = t ? await fetchPicture(t.scenePicture) : null;
+  state.overlay = t ? await fetchPicture(t.overlayPicture) : null;
+  const faces = {};
+  for (const b of (t && t.battles) || []) for (const f of b.fighters) if (f.picture && !faces[f.picture]) faces[f.picture] = await fetchPicture(f.picture);
+  state.faces = faces;
 }
 
 async function ask(change) {
@@ -382,8 +424,9 @@ function render() {
   const a = document.activeElement;
   if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA") && app.contains(a)) { renderWaiting = true; return; }
   renderWaiting = false;
-  const kids = view();
-  app.replaceChildren(...kids.flat().filter(k => k instanceof Node)); // a missing part (null) never shows as text
+  const kids = view().flat().filter(k => k instanceof Node); // a missing part (null) never shows as text
+  // The Table stage stays in place between polls, so its fades and battle windows can move smoothly.
+  if (!(kids.length === 1 && app.childNodes.length === 1 && app.firstChild === kids[0])) app.replaceChildren(...kids);
   dress();
 }
 
@@ -852,34 +895,110 @@ function newHeroForm() {
     el("button", { onclick: () => { document.activeElement && document.activeElement.blur(); sendHero(); } }, "Send to the Story Guide"));
 }
 
+// ---- The Table stage ----
+
+const DOT_COLOURS = ["#f2c14e", "#4ea8f2", "#f25c54", "#6cd47a", "#c77df2", "#f29a4e", "#4ee0d2", "#f27bc1", "#e8e8e8", "#a3d44e"];
+let stage = null;
+
 function tablePage(t) {
-  const words = [el("h1", {}, t.gameName)];
-  if (state.link !== "live") words.push(line(state.link === "paused" ? "Waiting for the Story Guide…" : "Reconnecting…", "accent small"));
-  // What the Story Guide put up: where the party is and what is going on.
-  if (t.place) words.push(line(t.place, "accent"));
-  if (t.situation) words.push(el("div", { class: "situation" }, t.situation));
-  const fight = t.round != null;
-  if (fight) words.push(line("Round " + t.round, "accent"));
-  // One picture: the enemy in the spotlight in a fight, otherwise the map or scenery.
-  const caption = t.spotlightPicture ? (t.spotlightName || "") : (t.sceneName || "");
-  const pic = state.picture ? [el("img", { class: "spot" + (fight ? "" : " scene"), src: state.picture, alt: caption }), caption && line(caption, "accent")] : [];
-  const fighters = fight ? (t.fighters || []).map(f => el("div", { class: "fighter" + (f.isTurn ? " turn" : "") + (f.side === "ENEMIES" ? " enemy" : "") },
-    el("span", { class: "grow name" }, (f.isTurn ? "▶ " : "") + f.name),
-    f.health && el("span", { class: "muted" }, f.health),
-    f.group && el("span", { class: "muted small" }, "· " + f.group))) : [];
-  // The Table tablet stands in landscape (Danny's Galaxy Tab S9): picture on the left, words and turn order beside it.
-  if (innerWidth > innerHeight && (pic.length || fight)) {
-    return [el("div", { class: "table-split" },
-      pic.length ? el("div", { class: "table-pic" }, pic) : null,
-      el("div", { class: "table-words" }, words, fighters))];
+  if (!stage) {
+    stage = {
+      root: el("div", { class: "stage" }),
+      map: el("img", { class: "map", alt: "" }),
+      dots: el("div", { class: "dots" }),
+      middle: el("div", { class: "middle" }),
+      words: el("div", { class: "words" }),
+      overlay: el("div", { class: "overlay" }),
+      battle: el("div", { class: "battle" }),
+      tabs: el("div", { class: "tabs" }),
+      shownBattle: null, switching: null,
+    };
+    stage.map.addEventListener("load", () => placeDots(state.table));
+    stage.root.append(stage.map, stage.dots, stage.middle, stage.words, stage.overlay, stage.battle, stage.tabs);
+    addEventListener("resize", () => state.table && placeDots(state.table));
   }
-  const out = words.concat(pic);
-  if (!fight && !t.place && !t.situation && !state.picture) {
-    out.push(line("Table screen", "muted"));
-    // Nothing on show yet: say which seat this is, so the Story Guide can match it with the seat list.
-    out.push(el("div", { class: "seat-badge" }, "Seat " + state.ticket.seatNumber));
+  updateStage(t);
+  return [stage.root];
+}
+
+function updateStage(t) {
+  const s = stage;
+  // 1. The map.
+  if (state.picture) { if (s.map.getAttribute("src") !== state.picture) s.map.src = state.picture; s.map.style.opacity = "1"; }
+  else s.map.style.opacity = "0";
+  placeDots(t);
+  // 2. The words: large in the middle with nothing else up, else in a corner over the map.
+  const status = state.link !== "live" ? (state.link === "paused" ? "Waiting for the Story Guide…" : "Reconnecting…") : null;
+  const fights = (t.battles || []).length > 0;
+  const nothing = !state.picture && !state.overlay && !fights;
+  s.middle.hidden = !nothing; s.words.hidden = nothing || !(t.place || t.situation || status || t.sceneName);
+  if (nothing) {
+    s.middle.replaceChildren(...[el("h1", {}, t.gameName), status && line(status, "accent small"), t.place && line(t.place, "accent"),
+      t.situation && el("div", { class: "situation" }, t.situation),
+      !t.place && !t.situation && line("Table screen", "muted"),
+      !t.place && !t.situation && el("div", { class: "seat-badge" }, "Seat " + state.ticket.seatNumber)].filter(Boolean));
+  } else {
+    s.words.replaceChildren(...[status && line(status, "accent small"), t.place && el("div", { class: "accent", style: "font-size:22px;font-weight:600" }, t.place),
+      t.situation && el("div", { style: "font-size:18px" }, t.situation), !t.place && t.sceneName && line(t.sceneName, "muted small")].filter(Boolean));
   }
-  return out.concat(fighters);
+  // 3. The picture over the map: fades in, and out again (still showing) when taken off.
+  if (state.overlay) {
+    s.overlay.replaceChildren(el("img", { src: state.overlay, alt: t.overlayName || "" }), t.overlayName ? el("div", { class: "cap" }, t.overlayName) : "");
+    s.overlay.classList.add("show");
+  } else s.overlay.classList.remove("show");
+  // 4. The fight: the window of the group whose turn it is rises from the party's dots.
+  const active = (t.battles || []).find(b => b.active) || null;
+  const o = partyOrigin(t);
+  s.battle.style.transformOrigin = (o.x * 100) + "% " + (o.y * 100) + "%";
+  if (!active) {
+    s.battle.classList.remove("open"); s.shownBattle = null;
+  } else if (s.shownBattle === null) {
+    fillBattle(active, t); s.shownBattle = active.name;
+    requestAnimationFrame(() => requestAnimationFrame(() => s.battle.classList.add("open")));
+  } else if (s.shownBattle !== active.name) {
+    // Another group's turn: shrink this window back to the map, then raise the other.
+    s.shownBattle = active.name; s.battle.classList.remove("open");
+    clearTimeout(s.switching);
+    s.switching = setTimeout(() => { const now = (state.table && state.table.battles || []).find(b => b.active); if (now) { fillBattle(now, state.table); s.battle.classList.add("open"); } }, 420);
+  } else fillBattle(active, t);
+  s.tabs.replaceChildren(...(t.battles || []).filter(b => !b.active).map(b => el("div", { class: "tab" }, "⚔ " + b.name + " · waiting")));
+}
+
+function fillBattle(b, t) {
+  const foes = b.fighters.filter(f => f.side === "ENEMIES"), heroes = b.fighters.filter(f => f.side !== "ENEMIES");
+  stage.battle.replaceChildren(
+    el("div", { class: "head" }, el("span", { class: "name" }, (t.battles || []).length > 1 ? b.name : "Battle"), el("span", { class: "muted" }, "Round " + (t.round || 1))),
+    el("div", { class: "foes" }, foes.slice(0, 6).map(f => el("div", { class: "foe" + (f.isTurn || f.inAction ? " lit" : "") },
+      f.picture && state.faces && state.faces[f.picture] ? el("img", { src: state.faces[f.picture], alt: f.name }) : null,
+      el("div", {}, (f.isTurn ? "▶ " : "") + f.name), f.health && el("div", { class: "muted" }, f.health)))),
+    el("div", { class: "plates" }, heroes.slice(0, 8).map(f => el("div", { class: "plate" + (f.isTurn || f.inAction ? " lit" : "") }, (f.isTurn ? "▶ " : "") + f.name))),
+    el("div", { class: "msg" }, b.action || ""));
+}
+
+/** Where the party stands on the screen, as fractions of it (the map is fitted, not stretched). */
+function partyOrigin(t) {
+  const m = stage.map, p = t && t.party;
+  if (!p || !state.picture || !m.naturalWidth) return { x: 0.5, y: 0.5 };
+  const W = stage.root.clientWidth || innerWidth, H = stage.root.clientHeight || innerHeight;
+  const k = Math.min(W / m.naturalWidth, H / m.naturalHeight);
+  const dx = (W - m.naturalWidth * k) / 2, dy = (H - m.naturalHeight * k) / 2;
+  return { x: (dx + p.x * m.naturalWidth * k) / W, y: (dy + p.y * m.naturalHeight * k) / H };
+}
+
+/** A dot for each hero around the party's spot; the one the Story Guide picked lights up with its name and the place. */
+function placeDots(t) {
+  if (!stage) return;
+  const names = (t && t.party && state.picture && t.dots) || [];
+  if (!names.length) { stage.dots.replaceChildren(); return; }
+  const o = partyOrigin(t), W = stage.root.clientWidth || innerWidth, H = stage.root.clientHeight || innerHeight;
+  const cx = o.x * W, cy = o.y * H, n = Math.min(names.length, DOT_COLOURS.length), ring = n === 1 ? 0 : 9 * (1.5 + 0.22 * n);
+  const kids = [];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+    kids.push(el("div", { class: "pdot" + (names[i] === t.pickedDot ? " picked" : ""), style: `left:${cx + ring * Math.cos(a)}px;top:${cy + ring * Math.sin(a)}px;background:${DOT_COLOURS[i]}` }));
+  }
+  if (t.pickedDot) kids.push(el("div", { class: "dotlabel", style: `left:${cx + ring + 24}px;top:${cy}px` }, t.pickedDot, t.place ? el("div", { class: "where" }, t.place) : null));
+  stage.dots.replaceChildren(...kids);
 }
 
 // ---- Start ----

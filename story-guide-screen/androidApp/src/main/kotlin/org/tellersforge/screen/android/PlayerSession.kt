@@ -32,8 +32,12 @@ data class SheetView(
     val battle: BattleView? = null,
     /** Set when the Story Guide made this device the Table screen. */
     val table: TableView? = null,
-    /** The Table screen's picture (the enemy in the spotlight, or the map or scenery), once fetched. */
+    /** The Table screen's map, once fetched. */
     val spotlightPicture: ByteArray? = null,
+    /** The picture shown over the map, once fetched. */
+    val overlayPicture: ByteArray? = null,
+    /** The enemies' pictures in the battle windows, by key. */
+    val faces: Map<String, ByteArray> = emptyMap(),
     /** Notices that arrived while the app was closed or the screen was off. */
     val whileAway: List<Notice> = emptyList(),
     /** The latest few notices while the app is open, such as "Life −2 (Story Guide)". */
@@ -107,7 +111,7 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
                         )
                     }
                     returning = false
-                    showSpotlight(ticket, reply.table?.picture)
+                    showTablePictures(ticket, reply.table)
                 }
                 Answer.Paused -> state.update { it.copy(link = Link.PAUSED) }
                 is Answer.No -> {
@@ -137,17 +141,20 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
 
     private val pictureCache = LinkedHashMap<String, ByteArray>()
 
-    /** Fetches the spotlight picture once and keeps the last few, so a fight doesn't download them again and again. */
-    private suspend fun showSpotlight(ticket: SeatTicket, key: String?) {
-        if (key == null) {
-            state.update { it.copy(spotlightPicture = null) }
-            return
+    /** Fetches the Table's pictures (map, overlay, enemies) once each and keeps the last few. */
+    private suspend fun showTablePictures(ticket: SeatTicket, table: org.tellersforge.screen.game.TableView?) {
+        suspend fun fetch(key: String?): ByteArray? {
+            if (key == null) return null
+            return pictureCache[key] ?: (host.picture(ticket, key) as? Answer.Yes)?.value?.also {
+                pictureCache[key] = it
+                while (pictureCache.size > 16) pictureCache.remove(pictureCache.keys.first())
+            }
         }
-        val bytes = pictureCache[key] ?: (host.picture(ticket, key) as? Answer.Yes)?.value?.also {
-            pictureCache[key] = it
-            while (pictureCache.size > 12) pictureCache.remove(pictureCache.keys.first())
-        }
-        state.update { it.copy(spotlightPicture = bytes) }
+        val map = fetch(table?.picture)
+        val overlay = fetch(table?.overlayPicture)
+        val keys = table?.battles.orEmpty().flatMap { b -> b.fighters.mapNotNull { it.picture } }.distinct()
+        val faces = keys.mapNotNull { k -> fetch(k)?.let { k to it } }.toMap()
+        state.update { it.copy(spotlightPicture = map, overlayPicture = overlay, faces = faces) }
     }
 
     /** The player asks for a change. It waits for the Story Guide's Approve or Decline. */

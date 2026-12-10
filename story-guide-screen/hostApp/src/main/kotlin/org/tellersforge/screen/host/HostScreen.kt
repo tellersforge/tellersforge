@@ -125,6 +125,8 @@ interface HostActions {
     fun sendTableDraft()
     /** Drops what waits in the preview; the Table keeps what it shows. */
     fun discardTableDraft()
+    /** Points out a hero on the Table's map (null: nobody). */
+    fun pickHero(heroId: String?) {}
 }
 
 /** The host's Table preview: what the Table would show, its picture, and whether it waits to be sent. */
@@ -134,6 +136,10 @@ class TablePreviewState(
     /** The changes waiting to be sent, or null when the preview is what the Table shows now. */
     val draft: TableShow?,
     val previewFirst: Boolean,
+    /** The picture shown over the map. */
+    val overlay: androidx.compose.ui.graphics.ImageBitmap? = null,
+    /** The enemies' pictures in the battle windows, by key. */
+    val faces: Map<String, androidx.compose.ui.graphics.ImageBitmap> = emptyMap(),
 )
 
 /**
@@ -164,6 +170,8 @@ fun HostScreen(
     /** Where each panel sits (View menu): column, hidden, or in a window of its own. */
     layout: PanelLayout = PanelLayout(),
     onLayout: (PanelLayout) -> Unit = {},
+    /** The hero pointed out on the Table's map, if any. */
+    pickedHero: String? = null,
 ) {
     // The look: the Story Guide's pick for this game, else the story's Skin line.
     val skin = game.skin ?: story?.skin ?: SkinId.Plain
@@ -184,7 +192,7 @@ fun HostScreen(
                         PanelId.Heroes -> {
                             Title("Heroes")
                             if (game.heroes.isEmpty()) Small("No heroes yet.", Look.Muted)
-                            game.heroes.forEach { HeroCard(it, actions) }
+                            game.heroes.forEach { HeroCard(it, actions, picked = it.id == pickedHero) }
                             Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
                         }
                         PanelId.Ai -> aiPanel?.invoke()
@@ -363,10 +371,10 @@ private fun TablePanel(onTable: TableShow, hasTable: Boolean, pictures: List<Sto
     if (!hasTable) Small("No Table screen yet: click \"Make Table screen\" on a seat above. You can set this up anyway.", Look.Muted)
     // What the players will see: the draft while one waits, else what the Table shows now.
     val draft = preview?.draft
-    val show = draft ?: onTable
+    val show = (draft ?: onTable).withOverlaySlot()
     if (preview != null) {
         Small(if (draft != null) "Preview: not sent yet" else "On the Table now", if (draft != null) Look.Accent else Look.Muted)
-        TablePreview(preview.view, preview.picture)
+        TablePreview(preview.view, preview.picture, overlay = preview.overlay, faces = preview.faces)
         if (draft != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button("Send to Table") { actions.sendTableDraft() }
@@ -390,19 +398,20 @@ private fun TablePanel(onTable: TableShow, hasTable: Boolean, pictures: List<Sto
     }
     Small("Maps, with hidden areas the players uncover as they explore", Look.Muted)
     Button("Open map editor") { actions.openMapEditor() }
-    Small("Scenery picture (shown whole)", Look.Muted)
+    if (show.tableMap != null) SmallButton("Take the map off the Table") {
+        actions.showOnTable(show.copy(picture = null, pictureName = "", pictureFile = "", tableMap = null, mapId = ""))
+    }
+    Small("Picture over the map (fades in; the map stays under it)", Look.Muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         pictures.forEach { p ->
-            SmallButton((if (show.picture == p.key && show.tableMap == null) "▶ " else "") + p.name) {
-                actions.showOnTable(show.copy(picture = p.key, pictureName = p.name, pictureFile = "", tableMap = null, mapId = ""))
+            SmallButton((if (show.overlay == p.key) "▶ " else "") + p.name) {
+                actions.showOnTable(show.copy(overlay = p.key, overlayName = p.name, overlayFile = ""))
             }
         }
         SmallButton("Pick a picture file…") { actions.pickTablePicture() }
-        if (show.picture != null) SmallButton(if (show.tableMap != null) "No map" else "No picture") {
-            actions.showOnTable(show.copy(picture = null, pictureName = "", pictureFile = "", tableMap = null, mapId = ""))
-        }
+        if (show.overlay != null) SmallButton("Fade the picture out") { actions.showOnTable(show.copy(overlay = null, overlayName = "", overlayFile = "")) }
     }
-    Small("In a fight, the enemy in the spotlight takes the picture's or map's place.", Look.Muted)
+    Small("In a fight, a battle window for each battle group rises from the party's dots on the map.", Look.Muted)
 }
 
 /** Player changes waiting for Approve or Decline. Nothing sticks until the Story Guide answers. */
@@ -436,7 +445,7 @@ private fun RequestPanel(game: GameSave, actions: HostActions) {
 /** One hero's sheet with − and + beside each number. Double-click a number to restore its full total. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HeroCard(hero: Hero, actions: HostActions) {
+private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false) {
     val rows = hero.stats.map { stat ->
         SheetRow(
             stat.name, "${stat.current} / ${stat.full}", highlight = stat.current < stat.full,
@@ -451,6 +460,8 @@ private fun HeroCard(hero: Hero, actions: HostActions) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SkinSheet(hero.id, hero.name, rows, labelWidth = 110.dp, valueWidth = 76.dp)
+        // Lights up this hero's dot on the Table's map, with their name and where they are.
+        SmallButton(if (picked) "● Shown on the Table map (click to stop)" else "Point out on the Table map") { actions.pickHero(if (picked) null else hero.id) }
         HeroCardFoot(hero, actions)
     }
 }

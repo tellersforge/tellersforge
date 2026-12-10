@@ -56,6 +56,13 @@ fun main(args: Array<String>) {
     var startMessage: String? = null
     val savedStory = store.storyFile(card).takeIf { it.isFile }?.let { f ->
         runCatching { StoryZip.open(f, wiki) }.onFailure { startMessage = "Couldn't open the saved story: ${it.message}" }.getOrNull()
+
+/** The picture shown over the map, as the Table gets it. */
+private fun previewOverlay(pictures: Pictures, show: TableShow): ByteArray? = runCatching {
+    val key = show.overlay ?: return@runCatching null
+    if (show.overlayFile.isNotEmpty()) java.io.File(show.overlayFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
+    else pictures.bytes(key)
+}.getOrNull()
     }
     // Only the sample game falls back to the test story; a new game starts empty, waiting for its book.
     val isSample = card.name.equals(SAMPLE_GAME, ignoreCase = true)
@@ -84,6 +91,7 @@ fun main(args: Array<String>) {
         val currentStory by table.story.collectAsState()
         val tableDraft by table.tableDraft.collectAsState()
         val previewFirst by table.previewFirst.collectAsState()
+        val pickedHero by table.pickedHero.collectAsState()
         var storyMessage by remember { mutableStateOf(startMessage) }
         var mapOpen by remember { mutableStateOf(false) }
         var wizardOpen by remember { mutableStateOf(false) }
@@ -201,6 +209,8 @@ fun main(args: Array<String>) {
                 override fun update(change: (MapState) -> MapState) { runCatching { table.updateMapDraft(change) } }
                 override fun placeParty(x: Float, y: Float) {
                     runCatching { table.updateMapDraft { it.copy(marker = MapSpot(x, y)) } }
+                    // The map is the Table's resting picture: placing the party on a map when the Table has none puts it up.
+                    if (table.tableShow().tableMap == null) runCatching { table.showMapOnTable() }
                     table.view.value.mapEdit?.let { pick -> runCatching { ai.desk.partyPlaced(pick.name, x, y) } }
                 }
                 override fun setLive(live: Boolean) { runCatching { table.setMapLive(live) } }
@@ -269,6 +279,7 @@ fun main(args: Array<String>) {
                 override fun setPreviewFirst(on: Boolean) { runCatching { table.setPreviewFirst(on) } }
                 override fun sendTableDraft() { runCatching { table.sendTableDraft() } }
                 override fun discardTableDraft() { table.discardTableDraft() }
+                override fun pickHero(heroId: String?) { table.pickHero(heroId) }
                 override fun openMapEditor() { mapOpen = true }
                 override fun games(): List<String> = store.all().map { it.name }
                 override fun newGame() {
@@ -283,7 +294,7 @@ fun main(args: Array<String>) {
                     if (!restartApp()) storyMessage = "Close and start the app again to open $name."
                 }
                 override fun pickTablePicture() {
-                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map or scenery picture for the Table screen", java.awt.FileDialog.LOAD)
+                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a picture to show over the Table's map", java.awt.FileDialog.LOAD)
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
@@ -292,12 +303,11 @@ fun main(args: Array<String>) {
                     val show = table.tableShowOrDraft()
                     runCatching {
                         table.proposeTableShow(
+                            // It fades in over the map; the map stays under it.
                             show.copy(
-                                picture = Pictures.shownKey(file, System.currentTimeMillis()),
-                                pictureName = file.nameWithoutExtension.replace('_', ' ').replace('-', ' '),
-                                pictureFile = file.absolutePath,
-                                tableMap = null,
-                                mapId = "",
+                                overlay = Pictures.shownKey(file, System.currentTimeMillis()),
+                                overlayName = file.nameWithoutExtension.replace('_', ' ').replace('-', ' '),
+                                overlayFile = file.absolutePath,
                             ),
                         )
                     }
@@ -449,16 +459,17 @@ fun main(args: Array<String>) {
                 seen = seenSeats,
                 layout = layout,
                 onLayout = setLayout,
+                pickedHero = pickedHero,
                 preview = run {
-                    // What the Table would show (the draft, or what it shows now), with its picture painted as the Table gets it.
-                    val view = remember(game, tableDraft, currentCard.name) { table.tablePreview(currentCard.name) }
-                    val show = tableDraft ?: game.tableShow
-                    val bitmap = remember(view.picture, show.picture, show.pictureFile, show.tableMap) {
-                        previewPicture(pictures, show, view)?.let { b ->
-                            runCatching { org.jetbrains.skia.Image.makeFromEncoded(b).toComposeImageBitmap() }.getOrNull()
-                        }
-                    }
-                    TablePreviewState(view, bitmap, tableDraft, previewFirst)
+                    // What the Table would show (the draft, or what it shows now), with its pictures as the Table gets them.
+                    val view = remember(game, tableDraft, currentCard.name, pickedHero) { table.tablePreview(currentCard.name) }
+                    val show = (tableDraft ?: game.tableShow).withOverlaySlot()
+                    fun decode(b: ByteArray?) = b?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(it).toComposeImageBitmap() }.getOrNull() }
+                    val bitmap = remember(show.picture, show.pictureFile, show.tableMap) { decode(previewPicture(pictures, show)) }
+                    val overlay = remember(show.overlay, show.overlayFile) { decode(previewOverlay(pictures, show)) }
+                    val keys = view.battles.flatMap { b -> b.fighters.mapNotNull { it.picture } }.distinct()
+                    val faces = remember(keys) { keys.mapNotNull { k -> decode(runCatching { pictures.bytes(k) }.getOrNull())?.let { k to it } }.toMap() }
+                    TablePreviewState(view, bitmap, tableDraft, previewFirst, overlay, faces)
                 },
                 aiPanel = {
                     val notes by ai.desk.notes.collectAsState()
@@ -586,9 +597,8 @@ private fun askMapPages(count: Int): List<Int>? {
     return MapIntake.parsePages(answer, count).takeIf { it.isNotEmpty() }
 }
 
-/** The picture the Table would show for [show] and [view]: the spotlit enemy, the painted map, or the scenery. */
-private fun previewPicture(pictures: Pictures, show: TableShow, view: org.tellersforge.screen.game.TableView): ByteArray? = runCatching {
-    view.spotlightPicture?.let { return@runCatching pictures.bytes(it) }
+/** The map the Table would show for [show], painted as the Table gets it. */
+private fun previewPicture(pictures: Pictures, show: TableShow): ByteArray? = runCatching {
     val key = show.picture ?: return@runCatching null
     val map = show.tableMap
     when {

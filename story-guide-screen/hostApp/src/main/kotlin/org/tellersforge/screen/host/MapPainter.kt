@@ -64,7 +64,8 @@ object MapPainter {
             g.drawImage(fog, 0, 0, null)
             g.transform = placed
         }
-        state.marker?.let { marker(g, it.x * map.width, it.y * map.height, maxOf(srcW, srcH) * 0.022) }
+        // No marker here: the Table draws the players as dots itself, so a selected one can light up
+        // with its name without the map being painted again (Danny, 2026-12-10).
         g.dispose()
         return out
     }
