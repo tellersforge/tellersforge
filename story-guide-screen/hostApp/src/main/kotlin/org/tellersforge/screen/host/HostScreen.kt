@@ -211,11 +211,21 @@ fun HostScreen(
                         horizontalArrangement = Arrangement.spacedBy(gap),
                     ) {
                         used.forEach { c ->
-                            Column(
-                                (if (c == wide) Modifier.weight(1f) else Modifier.width(sideW[c])).fillMaxHeight(),
-                                verticalArrangement = Arrangement.spacedBy(gap),
-                            ) {
-                                cols[c].forEach { id -> Panel(id.key, Modifier.fillMaxWidth().weight(1f)) { body(id) } }
+                            BoxWithConstraints((if (c == wide) Modifier.weight(1f) else Modifier.width(sideW[c])).fillMaxHeight()) {
+                                val ids = cols[c]
+                                val total = ids.fold(0.dp) { a, id -> a + minHeight(id) } + gap * (ids.size - 1)
+                                if (total <= maxHeight) {
+                                    // They fit: share the height, each in proportion to what it needs.
+                                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                                        ids.forEach { id -> Panel(id.key, Modifier.fillMaxWidth().weight(minHeight(id).value)) { body(id) } }
+                                    }
+                                } else {
+                                    // A crowded column: each panel keeps a usable height (the join panel its whole
+                                    // QR code), and the column scrolls as a whole page.
+                                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
+                                        ids.forEach { id -> Panel(id.key, Modifier.fillMaxWidth().height(minHeight(id))) { body(id) } }
+                                    }
+                                }
                             }
                         }
                         if (used.isEmpty()) Small("Every panel is hidden or in its own window. Show them again from the View menu.", Look.Text)
@@ -504,6 +514,16 @@ private fun Panel(key: String, modifier: Modifier, content: @Composable () -> Un
 
 @Composable
 private fun Divider() = SkinDivider()
+
+/** The least height a panel needs to be usable in a shared column (the join panel: its whole QR code). */
+private fun minHeight(id: PanelId) = when (id) {
+    PanelId.Join -> 600.dp
+    PanelId.Table -> 520.dp
+    PanelId.Story -> 380.dp
+    PanelId.Fight -> 520.dp
+    PanelId.Heroes -> 440.dp
+    PanelId.Ai -> 520.dp
+}
 
 @Composable
 private fun Title(text: String) =
