@@ -272,6 +272,18 @@ class Game(save: GameSave = GameSave()) {
     }
 
     /**
+     * The party arrived at a spot on the map that is already on the Table: that patch opens
+     * on the Table too, even with Live off. Only this patch goes; anything else the Story
+     * Guide painted in the editor waits for Send, as before.
+     */
+    fun uncoverOnTable(x: Float, y: Float) {
+        val onTable = tableShow.tableMap ?: return
+        if (!onTable.fog) return
+        val opened = onTable.uncoverAround(x, y)
+        if (opened != onTable) tableShow = tableShow.copy(tableMap = opened, mapVersion = tableShow.mapVersion + 1)
+    }
+
+    /**
      * Puts the map in the editor on the Table, as it is now. [key] is the picture key
      * the Table may fetch it by (the host makes one for a file on the computer).
      */

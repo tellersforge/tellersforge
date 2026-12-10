@@ -56,6 +56,13 @@ data class MapState(
         return copy(strokes = list, fog = true)
     }
 
+    /** Uncovers a round patch around a spot, where the party arrived. Arriving at a spot already opened this way adds nothing. */
+    fun uncoverAround(x: Float, y: Float, radius: Float = ARRIVAL_RADIUS): MapState {
+        val stroke = FogStroke(radius = radius, points = listOf(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f)))
+        if (stroke in strokes) return this
+        return withStroke(stroke)
+    }
+
     /** Takes off the last brush stroke. */
     fun undo() = copy(strokes = strokes.dropLast(1))
 
@@ -64,6 +71,8 @@ data class MapState(
         const val MAX_ZOOM = 8f
         /** The most numbers one stroke keeps (x and y each count). */
         const val MAX_POINTS = 4000
+        /** How much of the map around the party's spot opens up when they arrive (a fraction of the map's width). */
+        const val ARRIVAL_RADIUS = 0.08f
     }
 }
 
