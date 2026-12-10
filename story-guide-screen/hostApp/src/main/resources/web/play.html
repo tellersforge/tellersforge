@@ -112,7 +112,7 @@
   body[data-js] .hero { --text: var(--h-text); --muted: var(--h-muted); --accent: var(--h-head); --frame: var(--h-frame); color: var(--h-text);
     padding: 16px 22px; background: var(--tx-hero, none) 0 0/100% 100% no-repeat; filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
   body[data-js] .hero h1 { color: var(--h-head); text-shadow: none; }
-  body[data-js] .num { font-family: var(--f-num), var(--f-body), serif; }
+  body[data-js] .num { font-family: var(--f-num), var(--f-body), serif; font-weight: var(--w-num, 400); }
   body[data-js] button { font-family: var(--f-btn), var(--f-body), serif; font-weight: var(--w-btn); color: var(--c-btn); letter-spacing: var(--ls-btn);
     text-transform: var(--tt-btn); text-shadow: var(--sh-btn); min-height: 40px; padding: 8px var(--btn-pad, 14px); background: #555 0 0/100% 100% no-repeat; border-radius: 0; }
   body[data-js] button.small { min-height: 34px; padding: 4px 12px; }
@@ -457,9 +457,9 @@ function setLookVars(id) {
   const L = TFLooks.skins[id], q = f => `"${f}"`, t = L.title, b = L.button;
   const v = { "--bg": L.ink.desk, "--text": L.ink.text, "--muted": L.ink.muted, "--accent": L.ink.accent, "--live": L.ink.live, "--frame": L.ink.frame,
     "--field": L.ink.field, "--h-text": L.hero.text, "--h-muted": L.hero.muted, "--h-head": L.hero.head, "--h-frame": L.hero.frame,
-    "--f-body": q(L.body), "--f-head": q(L.head), "--f-num": q(L.numbers), "--page-pad": L.pagePad + "px", "--btn-pad": Math.max(14, L.buttonPadH) + "px",
+    "--f-body": q(L.body), "--f-head": q(L.head), "--f-num": q(L.numbers), "--w-num": L.numbersWeight || 400, "--page-pad": L.pagePad + "px", "--btn-pad": Math.max(14, L.buttonPadH) + "px",
     "--f-title": q(t.family), "--w-title": t.weight, "--c-title": L.ink.text, "--ls-title": t.ls + "em", "--tt-title": t.upper ? "uppercase" : "none", "--sh-title": "none",
-    "--f-btn": q(b.family), "--w-btn": b.weight, "--c-btn": b.color, "--ls-btn": b.ls + "em", "--tt-btn": b.upper ? "uppercase" : "none", "--sh-btn": b.shadow || "none" };
+    "--f-btn": q(b.family), "--w-btn": b.weight, "--c-btn": b.color, "--ls-btn": b.ls + "em", "--tt-btn": b.upper ? "uppercase" : "none", "--sh-btn": !b.shadow ? "none" : b.shadow.startsWith("0px 0px") ? [1, 2, 4].map(k => b.shadow.replace(/^0px 0px ([\d.]+)px/, (m, r) => `0px 0px ${r * k}px`)).join(",") : b.shadow };
   for (const [k, x] of Object.entries(v)) rootStyle.setProperty(k, String(x));
 }
 /** A painted sheet comes with its drop shadow round it (TFApp.PAD); the page draws its own shadow, so cut it off. */

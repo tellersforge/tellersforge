@@ -489,10 +489,13 @@ private fun Modifier.jsPage(skin: SkinId, key: String, seed: Int): Modifier {
             TextureCache.getImage("decor:${skin.folder}:$seed:${sz.width}x${sz.height}:${f.hashCode()}") { paint(skin.folder, sz.width, sz.height, SEED, dpr.toDouble(), f) }
         }
     }
+    // until the page is painted, a plain sheet in the page's colour, so the text is readable at once
+    val blank = Look.Panel
     return this
         .onSizeChanged { sz = it }
         .drawWithContent {
             if (page != null) drawImage(page, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(page.width, page.height))
+            else drawRect(blank)
             decor?.let { if (free != null) drawImage(it, dstOffset = IntOffset.Zero, dstSize = IntSize(it.width, it.height)) }
             layer.record { this@drawWithContent.drawContent() }
             drawLayer(layer)
@@ -811,7 +814,13 @@ fun SkinButton(
                 .defaultMinSize(minHeight = if (small) 32.dp else 42.dp)
                 .padding(horizontal = if (small) 12.dp else j.buttonPadH.coerceAtLeast(14).dp, vertical = if (small) 5.dp else 9.dp),
             contentAlignment = Alignment.Center,
-        ) { BasicText(shown, Modifier.onSizeChanged { textW = it.width }, style = style) }
+        ) {
+            // A halo round the letters (a shadow with no offset): the previews stack three, which keeps the
+            // letters readable on a busy plate such as Roman Villa's mosaic; Compose takes one, so stack the text.
+            val halo = b.glow?.let { it.dx == 0f && it.dy == 0f } == true
+            if (halo) repeat(2) { BasicText(shown, style = style.copy(shadow = style.shadow?.let { it.copy(blurRadius = it.blurRadius * 2) })) }
+            BasicText(shown, Modifier.onSizeChanged { textW = it.width }, style = style)
+        }
         return
     }
     when (skin) {
