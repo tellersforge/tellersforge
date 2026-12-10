@@ -165,6 +165,23 @@ class TableShowTest {
     }
 
     @Test
+    fun aMapGoingUpClearsThePictureOverItAndANewSceneClearsATypedPlace() {
+        val game = Game().apply {
+            addHero(hero())
+            tableShow = TableShow(place = "Sunburn Springs", overlay = "story/pictures/page1.jpg", overlayName = "Page 1")
+            maps["story/pictures/map.jpg"] = MapState(marker = MapSpot(0.5f, 0.5f))
+        }
+        game.sceneName = { "Geyser Basins" }
+        game.putMapOnTable(MapPick("story/pictures/map.jpg", "Region map"))
+        val view = game.tableView("G")
+        assertNull(view.overlayPicture)
+        assertEquals(listOf("Wren"), view.dots)
+        assertEquals("Sunburn Springs", view.place)
+        game.sceneChanged()
+        assertEquals("Geyser Basins", game.tableView("G").place)
+    }
+
+    @Test
     fun thePartySpotIsWhereTheMarkerSitsInWhatTheTableSees() {
         val map = MapState(fog = false, marker = MapSpot(0.75f, 0.25f), zoom = 2f, centerX = 0.75f, centerY = 0.25f)
         val game = Game().apply { tableShow = TableShow(picture = "story/pictures/map.jpg", pictureName = "Map", tableMap = map, mapId = "m") }

@@ -266,7 +266,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         game.updateMap(picture.key) { it.copy(marker = MapSpot(x, y)) }
         // The map runs itself (Danny, 2026-12-10): the party's map goes up on the Table, unless a map is already
         // there and it is this one. Another map on the Table gives way, since the party has moved onto this one.
-        if (game.tableShow.mapId != pick.id) game.putMapOnTable(pick)
+        if (game.tableShow.mapId != pick.id) { game.putMapOnTable(pick); keepDraftPicture() }
     }
 
     /** Turns Live on or off: on, every editor change goes to the Table at once while that map is on it. */
@@ -288,7 +288,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     /** The map editor sent or took off a map: a waiting draft follows it, so sending the draft later doesn't undo that. */
     private fun keepDraftPicture() {
         val t = game.tableShow
-        draftState.value = draftState.value?.copy(picture = t.picture, pictureName = t.pictureName, pictureFile = t.pictureFile, tableMap = t.tableMap, mapId = t.mapId, mapVersion = t.mapVersion)
+        draftState.value = draftState.value?.copy(picture = t.picture, pictureName = t.pictureName, pictureFile = t.pictureFile, tableMap = t.tableMap, mapId = t.mapId, mapVersion = t.mapVersion, overlay = t.overlay, overlayName = t.overlayName, overlayFile = t.overlayFile)
     }
 
     /** Takes the map off the Table. */
@@ -304,6 +304,13 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     fun pickHero(heroId: String?) {
         game.pickedHero = heroId?.takeIf { game.hero(it) != null }
         pickedState.value = game.pickedHero
+    }
+
+    /** The AI helper's scene changed: a place typed on the Table gives way to the scene's name. */
+    @Synchronized
+    fun sceneChanged() = changed {
+        game.sceneChanged()
+        draftState.value = draftState.value?.copy(place = "")
     }
 
     /** Where the party is comes from the AI helper's scene, when it has one. */
