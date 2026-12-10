@@ -67,7 +67,8 @@ fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions)
             SmallBtn("Done") { actions.dismissTip(tip.id) }
         }
     }
-    view.notes.cards.forEach { Card(it, game, story, actions) }
+    val sceneNames = remember(view.map) { view.map?.scenes.orEmpty().associate { it.id to it.name } }
+    view.notes.cards.forEach { Card(it, game, story, actions, sceneNames) }
 
     Line()
     var talk by remember { mutableStateOf("") }
@@ -164,13 +165,14 @@ private fun Scenes(view: AiView, actions: AiActions) {
 
 /** One suggestion with Accept, Edit and Decline. Edit lets the Story Guide change the words and the number first. */
 @Composable
-private fun Card(card: Suggestion, game: GameSave, story: StoryPack?, actions: AiActions) {
+private fun Card(card: Suggestion, game: GameSave, story: StoryPack?, actions: AiActions, scenes: Map<String, String> = emptyMap()) {
     var editing by remember(card.id) { mutableStateOf(false) }
     var text by remember(card.id) { mutableStateOf(card.text) }
     val effect = card.effect
     val numberLabel = when (effect.kind) {
         EffectKind.STAT, EffectKind.ITEM -> "By"
         EffectKind.CONDITION -> "Rounds"
+        EffectKind.GROUP -> "Group"
         else -> null
     }
     var number by remember(card.id) { mutableStateOf(if (effect.kind == EffectKind.CONDITION) effect.rounds.toString() else effect.by.toString()) }
@@ -181,7 +183,7 @@ private fun Card(card: Suggestion, game: GameSave, story: StoryPack?, actions: A
         Small(if (card.source == CardSource.TRAVEL) "Travel encounter" else "AI suggests", Look.Accent)
         if (!editing) {
             Small(card.text, Look.Text)
-            Small(effect.describe(game, story), Look.Muted)
+            Small(effect.describe(game, story, scenes), Look.Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SmallBtn("Accept") { actions.accept(card.id, null) }
                 SmallBtn("Edit") { editing = true }
@@ -201,6 +203,7 @@ private fun Card(card: Suggestion, game: GameSave, story: StoryPack?, actions: A
                     val newEffect = when (effect.kind) {
                         EffectKind.STAT, EffectKind.ITEM -> if (n != null && n != 0) effect.copy(by = n) else effect
                         EffectKind.CONDITION -> if (n != null && n > 0) effect.copy(rounds = n) else effect
+                        EffectKind.GROUP -> if (n != null && n in 1..org.tellersforge.screen.game.Game.MAX_GROUPS) effect.copy(by = n) else effect
                         else -> effect
                     }
                     editing = false

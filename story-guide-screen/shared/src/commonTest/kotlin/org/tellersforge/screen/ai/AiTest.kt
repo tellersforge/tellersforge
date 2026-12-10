@@ -248,4 +248,30 @@ class AiTest {
         assertTrue("Plot goes here." in prep)
         assertTrue(LiveContext.diceLine(DiceSystem.D100) in prep)
     }
+
+    @Test
+    fun theLocalAiCanMoveThePartySplitItAndPlaceAHero() {
+        val wren = Hero("wren", "Wren", listOf(Stat("Life", 12, 12)))
+        val bo = Hero("bo", "Bo", listOf(Stat("Life", 12, 12)), group = 2)
+        val save = GameSave(heroes = listOf(wren, bo))
+        val scenes = mapOf("geyser-basins" to "Geyser Basins")
+        val reply = AiReplyReader.read(
+            """{"suggestions":[
+              {"text":"The party heads to the basins","scene":"Geyser Basins"},
+              {"text":"Wren scouts ahead alone","hero":"Wren","group":3},
+              {"text":"Bo stays on the diner roof","hero":"Bo","location":"the diner roof"},
+              {"text":"Off the map","scene":"Nowhere Town"},
+              {"text":"Bo already in 2","hero":"Bo","group":2}]}""",
+            save, scenes = scenes,
+        )
+        val effects = reply.suggestions.map { it.second }
+        assertEquals(Effect(EffectKind.MOVE, name = "geyser-basins"), effects[0])
+        assertEquals(Effect(EffectKind.GROUP, target = "wren", by = 3), effects[1])
+        assertEquals(Effect(EffectKind.PLACE, target = "bo", name = "the diner roof"), effects[2])
+        // An unknown scene, or a group the hero is already in, is just an event.
+        assertEquals(EffectKind.NONE, effects[3].kind)
+        assertEquals(EffectKind.NONE, effects[4].kind)
+        assertEquals("The party moves to Geyser Basins (map marker and place follow)", effects[0].describe(save, null, scenes))
+        assertEquals("Wren: group 3", effects[1].describe(save, null))
+    }
 }

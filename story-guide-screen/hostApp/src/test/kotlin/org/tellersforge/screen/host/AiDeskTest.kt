@@ -144,7 +144,8 @@ class AiDeskTest {
         val pasted = "```markdown\n# Context map: Small\n\n## Scenes\n### Sunburn Springs\n- **Where:** Steam.\n```"
         assertTrue(desk.importMap(pasted))
         assertEquals(listOf("sunburn-springs"), desk.map.value!!.scenes.map { it.id })
-        assertNull(desk.notes.value.sceneId, "the old scene isn't in the new map")
+        // The old scene isn't in the new map: the party starts at the new map's first scene.
+        assertEquals("sunburn-springs", desk.notes.value.sceneId)
         assertTrue(s.store.contextMapFile(s.card).readText().startsWith("# Context map: Small"))
         // Reopened, the pasted map comes back, and so do the notes.
         desk.setScene("sunburn-springs")

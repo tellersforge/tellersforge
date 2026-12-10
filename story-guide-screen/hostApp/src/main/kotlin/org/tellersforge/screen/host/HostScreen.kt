@@ -178,6 +178,8 @@ fun HostScreen(
     onLayout: (PanelLayout) -> Unit = {},
     /** The hero pointed out on the Table's map, if any. */
     pickedHero: String? = null,
+    /** Where the party is (the AI helper's scene, else the Table's place): heroes' Location fills in from it. */
+    partyPlace: String? = null,
 ) {
     // The look: the Story Guide's pick for this game, else the story's Skin line.
     val skin = game.skin ?: story?.skin ?: SkinId.Plain
@@ -198,7 +200,7 @@ fun HostScreen(
                         PanelId.Heroes -> {
                             Title("Heroes")
                             if (game.heroes.isEmpty()) Small("No heroes yet.", Look.Muted)
-                            game.heroes.forEach { HeroCard(it, actions, picked = it.id == pickedHero, partyPlace = game.tableShow.place) }
+                            game.heroes.forEach { HeroCard(it, actions, picked = it.id == pickedHero, partyPlace = partyPlace ?: game.tableShow.place, noSpot = game.tableShow.tableMap?.marker == null) }
                             Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
                         }
                         PanelId.Ai -> aiPanel?.invoke()
@@ -451,7 +453,7 @@ private fun RequestPanel(game: GameSave, actions: HostActions) {
 /** One hero's sheet with − and + beside each number. Double-click a number to restore its full total. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, partyPlace: String = "") {
+private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, partyPlace: String = "", noSpot: Boolean = false) {
     val rows = hero.stats.map { stat ->
         SheetRow(
             stat.name, "${stat.current} / ${stat.full}", highlight = stat.current < stat.full,
@@ -480,22 +482,48 @@ private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, 
             // The proximity group: 1 unless the party splits up; a fight moves it too.
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Small("Group", Look.Muted)
-                SmallButton("${hero.group}  ▾") { choosing = !choosing }
+                // A real drop-down: a box with the number that opens the list of groups under it.
+                Box {
+                    Box(
+                        Modifier.width(64.dp).height(34.dp)
+                            .border(1.dp, Look.Frame, RoundedCornerShape(4.dp))
+                            .background(Look.Panel, RoundedCornerShape(4.dp))
+                            .clickable { choosing = !choosing }
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) { BasicText("${hero.group}   ▾", style = Look.style(Look.Text, 16.sp, FontWeight.SemiBold)) }
+                    if (choosing) androidx.compose.ui.window.Popup(
+                        alignment = Alignment.TopStart,
+                        offset = androidx.compose.ui.unit.IntOffset(0, with(LocalDensity.current) { 38.dp.roundToPx() }),
+                        onDismissRequest = { choosing = false },
+                        properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+                    ) {
+                        Column(
+                            Modifier.width(64.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp)).padding(vertical = 4.dp),
+                        ) {
+                            (1..org.tellersforge.screen.game.Game.MAX_GROUPS).forEach { n ->
+                                BasicText(
+                                    if (n == hero.group) "• $n" else "   $n",
+                                    modifier = Modifier.fillMaxWidth().clickable { actions.setHeroGroup(hero.id, n); choosing = false }.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    style = Look.style(if (n == hero.group) Look.Accent else Look.Text, 16.sp, FontWeight.SemiBold),
+                                )
+                            }
+                        }
+                    }
+                }
             }
+        }, side = {
+            // Everyone in the same proximity group, beside the stats (Danny, 2026-12-10).
+            val near = actions.nearby(hero.id)
+            Small("In group ${hero.group}", Look.Muted)
+            if (near.isEmpty()) Small("Nobody else", Look.Muted)
+            near.forEach { (name, kind) -> Small(if (kind == "hero") name else "$name ($kind)", if (kind == "creature") Look.Accent else Look.Text) }
         })
-        if (choosing) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            (1..org.tellersforge.screen.game.Game.MAX_GROUPS).forEach { n ->
-                SmallButton(if (n == hero.group) "• $n" else "$n") { actions.setHeroGroup(hero.id, n); choosing = false }
-            }
-        }
-        // Everyone in the same proximity group.
-        val near = actions.nearby(hero.id)
-        Small(
-            "Group ${hero.group}: " + if (near.isEmpty()) "alone" else near.joinToString(", ") { (name, kind) -> if (kind == "hero") name else "$name ($kind)" },
-            Look.Text,
-        )
+
         // Lights up this hero's dot on the Table's map, with their name and where they are.
         SmallButton(if (picked) "● Shown on the Table map (click to stop)" else "Point out on the Table map") { actions.pickHero(if (picked) null else hero.id) }
+        // The dots stand where the party marker is: without a map on the Table, or a marker on it, there is nowhere to show them.
+        if (picked && noSpot) Small("The Table needs a map with the party on it: open the map editor, Send to Table, then pick the Party marker tool and click where the party is.", Look.Accent)
         HeroCardFoot(hero, actions)
     }
 }
