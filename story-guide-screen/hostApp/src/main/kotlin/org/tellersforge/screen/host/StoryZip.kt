@@ -2,6 +2,7 @@ package org.tellersforge.screen.host
 
 import java.io.File
 import java.util.zip.ZipFile
+import org.tellersforge.screen.game.Bestiary
 import org.tellersforge.screen.game.StoryMarkdown
 import org.tellersforge.screen.game.StoryPack
 
@@ -90,9 +91,16 @@ class StoryZip private constructor(
                     else "$label has several Markdown files. Name the story file story.md."
                 )
             val markdown = inner.getValue(storyName).decodeToString()
-            val result = StoryMarkdown.read(markdown) { id ->
+            val read = StoryMarkdown.read(markdown) { id ->
                 wiki?.creatures?.firstOrNull { it.creature.id == id }?.creature
             }
+            // A creature with no picture of its own and no Bestiary page by its name gets the closest Bestiary picture.
+            val bestiary = wiki?.creatures.orEmpty().map { it.creature }
+            val result = if (bestiary.isEmpty()) read else read.copy(
+                pack = read.pack.copy(creatures = read.pack.creatures.map { c ->
+                    if (c.picture.isNotEmpty()) c else c.copy(picture = Bestiary.guessPicture(c.name, bestiary))
+                }),
+            )
             if (checkPictures) {
                 result.pictures.values.firstOrNull { clean(it) !in inner }?.let {
                     throw StoryMarkdown.StoryProblem("$label: the picture \"$it\" named in $storyName isn't in the zip.")

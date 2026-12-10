@@ -123,12 +123,34 @@ Never invent names: call every hero, person and place exactly what the notes cal
      * The AI writes back both the story file (the game data the app tracks) and
      * the context map, split by [PrepReply]'s marker lines.
      */
-    fun bookPrep(mapNames: List<String>, bookFiles: List<String>, skins: List<String>): String = buildString {
+    fun bookPrep(
+        mapNames: List<String>,
+        bookFiles: List<String>,
+        skins: List<String>,
+        /** Character sheets attached for the heroes. */
+        sheetFiles: List<String> = emptyList(),
+        /** Links to books the AI must open itself (such as Google Docs). */
+        links: List<String> = emptyList(),
+        /** The wiki Bestiary's page names, so creatures can borrow a picture. */
+        bestiary: List<String> = emptyList(),
+        /** True: the AI may ask the Story Guide questions before it writes the parts. */
+        askFirst: Boolean = false,
+    ): String = buildString {
         append("I'm preparing a Teller's Forge tabletop session. I've attached the adventure book")
         if (bookFiles.isNotEmpty()) append(" (").append(bookFiles.joinToString(", ")).append(")")
-        if (mapNames.isNotEmpty()) append(" and its maps")
-        append(". Please read all of it and set the game up for my Story Guide screen app. ")
+        if (mapNames.isNotEmpty()) append(", its maps")
+        if (sheetFiles.isNotEmpty()) append(", and the heroes' character sheets (").append(sheetFiles.joinToString(", ")).append(")")
+        append(". ")
+        if (links.isNotEmpty()) {
+            append("Part of the book is online; open and read these too: ").append(links.joinToString(", ")).append(". ")
+            append("If you can't open a link, tell me, and I'll attach it as a PDF. ")
+        }
+        append("Please read all of it and set the game up for my Story Guide screen app. ")
         append("A small local AI will run live play from what you write, so keep every entry short and factual: plain sentences, no prose.\n\n")
+        if (askFirst) {
+            append("Before you write anything else: if something you need is unclear or missing (where the game starts, which heroes play, ")
+            append("house rules, what to leave out), ask me up to 5 short questions and wait for my answers. If all is clear, go straight on.\n\n")
+        }
         append("Reply with these parts and nothing else, each starting with its marker line:\n\n")
         append(PrepReply.STORY_MARK).append('\n')
         append("(the story file)\n")
@@ -145,7 +167,8 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append("- Skin: the look that fits the book best, one of: ").append(skins.joinToString(", ")).append(".\n")
         append("- Licence: the book's own licence or copyright line. If it has none, write \"The Story Guide's own copy, for private play\".\n")
         append("- Credits: the book's authors and title, as the book gives them.\n")
-        append("- Heroes: only ready-made heroes the book gives, with their numbers and gear. Leave the section out if it has none.\n")
+        append(if (sheetFiles.isNotEmpty()) "- Heroes: one for each character sheet I attached, with its numbers and gear exactly as the sheet gives them, plus any ready-made heroes the book gives.\n"
+            else "- Heroes: only ready-made heroes the book gives, with their numbers and gear. Leave the section out if it has none.\n")
         append("- Creatures: every creature or person the heroes might fight, with the numbers the book gives ")
         append("(such as Life, Attack, Parry, Dodge, Armour, Courage, Ranged Attack). Write a number only if the book gives it; never guess one. ")
         append("Notes: attacks with damage, and specials, in one or two sentences.\n")
@@ -161,15 +184,24 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append("and the encounter cards that can happen on that road.\n")
         append("- Encounter cards and scene \"Encounters\" use only encounters from your story file; \"Creatures\" lines use only creatures from it.\n")
         appendMapRules(mapNames, "the book", bookMaps = true)
-        append("\nPart 3, the book's maps and pictures: the app cuts these out of the book, so the Story Guide can show them at once. ")
-        append("List every map in the book (world, region, town, building or dungeon plans) and every picture worth showing the players ")
-        append("(scenes, places, creatures, people), one per line, exactly like this:\n")
+        append("\nPart 3, the game's maps and pictures: the app cuts these out of the book, so the Story Guide can show them at once. ")
+        append("List every map in the book (world, region, town, building or dungeon plans) and every picture worth showing the players, one per line, exactly like this:\n")
         append("- Map: <map name>: page <n>\n")
-        append("- Picture: <picture name>: page <n>\n")
+        append("- Landscape: <place>: page <n>\n")
+        append("- Character: <person>: page <n>\n")
+        append("- Creature: <creature name as in the story file>: page <n>\n")
+        append("- Prop: <thing>: page <n>\n")
+        append("- Picture: <anything else>: page <n>\n")
         append("Page n counts the PDF's pages from 1, cover included, as a PDF reader counts them, not the page numbers printed in the book. ")
-        append("Name each one as the book does; else after the place, creature or person it shows (\"The old mill\", not \"Figure 3\"). ")
+        append("Name each one as the book does; else after the place, creature, person or thing it shows (\"The old mill\", not \"Figure 3\"). ")
         append("Names must be unique and must not repeat the attached maps' names. One line per page: if a page has two, list the bigger one. ")
-        append("Leave out decoration, logos and page borders. Write the marker line with nothing under it if the book has none.\n")
+        append("Leave out decoration, logos and page borders.\n")
+        if (bestiary.isNotEmpty()) {
+            append("For each creature in your story file that has no picture in the book, pick the closest-looking page from the wiki Bestiary below and write ")
+            append("\"- Creature: <creature name>: bestiary <page>\". Skip a creature if nothing there looks like it. Bestiary pages: ")
+            append(bestiary.joinToString(", ")).append('\n')
+        }
+        append("Write the marker line with nothing under it if there is nothing to list.\n")
         append("\nPart 4, drawn maps: draw the game's maps yourself as SVG vector pictures, which stay sharp however far the app zooms in. Draw:\n")
         append("- a clean redraw of every map I attached and every map in the book, named \"<that map's name> (drawn)\";\n")
         append("- a map of each place the party visits that has no map yet (a building, camp, cave, town), named after the place.\n")

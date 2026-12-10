@@ -32,8 +32,17 @@ import org.tellersforge.screen.game.TableShow
  * one at a time.
  */
 class HostTable(private val file: File, pack: StoryPack? = null) {
+    companion object {
+        const val MAX_REPAIR_PAGES = 30
+    }
+
     private val json = Json { prettyPrint = true }
-    private val game = Game(load())
+    private val game = Game(load()).also { g ->
+        // A fighter without a picture takes its story creature's ("crab-mutant-2" is the story's "crab-mutant").
+        g.storyPicture = { c ->
+            this@HostTable.pack?.creatures?.firstOrNull { s -> s.id == c.id || (c.id.startsWith(s.id + "-") && c.id.removePrefix(s.id + "-").all(Char::isDigit)) }?.picture
+        }
+    }
 
     /** The story as opened, before this game's added maps. */
     private var basePack: StoryPack? = pack
@@ -84,7 +93,57 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         return added.key
     }
 
-    private fun withAddedMaps(p: StoryPack?): StoryPack? = p?.copy(pictures = (game.addedMaps + p.pictures).distinctBy { it.name.lowercase() })
+    /**
+     * Mends maps an older version saved as they came: a PDF kept under a picture's name,
+     * which no screen can draw. Each page becomes a map of its own (up to [MAX_REPAIR_PAGES]).
+     * Returns the names of the maps mended.
+     */
+    @Synchronized
+    fun repairPdfMaps(): List<String> {
+        val broken = game.addedMaps.filter { m ->
+            val f = File(mapsFolder, m.key.removePrefix("game/"))
+            f.isFile && f.inputStream().use { it.readNBytes(5) }.decodeToString() == "%PDF-"
+        }
+        broken.forEach { m ->
+            val f = File(mapsFolder, m.key.removePrefix("game/"))
+            val pdf = File(mapsFolder, f.nameWithoutExtension + ".pdf").also { if (!it.exists()) f.copyTo(it) }
+            val added = runCatching {
+                val count = MapIntake.pageCount(pdf)
+                MapIntake.add(pdf, m.name, { (1..minOf(it, MAX_REPAIR_PAGES)).toList() }) { pic, name -> addMap(pic, name, m.notes, m.isMap) }
+                    .also { if (it.isNotEmpty() && count > 1) changed { game.addedMaps = game.addedMaps.filterNot { a -> a.key == m.key } } }
+            }.getOrNull()
+            if (!added.isNullOrEmpty()) {
+                // The old entry under the same name was replaced (one page) or taken out (several); the PDF copy stays beside them.
+                if (f.exists() && game.addedMaps.none { it.key == m.key }) f.delete()
+                // The editor, the Table and the map's hidden parts move to the first page.
+                val first = added.first()
+                val firstName = game.addedMaps.firstOrNull { it.key == first }?.name ?: m.name
+                if (first != m.key) changed {
+                    game.maps.remove(m.key)?.let { game.maps.putIfAbsent(first, it) }
+                    if (game.mapEdit?.key == m.key) game.mapEdit = MapPick(first, firstName)
+                    val t = game.tableShow
+                    if (t.picture == m.key || t.mapId == m.key) {
+                        game.tableShow = t.copy(picture = first, pictureName = firstName, mapId = if (t.mapId == m.key) first else t.mapId, mapVersion = t.mapVersion + 1)
+                    }
+                }
+            }
+        }
+        packState.value = withAddedMaps(basePack)
+        return broken.map { it.name }
+    }
+
+    private fun withAddedMaps(p: StoryPack?): StoryPack? = p?.copy(
+        pictures = (game.addedMaps + p.pictures).distinctBy { it.name.lowercase() },
+        creatures = p.creatures.map { c -> game.creaturePictures[c.name.lowercase()]?.let { c.copy(picture = it) } ?: c },
+    )
+
+    /** Pictures for the story's creatures (name → key), over the story's own; saved with the game. */
+    @Synchronized
+    fun setCreaturePictures(pictures: Map<String, String>) {
+        if (pictures.isEmpty()) return
+        changed { game.creaturePictures = game.creaturePictures + pictures.mapKeys { it.key.trim().lowercase() } }
+        packState.value = withAddedMaps(basePack)
+    }
     private val state = MutableStateFlow(game.save())
 
     /** Everything, live: the host window redraws when this changes. */

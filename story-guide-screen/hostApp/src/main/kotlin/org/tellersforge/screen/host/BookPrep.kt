@@ -18,7 +18,14 @@ class BookPrep(
     val folder: File,
 ) {
     /** What was gathered, for the packet and the message. */
-    data class Gathered(val books: List<String>, val maps: List<String>, val skipped: List<String>)
+    data class Gathered(
+        val books: List<String>,
+        val maps: List<String>,
+        val skipped: List<String>,
+        val sheets: List<String> = emptyList(),
+        /** Links to online books (such as Google Docs), which the AI opens itself. */
+        val links: List<String> = emptyList(),
+    )
 
     /**
      * Empties [folder] and copies the picked [files] into it. Pictures are maps:
@@ -31,6 +38,7 @@ class BookPrep(
     fun gather(
         files: List<File>,
         existingMaps: List<Pair<String, File>>,
+        sheets: List<File> = emptyList(),
         addMap: (File, String) -> String,
     ): Gathered {
         folder.mkdirs()
@@ -38,8 +46,14 @@ class BookPrep(
         val books = mutableListOf<String>()
         val maps = linkedMapOf<String, File>()
         val skipped = mutableListOf<String>()
+        val links = mutableListOf<String>()
         files.filter { it.isFile }.forEach { f ->
             when {
+                // A Google Docs shortcut (Drive for desktop): it holds only a link, for the AI to open.
+                f.extension.lowercase() in LINK_TYPES -> {
+                    val link = googleLink(f)
+                    if (link != null) { links += link; books += f.name } else skipped += f.name
+                }
                 MapIntake.isPdf(f) && isMapSheet(f) -> {
                     // Each page drawn as a picture; the AI gets the same pictures the app keeps.
                     val shown = mutableListOf<Pair<String, File>>()
@@ -65,11 +79,17 @@ class BookPrep(
             .forEach { (name, file) -> maps[name] = file }
         maps.forEach { (name, file) -> file.copyTo(free(safe(name) + "." + file.extension.lowercase()), overwrite = true) }
         folder.listFiles().orEmpty().filter { it.name.startsWith(".page-") }.forEach { it.delete() }
-        return Gathered(books, maps.keys.toList(), skipped)
+        val bookFiles = books.filter { File(folder, it).isFile }
+        File(folder, BOOKS_FILE).writeText(bookFiles.joinToString("\n"))
+        val sheetNames = sheets.filter { it.isFile }.mapNotNull { f ->
+            if (f.extension.lowercase() in BOOK_TYPES + PICTURE_TYPES) { f.copyTo(free("Sheet - " + f.name), overwrite = true); "Sheet - " + f.name } else { skipped += f.name; null }
+        }
+        return Gathered(bookFiles, maps.keys.toList(), skipped, sheetNames, links)
     }
 
-    /** The packet for the big AI, naming the gathered books and maps. */
-    fun packet(g: Gathered): String = Prompts.bookPrep(g.maps, g.books, SkinId.entries.map { it.label })
+    /** The packet for the big AI, naming the gathered books, maps and sheets. */
+    fun packet(g: Gathered, bestiary: List<String> = emptyList(), askFirst: Boolean = false): String =
+        Prompts.bookPrep(g.maps, g.books, SkinId.entries.map { it.label }, g.sheets, g.links, bestiary, askFirst)
 
     /**
      * Turns the AI's pasted [reply] into a story zip at [target] (story.md and
@@ -132,37 +152,63 @@ class BookPrep(
     }
 
     /** What came out of the book: the names added, and the lines that couldn't be used, in plain words. */
-    data class BookPictures(val maps: List<String>, val pictures: List<String>, val missed: List<String>)
+    data class BookPictures(
+        val maps: List<String>,
+        val pictures: List<String>,
+        val missed: List<String>,
+        /** Story creature name → its picture's key, for creatures the AI gave a picture. */
+        val creatures: Map<String, String> = emptyMap(),
+    )
 
     /**
-     * Cuts the maps and pictures the AI listed out of the book (the biggest PDF in
-     * [folder]) and adds each one to the game through [addMap] (picture, name, is it a map → key),
-     * so the Story Guide can pick them at once. One named like a map handed to the AI
-     * (a picture in [folder]) is left out, so the Story Guide's own map isn't replaced.
-     * One added before under the same name is replaced.
+     * Cuts the maps and pictures the AI listed out of the book (the first book PDF
+     * gathered, else the biggest PDF in [folder]) and adds each one to the game through
+     * [addMap] (picture, name, is it a map → key), so the Story Guide can pick them at once.
+     * A creature's picture can instead be a Bestiary page: [bestiary] gives that page's
+     * picture key. One named like a map handed to the AI (a picture in [folder]) is left
+     * out, so the Story Guide's own map isn't replaced. One added before under the same name is replaced.
      */
-    fun addBookPictures(pictures: List<PrepReply.BookPicture>, addMap: (File, String, Boolean) -> String): BookPictures {
+    fun addBookPictures(
+        pictures: List<PrepReply.BookPicture>,
+        bestiary: (String) -> String? = { null },
+        addMap: (File, String, Boolean) -> String,
+    ): BookPictures {
         val handed = folder.listFiles().orEmpty().filter { it.extension.lowercase() in PICTURE_TYPES }.map { it.nameWithoutExtension }
-        val wanted = pictures.filter { p -> handed.none { it.equals(safe(p.name), ignoreCase = true) } }
+        val wanted = pictures.filter { p -> p.kind == "creature" || handed.none { it.equals(safe(p.name), ignoreCase = true) } }
         if (wanted.isEmpty()) return BookPictures(emptyList(), emptyList(), emptyList())
-        val book = folder.listFiles().orEmpty().filter { it.isFile && MapIntake.isPdf(it) }.maxByOrNull { it.length() }
-            ?: return BookPictures(emptyList(), emptyList(), listOf("the book's maps and pictures: no PDF of the book in ${folder.name}"))
+        val creatures = linkedMapOf<String, String>()
+        val missed = mutableListOf<String>()
+        wanted.filter { it.bestiary.isNotEmpty() }.forEach { p ->
+            val key = bestiary(p.bestiary)
+            if (key.isNullOrEmpty()) missed += "${p.name} (the Bestiary has no picture for ${p.bestiary})" else creatures[p.name] = key
+        }
+        val fromBook = wanted.filter { it.bestiary.isEmpty() }
+        if (fromBook.isEmpty()) return BookPictures(emptyList(), emptyList(), missed, creatures)
+        val books = File(folder, BOOKS_FILE).takeIf { it.isFile }?.readLines().orEmpty().map { File(folder, it) }
+        val book = books.firstOrNull { it.isFile && MapIntake.isPdf(it) }
+            ?: folder.listFiles().orEmpty().filter { it.isFile && MapIntake.isPdf(it) }.maxByOrNull { it.length() }
+            ?: return BookPictures(emptyList(), emptyList(), missed + "the book's maps and pictures: no PDF of the book in ${folder.name}", creatures)
         val work = java.nio.file.Files.createTempDirectory("tf-book-pages").toFile()
         try {
-            val drawn = MapIntake.renderPages(book, wanted.map { it.page }, work)
+            val drawn = MapIntake.renderPages(book, fromBook.map { it.page }, work)
             val maps = mutableListOf<String>()
             val shown = mutableListOf<String>()
-            val missed = mutableListOf<String>()
-            wanted.forEach { p ->
+            fromBook.forEach { p ->
                 val picture = drawn[p.page]
                 if (picture == null) { missed += "${p.name} (the book has no page ${p.page})"; return@forEach }
                 runCatching { addMap(picture, p.name, p.isMap) }
-                    .onSuccess { if (p.isMap) maps += p.name else shown += p.name }
+                    .onSuccess { key ->
+                        when {
+                            p.isMap -> maps += p.name
+                            p.kind == "creature" -> { creatures[p.name] = key; shown += p.name }
+                            else -> shown += p.name
+                        }
+                    }
                     .onFailure { missed += "${p.name} (${it.message})" }
             }
-            return BookPictures(maps, shown, missed)
+            return BookPictures(maps, shown, missed, creatures)
         } catch (e: Exception) {
-            return BookPictures(emptyList(), emptyList(), listOf("the book's maps and pictures (${e.message})"))
+            return BookPictures(emptyList(), emptyList(), missed + "the book's maps and pictures (${e.message})", creatures)
         } finally {
             work.deleteRecursively()
         }
@@ -171,7 +217,19 @@ class BookPrep(
     private fun free(name: String) = File(folder, name)
 
     companion object {
+        /** In the prep folder: the books' file names, the main book first (to cut pictures from). */
+        const val BOOKS_FILE = ".books"
+
         val BOOK_TYPES = setOf("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "epub")
+        /** Google Docs, Sheets and Slides shortcuts: small files holding the document's link. */
+        val LINK_TYPES = setOf("gdoc", "gsheet", "gslides")
+
+        /** The web link in a Google Docs shortcut file, or null. */
+        fun googleLink(f: File): String? = runCatching {
+            Regex(""""(?:url|doc_url)"\s*:\s*"([^"]+)"""").find(f.readText())?.groupValues?.get(1)?.replace("\\/", "/")
+                ?: Regex(""""doc_id"\s*:\s*"([^"]+)"""").find(f.readText())?.groupValues?.get(1)?.let { "https://docs.google.com/document/d/$it" }
+        }.getOrNull()
+
         val PICTURE_TYPES = setOf("png", "jpg", "jpeg", "webp", "gif", "svg")
 
         /** "Wildlands_Hero_Map-2.jpg" → "Wildlands Hero Map 2". */
