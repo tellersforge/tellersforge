@@ -257,7 +257,12 @@ class Game(save: GameSave = GameSave()) {
     fun updateMap(id: String, change: (MapState) -> MapState) {
         val map = change(maps[id] ?: MapState())
         maps[id] = map
-        if (mapLive && tableShow.tableMap != null && tableShow.mapId == id) tableShow = tableShow.copy(tableMap = map, mapVersion = tableShow.mapVersion + 1)
+        val onTable = tableShow.tableMap?.takeIf { tableShow.mapId == id }
+        if (onTable != null) {
+            if (mapLive) tableShow = tableShow.copy(tableMap = map, mapVersion = tableShow.mapVersion + 1)
+            // Where the party stands always reaches the Table at once: it only moves the dots, it uncovers nothing.
+            else if (onTable.marker != map.marker) tableShow = tableShow.copy(tableMap = onTable.copy(marker = map.marker))
+        }
     }
 
     /**

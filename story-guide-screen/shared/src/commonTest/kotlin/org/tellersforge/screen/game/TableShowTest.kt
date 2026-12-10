@@ -136,6 +136,23 @@ class TableShowTest {
     }
 
     @Test
+    fun placingThePartyReachesTheTableEvenWithLiveOff() {
+        val game = Game().apply {
+            addHero(hero())
+            mapEdit = MapPick("story/pictures/map.jpg", "Map")
+            showMapOnTable("story/pictures/map.jpg")
+        }
+        assertNull(game.tableView("G").party)
+        val version = game.tableShow.mapVersion
+        game.updateMapDraft { it.copy(marker = MapSpot(0.3f, 0.6f)) }
+        val view = game.tableView("G")
+        assertEquals(0.3f, view.party!!.x, 0.001f)
+        assertEquals(listOf("Wren"), view.dots)
+        // Only the marker went: no new painting of the map (the fog stays as sent).
+        assertEquals(version, game.tableShow.mapVersion)
+    }
+
+    @Test
     fun thePartySpotIsWhereTheMarkerSitsInWhatTheTableSees() {
         val map = MapState(fog = false, marker = MapSpot(0.75f, 0.25f), zoom = 2f, centerX = 0.75f, centerY = 0.25f)
         val game = Game().apply { tableShow = TableShow(picture = "story/pictures/map.jpg", pictureName = "Map", tableMap = map, mapId = "m") }
