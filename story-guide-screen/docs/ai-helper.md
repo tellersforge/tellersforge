@@ -38,10 +38,10 @@ The whole packet is kept to about 8,000 characters (drawers and the oldest talk 
 ## Setting up the local AI
 
 1. **Ollama** (local AI): already installed for the Writing Suite. A 4B model (such as gemma3:4b) answers in seconds, a 12B model gives better tips. Until the Story Guide picks a model in AI settings, the app picks the first *general* chat model installed (gemma3, llama3.x, qwen, mistral, phi), never a custom one such as a writing model. With no general model installed it asks the Story Guide to pick one.
-2. **Whisper** (speech to text): install whisper.cpp's server (`whisper-server`, in the Windows release zips of whisper.cpp) and a model file (such as `ggml-base.en.bin`), then start it before the session:
+2. **Whisper** (speech to text): unzip whisper.cpp's server (`whisper-server`, in the Windows release zips of whisper.cpp) and a model file (such as `ggml-base.en.bin`) into `~/Teller's Forge Screen/whisper` (subfolders are fine). **Start listening…** starts it by itself when it isn't running, like Ollama; it also finds it under `%LOCALAPPDATA%\Programs\whisper.cpp` or on the PATH. By hand it is:
 
    ```
-   whisper-server -m ggml-base.en.bin --port 8080
+   whisper-server -m ggml-base.en.bin --host 127.0.0.1 --port 8080
    ```
 
    The app sends 20-second pieces of sound to `http://127.0.0.1:8080/inference`, with the names of heroes, creatures and places as a hint. Almost silent pieces are skipped.

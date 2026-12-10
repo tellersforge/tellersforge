@@ -116,7 +116,9 @@ class PlayerSession(private val context: Context, private val store: SeatStore, 
                 }
                 is Answer.NoHost -> {
                     failures++
-                    state.update { it.copy(link = Link.RECONNECTING) }
+                    android.util.Log.w("TellersForge", "Sheet request failed ($failures in a row): ${answer.cause}")
+                    // One slow answer on busy WiFi isn't worth a warning: say "Reconnecting…" only after two misses in a row.
+                    if (failures >= 2) state.update { it.copy(link = Link.RECONNECTING) }
                     // After a few misses, look for the game by name in case the computer's address changed.
                     if (failures % 3 == 0) {
                         findGameOnWifi(context, ticket.gameId)?.let { (newHost, newPort) ->
