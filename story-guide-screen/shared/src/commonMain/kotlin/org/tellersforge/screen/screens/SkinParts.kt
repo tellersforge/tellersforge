@@ -487,7 +487,7 @@ private fun Modifier.jsPage(skin: SkinId, seed: Int): Modifier {
  * never runs over or past it (Danny, PC test 2026-12-10). Plain and the Kotlin skins keep 0.
  */
 @Composable
-fun skinPanelInset(): Dp = if (LocalSkin.current.js) 10.dp else 0.dp
+fun skinPanelInset(): Dp = if (LocalSkin.current.js) 14.dp else 0.dp
 
 /**
  * Goes on a panel's content, inside its scrolling: a JavaScript skin's decor lying on the page, so it
