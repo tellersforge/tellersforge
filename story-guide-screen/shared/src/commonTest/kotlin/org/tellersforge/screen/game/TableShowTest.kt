@@ -170,6 +170,22 @@ class TableShowTest {
         assertEquals(listOf(0.6f, 0.3f), m.strokes.single().points)
         assertEquals(1, m.uncoverAround(0.6f, 0.3f).strokes.size)
         assertEquals(2, m.uncoverAround(0.4f, 0.5f).strokes.size)
+        assertEquals(2, m.uncoverAround(0.4f, 0.5f).uncoverAround(0.6f, 0.3f).strokes.size)
+    }
+
+    @Test
+    fun aSecondArrivalOnTheSameMapOpensItsPatchOnTheTableWithLiveOff() {
+        val game = Game().apply {
+            maps["story/pictures/map.jpg"] = MapState().uncoverAround(0.6f, 0.3f)
+            putMapOnTable(MapPick("story/pictures/map.jpg", "Map"))
+        }
+        val version = game.tableShow.mapVersion
+        game.updateMap("story/pictures/map.jpg") { it.copy(marker = MapSpot(0.4f, 0.5f)).uncoverAround(0.4f, 0.5f) }
+        game.uncoverOnTable(0.4f, 0.5f)
+        assertEquals(2, game.tableShow.tableMap!!.strokes.size)
+        assertEquals(version + 1, game.tableShow.mapVersion)
+        game.uncoverOnTable(0.4f, 0.5f)
+        assertEquals(version + 1, game.tableShow.mapVersion)
     }
 
     @Test

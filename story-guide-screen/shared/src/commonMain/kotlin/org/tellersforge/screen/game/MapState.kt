@@ -56,10 +56,10 @@ data class MapState(
         return copy(strokes = list, fog = true)
     }
 
-    /** Uncovers a round patch around a spot, where the party arrived. Arriving at the same spot again adds nothing. */
+    /** Uncovers a round patch around a spot, where the party arrived. Arriving at a spot already opened this way adds nothing. */
     fun uncoverAround(x: Float, y: Float, radius: Float = ARRIVAL_RADIUS): MapState {
         val stroke = FogStroke(radius = radius, points = listOf(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f)))
-        if (strokes.lastOrNull() == stroke) return this
+        if (stroke in strokes) return this
         return withStroke(stroke)
     }
 

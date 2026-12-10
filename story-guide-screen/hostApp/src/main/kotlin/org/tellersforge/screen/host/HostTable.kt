@@ -269,6 +269,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         // The map runs itself (Danny, 2026-12-10): the party's map goes up on the Table, unless a map is already
         // there and it is this one. Another map on the Table gives way, since the party has moved onto this one.
         if (game.tableShow.mapId != pick.id) { game.putMapOnTable(pick); keepDraftPicture() }
+        else game.uncoverOnTable(x, y)
     }
 
     /** Turns Live on or off: on, every editor change goes to the Table at once while that map is on it. */
