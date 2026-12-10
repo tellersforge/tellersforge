@@ -25,6 +25,29 @@ class GameStore(val folder: File = defaultFolder()) {
     fun openOrCreate(name: String): GameCard =
         all().firstOrNull { it.name.equals(name.trim(), ignoreCase = true) } ?: GameCard.new(name, random).also(::save)
 
+    /** The game the app opens at start: the one picked last, else [fallback] (opened or made). */
+    fun current(fallback: String): GameCard {
+        val id = File(folder, CURRENT_FILE).takeIf { it.isFile }?.readText()?.trim().orEmpty()
+        return all().firstOrNull { it.gameId == id } ?: openOrCreate(fallback)
+    }
+
+    /** Makes [card] the game the app opens at start. */
+    fun setCurrent(card: GameCard) {
+        folder.mkdirs()
+        File(folder, CURRENT_FILE).writeText(card.gameId)
+    }
+
+    /**
+     * Makes a new, empty game called [name] (no story, no heroes) and makes it the
+     * current one. Throws with a plain message if the name is empty or already used.
+     */
+    fun newGame(name: String): GameCard {
+        val n = name.trim()
+        require(n.isNotEmpty()) { "Give the new game a name." }
+        require(all().none { it.name.equals(n, ignoreCase = true) }) { "There is already a game called $n." }
+        return GameCard.new(n, random).also { save(it); setCurrent(it) }
+    }
+
     /** Gives a game a new join key and saves it. Old QR codes and seats stop working. */
     fun renewJoinKey(card: GameCard): GameCard = card.withNewJoinKey(random).also(::save)
 
@@ -78,6 +101,8 @@ class GameStore(val folder: File = defaultFolder()) {
         const val STATE_FILE = "game-state.json"
         const val STORY_FILE = "story.zip"
         const val AI_NOTES_FILE = "ai-notes.json"
+        /** Beside the games: which game the app opens at start. */
+        const val CURRENT_FILE = "current-game.txt"
         fun defaultFolder() = File(System.getProperty("user.home"), "Teller's Forge Screen/games")
     }
 }

@@ -40,11 +40,15 @@ private const val SAMPLE_GAME = "Eggs Over Sunburn"
 private const val SAMPLE_STORY = "eggs-over-sunburn"
 
 /** Starts the Story Guide host app on Windows or Debian. */
-fun main() {
+fun main(args: Array<String>) {
+    // After "New game" or "Open game" the app starts itself again: wait for the old one to let go of the network port.
+    args.firstOrNull { it.startsWith(WAIT_ARG) }?.removePrefix(WAIT_ARG)?.toLongOrNull()?.let { pid ->
+        runCatching { java.util.Optional.ofNullable(ProcessHandle.of(pid).orElse(null)).ifPresent { it.onExit().get(15, java.util.concurrent.TimeUnit.SECONDS) } }
+    }
     useSkinsOnDesktop()
     MapPainter.decodeOther = { bytes -> org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap().toAwtImage() }
     val store = GameStore()
-    val cardState = MutableStateFlow(store.openOrCreate(SAMPLE_GAME))
+    val cardState = MutableStateFlow(store.current(SAMPLE_GAME))
     val card = cardState.value
     val seatBook = store.seatBook(card)
     val wiki = WikiLibrary.find()
@@ -53,9 +57,12 @@ fun main() {
     val savedStory = store.storyFile(card).takeIf { it.isFile }?.let { f ->
         runCatching { StoryZip.open(f, wiki) }.onFailure { startMessage = "Couldn't open the saved story: ${it.message}" }.getOrNull()
     }
-    val story = savedStory ?: StoryZip.bundled(SAMPLE_STORY, wiki)
+    // Only the sample game falls back to the test story; a new game starts empty, waiting for its book.
+    val isSample = card.name.equals(SAMPLE_GAME, ignoreCase = true)
+    val story = savedStory ?: if (isSample) StoryZip.bundled(SAMPLE_STORY, wiki) else null
+    if (story == null && startMessage == null) startMessage = "New game ${card.name}. Next: press Prep from a book… (or Open story zip…)."
     val openStoryZip = java.util.concurrent.atomic.AtomicReference(story)
-    val table = store.table(card, story?.pack).apply { addSampleHeroesIfEmpty() }
+    val table = store.table(card, story?.pack).apply { if (isSample) addSampleHeroesIfEmpty() }
     val pictures = Pictures(wiki) { openStoryZip.get() }.apply { shown = { table.tableShow() }; gameMaps = { table.mapsFolder } }
     val server = HostServer({ cardState.value }, seatBook, table, pictures)
     val announcer = Announcer()
@@ -237,6 +244,18 @@ fun main() {
                 override fun sendTableDraft() { runCatching { table.sendTableDraft() } }
                 override fun discardTableDraft() { table.discardTableDraft() }
                 override fun openMapEditor() { mapOpen = true }
+                override fun games(): List<String> = store.all().map { it.name }
+                override fun newGame() {
+                    val name = javax.swing.JOptionPane.showInputDialog(null, "Name of the new game:", "New game", javax.swing.JOptionPane.QUESTION_MESSAGE) ?: return
+                    storyMessage = runCatching { store.newGame(name); if (!restartApp()) "Made ${name.trim()}. Close and start the app again to open it." else null }
+                        .getOrElse { "Couldn't make the game: ${it.message}" }
+                }
+                override fun openGame(name: String) {
+                    val pick = store.all().firstOrNull { it.name == name } ?: return
+                    if (pick.gameId == cardState.value.gameId) return
+                    store.setCurrent(pick)
+                    if (!restartApp()) storyMessage = "Close and start the app again to open $name."
+                }
                 override fun pickTablePicture() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map or scenery picture for the Table screen", java.awt.FileDialog.LOAD)
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
@@ -346,6 +365,19 @@ fun main() {
 }
 
 /** Opens the door on the Wi-Fi, announces the game by name, and builds the QR code text. */
+private const val WAIT_ARG = "--after="
+
+/** Starts the app again (to open another game) and closes this one. */
+private fun restartApp(): Boolean {
+    val me = ProcessHandle.current()
+    val command = me.info().command().orElse(null) ?: return false
+    val args = me.info().arguments().orElse(emptyArray()).filterNot { it.startsWith(WAIT_ARG) }
+    return runCatching {
+        ProcessBuilder(listOf(command) + args + "$WAIT_ARG${me.pid()}").inheritIO().start()
+        kotlin.system.exitProcess(0)
+    }.isSuccess
+}
+
 private fun startHosting(card: GameCard, server: HostServer, announcer: Announcer): HostStatus {
     val address = Network.homeAddresses().firstOrNull()
         ?: return HostStatus.Problem(card.name, "This computer doesn't seem to be on a home network. Check the WiFi or cable.")
