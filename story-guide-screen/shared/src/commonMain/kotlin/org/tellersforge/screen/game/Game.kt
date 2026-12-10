@@ -228,6 +228,9 @@ class Game(save: GameSave = GameSave()) {
     /** The hero the Story Guide picked to point out on the Table's map, or null. Not saved. */
     var pickedHero: String? = null
 
+    /** Where the AI helper has the party (its scene's name), if anywhere. Set by the host. */
+    var sceneName: () -> String? = { null }
+
     /** Each map as the Story Guide is preparing it. Only the Story Guide changes them. */
     val maps: MutableMap<String, MapState> = save.maps.toMutableMap()
 
@@ -418,7 +421,18 @@ class Game(save: GameSave = GameSave()) {
     }
 
     /** Where a hero is: what the Story Guide typed, else the party's place on the Table. */
-    fun placeOf(hero: Hero): String = hero.location.ifBlank { tableShow.place }
+    fun placeOf(hero: Hero): String = hero.location.ifBlank { partyPlace() }
+
+    /** Where the party is: the AI helper's scene (it follows the party), else what the Story Guide put on the Table. */
+    fun partyPlace(): String = sceneName()?.takeIf { it.isNotBlank() } ?: tableShow.place
+
+    /**
+     * Puts a map on the Table (the map is the Table's resting picture). [key] is the
+     * picture key the Table may fetch it by; the map keeps its own hidden parts and marker.
+     */
+    fun putMapOnTable(pick: MapPick, key: String = pick.key) {
+        tableShow = tableShow.copy(picture = key, pictureName = pick.name, pictureFile = pick.file, tableMap = maps[pick.id] ?: MapState(), mapId = pick.id, mapVersion = tableShow.mapVersion + 1)
+    }
 
     /** The Story Guide types where a hero is (blank: follow the party's place again). */
     fun setHeroLocation(heroId: String, location: String) {
@@ -495,7 +509,7 @@ class Game(save: GameSave = GameSave()) {
         val shown = show.withOverlaySlot()
         val view = TableView(
             gameName = gameName,
-            place = shown.place,
+            place = shown.place.ifBlank { sceneName().orEmpty() },
             situation = shown.situation,
             scenePicture = shown.tableKey,
             sceneName = if (shown.picture != null) ShownNames.forPlayers(shown.pictureName) else "",

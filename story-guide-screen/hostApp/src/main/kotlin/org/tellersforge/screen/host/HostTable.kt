@@ -261,8 +261,12 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     @Synchronized
     fun moveParty(mapName: String, x: Float, y: Float) = changed {
         val picture = pack?.pictures?.firstOrNull { it.name.equals(mapName, true) } ?: return@changed
-        if (game.mapEdit == null) game.mapEdit = MapPick(picture.key, picture.name)
+        val pick = MapPick(picture.key, picture.name)
+        if (game.mapEdit == null) game.mapEdit = pick
         game.updateMap(picture.key) { it.copy(marker = MapSpot(x, y)) }
+        // The map runs itself (Danny, 2026-12-10): the party's map goes up on the Table, unless a map is already
+        // there and it is this one. Another map on the Table gives way, since the party has moved onto this one.
+        if (game.tableShow.mapId != pick.id) game.putMapOnTable(pick)
     }
 
     /** Turns Live on or off: on, every editor change goes to the Table at once while that map is on it. */
@@ -301,6 +305,9 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         game.pickedHero = heroId?.takeIf { game.hero(it) != null }
         pickedState.value = game.pickedHero
     }
+
+    /** Where the party is comes from the AI helper's scene, when it has one. */
+    fun followScene(name: () -> String?) { game.sceneName = name }
 
     /** Where a hero is; blank follows the party's place. */
     @Synchronized

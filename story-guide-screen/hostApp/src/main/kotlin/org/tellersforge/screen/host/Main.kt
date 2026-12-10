@@ -70,6 +70,8 @@ fun main(args: Array<String>) {
     val announcer = Announcer()
     val bookPrep = BookPrep(java.io.File(store.storyFile(card).parentFile, "Prep files"))
     val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() }, pictureBytes = { pictures.bytes(it) })
+    // Heroes' places and the Table's place follow the AI helper's scene (where it has the party).
+    table.followScene { ai.desk.map.value?.scene(ai.desk.notes.value.sceneId)?.name }
     val status = startHosting(card, server, announcer)
     val files = GameFiles(store)
     Runtime.getRuntime().addShutdownHook(Thread { ai.listener.stop(); announcer.stop(); server.stop() })
@@ -456,6 +458,7 @@ fun main(args: Array<String>) {
                 layout = layout,
                 onLayout = setLayout,
                 pickedHero = pickedHero,
+                partyPlace = aiScene ?: game.tableShow.place,
                 preview = run {
                     // What the Table would show (the draft, or what it shows now), with its pictures as the Table gets them.
                     val view = remember(game, tableDraft, currentCard.name, pickedHero) { table.tablePreview(currentCard.name) }

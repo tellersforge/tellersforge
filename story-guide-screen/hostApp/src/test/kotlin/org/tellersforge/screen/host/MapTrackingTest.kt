@@ -50,15 +50,18 @@ class MapTrackingTest {
     }
 
     @Test
-    fun movingTheAiSceneMovesThePartyMarkerAsADraft() {
+    fun movingTheAiSceneMovesThePartyMarkerAndPutsTheMapOnTheTable() {
         desk.setScene("geyser-basins")
         val save = table.view.value
         assertEquals(region.key, save.mapEdit?.id, "the region map opens in the editor")
         assertEquals(MapSpot(0.5f, 0.58f), save.maps[region.key]?.marker)
-        assertNull(save.tableShow.tableMap, "nothing goes to the Table by itself")
+        // The map runs itself (Danny, 2026-12-10): the party's map goes up on the Table with the marker.
+        assertEquals(region.key, save.tableShow.mapId)
+        assertEquals(MapSpot(0.5f, 0.58f), save.tableShow.tableMap?.marker)
         // Travel moves it too.
         desk.travelTo("the-drake-s-nest")
         assertEquals(MapSpot(0.72f, 0.43f), table.view.value.maps[region.key]?.marker)
+        assertEquals(MapSpot(0.72f, 0.43f), table.view.value.tableShow.tableMap?.marker, "the Table's dots follow")
     }
 
     @Test

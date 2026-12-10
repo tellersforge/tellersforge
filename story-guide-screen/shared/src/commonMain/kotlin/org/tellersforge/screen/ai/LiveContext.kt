@@ -105,7 +105,10 @@ object LiveContext {
                     if (around.isNotEmpty()) appendLine("Places around (direction, distance): " + around.joinToString("; ") { (s, way) -> "${s.name}: $way" })
                 }
             }
-            appendLine("Heroes: " + save.heroes.joinToString(", ") { it.name }.ifEmpty { "none yet" })
+            appendLine("Heroes: " + save.heroes.joinToString(", ") { h ->
+                h.name + listOfNotNull("group ${h.group}".takeIf { save.heroes.any { it.group != 1 } }, h.location.takeIf { it.isNotBlank() }?.let { "at $it" })
+                    .joinToString(", ").let { if (it.isEmpty()) "" else " ($it)" }
+            }.ifEmpty { "none yet" })
             if (combat != null) {
                 appendLine("In a fight, round ${combat.round}. Turn order (Courage, highest first):")
                 combat.fighters.forEachIndexed { i, f ->

@@ -97,6 +97,9 @@ class AiDesk(
             mapState.value = map
             messageState.value = "Context map pasted: ${count(map)}."
             if (notesState.value.sceneId != null && map.scene(notesState.value.sceneId) == null) update { it.copy(sceneId = null) }
+            // A fresh game starts where the prep put the adventure's start (its first scene): the party,
+            // the marker and the Table's map go there by themselves.
+            if (notesState.value.sceneId == null) map.scenes.firstOrNull()?.let { runCatching { setScene(it.id) } }
             true
         } catch (e: Exception) {
             messageState.value = "Couldn't use the pasted map: ${e.message}"
@@ -211,7 +214,7 @@ class AiDesk(
         val ask = Prompts.live(context, recent, sceneName)
         val text = working { ai.chat(Prompts.LIVE_SYSTEM, ask, json = true) } ?: return 0
         return synchronized(this) {
-            val read = AiReplyReader.read(text, table.view.value, table.story.value)
+            val read = AiReplyReader.read(text, table.view.value, table.story.value, scenes = mapState.value?.scenes.orEmpty().associate { it.id to it.name })
             // Tips and cards that make up a name are dropped: new names need the Story Guide's approval.
             val given = ask + "\n" + nameSources()
             val reply = read.copy(
@@ -312,6 +315,9 @@ class AiDesk(
             EffectKind.ITEM -> table.storyGuideChange(effect.target, Change.AdjustItem(effect.name, effect.by))
             EffectKind.CONDITION -> table.addCondition(effect.target, effect.name, effect.rounds)
             EffectKind.FIGHT -> table.fightCreatures(table.storyCreatures(effect.encounter, effect.creatures))
+            EffectKind.MOVE -> setScene(effect.name)
+            EffectKind.GROUP -> table.setHeroGroup(effect.target, effect.by)
+            EffectKind.PLACE -> table.setHeroLocation(effect.target, effect.name)
         }
     }
 

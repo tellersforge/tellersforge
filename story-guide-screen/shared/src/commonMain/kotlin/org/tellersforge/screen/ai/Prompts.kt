@@ -19,7 +19,10 @@ Rules:
 - At most 3 tips and 2 suggestions. Each one sentence. Fewer is fine; empty lists are fine.
 - Tips: reminders of rules, stats, conditions, loose threads, or a quiet idea for what could happen next.
 - A suggestion may carry ONE change: a hero's stat ("hero", "stat", "by"), a hero's item ("hero", "item", "by"),
-  a condition in a fight ("hero" or the fighter's name, "condition", "rounds"), or a story fight ("encounter").
+  a condition in a fight ("hero" or the fighter's name, "condition", "rounds"), a story fight ("encounter"),
+  the party moving on to a place from "Can go on to" ("scene"), a hero splitting off or joining up ("hero", "group": number;
+  heroes in one group are together), or a hero being somewhere apart from the party ("hero", "location": a place named in the notes).
+  Only suggest a move, group or location when the table talk says it happened.
   Leave the change out for a plain event. Use only names and stats that appear in the notes.
 - Never roll dice and never decide what players do. The Story Guide decides everything.
 - The party is exactly where the notes say ("THE PARTY IS AT"). Never place them, or a tip or event, anywhere else;
@@ -81,6 +84,8 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append(FORMAT)
         append("\nRules for the map:\n")
         append("- One scene for each place the party can be. \"Leads to\" names other scenes exactly as written.\n")
+        append("- Put the scene where the adventure starts FIRST, with its Map line: the app puts the party there and the map on the Table by itself.\n")
+        append("- Give every scene a Map line wherever you can, so the party marker moves by itself as the party travels.\n")
         append("- Drawers hold everything else (plot, secrets, people, other places), each under the scene it belongs to, ")
         append("with keywords a player might say that should open it.\n")
         append("- Routes join two scenes (\"### Place to Place\", works both ways) with a chance of a random encounter ")
@@ -178,6 +183,8 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append(FORMAT)
         append("\nRules for the map:\n")
         append("- One scene for each place the party can be. \"Leads to\" names other scenes exactly as written.\n")
+        append("- Put the scene where the adventure starts FIRST, with its Map line: the app puts the party there and the map on the Table by itself.\n")
+        append("- Give every scene a Map line wherever you can, so the party marker moves by itself as the party travels.\n")
         append("- Drawers hold everything else (plot, secrets, people, other places), each under the scene it belongs to, ")
         append("with keywords a player might say that should open it.\n")
         append("- Routes join two scenes (\"### Place to Place\", works both ways) with a chance of a random encounter ")

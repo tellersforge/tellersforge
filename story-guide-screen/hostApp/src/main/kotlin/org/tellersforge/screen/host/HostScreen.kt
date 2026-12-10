@@ -178,6 +178,8 @@ fun HostScreen(
     onLayout: (PanelLayout) -> Unit = {},
     /** The hero pointed out on the Table's map, if any. */
     pickedHero: String? = null,
+    /** Where the party is (the AI helper's scene, else the Table's place): heroes' Location fills in from it. */
+    partyPlace: String? = null,
 ) {
     // The look: the Story Guide's pick for this game, else the story's Skin line.
     val skin = game.skin ?: story?.skin ?: SkinId.Plain
@@ -198,7 +200,7 @@ fun HostScreen(
                         PanelId.Heroes -> {
                             Title("Heroes")
                             if (game.heroes.isEmpty()) Small("No heroes yet.", Look.Muted)
-                            game.heroes.forEach { HeroCard(it, actions, picked = it.id == pickedHero, partyPlace = game.tableShow.place, noSpot = game.tableShow.tableMap?.marker == null) }
+                            game.heroes.forEach { HeroCard(it, actions, picked = it.id == pickedHero, partyPlace = partyPlace ?: game.tableShow.place, noSpot = game.tableShow.tableMap?.marker == null) }
                             Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
                         }
                         PanelId.Ai -> aiPanel?.invoke()

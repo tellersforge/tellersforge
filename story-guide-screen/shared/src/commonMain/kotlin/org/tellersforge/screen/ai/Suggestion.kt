@@ -23,6 +23,12 @@ enum class EffectKind {
     CONDITION,
     /** A fight starts: a story encounter, or story creatures. */
     FIGHT,
+    /** The party moves to a scene of the context map ([Effect.name] is the scene id): the marker and the place follow. */
+    MOVE,
+    /** A hero joins another proximity group ([Effect.by] is the group number): the party splits or joins up. */
+    GROUP,
+    /** A hero is somewhere else than the party ([Effect.name] is where). */
+    PLACE,
 }
 
 /**
@@ -73,12 +79,13 @@ data class AiReply(val tips: List<String>, val suggestions: List<Pair<String, Ef
 object AiReplyReader {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-    fun read(text: String, save: GameSave, pack: StoryPack? = null, limit: Int = 5): AiReply {
+    /** [scenes]: the context map's scenes, id to name, so a "scene" the AI names can move the party. */
+    fun read(text: String, save: GameSave, pack: StoryPack? = null, limit: Int = 5, scenes: Map<String, String> = emptyMap()): AiReply {
         val obj = parseObject(text) ?: return AiReply(emptyList(), emptyList())
         val tips = (obj["tips"] as? JsonArray).orEmpty().mapNotNull { it.str() }.map(::clean).filter { it.isNotEmpty() }.take(limit)
         val suggestions = (obj["suggestions"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { s ->
             val t = clean(s["text"].str().orEmpty())
-            if (t.isEmpty()) null else t to effectOf(s, save, pack)
+            if (t.isEmpty()) null else t to effectOf(s, save, pack, scenes)
         }.take(limit)
         return AiReply(tips, suggestions)
     }
@@ -91,7 +98,7 @@ object AiReplyReader {
         return runCatching { json.parseToJsonElement(text.substring(start, end + 1)) as? JsonObject }.getOrNull()
     }
 
-    private fun effectOf(s: JsonObject, save: GameSave, pack: StoryPack?): Effect {
+    private fun effectOf(s: JsonObject, save: GameSave, pack: StoryPack?, scenes: Map<String, String>): Effect {
         val heroName = s["hero"].str() ?: s["who"].str()
         val hero = heroName?.let { n -> save.heroes.firstOrNull { it.id.equals(n.trim(), true) || it.name.equals(n.trim(), true) } }
         val stat = s["stat"].str()
@@ -100,7 +107,14 @@ object AiReplyReader {
         val condition = s["condition"].str()
         val rounds = s["rounds"].int()
         val encounter = s["encounter"].str()
+        val scene = s["scene"].str()?.trim()?.let { n -> scenes.entries.firstOrNull { it.key.equals(n, true) || it.value.equals(n, true) }?.key }
+        val group = s["group"].int()
+        val location = s["location"].str()?.trim()?.take(80)
         return when {
+            scene != null -> Effect(EffectKind.MOVE, name = scene)
+            hero != null && group != null && group in 1..org.tellersforge.screen.game.Game.MAX_GROUPS && group != hero.group ->
+                Effect(EffectKind.GROUP, target = hero.id, by = group)
+            hero != null && !location.isNullOrEmpty() && !location.equals(hero.location, true) -> Effect(EffectKind.PLACE, target = hero.id, name = location)
             hero != null && stat != null && by != null && by != 0 && hero.stat(stat.trim()) != null ->
                 Effect(EffectKind.STAT, target = hero.id, stat = hero.stat(stat.trim())!!.name, by = by)
             hero != null && item != null && by != null && by != 0 &&
@@ -124,7 +138,7 @@ object AiReplyReader {
 }
 
 /** Short words for what accepting a card will do, for the card itself. */
-fun Effect.describe(save: GameSave, pack: StoryPack?): String {
+fun Effect.describe(save: GameSave, pack: StoryPack?, scenes: Map<String, String> = emptyMap()): String {
     fun heroName(id: String) = save.heroes.firstOrNull { it.id == id }?.name ?: id
     fun signed(n: Int) = if (n < 0) "−${-n}" else "+$n"
     return when (kind) {
@@ -138,6 +152,9 @@ fun Effect.describe(save: GameSave, pack: StoryPack?): String {
             val names = who.map { (id, n) -> (pack?.creature(id)?.name ?: id) + if (n > 1) " ×$n" else "" }
             "Starts a fight: " + names.joinToString(", ")
         }
+        EffectKind.MOVE -> "The party moves to ${scenes[name] ?: name} (map marker and place follow)"
+        EffectKind.GROUP -> "${heroName(target)}: group $by"
+        EffectKind.PLACE -> "${heroName(target)} is at $name"
     }
 }
 
@@ -209,6 +226,9 @@ object SameIdea {
         EffectKind.STAT -> a.target == b.target && a.stat == b.stat
         EffectKind.ITEM -> a.target == b.target && a.name.equals(b.name, true)
         EffectKind.CONDITION -> a.target == b.target && a.name.equals(b.name, true)
+        EffectKind.MOVE -> a.name == b.name
+        EffectKind.GROUP -> a.target == b.target && a.by == b.by
+        EffectKind.PLACE -> a.target == b.target && a.name.equals(b.name, true)
         EffectKind.NONE -> false
     }
 
@@ -237,7 +257,7 @@ object SameIdea {
             heroKeys.forEach { (id, k) -> if (k.isNotEmpty() && mentions(text, k)) out += "hero:$id" }
             creatureKeys.forEach { k -> if (mentions(text, k)) out += "creature:$k" }
             when (effect.kind) {
-                EffectKind.STAT, EffectKind.ITEM -> out += "hero:${effect.target}"
+                EffectKind.STAT, EffectKind.ITEM, EffectKind.GROUP, EffectKind.PLACE -> out += "hero:${effect.target}"
                 EffectKind.FIGHT -> encounterCreatures[effect.encounter].orEmpty().forEach { out += "creature:${key(it)}" }
                 else -> Unit
             }

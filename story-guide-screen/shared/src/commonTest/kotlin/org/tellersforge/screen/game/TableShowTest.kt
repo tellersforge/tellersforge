@@ -153,6 +153,18 @@ class TableShowTest {
     }
 
     @Test
+    fun theMapGoesUpByItselfAndThePlaceFollowsTheAiScene() {
+        val game = Game().apply { addHero(hero()); tableShow = TableShow(place = "Old place") }
+        game.sceneName = { "Geyser Basins" }
+        assertEquals("Geyser Basins", game.placeOf(game.hero("wren")!!))
+        game.maps["story/pictures/map.jpg"] = MapState(marker = MapSpot(0.5f, 0.5f))
+        game.putMapOnTable(MapPick("story/pictures/map.jpg", "Region map"))
+        val view = game.tableView("G")
+        assertEquals("map/${game.tableShow.mapVersion}.jpg", view.scenePicture)
+        assertEquals(0.5f, view.party!!.x, 0.001f)
+    }
+
+    @Test
     fun thePartySpotIsWhereTheMarkerSitsInWhatTheTableSees() {
         val map = MapState(fog = false, marker = MapSpot(0.75f, 0.25f), zoom = 2f, centerX = 0.75f, centerY = 0.25f)
         val game = Game().apply { tableShow = TableShow(picture = "story/pictures/map.jpg", pictureName = "Map", tableMap = map, mapId = "m") }
