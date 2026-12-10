@@ -98,6 +98,18 @@ NUMBERS = {'roman': ('Cinzel', 800)}
 # Titles carved into pale stone in the preview read too faint in the app: dark ink instead.
 TITLE_INK = {'roman': (58, 42, 24)}
 
+def bar_padding(d):
+    """The title bar's top and bottom padding in the skin's preview (the last .bar rule), so a band painted
+    along the header's foot (Roman Villa's key pattern, Greek frieze...) stays clear of the title."""
+    try: src = open(f'../skins/{d}/index.html').read()
+    except OSError: return (20.0, 20.0)
+    pads = [pm.group(1).strip() for m in re.finditer(r'(?:^|[}\s])\.bar\{([^}]*)\}', src) for pm in [re.search(r'padding:([^;}]*)', m.group(1))] if pm]
+    if not pads: return (20.0, 20.0)
+    parts = re.findall(r'max\([^)]*\)|calc\([^)]*\)|[\d.]+px|0', pads[-1])
+    v = lambda t: float(t[:-2]) if t.endswith('px') else 0.0
+    if len(parts) >= 3: return (v(parts[0]), v(parts[2]))
+    return (v(parts[0]), v(parts[0])) if parts else (20.0, 20.0)
+
 out, enum, js = [], [], {}
 for d, name, era in rows:
     if d in NATIVE: continue
@@ -157,6 +169,8 @@ for d, name, era in rows:
             button = {textspec(btn, body)},
             heroHead = {textspec(v['cellH3'] or v['h2'], head).replace(k(color((v['cellH3'] or v['h2'])['color'], (0,0,0,1))), k(cellh3))},
             pagePad = {pad},
+            barTop = {round(bar_padding(d)[0])},
+            barBottom = {round(bar_padding(d)[1])},
             buttonPadH = {round(px(btnbox.get('padding-left', '24px')) * 0.55)},
         ),''')
 
@@ -193,6 +207,9 @@ class JsLook(
     val pagePad: Int,
     /** Button side padding in dp. */
     val buttonPadH: Int,
+    /** The title bar's top and bottom padding in dp, as in the preview (room for bands painted along its edges). */
+    val barTop: Int = 14,
+    val barBottom: Int = 14,
 )
 
 object SkinLooks {

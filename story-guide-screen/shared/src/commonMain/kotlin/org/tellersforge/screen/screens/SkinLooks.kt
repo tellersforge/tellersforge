@@ -31,6 +31,9 @@ class JsLook(
     val pagePad: Int,
     /** Button side padding in dp. */
     val buttonPadH: Int,
+    /** The title bar's top and bottom padding in dp, as in the preview (room for bands painted along its edges). */
+    val barTop: Int = 14,
+    val barBottom: Int = 14,
 )
 
 object SkinLooks {
@@ -44,6 +47,8 @@ object SkinLooks {
             button = TextSpec("Libre Caslon Text", 700, Color(0xFFE8CD8A), 0.03f, false, null, 14.0f),
             heroHead = TextSpec("Cinzel", 700, Color(0xFFE3C98A), 0.1f, false, null, 15.0f),
             pagePad = 21,
+            barTop = 20,
+            barBottom = 20,
             buttonPadH = 14,
         ),
         "cabin" to JsLook(
@@ -55,6 +60,8 @@ object SkinLooks {
             button = TextSpec("Libre Caslon Text", 700, Color(0xFF33240C), 0.03f, false, TextGlow(Color(0x80FFF0BE), 0.0f, 1.0f, 0.0f), 14.0f),
             heroHead = TextSpec("Libre Caslon Text", 700, Color(0xFFE3C98A), 0.1f, false, null, 15.0f),
             pagePad = 21,
+            barTop = 20,
+            barBottom = 20,
             buttonPadH = 13,
         ),
         "trading" to JsLook(
@@ -66,6 +73,8 @@ object SkinLooks {
             button = TextSpec("Libre Caslon Text", 700, Color(0xFFE8CD8A), 0.03f, false, null, 14.0f),
             heroHead = TextSpec("Cinzel", 700, Color(0xFFE3C98A), 0.1f, false, null, 15.0f),
             pagePad = 21,
+            barTop = 20,
+            barBottom = 20,
             buttonPadH = 14,
         ),
         "baroque" to JsLook(
@@ -77,6 +86,8 @@ object SkinLooks {
             button = TextSpec("EB Garamond", 700, Color(0xFF1D2F6A), 0.03f, false, null, 14.0f),
             heroHead = TextSpec("EB Garamond", 700, Color(0xFFE3C98A), 0.08f, false, null, 18.0f),
             pagePad = 21,
+            barTop = 20,
+            barBottom = 20,
             buttonPadH = 14,
         ),
         "medieval" to JsLook(
@@ -88,6 +99,8 @@ object SkinLooks {
             button = TextSpec("Cardo", 700, Color(0xFFD8D2C2), 0.03f, false, null, 14.0f),
             heroHead = TextSpec("Cardo", 700, Color(0xFFE3C98A), 0.08f, false, null, 18.0f),
             pagePad = 21,
+            barTop = 20,
+            barBottom = 20,
             buttonPadH = 14,
         ),
         "office" to JsLook(
@@ -99,6 +112,8 @@ object SkinLooks {
             button = TextSpec("Special Elite", 400, Color(0xFFF1ECE0), 0.04f, false, null, 14.0f),
             heroHead = TextSpec("Special Elite", 400, Color(0xFF2B2724), 0.06f, true, null, 18.0f),
             pagePad = 21,
+            barTop = 20,
+            barBottom = 20,
             buttonPadH = 13,
         ),
         "gothic" to JsLook(
@@ -110,6 +125,8 @@ object SkinLooks {
             button = TextSpec("Cormorant Garamond", 700, Color(0xFFF6ECEC), 0.04f, false, null, 15.0f),
             heroHead = TextSpec("Cormorant SC", 700, Color(0xFFD9DADD), 0.06f, false, null, 20.0f),
             pagePad = 21,
+            barTop = 20,
+            barBottom = 20,
             buttonPadH = 13,
         ),
         "starliner" to JsLook(
@@ -121,6 +138,8 @@ object SkinLooks {
             button = TextSpec("Titillium Web", 700, Color(0xFF2A1C0C), 0.08f, true, null, 16.0f),
             heroHead = TextSpec("Oxanium", 700, Color(0xFFFFD9A6), 0.12f, true, TextGlow(Color(0x73FF963C), 0.0f, 0.0f, 5.0f), 15.0f),
             pagePad = 24,
+            barTop = 20,
+            barBottom = 20,
             buttonPadH = 16,
         ),
         "cathedral" to JsLook(
@@ -132,6 +151,8 @@ object SkinLooks {
             button = TextSpec("Cinzel", 700, Color(0xFF2A1A08), 0.06f, false, null, 15.0f),
             heroHead = TextSpec("VT323", 400, Color(0xFFB4FFC0), 0.04f, false, TextGlow(Color(0x8C5AFF78), 0.0f, 0.0f, 6.0f), 24.0f),
             pagePad = 26,
+            barTop = 20,
+            barBottom = 20,
             buttonPadH = 19,
         ),
         "neon" to JsLook(
@@ -143,6 +164,8 @@ object SkinLooks {
             button = TextSpec("Rajdhani", 700, Color(0xFFFFCAEB), 0.08f, true, TextGlow(Color(0xCCFF38AA), 0.0f, 0.0f, 4.0f), 16.0f),
             heroHead = TextSpec("IBM Plex Mono", 600, Color(0xFF101318), 0.02f, false, null, 21.0f),
             pagePad = 26,
+            barTop = 20,
+            barBottom = 24,
             buttonPadH = 16,
         ),
         "border" to JsLook(
@@ -154,6 +177,8 @@ object SkinLooks {
             button = TextSpec("Rye", 400, Color(0xFF3A1E0A), 0.04f, false, TextGlow(Color(0x59FFD6A0), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Cabin Sketch", 700, Color(0xFFF2F1EC), 0.01f, false, TextGlow(Color(0x80FFFFFF), 0.0f, 0.0f, 1.0f), 27.0f),
             pagePad = 26,
+            barTop = 18,
+            barBottom = 18,
             buttonPadH = 16,
         ),
         "steam" to JsLook(
@@ -165,6 +190,8 @@ object SkinLooks {
             button = TextSpec("Josefin Sans", 700, Color(0xFF1E1A14), 0.1f, true, TextGlow(Color(0x99FFFFF5), 0.0f, 1.0f, 0.0f), 14.5f),
             heroHead = TextSpec("Cinzel Decorative", 700, Color(0xFFE8D7A0), 0.01f, false, TextGlow(Color(0xB2000000), 0.0f, -1.0f, 0.0f), 23.0f),
             pagePad = 26,
+            barTop = 18,
+            barBottom = 18,
             buttonPadH = 16,
         ),
         "manor" to JsLook(
@@ -176,6 +203,8 @@ object SkinLooks {
             button = TextSpec("IM Fell English SC", 400, Color(0xFFD8D4CE), 0.08f, false, TextGlow(Color(0x99000000), 0.0f, 1.0f, 0.0f), 16.0f),
             heroHead = TextSpec("Cormorant Garamond", 600, Color(0xFFE8E2D6), 0.02f, false, TextGlow(Color(0xCC000000), 0.0f, 1.0f, 2.0f), 26.0f),
             pagePad = 28,
+            barTop = 18,
+            barBottom = 30,
             buttonPadH = 16,
         ),
         "roman" to JsLook(
@@ -187,6 +216,8 @@ object SkinLooks {
             button = TextSpec("Cinzel", 800, Color(0xFF120E0A), 0.05f, false, TextGlow(Color(0xFFF6F2E8), 0.0f, 0.0f, 2.0f), 18.0f),
             heroHead = TextSpec("Architects Daughter", 400, Color(0xFFDECCA0), 0.08f, true, TextGlow(Color(0xD9000000), -1.0f, -1.0f, 0.0f), 25.0f),
             pagePad = 27,
+            barTop = 16,
+            barBottom = 30,
             buttonPadH = 18,
         ),
         "egypt" to JsLook(
@@ -198,6 +229,8 @@ object SkinLooks {
             button = TextSpec("Tenor Sans", 400, Color(0xFF0C1C1E), 0.08f, false, TextGlow(Color(0x73AAE6DC), 0.0f, 1.0f, 0.0f), 16.0f),
             heroHead = TextSpec("Metamorphous", 400, Color(0xFFEFE2C2), 0.05f, false, TextGlow(Color(0xB2000000), 0.0f, 1.0f, 0.0f), 25.0f),
             pagePad = 27,
+            barTop = 50,
+            barBottom = 14,
             buttonPadH = 18,
         ),
         "wa" to JsLook(
@@ -209,6 +242,8 @@ object SkinLooks {
             button = TextSpec("Shippori Mincho", 500, Color(0xFFE6C97E), 0.06f, false, TextGlow(Color(0xB2000000), 0.0f, 1.0f, 1.0f), 16.0f),
             heroHead = TextSpec("Yuji Boku", 400, Color(0xFFF2ECE2), 0.04f, false, TextGlow(Color(0x99000000), 0.0f, 1.0f, 1.0f), 26.0f),
             pagePad = 27,
+            barTop = 18,
+            barBottom = 20,
             buttonPadH = 18,
         ),
         "hold" to JsLook(
@@ -220,6 +255,8 @@ object SkinLooks {
             button = TextSpec("Vollkorn SC", 600, Color(0xFF2A1A0C), 0.06f, false, TextGlow(Color(0x80FFFAE6), 0.0f, 1.0f, 0.0f), 16.0f),
             heroHead = TextSpec("Germania One", 400, Color(0xFFF2E0BC), 0.04f, false, TextGlow(Color(0xB2000000), 0.0f, 1.0f, 1.0f), 26.0f),
             pagePad = 30,
+            barTop = 24,
+            barBottom = 24,
             buttonPadH = 15,
         ),
         "dune" to JsLook(
@@ -231,6 +268,8 @@ object SkinLooks {
             button = TextSpec("Saira Semi Condensed", 600, Color(0xFFF4EAD6), 0.08f, true, TextGlow(Color(0x9900000A), 0.0f, -1.0f, 0.0f), 16.0f),
             heroHead = TextSpec("Share Tech Mono", 400, Color(0xFFFFC66A), 0.04f, false, TextGlow(Color(0x8CFF9628), 0.0f, 0.0f, 6.0f), 25.0f),
             pagePad = 27,
+            barTop = 22,
+            barBottom = 22,
             buttonPadH = 14,
         ),
         "greek" to JsLook(
@@ -242,6 +281,8 @@ object SkinLooks {
             button = TextSpec("Forum", 400, Color(0xFFE39A5E), 0.12f, true, TextGlow(Color(0xB2000000), 0.0f, -1.0f, 0.0f), 17.0f),
             heroHead = TextSpec("Forum", 400, Color(0xFFEEECE6), 0.08f, true, TextGlow(Color(0x99000000), 0.0f, -1.0f, 0.0f), 26.0f),
             pagePad = 27,
+            barTop = 22,
+            barBottom = 46,
             buttonPadH = 15,
         ),
         "verne" to JsLook(
@@ -253,6 +294,8 @@ object SkinLooks {
             button = TextSpec("Bodoni Moda", 600, Color(0xFF24201C), 0.12f, true, TextGlow(Color(0x80FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Bodoni Moda", 400, Color(0xFFE4F6F0), 0.02f, false, TextGlow(Color(0x5978DCC8), 0.0f, 0.0f, 6.0f), 26.0f),
             pagePad = 27,
+            barTop = 22,
+            barBottom = 34,
             buttonPadH = 15,
         ),
         "persia" to JsLook(
@@ -264,6 +307,8 @@ object SkinLooks {
             button = TextSpec("Lalezar", 400, Color(0xFF0E2A26), 0.06f, false, TextGlow(Color(0x66FFFFFF), 0.0f, 1.0f, 0.0f), 18.0f),
             heroHead = TextSpec("Lalezar", 400, Color(0xFFFBEFD2), 0.03f, false, TextGlow(Color(0xE61E0000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 16,
+            barBottom = 42,
             buttonPadH = 15,
         ),
         "china" to JsLook(
@@ -275,6 +320,8 @@ object SkinLooks {
             button = TextSpec("Noto Serif TC", 600, Color(0xFF1E3024), 0.1f, false, TextGlow(Color(0x73FFFFFF), 0.0f, 1.0f, 0.0f), 16.0f),
             heroHead = TextSpec("Noto Serif TC", 600, Color(0xFFEFE8DC), 0.04f, false, TextGlow(Color(0xB2000000), 0.0f, -1.0f, 0.0f), 25.0f),
             pagePad = 27,
+            barTop = 20,
+            barBottom = 24,
             buttonPadH = 15,
         ),
         "thai" to JsLook(
@@ -286,6 +333,8 @@ object SkinLooks {
             button = TextSpec("Taviraj", 600, Color(0xFFFFFBEA), 0.08f, false, TextGlow(Color(0xB2002814), 0.0f, -1.0f, 0.0f), 16.0f),
             heroHead = TextSpec("Chonburi", 400, Color(0xFFF6D888), 0.02f, false, TextGlow(Color(0xE614000A), 0.0f, 1.0f, 2.0f), 23.0f),
             pagePad = 27,
+            barTop = 16,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "india" to JsLook(
@@ -297,6 +346,8 @@ object SkinLooks {
             button = TextSpec("Martel", 700, Color(0xFFE6E8E4), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Rozha One", 400, Color(0xFFF6DC96), 0.02f, false, TextGlow(Color(0xF21E0000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "israel" to JsLook(
@@ -308,6 +359,8 @@ object SkinLooks {
             button = TextSpec("Frank Ruhl Libre", 700, Color(0xFFF6E8CE), 0.08f, true, TextGlow(Color(0xCC3C0A00), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Bellefair", 400, Color(0xFFEFE2C0), 0.02f, false, TextGlow(Color(0xF2140014), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "iceage" to JsLook(
@@ -319,6 +372,8 @@ object SkinLooks {
             button = TextSpec("Alegreya Sans", 700, Color(0xFF3A2A1A), 0.08f, true, TextGlow(Color(0x99FFFAEC), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Overlock", 700, Color(0xFFF4E4C0), 0.02f, false, TextGlow(Color(0xF20A0600), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "jungle" to JsLook(
@@ -330,6 +385,8 @@ object SkinLooks {
             button = TextSpec("Alegreya Sans", 700, Color(0xFFEEF0E6), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Coustard", 400, Color(0xFFF4EEBC), 0.02f, false, TextGlow(Color(0xF2000C00), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "coast" to JsLook(
@@ -341,6 +398,8 @@ object SkinLooks {
             button = TextSpec("Alegreya Sans", 700, Color(0xFFF4E8D4), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Bree Serif", 400, Color(0xFFF4DCA0), 0.02f, false, TextGlow(Color(0xF20A0400), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "sands" to JsLook(
@@ -352,6 +411,8 @@ object SkinLooks {
             button = TextSpec("Alegreya Sans", 700, Color(0xFF3A2614), 0.08f, true, TextGlow(Color(0xB2FFFCF0), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Rakkas", 400, Color(0xFFF4DCA0), 0.02f, false, TextGlow(Color(0xF20A0400), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "arctic" to JsLook(
@@ -363,6 +424,8 @@ object SkinLooks {
             button = TextSpec("Alegreya Sans", 700, Color(0xFFF0F4F0), 0.08f, true, TextGlow(Color(0xB2000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Gentium Book Plus", 400, Color(0xFFF4DCA0), 0.02f, false, TextGlow(Color(0xF20A0400), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "victorian" to JsLook(
@@ -374,6 +437,8 @@ object SkinLooks {
             button = TextSpec("Libre Baskerville", 700, Color(0xFFE8CF8A), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Playfair Display", 700, Color(0xFFE8CF8A), 0.02f, false, TextGlow(Color(0xF2000A00), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "florence" to JsLook(
@@ -385,6 +450,8 @@ object SkinLooks {
             button = TextSpec("Cormorant Garamond", 700, Color(0xFF1C2A6A), 0.08f, true, TextGlow(Color(0x99FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Cinzel", 700, Color(0xFFE6C98A), 0.02f, false, TextGlow(Color(0xF20A0400), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "antwerp" to JsLook(
@@ -396,6 +463,8 @@ object SkinLooks {
             button = TextSpec("Goudy Bookletter 1911", 700, Color(0xFFECD8A4), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Texturina", 700, Color(0xFFF2D68A), 0.02f, false, TextGlow(Color(0xF2140000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "baghdad" to JsLook(
@@ -407,6 +476,8 @@ object SkinLooks {
             button = TextSpec("Amiri", 700, Color(0xFF4A2C14), 0.08f, true, TextGlow(Color(0x99FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("El Messiri", 700, Color(0xFFE2C27A), 0.02f, false, TextGlow(Color(0xF2000014), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "sahel" to JsLook(
@@ -418,6 +489,8 @@ object SkinLooks {
             button = TextSpec("Lora", 700, Color(0xFFEADCBC), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Unna", 700, Color(0xFFE6C98A), 0.02f, false, TextGlow(Color(0xF20A0400), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "zimbabwe" to JsLook(
@@ -429,6 +502,8 @@ object SkinLooks {
             button = TextSpec("Source Serif 4", 700, Color(0xFF1E2418), 0.08f, true, TextGlow(Color(0x73FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Fraunces", 700, Color(0xFFE6C47A), 0.02f, false, TextGlow(Color(0xF20A0400), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "maya" to JsLook(
@@ -440,6 +515,8 @@ object SkinLooks {
             button = TextSpec("Faustina", 700, Color(0xFF0E2A18), 0.08f, true, TextGlow(Color(0x73FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Inknut Antiqua", 700, Color(0xFFF2D896), 0.02f, false, TextGlow(Color(0xF2000A14), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "inca" to JsLook(
@@ -451,6 +528,8 @@ object SkinLooks {
             button = TextSpec("Petrona", 700, Color(0xFF3A2208), 0.08f, true, TextGlow(Color(0x99FFF0BE), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Rufina", 700, Color(0xFFF0D07A), 0.02f, false, TextGlow(Color(0xF2140000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "cliff" to JsLook(
@@ -462,6 +541,8 @@ object SkinLooks {
             button = TextSpec("Noticia Text", 700, Color(0xFF1E1A18), 0.08f, true, TextGlow(Color(0x99FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Alike Angular", 400, Color(0xFF9EE0D0), 0.02f, false, TextGlow(Color(0xF20A0400), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "cedar" to JsLook(
@@ -473,6 +554,8 @@ object SkinLooks {
             button = TextSpec("Literata", 700, Color(0xFF1A1A2A), 0.08f, true, TextGlow(Color(0x99FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Gelasio", 700, Color(0xFFE8C48E), 0.02f, false, TextGlow(Color(0xF20A0400), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "longhouse" to JsLook(
@@ -484,6 +567,8 @@ object SkinLooks {
             button = TextSpec("Merriweather", 700, Color(0xFFF2E6D0), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Lustria", 400, Color(0xFFE8C478), 0.02f, false, TextGlow(Color(0xF2000000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "castle" to JsLook(
@@ -495,6 +580,8 @@ object SkinLooks {
             button = TextSpec("Sorts Mill Goudy", 700, Color(0xFF1E1C1A), 0.08f, true, TextGlow(Color(0x73FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Almendra", 700, Color(0xFFE6C27A), 0.02f, false, TextGlow(Color(0xF20A0000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "lab" to JsLook(
@@ -506,6 +593,8 @@ object SkinLooks {
             button = TextSpec("Newsreader", 700, Color(0xFFF0DCB8), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Bodoni Moda", 700, Color(0xFFD8B8F0), 0.02f, false, TextGlow(Color(0xF2000000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "wonder" to JsLook(
@@ -517,6 +606,8 @@ object SkinLooks {
             button = TextSpec("Alice", 700, Color(0xFF4A1830), 0.08f, true, TextGlow(Color(0x99FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Berkshire Swash", 400, Color(0xFFF2CFA0), 0.02f, false, TextGlow(Color(0xF2000000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "bunker" to JsLook(
@@ -528,6 +619,8 @@ object SkinLooks {
             button = TextSpec("Chivo", 700, Color(0xFFECEAD8), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Black Ops One", 400, Color(0xFF8EF0F0), 0.02f, false, TextGlow(Color(0x803CC8DC), 0.0f, 0.0f, 4.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "diner" to JsLook(
@@ -539,6 +632,8 @@ object SkinLooks {
             button = TextSpec("Questrial", 700, Color(0xFFFFF6EC), 0.08f, true, TextGlow(Color(0xCC3C0000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Righteous", 400, Color(0xFFFFD27A), 0.02f, false, TextGlow(Color(0xE6000000), 0.0f, 0.0f, 4.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "forge" to JsLook(
@@ -550,6 +645,8 @@ object SkinLooks {
             button = TextSpec("Domine", 700, Color(0xFFFFC488), 0.08f, true, TextGlow(Color(0xF2000000), 0.0f, 1.0f, 1.0f), 15.0f),
             heroHead = TextSpec("Eczar", 700, Color(0xFFFFB060), 0.02f, false, TextGlow(Color(0xF2000000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "camp" to JsLook(
@@ -561,6 +658,8 @@ object SkinLooks {
             button = TextSpec("Karla", 700, Color(0xFFF6E6B8), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, 1.0f, 1.0f), 15.0f),
             heroHead = TextSpec("Alfa Slab One", 400, Color(0xFFF6D27A), 0.02f, false, TextGlow(Color(0xF2000000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "loft" to JsLook(
@@ -572,6 +671,8 @@ object SkinLooks {
             button = TextSpec("Work Sans", 700, Color(0xFFF2F2F0), 0.08f, true, TextGlow(Color(0xCC000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Archivo Black", 400, Color(0xFFF2B860), 0.02f, false, TextGlow(Color(0xE6000000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "tech" to JsLook(
@@ -583,6 +684,8 @@ object SkinLooks {
             button = TextSpec("Inter", 700, Color(0xFFE8FBFF), 0.08f, true, TextGlow(Color(0x5950DCFA), 0.0f, 0.0f, 6.0f), 15.0f),
             heroHead = TextSpec("Michroma", 400, Color(0xFF7FE6F8), 0.02f, false, TextGlow(Color(0xE6000000), 0.0f, 1.0f, 2.0f), 25.6f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "farm" to JsLook(
@@ -594,6 +697,8 @@ object SkinLooks {
             button = TextSpec("Lora", 700, Color(0xFFF6F8FC), 0.08f, true, TextGlow(Color(0x99000000), 0.0f, -1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Alfa Slab One", 400, Color(0xFFE8B060), 0.02f, false, TextGlow(Color(0xE6000000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
         "subway" to JsLook(
@@ -605,6 +710,8 @@ object SkinLooks {
             button = TextSpec("Source Sans 3", 700, Color(0xFF1E2226), 0.08f, true, TextGlow(Color(0x99FFFFFF), 0.0f, 1.0f, 0.0f), 15.0f),
             heroHead = TextSpec("Oswald", 500, Color(0xFFFFFFFF), 0.02f, false, TextGlow(Color(0x99000000), 0.0f, 1.0f, 2.0f), 27.0f),
             pagePad = 27,
+            barTop = 14,
+            barBottom = 34,
             buttonPadH = 16,
         ),
     )
