@@ -49,6 +49,8 @@
   .table-words { flex: 2; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   /* The Table stage (Danny's design, 2026-12-10): the map under everything with the heroes as
      dots, a picture fading in over it, and battle windows rising from the party's dots. */
+  /* A filter or transform on the page would pin the fixed stage to it instead of the screen. */
+  body.table main { filter: none !important; transform: none !important; }
   .stage { position: fixed; inset: 0; overflow: hidden; color: var(--text); }
   .stage .map { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .6s; }
   .stage .words { position: absolute; left: 16px; top: 16px; max-width: 42%; padding: 12px 16px; background: var(--bg); border: 1px solid var(--frame); border-radius: 8px; display: flex; flex-direction: column; gap: 4px; }
