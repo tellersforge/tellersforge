@@ -82,7 +82,7 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
             1 -> FileStep(
                 "The adventure book: PDF, Word, ODT, RTF, text, Markdown or EPUB, or a Google Docs shortcut (.gdoc; the AI then has to open its link). Pick one or more.",
                 books, BookPrep.BOOK_TYPES + BookPrep.LINK_TYPES, "Pick the adventure book",
-            ) { books = it }
+            ) { books = it; if (it.isNotEmpty()) message = null }
             2 -> FileStep(
                 "Maps to hand the AI besides the ones printed in the book: pictures, PDFs or SVG files. Maps already in this game go along by themselves. You can skip this.",
                 maps, BookPrep.PICTURE_TYPES + "pdf", "Pick maps",
