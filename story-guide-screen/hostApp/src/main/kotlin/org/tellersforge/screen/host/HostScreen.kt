@@ -111,8 +111,10 @@ interface HostActions {
     fun showOnTable(show: TableShow)
     /** Lets the Story Guide pick a map or scenery picture file from the computer for the Table screen. */
     fun pickTablePicture()
-    /** Opens the map editor window (fog of war, party marker, the Table's zoom). */
+    /** Shows the Map panel (fog of war, party marker, the Table's zoom). */
     fun openMapEditor()
+    /** Puts a map on the Table as a map, and opens it in the Map panel. */
+    fun showMap(key: String, name: String) {}
     /** On: Table changes wait in the preview until sent. Off: they go at once. */
     fun setPreviewFirst(on: Boolean)
     /** The saved games' names. */
@@ -180,6 +182,10 @@ fun HostScreen(
     pickedHero: String? = null,
     /** Where the party is (the AI helper's scene, else the Table's place): heroes' Location fills in from it. */
     partyPlace: String? = null,
+    /** A note under the pointed-out hero, when showing them had to guess where the party is. */
+    pointNote: String? = null,
+    /** The Map panel: the map with its controls on it. */
+    mapPanel: (@Composable () -> Unit)? = null,
 ) {
     // The look: the Story Guide's pick for this game, else the story's Skin line.
     val skin = game.skin ?: story?.skin ?: SkinId.Plain
@@ -200,13 +206,14 @@ fun HostScreen(
                         PanelId.Heroes -> {
                             Title("Heroes")
                             if (game.heroes.isEmpty()) Small("No heroes yet.", Look.Muted)
-                            game.heroes.forEach { HeroCard(it, actions, picked = it.id == pickedHero, partyPlace = partyPlace ?: game.tableShow.place, noSpot = game.tableShow.tableMap?.marker == null) }
+                            game.heroes.forEach { HeroCard(it, actions, picked = it.id == pickedHero, partyPlace = partyPlace ?: game.tableShow.place, note = if (it.id == pickedHero) pointNote else null) }
                             Small("${AppInfo.NAME} · version ${AppInfo.VERSION}", Look.Muted)
                         }
                         PanelId.Ai -> aiPanel?.invoke()
+                        PanelId.Map -> mapPanel?.invoke()
                     }
                 }
-                val has: (PanelId) -> Boolean = { it != PanelId.Ai || aiPanel != null }
+                val has: (PanelId) -> Boolean = { (it != PanelId.Ai || aiPanel != null) && (it != PanelId.Map || mapPanel != null) }
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val cols = (0 until PanelLayout.COLUMNS).map { c -> layout.inColumn(c).filter(has) }
                     val used = cols.indices.filter { cols[it].isNotEmpty() }
@@ -233,13 +240,13 @@ fun HostScreen(
                                 if (total <= maxHeight) {
                                     // They fit: share the height, each in proportion to what it needs.
                                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                                        ids.forEach { id -> Panel(id.key, Modifier.fillMaxWidth().weight(minHeight(id).value)) { body(id) } }
+                                        ids.forEach { id -> Panel(id.key, Modifier.fillMaxWidth().weight(minHeight(id).value)) { WindowButton(false) { onLayout(layout.setPopped(id, true)) }; body(id) } }
                                     }
                                 } else {
                                     // A crowded column: each panel keeps a usable height (the join panel its whole
                                     // QR code), and the column scrolls as a whole page.
                                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
-                                        ids.forEach { id -> Panel(id.key, Modifier.fillMaxWidth().height(minHeight(id))) { body(id) } }
+                                        ids.forEach { id -> Panel(id.key, Modifier.fillMaxWidth().height(minHeight(id))) { WindowButton(false) { onLayout(layout.setPopped(id, true)) }; body(id) } }
                                     }
                                 }
                             }
@@ -252,11 +259,11 @@ fun HostScreen(
                     androidx.compose.ui.window.Window(
                         onCloseRequest = { onLayout(layout.setPopped(id, false)) },
                         title = "${id.label} · ${AppInfo.NAME}",
-                        state = androidx.compose.ui.window.rememberWindowState(width = 520.dp, height = 760.dp),
+                        state = androidx.compose.ui.window.rememberWindowState(width = if (id == PanelId.Map) 1100.dp else 520.dp, height = if (id == PanelId.Map) 860.dp else 760.dp),
                     ) {
                         SkinProvider(skin) {
                             SkinWall(Modifier.fillMaxSize()) {
-                                Panel(id.key, Modifier.fillMaxSize().padding(gap)) { body(id) }
+                                Panel(id.key, Modifier.fillMaxSize().padding(gap)) { WindowButton(true) { onLayout(layout.setPopped(id, false)) }; body(id) }
                             }
                         }
                     }
@@ -404,14 +411,19 @@ private fun TablePanel(onTable: TableShow, hasTable: Boolean, pictures: List<Sto
         Button(if (preview?.previewFirst == true) "Put in preview" else "Show on Table") { actions.showOnTable(show.copy(place = place, situation = situation)) }
         if (show.place.isNotBlank() || show.situation.isNotBlank()) Button("Clear words") { actions.showOnTable(show.copy(place = "", situation = "")) }
     }
-    Small("Maps, with hidden areas the players uncover as they explore", Look.Muted)
-    Button("Open map editor") { actions.openMapEditor() }
+    Small("Map on the Table (fog, party marker and zoom are on the Map panel)", Look.Muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        pictures.filter { it.isMap }.forEach { p ->
+            SmallButton((if (show.tableMap != null && show.mapId == p.key) "▶ " else "") + p.name) { actions.showMap(p.key, p.name) }
+        }
+    }
     if (show.tableMap != null) SmallButton("Take the map off the Table") {
         actions.showOnTable(show.copy(picture = null, pictureName = "", pictureFile = "", tableMap = null, mapId = ""))
     }
     Small("Picture over the map (fades in; the map stays under it)", Look.Muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        pictures.forEach { p ->
+        // Maps are only ever maps (Danny, 2026-12-11): they are not offered as pictures over the map.
+        pictures.filter { !it.isMap }.forEach { p ->
             SmallButton((if (show.overlay == p.key) "▶ " else "") + p.name) {
                 actions.showOnTable(show.copy(overlay = p.key, overlayName = p.name, overlayFile = ""))
             }
@@ -453,7 +465,7 @@ private fun RequestPanel(game: GameSave, actions: HostActions) {
 /** One hero's sheet with − and + beside each number. Double-click a number to restore its full total. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, partyPlace: String = "", noSpot: Boolean = false) {
+private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, partyPlace: String = "", note: String? = null) {
     val rows = hero.stats.map { stat ->
         SheetRow(
             stat.name, "${stat.current} / ${stat.full}", highlight = stat.current < stat.full,
@@ -525,9 +537,9 @@ private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, 
         })
 
         // Lights up this hero's dot on the Table's map, with their name and where they are.
-        SmallButton(if (picked) "● Shown on the Table map (click to stop)" else "Point out on the Table map") { actions.pickHero(if (picked) null else hero.id) }
+        SmallButton(if (picked) "● Shown on the Table map (click to stop)" else "Show on the Table map") { actions.pickHero(if (picked) null else hero.id) }
         // The dots stand where the party marker is: without a map on the Table, or a marker on it, there is nowhere to show them.
-        if (picked && noSpot) Small("The Table needs a map with the party on it: open the map editor, Send to Table, then pick the Party marker tool and click where the party is.", Look.Accent)
+        if (picked && note != null) Small(note, Look.Accent)
         HeroCardFoot(hero, actions)
     }
 }
@@ -600,7 +612,13 @@ private fun minHeight(id: PanelId) = when (id) {
     PanelId.Fight -> 520.dp
     PanelId.Heroes -> 440.dp
     PanelId.Ai -> 520.dp
+    PanelId.Map -> 720.dp
 }
+
+/** A small button at a panel's top right: "Own window" pops the panel out (drag it anywhere, even a second screen); "Put back" docks it. */
+@Composable
+private fun WindowButton(popped: Boolean, onClick: () -> Unit) =
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { SmallButton(if (popped) "Put back in the main window" else "⧉ Own window", onClick) }
 
 @Composable
 private fun Title(text: String) =

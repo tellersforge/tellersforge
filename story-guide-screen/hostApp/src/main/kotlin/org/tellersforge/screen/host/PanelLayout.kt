@@ -9,6 +9,8 @@ enum class PanelId(val key: String, val label: String, val home: Int) {
     Join("join", "Joining and seats", 0),
     Table("table", "Table screen", 0),
     Story("story", "Game, story and look", 0),
+    /** The map itself, with its controls on it (Danny, 2026-12-11: no separate map window). */
+    Map("map", "Map", 1),
     Fight("main", "Requests and fight", 1),
     Heroes("heroes", "Heroes", 1),
     Ai("ai", "AI helper", 2),
@@ -67,7 +69,8 @@ data class PanelLayout(
 
     private fun sorted(): List<PanelId> {
         val rank = order.withIndex().associate { (i, k) -> k to i }
-        return PanelId.entries.sortedWith(compareBy({ rank[it.key] ?: (order.size + it.ordinal) }, { it.ordinal }))
+        // The Map panel came later: in a layout saved before it, it starts at the top of its column.
+        return PanelId.entries.sortedWith(compareBy({ rank[it.key] ?: if (it == PanelId.Map) -1 else (order.size + it.ordinal) }, { it.ordinal }))
     }
 
     fun save(file: File) {

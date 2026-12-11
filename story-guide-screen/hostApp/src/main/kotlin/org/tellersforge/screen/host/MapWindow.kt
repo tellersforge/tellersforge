@@ -53,6 +53,8 @@ import org.tellersforge.screen.screens.SkinWall
 interface MapActions {
     /** Opens a map from the story in the editor (null closes it). */
     fun edit(pick: MapPick?)
+    /** Picks a map: it opens here and goes up on the Table as a map. */
+    fun show(pick: MapPick)
     /** Lets the Story Guide pick a map file from the computer for the editor. */
     fun pickFile()
     /** Adds a map picture to this game for good: it joins the story's maps here and in AI prep. */
@@ -75,67 +77,55 @@ private enum class MapTool(val label: String) { Uncover("Uncover"), Cover("Cover
 private val BRUSHES = listOf("Small" to 0.015f, "Medium" to 0.04f, "Large" to 0.09f)
 
 /**
- * The map editor, in its own window. The Story Guide sees the whole map, clean;
- * holding "Hold to see fog" (or brushing) shows what is still hidden. Nothing
- * reaches the Table until "Send to Table" (or with Live on). The preview on the
- * right is exactly what the Table shows now.
+ * The Map panel (Danny, 2026-12-11: no separate map window; the controls sit on the
+ * map itself). The Story Guide sees the whole map, clean; holding "Hold to see fog"
+ * (or brushing) shows what is still hidden. Picking a map here puts it on the Table.
+ * The Table screen panel shows exactly what the Table shows.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MapEditor(game: GameSave, pictures: List<StoryPicture>, actions: MapActions) = SkinWall(Modifier.fillMaxSize()) {
+fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val pick = game.mapEdit
     val draft = pick?.let { game.maps[it.id] ?: MapState() }
     val show = game.tableShow
     val onTable = pick != null && show.tableMap != null && show.mapId == pick.id
-    Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Left: the map, as big as fits.
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Words("Map:", Look.Muted)
-                pictures.filter { it.isMap }.forEach { p ->
-                    SkinButton((if (pick?.id == p.key) "▶ " else "") + p.name, small = true) { actions.edit(MapPick(p.key, p.name)) }
-                }
-                SkinButton("Add a map to this game…", small = true) { actions.addMap() }
-                SkinButton("Open a map file once…", small = true) { actions.pickFile() }
-            }
-            if (pick == null || draft == null) {
-                Words("Pick a map above, or add one with \"Add a map to this game…\" (it is then also handed to the big AI in prep). Maps start fully hidden from the players; you uncover them as the party explores.", Look.Muted)
-                return@Column
-            }
-            // The AI's notes on a map it drew: what to check or improve.
-            pictures.firstOrNull { it.key == pick.key }?.notes?.takeIf { it.isNotEmpty() }?.let { notes ->
-                Words("AI notes on this map: " + notes.joinToString("  •  "), Look.Accent)
-            }
-            val source = remember(pick) { actions.picture(pick.id, pick.key, pick.file) }
-            if (source == null) {
-                Words("Couldn't read this picture. Try a PNG, JPG, SVG or PDF file.", Look.Accent)
-                return@Column
-            }
-            MapCanvas(source, draft, actions, Modifier.weight(1f).fillMaxWidth())
+    Words("Map", Look.Text, bold = true)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        pictures.filter { it.isMap }.forEach { p ->
+            SkinButton((if (pick?.id == p.key) "▶ " else "") + p.name, small = true) { actions.show(MapPick(p.key, p.name)) }
         }
-        // Right: the tools, the Table's preview, and sending.
-        Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Words("Table screen preview", Look.Text, bold = true)
-            TablePreview(game, actions)
-            if (pick != null && draft != null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SkinButton(if (onTable) "Update Table" else "Send to Table") { actions.sendToTable() }
-                    if (show.tableMap != null) SkinButton("Take map off Table", small = true) { actions.takeOffTable() }
-                }
-                Words(
-                    when {
-                        onTable && game.mapLive -> "Live: every change goes to the Table at once."
-                        onTable -> "The Table shows this map as you last sent it."
-                        show.tableMap != null -> "The Table shows another map (${show.pictureName})."
-                        else -> "This map is not on the Table."
-                    },
-                    Look.Muted,
-                )
-                SkinButton(if (game.mapLive) "Live: on" else "Live: off", small = true) { actions.setLive(!game.mapLive) }
-                Words("With Live on, changes reach the Table while this map is on it. Off: nothing changes there until you click Update Table.", Look.Muted)
-            }
-        }
+        SkinButton("Add a map to this game…", small = true) { actions.addMap() }
+        SkinButton("Open a map file once…", small = true) { actions.pickFile() }
     }
+    if (pick == null || draft == null) {
+        Words("Pick a map above: it goes up on the Table with the heroes' dots. Add one with \"Add a map to this game…\" (it is then also handed to the big AI in prep). Maps start hidden from the players; the fog opens where the party goes, and you can uncover more by hand.", Look.Muted)
+        return@Column
+    }
+    // The AI's notes on a map it drew: what to check or improve.
+    pictures.firstOrNull { it.key == pick.key }?.notes?.takeIf { it.isNotEmpty() }?.let { notes ->
+        Words("AI notes on this map: " + notes.joinToString("  •  "), Look.Accent)
+    }
+    val source = remember(pick) { actions.picture(pick.id, pick.key, pick.file) }
+    if (source == null) {
+        Words("Couldn't read this picture. Try a PNG, JPG, SVG or PDF file.", Look.Accent)
+        return@Column
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!onTable) SkinButton("Put this map on the Table", small = true) { actions.sendToTable() }
+        else if (!game.mapLive) SkinButton("Update the Table", small = true) { actions.sendToTable() }
+        SkinButton(if (game.mapLive) "Live: on" else "Live: off", small = true) { actions.setLive(!game.mapLive) }
+        if (show.tableMap != null) SkinButton("Take the map off the Table", small = true) { actions.takeOffTable() }
+        Words(
+            when {
+                onTable && game.mapLive -> "On the Table, live: every change shows there at once."
+                onTable -> "On the Table. Fog changes wait for Update the Table; the party's spot always goes at once."
+                show.tableMap != null -> "The Table shows another map (${show.pictureName})."
+                else -> "Not on the Table."
+            },
+            Look.Muted,
+        )
+    }
+    MapCanvas(source, draft, actions, Modifier.fillMaxWidth().height(600.dp))
 }
 
 /** The map, with the tools above it. Clicks and drags use the picked tool. */
@@ -197,6 +187,8 @@ private fun MapCanvas(source: BufferedImage, draft: MapState, actions: MapAction
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val start = spot(down.position) ?: return@awaitEachGesture
+                    // The map sits in a scrolling panel: a brush stroke must not scroll the panel.
+                    down.consume()
                     when (tool) {
                         MapTool.Party -> actions.placeParty(start.first, start.second)
                         MapTool.Aim -> actions.update { it.centeredOn(start.first, start.second) }
@@ -207,6 +199,7 @@ private fun MapCanvas(source: BufferedImage, draft: MapState, actions: MapAction
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull() ?: break
                                 if (!change.pressed) break
+                                change.consume()
                                 val p = spot(change.position) ?: continue
                                 // Keep a point only when the mouse moved a bit, so strokes stay small to save.
                                 val dx = p.first - points[points.size - 2]
@@ -227,30 +220,6 @@ private fun MapCanvas(source: BufferedImage, draft: MapState, actions: MapAction
     ) {
         Image(bitmap, contentDescription = "Map", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
     }
-}
-
-/** Exactly what the Table screen shows now: the painted map, a plain picture, or nothing. */
-@Composable
-private fun TablePreview(game: GameSave, actions: MapActions) {
-    val show = game.tableShow
-    val map = show.tableMap
-    val picture = show.picture
-    Box(Modifier.fillMaxWidth().height(240.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
-        when {
-            game.combat != null && show.picture != null ->
-                Words("A fight is on: the Table shows the enemy in the spotlight. The map comes back when the fight ends.", Look.Muted, Modifier.padding(10.dp))
-            map != null && picture != null -> {
-                val painted = remember(show.mapVersion, show.mapId) {
-                    actions.picture(show.mapId, picture, show.pictureFile)?.let { MapPainter.table(it, map, 700).toComposeImageBitmap() }
-                }
-                if (painted != null) Image(painted, contentDescription = "Table preview", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-                else Words("Couldn't read the map on the Table.", Look.Accent)
-            }
-            show.picture != null -> Words("The Table shows a picture: ${show.pictureName.ifBlank { "untitled" }}", Look.Muted, Modifier.padding(10.dp))
-            else -> Words("No map or picture on the Table.", Look.Muted, Modifier.padding(10.dp))
-        }
-    }
-    if (map != null) Words("On the Table: ${show.pictureName}", Look.Text)
 }
 
 /** A button that is "on" only while the mouse button is held down on it. */

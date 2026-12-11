@@ -64,7 +64,9 @@ fun main(args: Array<String>) {
     val openStoryZip = java.util.concurrent.atomic.AtomicReference(story)
     val table = store.table(card, story?.pack).apply { if (isSample) addSampleHeroesIfEmpty() }
     // Maps an older version saved as PDFs under a picture's name are turned into real pictures.
-    runCatching { table.repairPdfMaps() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { startMessage = "Mended the map ${it.joinToString(", ")}: each page is now a map in the map editor." }
+    // A map shown as a picture over the Table (older saves) becomes the Table's map itself.
+    runCatching { table.mendMapOverlay() }
+    runCatching { table.repairPdfMaps() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { startMessage = "Mended the map ${it.joinToString(", ")}: each page is now a map in the Map panel." }
     val pictures = Pictures(wiki) { openStoryZip.get() }.apply { shown = { table.tableShow() }; gameMaps = { table.mapsFolder } }
     val server = HostServer({ cardState.value }, seatBook, table, pictures)
     val announcer = Announcer()
@@ -88,7 +90,8 @@ fun main(args: Array<String>) {
         val previewFirst by table.previewFirst.collectAsState()
         val pickedHero by table.pickedHero.collectAsState()
         var storyMessage by remember { mutableStateOf(startMessage) }
-        var mapOpen by remember { mutableStateOf(false) }
+        // A note under the hero card after "Show on the map" had to guess where the party is.
+        var pointNote by remember { mutableStateOf<String?>(null) }
         var wizardOpen by remember { mutableStateOf(false) }
         // Where the panels sit (View menu), the same for every game and remembered between runs.
         val layoutFile = remember { PanelLayout.file(store) }
@@ -129,7 +132,7 @@ fun main(args: Array<String>) {
                     ai.desk.reloadMap()
                     buildString {
                         append("Added ${drawn.names.size} drawn maps: ${drawn.names.joinToString(", ")}. ")
-                        if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
+                        if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the Map panel. ")
                         if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
                         if (parts.drawn.isNotEmpty() && text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more: tell it to continue, then paste again.")
                     }
@@ -153,12 +156,12 @@ fun main(args: Array<String>) {
                     val p = opened.pack
                     buildString {
                         append("Made the story ${p.name} from the AI's reply: ${p.heroes.size} heroes, ${p.creatures.size} creatures, ${p.encounters.size} encounters. ")
-                        if (fromBook.maps.isNotEmpty()) append("Maps from the book, ready in the map editor: ${fromBook.maps.joinToString(", ")}. ")
+                        if (fromBook.maps.isNotEmpty()) append("Maps from the book, ready in the Map panel: ${fromBook.maps.joinToString(", ")}. ")
                         if (fromBook.pictures.isNotEmpty()) append("Pictures from the book, ready for the Table: ${fromBook.pictures.joinToString(", ")}. ")
                         if (fromBook.creatures.isNotEmpty()) append("Creature pictures: ${fromBook.creatures.size}. ")
                         if (fromBook.missed.isNotEmpty()) append("Couldn't cut out: ${fromBook.missed.joinToString("; ")}. ")
                         if (drawn.names.isNotEmpty()) append("Maps the AI drew: ${drawn.names.joinToString(", ")}. ")
-                        if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the map editor. ")
+                        if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the Map panel. ")
                         if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
                         if (text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more maps: tell it to continue, then press Paste prep result again with its next reply. ")
                         append("The context map is in the AI helper.")
@@ -172,6 +175,7 @@ fun main(args: Array<String>) {
         val mapActions = remember {
             object : MapActions {
                 override fun edit(pick: MapPick?) { runCatching { table.editMap(pick) } }
+                override fun show(pick: MapPick) { runCatching { table.showMap(pick) } }
                 override fun pickFile() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map picture or PDF", java.awt.FileDialog.LOAD)
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in MAP_FILE_TYPES }
@@ -196,7 +200,7 @@ fun main(args: Array<String>) {
                 fun addMapFile(file: java.io.File) {
                     runCatching {
                         val keys = MapIntake.add(file, MapIntake.title(file), ::askMapPages) { f, title -> table.addMap(f, title) }
-                        keys.firstOrNull()?.let { key -> table.story.value?.pictures?.firstOrNull { it.key == key }?.let { table.editMap(MapPick(it.key, it.name)) } }
+                        keys.firstOrNull()?.let { key -> table.story.value?.pictures?.firstOrNull { it.key == key }?.let { table.showMap(MapPick(it.key, it.name)) } }
                     }.onFailure {
                         javax.swing.JOptionPane.showMessageDialog(null, "Couldn't add ${file.name}: ${it.message}", "Add a map", javax.swing.JOptionPane.WARNING_MESSAGE)
                     }
@@ -274,11 +278,15 @@ fun main(args: Array<String>) {
                 override fun setPreviewFirst(on: Boolean) { runCatching { table.setPreviewFirst(on) } }
                 override fun sendTableDraft() { runCatching { table.sendTableDraft() } }
                 override fun discardTableDraft() { table.discardTableDraft() }
-                override fun pickHero(heroId: String?) { table.pickHero(heroId) }
+                override fun pickHero(heroId: String?) {
+                    // One click shows the hero (Danny, 2026-12-11): the map goes up and the party gets a spot if needed.
+                    pointNote = if (heroId == null) { table.pickHero(null); null } else runCatching { table.pointOut(heroId) { ai.desk.markScene() } }.getOrElse { it.message }
+                }
                 override fun setHeroLocation(heroId: String, location: String) { runCatching { table.setHeroLocation(heroId, location) } }
                 override fun setHeroGroup(heroId: String, group: Int) { runCatching { table.setHeroGroup(heroId, group) } }
                 override fun nearby(heroId: String) = runCatching { table.nearby(heroId) }.getOrDefault(emptyList())
-                override fun openMapEditor() { mapOpen = true }
+                override fun openMapEditor() { setLayout(layout.setShown(PanelId.Map, true)) }
+                override fun showMap(key: String, name: String) { runCatching { table.showMap(MapPick(key, name)) } }
                 override fun games(): List<String> = store.all().map { it.name }
                 override fun newGame() {
                     val name = javax.swing.JOptionPane.showInputDialog(null, "Name of the new game:", "New game", javax.swing.JOptionPane.QUESTION_MESSAGE) ?: return
@@ -425,7 +433,7 @@ fun main(args: Array<String>) {
                     setPreviewFirst = { actions.setPreviewFirst(it) },
                     sendTableDraft = { actions.sendTableDraft() },
                     discardTableDraft = { actions.discardTableDraft() },
-                    openMapEditor = { mapOpen = true },
+                    openMapEditor = { setLayout(layout.setShown(PanelId.Map, true)) },
                     addMap = { mapActions.addMap() },
                     pickTablePicture = { actions.pickTablePicture() },
                     addStoryHeroes = { actions.addStoryHeroes() },
@@ -458,6 +466,8 @@ fun main(args: Array<String>) {
                 layout = layout,
                 onLayout = setLayout,
                 pickedHero = pickedHero,
+                pointNote = pointNote,
+                mapPanel = { MapPanel(game, currentStory?.pictures.orEmpty(), mapActions) },
                 partyPlace = aiScene ?: game.tableShow.place,
                 preview = run {
                     // What the Table would show (the draft, or what it shows now), with its pictures as the Table gets them.
@@ -492,19 +502,6 @@ fun main(args: Array<String>) {
             ) {
                 SkinProvider(game.skin ?: currentStory?.skin ?: SkinId.Plain) {
                     PrepWizard(WizardActions(::prepare, { url -> OnlineAi.open(url, ai.settings.value.browser) }, { pasteReply().also { storyMessage = it } }))
-                }
-            }
-        }
-        // The map editor, in a window of its own (it can sit on a second screen).
-        if (mapOpen) {
-            Window(
-                onCloseRequest = { mapOpen = false },
-                title = "Map editor · " + AppInfo.NAME,
-                icon = remember { appIcon() },
-                state = rememberWindowState(width = 1280.dp, height = 820.dp),
-            ) {
-                SkinProvider(game.skin ?: currentStory?.skin ?: SkinId.Plain) {
-                    MapEditor(game, currentStory?.pictures.orEmpty(), mapActions)
                 }
             }
         }
