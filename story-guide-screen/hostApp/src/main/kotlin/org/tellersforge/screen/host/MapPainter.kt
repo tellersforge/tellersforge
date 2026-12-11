@@ -42,7 +42,9 @@ object MapPainter {
         val srcH = h * map.height
         // A drawn (vector) map is drawn afresh at full size however far it is zoomed; a picture is never blown up.
         val fit = maxSide / maxOf(srcW, srcH).toDouble()
-        val scale = if (map is VectorMap) fit else minOf(1.0, fit)
+        // A close-up showing in the view is drawn from its own, sharper picture: paint at full size then, so its detail reaches the Table.
+        val closeUpShowing = closeUps.any { (_, box) -> box.w * map.width >= srcW * CLOSE_UP_SHARE }
+        val scale = if (map is VectorMap || closeUpShowing) fit else minOf(1.0, fit)
         val out = BufferedImage(maxOf(1, (srcW * scale).toInt()), maxOf(1, (srcH * scale).toInt()), BufferedImage.TYPE_INT_RGB)
         val g = out.createGraphics()
         smooth(g)

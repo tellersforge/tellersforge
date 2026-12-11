@@ -65,6 +65,8 @@ class MapTrackingTest {
         assertEquals(0, far.getRGB(250, 540) and 0xFFFFFF)
         val near = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 8f, centerX = 0.25f, centerY = 0.54f), 1000, listOf(town to inset))
         assertEquals(0xFF0000, near.getRGB(near.width / 2, near.height / 2) and 0xFFFFFF)
+        // Zoomed in on a close-up, the Table picture stays full size, so the close-up's detail reaches it.
+        assertEquals(1000, maxOf(near.width, near.height))
     }
 
     @Test
