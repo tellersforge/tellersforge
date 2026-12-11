@@ -569,7 +569,9 @@ fun main(args: Array<String>) {
                     val listening by ai.listener.status.collectAsState()
                     val settings by ai.settings.collectAsState()
                     val done by ai.done.collectAsState()
-                    AiPanel(AiView(notes, map, message, busy, listening, settings, done), game, currentStory, ai)
+                    val micLevel by ai.listener.level.collectAsState()
+                    val lastPiece by ai.listener.lastPiece.collectAsState()
+                    AiPanel(AiView(notes, map, message, busy, listening, settings, done, micLevel, lastPiece), game, currentStory, ai)
                 },
             )
         }

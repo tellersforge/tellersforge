@@ -421,6 +421,8 @@ class AiDeskTest {
         assertEquals(toLake, org.tellersforge.screen.ai.MoveSpotter.spot("They're on the west shore of Yellowstone Lake.", lake, heroes, "sunburn-springs")?.effect)
         // "Yellowstone" alone: the shorter of the two places with that word.
         assertEquals("Yellerstone Lake", org.tellersforge.screen.ai.MoveSpotter.sceneIn("Everybody goes to Yellowstone", lake.values))
+        // What Whisper wrote for it with no hint (laptop test, 2026-12-11).
+        assertEquals("Yellerstone Lake", org.tellersforge.screen.ai.MoveSpotter.sceneIn("Everybody goes to Yeller Stonelik.", lake.values))
         // Already there: no card, and the heard log says why.
         assertEquals("no move (the party is already at Yellerstone Lake)", org.tellersforge.screen.ai.MoveSpotter.why("Everybody goes to Yellowstone Lake", lake, "yellerstone-lake"))
         // Whisper cut the line in two: the move still counts.

@@ -29,9 +29,13 @@ object MoveSpotter {
             .filter { (_, k) -> k.length >= 3 && said.contains(" $k ") }
             .maxByOrNull { (_, k) -> k.length }?.first?.let { return it }
         val words = sceneNames.associateWith { n -> MapNames.key(n).split(' ').filter { it.length >= 4 && it !in COMMON } }
-        val heard = said.trim().split(' ').filter { it.length >= 4 }
+        // Whisper splits made-up names ("Yeller Stonelik"): two words heard together count as one too.
+        val spoken = said.trim().split(' ').filter { it.isNotEmpty() }
+        val heard = (spoken + spoken.zipWithNext { a, b -> a + b }).filter { it.length >= 4 }
         fun near(a: String, b: String) = a == b || (a.endsWith("s") && a.dropLast(1) == b) ||
-            (minOf(a.length, b.length) >= 6 && kotlin.math.abs(a.length - b.length) <= 2 && edits(a, b) <= 2)
+            (minOf(a.length, b.length) >= 6 && kotlin.math.abs(a.length - b.length) <= 2 && edits(a, b) <= 2) ||
+            // A long name with a bit more run on ("yellerstonelik" for Yellerstone Lake).
+            (b.length >= 7 && a.length > b.length && edits(a.take(b.length), b) <= 1)
         // Every word of a place's name heard, spelled close enough (Whisper hears "Yellowstone" for "Yellerstone").
         val full = sceneNames.filter { n -> words.getValue(n).isNotEmpty() && words.getValue(n).all { w -> heard.any { near(it, w) } } }
         val most = full.maxOfOrNull { words.getValue(it).size }

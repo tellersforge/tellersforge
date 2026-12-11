@@ -21,9 +21,10 @@ sealed interface Listening {
 
 /**
  * Listens to the table through the computer's microphone, in pieces of about
- * 20 seconds, and hands each piece to Whisper on this computer. The words go to
- * [heard]. Pieces that are almost silent are skipped (Whisper tends to invent
- * words in silence, and it saves work).
+ * 8 seconds, and hands each piece to Whisper on this computer. The words go to
+ * [heard]. Pieces with no loud moment at all are skipped (Whisper tends to invent
+ * words in silence, and it saves work). [level] and [lastPiece] show the Story Guide
+ * that the microphone hears them (Danny, 2026-12-11: nothing showed as heard).
  *
  * Privacy: listening is off until the Story Guide turns it on, the host screen
  * shows clearly when it is on, and no sound is ever saved or sent anywhere
@@ -33,10 +34,18 @@ class Listener(
     private val whisper: () -> WhisperClient,
     private val hints: () -> String,
     private val heard: (String) -> Unit,
-    private val pieceSeconds: Int = 20,
+    private val pieceSeconds: Int = 8,
 ) {
     private val state = MutableStateFlow<Listening>(Listening.Off)
     val status: StateFlow<Listening> = state.asStateFlow()
+
+    private val levelState = MutableStateFlow(0f)
+    /** How loud the microphone is right now, 0 to 1 (half a second at a time). */
+    val level: StateFlow<Float> = levelState.asStateFlow()
+
+    private val pieceState = MutableStateFlow("")
+    /** What happened to the last piece of sound: the words heard, or why there were none. */
+    val lastPiece: StateFlow<String> = pieceState.asStateFlow()
 
     @Volatile private var line: TargetDataLine? = null
     @Volatile private var thread: Thread? = null
@@ -48,7 +57,8 @@ class Listener(
         val mic = try {
             (AudioSystem.getLine(DataLine.Info(TargetDataLine::class.java, format)) as TargetDataLine).apply { open(format); start() }
         } catch (e: Exception) {
-            state.value = Listening.Problem("No microphone the app can use. Check that one is plugged in and allowed.")
+            state.value = Listening.Problem("No microphone the app can use. Check that one is plugged in and allowed. (${e.message ?: e.javaClass.simpleName})")
+            System.err.println("Listener: no microphone: $e")
             return
         }
         line = mic
@@ -61,27 +71,36 @@ class Listener(
         thread = null
         line?.run { stop(); close() }
         line = null
+        levelState.value = 0f
         state.value = Listening.Off
     }
 
     private fun run(mic: TargetDataLine) {
         val piece = ByteArray(RATE * 2 * pieceSeconds)
+        val step = RATE // half a second of 16-bit samples
         val me = Thread.currentThread()
         while (thread === me) {
             var filled = 0
+            var loudest = 0.0
             while (filled < piece.size && thread === me) {
-                val n = mic.read(piece, filled, piece.size - filled)
+                val n = mic.read(piece, filled, minOf(step, piece.size - filled))
                 if (n <= 0) break
+                val l = loudness(piece.copyOfRange(filled, filled + n))
+                loudest = maxOf(loudest, l)
+                levelState.value = (l / LOUD).toFloat().coerceIn(0f, 1f)
                 filled += n
             }
             if (filled == 0 || thread !== me) break
             val pcm = piece.copyOf(filled)
-            if (loudness(pcm) < QUIET) continue
+            if (loudest < QUIET) { pieceState.value = "Too quiet to send to Whisper."; continue }
             try {
                 val words = WhisperClient.clean(whisper().transcribe(wav(pcm), hints()))
                 if (thread === me) state.value = Listening.On
+                pieceState.value = if (words.isNotEmpty()) "Heard: $words" else "Whisper heard no words."
                 if (words.isNotEmpty()) heard(words)
             } catch (e: AiProblem) {
+                System.err.println("Listener: Whisper: ${e.message}")
+                pieceState.value = "Whisper didn't answer: ${e.message}"
                 if (thread === me) state.value = Listening.Problem(e.message ?: "Whisper isn't answering.")
             }
         }
@@ -91,8 +110,11 @@ class Listener(
         /** Whisper wants 16,000 samples a second, mono. */
         const val RATE = 16000
 
-        /** Below this average loudness (out of 32,767) a piece counts as silence. */
+        /** A piece whose loudest half second is below this (out of 32,767) counts as silence. */
         const val QUIET = 200.0
+
+        /** Loudness shown as a full meter. */
+        const val LOUD = 3000.0
 
         /** Root-mean-square loudness of 16-bit little-endian sound. */
         fun loudness(pcm: ByteArray): Double {

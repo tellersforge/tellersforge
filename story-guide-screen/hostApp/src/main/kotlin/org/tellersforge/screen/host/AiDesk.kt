@@ -440,8 +440,13 @@ class AiDesk(
 
     /** Names Whisper should know: heroes, creatures and places. */
     fun whisperHints(): String {
-        val names = table.view.value.heroes.map { it.name } +
-            table.story.value?.creatures.orEmpty().map { it.name } + mapState.value?.scenes.orEmpty().map { it.name }
+        // Places first (Whisper only reads the start of its hint, and the 40 creatures pushed the places out, so it
+        // heard "Yeller Stonelik"), the party's place and where it leads before the rest; then heroes, then creatures.
+        val m = mapState.value
+        val here = m?.scene(notesState.value.sceneId)
+        val near = here?.leadsTo.orEmpty().mapNotNull { n -> m?.scenes?.firstOrNull { it.name.equals(n, true) || it.id == n }?.name }
+        val names = listOfNotNull(here?.name) + near + m?.scenes.orEmpty().map { it.name } +
+            table.view.value.heroes.map { it.name } + table.story.value?.creatures.orEmpty().map { it.name }
         return names.distinct().joinToString(", ").take(600)
     }
 
