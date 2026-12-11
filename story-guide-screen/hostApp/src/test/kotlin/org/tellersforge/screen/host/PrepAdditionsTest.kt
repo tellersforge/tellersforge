@@ -61,4 +61,15 @@ class PrepAdditionsTest {
         assertTrue("tf-added" in p && "Additions to review" in p)
         assertTrue("radiating" in p)
     }
+
+    @Test
+    fun aRealPlaceLetsTheAiUseTheRealGroundOnlyWhenAsked() {
+        val plain = Prompts.bookPrep(listOf("Map"), listOf("book.pdf"), listOf("Plain"))
+        assertTrue("adapt a real place" !in plain)
+        val real = Prompts.bookPrep(listOf("Map"), listOf("book.pdf"), listOf("Plain"), realPlace = "Yellowstone National Park")
+        assertTrue("adapt a real place (Yellowstone National Park)" in real)
+        assertTrue("don't have to follow the provided maps strictly" in real)
+        val unnamed = Prompts.bookPrep(listOf("Map"), listOf("book.pdf"), listOf("Plain"), realPlace = "")
+        assertTrue("adapt a real place." in unnamed)
+    }
 }
