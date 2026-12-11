@@ -135,6 +135,20 @@ class BookPrepTest {
         assertTrue(PrepReply.split(reply() + "\n${PrepReply.PICTURES_MARK}\n").pictures.isEmpty())
     }
 
+    @Test fun aZipMadeBeforeTheBookWasPickedDoesntUseThatBook() {
+        val dir = Files.createTempDirectory("bookprep").toFile()
+        val prep = BookPrep(File(dir, "Prep files"))
+        val book = MapIntakeTest.pdf(File(dir, "Battery box.pdf"), pages = 4, artOn = setOf(1))
+        prep.gather(listOf(book), emptyList()) { _, name -> name }
+        val zipMadeAt = System.currentTimeMillis() - 3_600_000  // the AI's zip is an hour older than the pick
+        val got = prep.addBookPictures(listOf(PrepReply.BookPicture("Cover", 1, "picture")), replyMadeAt = zipMadeAt) { _, _, _ -> error("not from that book") }
+        assertTrue(got.pictures.isEmpty())
+        assertEquals(1, got.missed.size)
+        // A zip made after the book was sent still gets its pictures cut.
+        val later = prep.addBookPictures(listOf(PrepReply.BookPicture("Cover", 1, "picture")), replyMadeAt = System.currentTimeMillis() + 1000) { _, name, _ -> name }
+        assertEquals(listOf("Cover"), later.pictures)
+    }
+
     @Test fun cutsTheBooksMapsOutOfThePdf() {
         val dir = Files.createTempDirectory("bookprep").toFile()
         val prep = BookPrep(File(dir, "Prep files"))

@@ -128,7 +128,7 @@ fun main(args: Array<String>) {
         }.getOrElse { "Couldn't gather the files: ${it.message}" }
 
         /** Makes the game from the big AI's reply text. Says what happened. */
-        fun useReply(text: String): String {
+        fun useReply(text: String, replyMadeAt: Long? = null): String {
             return try {
                 val parts = org.tellersforge.screen.ai.PrepReply.split(text)
                 val addDrawn = { f: java.io.File, title: String, notes: List<String> -> table.addMap(f, title, notes) }
@@ -150,6 +150,7 @@ fun main(args: Array<String>) {
                     val fromBook = bookPrep.addBookPictures(
                         built.pictures,
                         bestiary = { id -> wiki.creatures.firstOrNull { it.creature.id == id }?.creature?.picture?.takeIf { it.isNotEmpty() } },
+                        replyMadeAt = replyMadeAt,
                     ) { f, title, isMap -> table.addMap(f, title, isMap = isMap) }
                     val drawn = bookPrep.addDrawnMaps(built.drawn, addDrawn)
                     // New maps the AI described by type: the app paints them in the story's look.
@@ -248,7 +249,7 @@ fun main(args: Array<String>) {
             // The maps go into the reply that has the story (or the first one).
             val said = ordered.mapIndexed { i, (f, t) ->
                 val text = if (i == 0) org.tellersforge.screen.ai.PrepReply.withSvgFiles(t, svgs) else t
-                (if (ordered.size > 1) "${f.name}: " else "") + useReply(text)
+                (if (ordered.size > 1) "${f.name}: " else "") + useReply(text, files.maxOf { it.lastModified() })
             }.joinToString("\n")
             // Once used, the picked files move out of Downloads into the app's own place (Danny, 2026-12-11).
             if (!said.contains("Couldn't use")) files.moveToPrepPackets()?.let { return "$said Moved the files to $it." }
