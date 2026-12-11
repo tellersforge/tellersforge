@@ -36,6 +36,29 @@ data class SceneCard(
 @Serializable
 data class SceneArea(val name: String, val spots: List<ScenePlace> = emptyList())
 
+/** Walking times and distances in plain words (eight hours' walking a day, about 20 miles). */
+object Walk {
+    /** Miles walked in a day on foot (8 hours at 2.5 miles an hour). */
+    const val MILES_A_DAY = 20f
+
+    /** A walk of [days] in plain words: "about 3 hours on foot", "about 1½ days on foot". */
+    fun text(days: Float): String {
+        val hours = days * 8
+        if (hours < 1f) return "under an hour on foot"
+        if (hours < 7f) return "about ${kotlin.math.round(hours).toInt()} hours on foot"
+        val halves = kotlin.math.round(days * 2).toInt().coerceAtLeast(2)
+        val whole = halves / 2
+        val n = if (halves % 2 == 0) "$whole" else "$whole½"
+        return "about $n day" + (if (halves == 2) "" else "s") + " on foot"
+    }
+
+    /** The distance of a walk of [days], in miles: "about 30 miles". */
+    fun miles(days: Float): String {
+        val m = days * MILES_A_DAY
+        return if (m < 1f) "under a mile" else "about ${kotlin.math.round(m).toInt()} mile" + if (kotlin.math.round(m).toInt() == 1) "" else "s"
+    }
+}
+
 /** The eight ways the party can set off, with their heading in degrees clockwise from north. */
 enum class Compass(val label: String, val degrees: Double) {
     N("N", 0.0), NE("NE", 45.0), E("E", 90.0), SE("SE", 135.0), S("S", 180.0), SW("SW", 225.0), W("W", 270.0), NW("NW", 315.0);
@@ -139,6 +162,8 @@ data class ContextMap(
     val missingMaps: List<String> = emptyList(),
     /** For each map (by name): how far one day on foot reaches, as a share of the map's width (## Map scale). */
     val dayOnFoot: Map<String, Float> = emptyMap(),
+    /** Lakes and rivers that can't be crossed on foot, with their bridges and fords (## Water). */
+    val water: List<WaterBody> = emptyList(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
 
@@ -158,7 +183,7 @@ data class ContextMap(
             // Spots are shares of width and height; the scale is a share of the width, so this works for the map's own shape only roughly.
             val dx = q.x - p.x
             val dy = q.y - p.y
-            return walk(kotlin.math.sqrt(dx * dx + dy * dy) * 1.33f / day)
+            return Walk.text(kotlin.math.sqrt(dx * dx + dy * dy) * 1.33f / day)
         }
         return ""
     }
@@ -202,17 +227,6 @@ data class ContextMap(
             val off = kotlin.math.abs(((bearing - way.degrees + 540) % 360) - 180)
             (dx != 0f || dy != 0f) && off <= 35.0
         }.sortedBy { (_, dx, dy) -> dx * dx + dy * dy }.map { (s, dx, dy) -> s to direction(dx, dy).substringAfter(", ") }
-    }
-
-    /** A walk of [days] (eight hours' walking a day) in plain words: "about 3 hours", "about 1½ days". */
-    private fun walk(days: Float): String {
-        val hours = days * 8
-        if (hours < 1f) return "under an hour on foot"
-        if (hours < 7f) return "about ${kotlin.math.round(hours).toInt()} hours on foot"
-        val halves = kotlin.math.round(days * 2).toInt().coerceAtLeast(2)
-        val whole = halves / 2
-        val text = if (halves % 2 == 0) "$whole" else if (whole == 0) "½" else "$whole½"
-        return "about $text day" + (if (halves == 2) "" else "s") + " on foot"
     }
 
     /** "north-east, near" from a step across the map (y grows downward, north is up). */
@@ -376,7 +390,26 @@ object ContextMapMarkdown {
         val dayOnFoot = sections["map scale"].orEmpty().mapNotNull { line ->
             Regex("""\*\*(.+?):\*\*\s*([\d.]+)""").find(line)?.let { m -> m.groupValues[2].toFloatOrNull()?.let { m.groupValues[1].trim() to it / 100f } }
         }.toMap()
-        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot)
+        // Water: "### <name>" with "- **Lake:** <map> @ x, y; x, y; ...", "- **River:** ..." and "- **Crossing:** <map> @ x, y; ..."
+        // (one line per map), in percent. A map the story doesn't have is passed over.
+        fun points(line: String): Pair<String, List<ScenePlace>>? {
+            val mapName = line.substringBefore('@').trim().takeIf { line.contains('@') && it.isNotEmpty() } ?: return null
+            val known = pack?.let { findMap(it, mapName)?.name } ?: mapName.takeIf { pack == null } ?: return null
+            val pts = line.substringAfter('@').split(';').mapNotNull { p ->
+                val xy = p.split(',').map { it.trim().removeSuffix("%").toFloatOrNull() }
+                if (xy.size == 2 && xy[0] != null && xy[1] != null) ScenePlace(known, xy[0]!! / 100f, xy[1]!! / 100f) else null
+            }
+            return known to pts
+        }
+        val water = entries(sections["water"]).flatMap { (name, body) ->
+            val lakes = fields(body, "Lake").mapNotNull(::points).map { (m, p) -> WaterBody(name, m, lake = p) }
+            val crossings = fields(body, "Crossing").mapNotNull(::points)
+            val rivers = fields(body, "River").mapNotNull(::points).map { (m, p) ->
+                WaterBody(name, m, river = p, crossings = crossings.filter { it.first == m }.flatMap { it.second })
+            }
+            lakes + rivers
+        }
+        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, water)
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {

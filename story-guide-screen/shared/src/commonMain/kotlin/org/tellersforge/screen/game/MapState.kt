@@ -32,6 +32,8 @@ data class MapState(
     /** The middle of what the Table sees, as fractions of the map. */
     val centerX: Float = 0.5f,
     val centerY: Float = 0.5f,
+    /** How far one day on foot reaches, as a share of the map's width, set by the Story Guide (0: not set). */
+    val dayOnFoot: Float = 0f,
 ) {
     /** The part of the map the Table sees: left, top, width, height, as fractions. */
     fun view(): List<Float> {

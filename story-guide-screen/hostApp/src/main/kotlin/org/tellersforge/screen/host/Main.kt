@@ -284,6 +284,13 @@ fun main(args: Array<String>) {
                 override fun takeOffTable() { runCatching { table.takeMapOffTable() } }
                 override fun picture(id: String, key: String, file: String) = runCatching { pictures.picture(id, key, file) }.getOrNull()
                 override fun travelTo(sceneId: String) { runCatching { ai.travelTo(sceneId) } }
+                override fun placeNear(x: Float, y: Float): String? = table.view.value.mapEdit?.let { pick -> runCatching { ai.desk.map.value?.sceneNear(pick.name, x, y, 0.03f)?.name }.getOrNull() }
+                override fun travelHere(x: Float, y: Float) {
+                    // A place right there: travel to it (the road's roll, the marker on every map); else just go to the spot.
+                    val pick = table.view.value.mapEdit
+                    val near = pick?.let { runCatching { ai.desk.map.value?.sceneNear(it.name, x, y, 0.03f) }.getOrNull() }
+                    if (near != null && near.id != ai.desk.notes.value.sceneId) runCatching { ai.travelTo(near.id) } else placeParty(x, y)
+                }
             }
         }
         val actions = remember {
@@ -549,7 +556,10 @@ fun main(args: Array<String>) {
                 mapPanel = {
                     val contextMap by ai.desk.map.collectAsState()
                     val aiNotes by ai.desk.notes.collectAsState()
-                    MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId))
+                    MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId),
+                        storyScale = contextMap?.dayOnFoot?.entries?.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) }?.value ?: 0f,
+                        water = contextMap?.water.orEmpty().filter { org.tellersforge.screen.ai.MapNames.key(it.map) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) },
+                        hasBoat = game.heroes.any { h -> h.items.any { org.tellersforge.screen.ai.WalkRoute.BOATS.containsMatchIn(it.name) } })
                 },
                 partyPlace = aiScene ?: game.tableShow.place,
                 preview = run {
