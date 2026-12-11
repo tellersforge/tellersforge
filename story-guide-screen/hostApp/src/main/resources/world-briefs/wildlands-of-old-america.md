@@ -30,6 +30,7 @@ A settlement takes the shape of what it grew around, busiest nearest it:
 - At a crossroads: clustered at the junction, thinning out along each road.
 - Along a highway or river: a long strip on both sides.
 - Around a pre-war building (a lodge, a dam, a bunker, a gas station): packed up close to it, using its walls.
+- Over water: a whole town can stand on boardwalk decks raised on stilts, like the old lake-dwelling villages. The decks join into one walkable town floor, with water showing only through a few gaps. Sunburn Springs is built this way: its decks cover the basin, and only the hot spring in the middle is left open. A wide market promenade rings the spring, with stalls on both sides. People cook their meals in the pool from a ledge at its edge, and the stallholders cook from piers behind their stalls.
 Water decides a lot: camps sit by springs, lakes and rivers, and travellers cross at bridges and fords.
 
 ## The land (Yellerstone)

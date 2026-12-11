@@ -32,6 +32,8 @@ enum class Feature(val shape: Shape, val words: List<String>) {
     SAND(Shape.AREA, listOf("sand", "dunes", "desert")),
     TOWN(Shape.AREA, listOf("town", "village", "city", "built-up", "settlement")),
     CLIFF(Shape.LINE, listOf("cliff", "wall", "chasm")),
+    /** Boardwalk platforms on stilts over water (Danny, 2026-12-11: Sunburn Springs is built this way): walkable. */
+    DECK(Shape.AREA, listOf("deck", "decks", "boardwalk", "stilts", "stilt town", "platform")),
     CONTOUR(Shape.LINE, listOf("contour", "height line")),
     HEIGHT(Shape.POINT, listOf("height", "peak", "summit", "spot height")),
     ;
@@ -226,6 +228,8 @@ class TravelGrid(val sheet: MapSheet, val aspect: Float, val cols: Int = 160, va
         f.filter { it.type == Feature.RIVER || it.type == Feature.STREAM }.forEach { l ->
             line(l.points, thick = l.type == Feature.RIVER) { i -> cost[i] = if (boat) wet else BLOCKED }
         }
+        // Decks on stilts cover the water: people walk on them as on open ground.
+        f.filter { it.type == Feature.DECK }.forEach { a -> fillArea(a.points) { i -> cost[i] = 1f } }
         // Bridges and fords open the water around them (fords are wading: slower).
         f.filter { it.type == Feature.BRIDGE || it.type == Feature.FORD }.forEach { p ->
             val (c0, r0) = cellOf(p.points[0].x, p.points[0].y)

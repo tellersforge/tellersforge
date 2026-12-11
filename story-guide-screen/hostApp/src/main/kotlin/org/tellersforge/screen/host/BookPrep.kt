@@ -96,6 +96,8 @@ class BookPrep(
         folder.listFiles().orEmpty().filter { it.name.startsWith(WorldBrief.FILE_START) }.forEach { it.delete() }
         val name = WorldBrief.FILE_START + brief.title + ".md"
         File(folder, safe(name)).writeText(brief.text)
+        // Its map textures go beside it, for the AI to copy into the maps it draws.
+        brief.textures?.let { File(folder, safe(WorldBrief.FILE_START + brief.title + " - map textures.svg")).writeText(it) }
         return safe(name)
     }
 
@@ -254,7 +256,7 @@ class BookPrep(
 }
 
 /** A setting's world brief (Danny, 2026-12-11): era, technology, how places are built and laid out, map style. */
-data class WorldBrief(val title: String, val text: String) {
+data class WorldBrief(val title: String, val text: String, val textures: String? = null) {
     companion object {
         const val FILE_START = "01 World brief - "
 
@@ -262,7 +264,8 @@ data class WorldBrief(val title: String, val text: String) {
         fun builtIn(): List<WorldBrief> {
             val index = WorldBrief::class.java.getResourceAsStream("/world-briefs/index.txt")?.bufferedReader()?.readLines().orEmpty()
             return index.map { it.trim() }.filter { it.endsWith(".md") }.mapNotNull { name ->
-                WorldBrief::class.java.getResourceAsStream("/world-briefs/$name")?.bufferedReader()?.readText()?.let(::of)
+                val textures = WorldBrief::class.java.getResourceAsStream("/world-briefs/" + name.removeSuffix(".md") + "-textures.svg")?.bufferedReader()?.readText()
+                WorldBrief::class.java.getResourceAsStream("/world-briefs/$name")?.bufferedReader()?.readText()?.let(::of)?.copy(textures = textures)
             }
         }
 
