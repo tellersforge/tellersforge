@@ -125,30 +125,6 @@ fun main(args: Array<String>) {
             }
         }.getOrElse { "Couldn't gather the files: ${it.message}" }
 
-        /** Makes the game from the big AI's reply on the clipboard. Says what happened. */
-        fun pasteReply(): String = useReply(
-            runCatching {
-                Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
-            }.getOrNull().orEmpty(),
-        )
-
-        /**
-         * Makes the game from the AI's reply saved as Markdown files (Danny, 2026-12-11: the reply is long, so
-         * the AI hands it over as a file). Several files: the one with the story goes first, then the rest
-         * (the AI going on with more drawn maps), each read on its own.
-         */
-        fun openReplyFile(): String {
-            val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open the AI's reply file (Markdown)", java.awt.FileDialog.LOAD)
-            dialog.isMultipleMode = true
-            dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("md", "markdown", "txt") }
-            dialog.isVisible = true
-            val files = dialog.files.orEmpty().filter { it.isFile }
-            if (files.isEmpty()) return "No reply file picked."
-            val texts = files.sortedBy { it.name.lowercase() }.map { it to runCatching { it.readText() }.getOrElse { _ -> "" } }
-            val ordered = texts.sortedByDescending { (_, t) -> t.lines().any { org.tellersforge.screen.ai.PrepReply.isStoryMark(it) } }
-            return ordered.joinToString("\n") { (f, t) -> (if (files.size > 1) "${f.name}: " else "") + useReply(t) }
-        }
-
         /** Makes the game from the big AI's reply text. Says what happened. */
         fun useReply(text: String): String {
             return try {
@@ -198,6 +174,30 @@ fun main(args: Array<String>) {
             } catch (e: Exception) {
                 "Couldn't use the AI's reply: ${e.message}"
             }
+        }
+
+        /** Makes the game from the big AI's reply on the clipboard. Says what happened. */
+        fun pasteReply(): String = useReply(
+            runCatching {
+                Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
+            }.getOrNull().orEmpty(),
+        )
+
+        /**
+         * Makes the game from the AI's reply saved as Markdown files (Danny, 2026-12-11: the reply is long, so
+         * the AI hands it over as a file). Several files: the one with the story goes first, then the rest
+         * (the AI going on with more drawn maps), each read on its own.
+         */
+        fun openReplyFile(): String {
+            val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open the AI's reply file (Markdown)", java.awt.FileDialog.LOAD)
+            dialog.isMultipleMode = true
+            dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("md", "markdown", "txt") }
+            dialog.isVisible = true
+            val files = dialog.files.orEmpty().filter { it.isFile }
+            if (files.isEmpty()) return "No reply file picked."
+            val texts = files.sortedBy { it.name.lowercase() }.map { it to runCatching { it.readText().removePrefix("\uFEFF") }.getOrElse { _ -> "" } }
+            val ordered = texts.sortedByDescending { (_, t) -> t.lines().any { org.tellersforge.screen.ai.PrepReply.isStoryMark(it) } }
+            return ordered.joinToString("\n") { (f, t) -> (if (files.size > 1) "${f.name}: " else "") + useReply(t) }
         }
 
         val mapActions = remember {
