@@ -18,13 +18,47 @@ object MoveSpotter {
     /** Whether [text] says someone goes somewhere. */
     fun moving(text: String) = going.containsMatchIn(text)
 
-    /** The longest place name in [text] (loosely: case, marks, and a leading "The" ignored), if any. */
+    /**
+     * The longest place name in [text] (loosely: case, marks, and a leading "The" ignored), if any. Failing
+     * that, a short form people say at the table: "the lake" for Yellerstone Lake, when only one place has
+     * that word in its name (Danny's test, 2026-12-11).
+     */
     fun sceneIn(text: String, sceneNames: Collection<String>): String? {
         val said = " " + MapNames.key(text) + " "
-        return sceneNames.map { it to MapNames.key(it).removePrefix("the ") }
+        sceneNames.map { it to MapNames.key(it).removePrefix("the ") }
             .filter { (_, k) -> k.length >= 3 && said.contains(" $k ") }
-            .maxByOrNull { (_, k) -> k.length }?.first
+            .maxByOrNull { (_, k) -> k.length }?.first?.let { return it }
+        val words = sceneNames.associateWith { n -> MapNames.key(n).split(' ').filter { it.length >= 4 && it !in COMMON } }
+        val heard = said.trim().split(' ').filter { it.length >= 4 }
+        fun near(a: String, b: String) = a == b || (a.endsWith("s") && a.dropLast(1) == b) ||
+            (minOf(a.length, b.length) >= 6 && kotlin.math.abs(a.length - b.length) <= 2 && edits(a, b) <= 2)
+        // Every word of a place's name heard, spelled close enough (Whisper hears "Yellowstone" for "Yellerstone").
+        val full = sceneNames.filter { n -> words.getValue(n).isNotEmpty() && words.getValue(n).all { w -> heard.any { near(it, w) } } }
+        val most = full.maxOfOrNull { words.getValue(it).size }
+        if (most != null) {
+            val best = full.filter { words.getValue(it).size == most }
+            // Two places fit just as well ("the lodge"): don't guess.
+            if (best.size == 1 && (most >= 2 || sceneNames.count { n -> words.getValue(n).any { w -> heard.any { near(it, w) } } } == 1)) return best.single()
+            if (best.size > 1 || most < 2) return null
+        }
+        // Else one word that only one place's name has ("the lake").
+        return heard.firstNotNullOfOrNull { h -> words.filterValues { ws -> ws.any { near(h, it) } }.keys.singleOrNull() }
     }
+
+    /** How many letters must change to turn [a] into [b]. */
+    private fun edits(a: String, b: String): Int {
+        var prev = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val cur = IntArray(b.length + 1)
+            cur[0] = i
+            for (j in 1..b.length) cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            prev = cur
+        }
+        return prev[b.length]
+    }
+
+    /** Words too common to stand for one place. */
+    private val COMMON = setOf("with", "from", "into", "over", "under", "near", "road", "side", "part", "page", "drawn", "complete", "there", "here", "where", "place", "area", "others", "group", "party", "whole")
 
     /** A move heard in one line of talk: its card text and effect. */
     data class Move(val text: String, val effect: Effect)

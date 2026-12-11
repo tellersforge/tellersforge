@@ -86,7 +86,7 @@ object MapPainter {
      * a side. Clean by default; with [showFog] the hidden parts are shaded. Always
      * shows the party marker and, when zoomed in, the outline of what the Table sees.
      */
-    fun guide(map: BufferedImage, state: MapState, showFog: Boolean, maxSide: Int = 1400): BufferedImage {
+    fun guide(map: BufferedImage, state: MapState, showFog: Boolean, maxSide: Int = 1400, withMarker: Boolean = true): BufferedImage {
         val scale = minOf(1.0, maxSide / maxOf(map.width, map.height).toDouble())
         val out = BufferedImage(maxOf(1, (map.width * scale).toInt()), maxOf(1, (map.height * scale).toInt()), BufferedImage.TYPE_INT_RGB)
         val g = out.createGraphics()
@@ -100,7 +100,7 @@ object MapPainter {
             g.color = GOLD
             g.draw(Rectangle2D.Double(l * map.width.toDouble(), t * map.height.toDouble(), w * map.width.toDouble(), h * map.height.toDouble()))
         }
-        state.marker?.let { marker(g, it.x * map.width, it.y * map.height, maxOf(map.width, map.height) * 0.018) }
+        if (withMarker) state.marker?.let { marker(g, it.x * map.width, it.y * map.height, maxOf(map.width, map.height) * 0.018) }
         g.dispose()
         return out
     }

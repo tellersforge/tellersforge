@@ -180,7 +180,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
 
     val shown = if (stroke.isNotEmpty()) draft.withStroke(FogStroke(brush == Brush.Cover, size, stroke)) else draft
     val seeFog = holding || stroke.isNotEmpty()
-    val bitmap = remember(source, shown, seeFog) { MapPainter.guide(source, shown, seeFog, maxSide = 2400).toComposeImageBitmap() }
+    val bitmap = remember(source, shown, seeFog) { MapPainter.guide(source, shown, seeFog, maxSide = 2400, withMarker = false).toComposeImageBitmap() }
     // Close-up maps laid into this one (like a GPS map's layers): a box shows where each is; zoom in and it takes over there.
     val closeUpPictures = closeUps.map { (inset, p) -> Triple(inset, p, key(p.key) { remember(p.key) { actions.picture(p.id, p.key, p.file)?.let { MapPainter.guide(it, MapState(fog = false), false, 2000).toComposeImageBitmap() } } }) }
     val heroes = game.heroes
@@ -331,10 +331,13 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                     drawCircle(DOT_COLOURS[i % DOT_COLOURS.size], r, c)
                 }
             }
-            // The party marker while it is being dragged (the painted one stays where it was until it is dropped).
-            if (dragging == Dragging.Party) dragAt?.let { (x, y) ->
+            // The party marker, drawn over the map at the same size at every zoom (Danny, 2026-12-11),
+            // and over a close-up too; while it is dragged it follows the mouse.
+            (if (dragging == Dragging.Party) dragAt else draft.marker?.let { it.x to it.y })?.let { (x, y) ->
                 val c = pixel(x, y)
+                drawCircle(Color.Black.copy(alpha = 0.8f), r * 1.4f, c, style = Stroke(width = 5.dp.toPx()))
                 drawCircle(Color(0xFFF2C14E), r * 1.4f, c, style = Stroke(width = 3.dp.toPx()))
+                drawCircle(Color.Black.copy(alpha = 0.8f), r * 0.6f, c)
                 drawCircle(Color(0xFFF2C14E), r * 0.5f, c)
             }
         }
