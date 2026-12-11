@@ -18,13 +18,23 @@ object MoveSpotter {
     /** Whether [text] says someone goes somewhere. */
     fun moving(text: String) = going.containsMatchIn(text)
 
-    /** The longest place name in [text] (loosely: case, marks, and a leading "The" ignored), if any. */
+    /**
+     * The longest place name in [text] (loosely: case, marks, and a leading "The" ignored), if any. Failing
+     * that, a short form people say at the table: "the lake" for Yellerstone Lake, when only one place has
+     * that word in its name (Danny's test, 2026-12-11).
+     */
     fun sceneIn(text: String, sceneNames: Collection<String>): String? {
         val said = " " + MapNames.key(text) + " "
-        return sceneNames.map { it to MapNames.key(it).removePrefix("the ") }
+        sceneNames.map { it to MapNames.key(it).removePrefix("the ") }
             .filter { (_, k) -> k.length >= 3 && said.contains(" $k ") }
-            .maxByOrNull { (_, k) -> k.length }?.first
+            .maxByOrNull { (_, k) -> k.length }?.first?.let { return it }
+        val words = sceneNames.associateWith { n -> MapNames.key(n).split(' ').filter { it.length >= 4 && it !in COMMON } }
+        val short = Regex("""\b(?:the|that|this|to|at|by)\s+(?:old\s+|big\s+)?([a-z]{4,})\b""").findAll(said).map { it.groupValues[1] }.toList()
+        return short.firstNotNullOfOrNull { w -> words.filterValues { w in it || (w.endsWith("s") && w.dropLast(1) in it) }.keys.singleOrNull() }
     }
+
+    /** Words too common to stand for one place. */
+    private val COMMON = setOf("with", "from", "into", "over", "under", "near", "road", "side", "part", "page", "drawn", "complete", "there", "here", "where", "place", "area", "others", "group", "party", "whole")
 
     /** A move heard in one line of talk: its card text and effect. */
     data class Move(val text: String, val effect: Effect)

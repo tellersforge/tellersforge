@@ -326,7 +326,9 @@ class AiDeskTest {
         assertEquals("The Scout Sniper climbed the ridge to look around.", desk.notes.value.summary)
         desk.think()
         assertEquals(listOf("The Scout Sniper could spot the Pit Dogs from the ridge."), desk.notes.value.tips.map { it.text })
-        assertEquals(listOf("A stranger waves from the road."), desk.notes.value.cards.map { it.text })
+        // (A move card heard straight from the talk may sit beside it; the model's made-up name never does.)
+        assertEquals(listOf("A stranger waves from the road."), desk.notes.value.cards.filter { it.effect.kind != org.tellersforge.screen.ai.EffectKind.PLACE }.map { it.text })
+        assertTrue(desk.notes.value.cards.none { "Elara" in it.text })
         // Possessives of real names are fine (seen on the PC test: nearly every tip was dropped).
         desk.model = object : LocalModel {
             override fun chat(system: String, user: String, json: Boolean) =
@@ -400,6 +402,10 @@ class AiDeskTest {
         val cards = desk.notes.value.cards
         assertTrue(cards.any { it.effect == org.tellersforge.screen.ai.Effect(org.tellersforge.screen.ai.EffectKind.PLACE, target = hero.id, name = "Geyser Basins") }, cards.toString())
         assertTrue(cards.any { it.effect == org.tellersforge.screen.ai.Effect(org.tellersforge.screen.ai.EffectKind.MOVE, name = "the-drake-s-nest") }, cards.toString())
+        // A short form said at the table: "the basins" for Geyser Basins, "the camp" for Pit Dogs Camp.
+        assertEquals("Geyser Basins", org.tellersforge.screen.ai.MoveSpotter.sceneIn("she moved to the basins", desk.map.value!!.scenes.map { it.name }))
+        assertEquals("Pit Dogs Camp", org.tellersforge.screen.ai.MoveSpotter.sceneIn("Bob went to the camp", desk.map.value!!.scenes.map { it.name }))
+        assertEquals(null, org.tellersforge.screen.ai.MoveSpotter.sceneIn("we went to the shop", desk.map.value!!.scenes.map { it.name }))
         // Said again: no second card. Chatter without a move: none.
         desk.hear("The whole group walks up to the Drake's Nest.")
         desk.hear("I love Geyser Basins, it's pretty.")
