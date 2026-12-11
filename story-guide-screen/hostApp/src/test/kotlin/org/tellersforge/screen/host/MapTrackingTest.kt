@@ -50,6 +50,46 @@ class MapTrackingTest {
     }
 
     @Test
+    fun showingAHeroOnTheMapTakesOneClick() {
+        val hero = table.view.value.heroes.first().id
+        assertNull(table.view.value.tableShow.tableMap)
+        // No map on the Table and no AI scene: the story's first map goes up, the party in its middle.
+        val note = table.pointOut(hero) { false }
+        val save = table.view.value
+        assertNotNull(save.tableShow.tableMap)
+        assertEquals(story.pack.pictures.first { it.isMap }.key, save.tableShow.mapId)
+        assertEquals(MapSpot(0.5f, 0.5f), save.tableShow.tableMap?.marker)
+        assertNotNull(note)
+        assertEquals(hero, table.pickedHero.value)
+        assertTrue(table.tablePreview("G").dots.isNotEmpty())
+    }
+
+    @Test
+    fun showingAHeroUsesTheAiScenesSpotWhenThereIsOne() {
+        val hero = table.view.value.heroes.first().id
+        desk.setScene("geyser-basins", moveMarker = false)
+        val note = table.pointOut(hero) { desk.markScene() }
+        assertNull(note)
+        assertEquals(region.key, table.view.value.tableShow.mapId)
+        assertEquals(MapSpot(0.5f, 0.58f), table.view.value.tableShow.tableMap?.marker)
+    }
+
+    @Test
+    fun aMapIsOnlyEverAMapNeverAPictureOverTheTable() {
+        table.setTableShow(org.tellersforge.screen.game.TableShow(overlay = region.key, overlayName = region.name))
+        table.mendMapOverlay()
+        val show = table.view.value.tableShow
+        assertNull(show.overlay)
+        assertEquals(region.key, show.mapId)
+        assertNotNull(show.tableMap)
+        // Picking a map puts it up as a map and opens it in the Map panel.
+        table.takeMapOffTable()
+        table.showMap(MapPick(region.key, region.name))
+        assertEquals(region.key, table.view.value.mapEdit?.id)
+        assertEquals(region.key, table.view.value.tableShow.mapId)
+    }
+
+    @Test
     fun movingTheAiSceneMovesThePartyMarkerAndPutsTheMapOnTheTable() {
         desk.setScene("geyser-basins")
         val save = table.view.value

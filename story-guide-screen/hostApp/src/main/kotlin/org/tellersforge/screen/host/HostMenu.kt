@@ -122,7 +122,7 @@ fun FrameWindowScope.HostMenuBar(m: MenuModel) = MenuBar {
             Item("Add the story's heroes", onClick = m.addStoryHeroes)
         }
         Menu("Maps") {
-            Item("Map editor…", onClick = m.openMapEditor, shortcut = KeyShortcut(Key.M, ctrl = true))
+            Item("Show the Map panel", onClick = m.openMapEditor, shortcut = KeyShortcut(Key.M, ctrl = true))
             Item("Add a map to this game…", onClick = m.addMap)
         }
         Menu("Pictures") {

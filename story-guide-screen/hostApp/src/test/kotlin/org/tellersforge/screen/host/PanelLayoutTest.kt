@@ -9,7 +9,7 @@ class PanelLayoutTest {
     fun startsWithTheUsualColumns() {
         val l = PanelLayout()
         assertEquals(listOf(PanelId.Join, PanelId.Table, PanelId.Story), l.inColumn(0))
-        assertEquals(listOf(PanelId.Fight, PanelId.Heroes), l.inColumn(1))
+        assertEquals(listOf(PanelId.Map, PanelId.Fight, PanelId.Heroes), l.inColumn(1))
         assertEquals(listOf(PanelId.Ai), l.inColumn(2))
     }
 
@@ -23,7 +23,7 @@ class PanelLayoutTest {
         l = l.setShown(PanelId.Table, false)
         assertEquals(listOf(PanelId.Join, PanelId.Ai, PanelId.Story), l.inColumn(0))
         l = l.setPopped(PanelId.Heroes, true)
-        assertEquals(listOf(PanelId.Fight), l.inColumn(1))
+        assertEquals(listOf(PanelId.Map, PanelId.Fight), l.inColumn(1))
         assertEquals(listOf(PanelId.Heroes), l.windows())
         // Moving a popped-out panel docks it again.
         l = l.moveTo(PanelId.Heroes, 2)

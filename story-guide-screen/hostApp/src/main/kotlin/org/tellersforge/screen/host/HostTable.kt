@@ -54,7 +54,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
 
     /** Switches to another story. Heroes and added maps stay as they are. */
     @Synchronized
-    fun useStory(newPack: StoryPack) { basePack = newPack; packState.value = withAddedMaps(newPack) }
+    fun useStory(newPack: StoryPack) { basePack = newPack; packState.value = withAddedMaps(newPack); mendMapOverlay() }
 
     /** Where maps added to this game are kept: a "maps" folder beside the game's save. */
     val mapsFolder: File get() = File(file.absoluteFile.parentFile, "maps")
@@ -270,6 +270,55 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         // there and it is this one. Another map on the Table gives way, since the party has moved onto this one.
         if (game.tableShow.mapId != pick.id) { game.putMapOnTable(pick); keepDraftPicture() }
         else game.uncoverOnTable(x, y)
+    }
+
+    /**
+     * Puts a map on the Table as a map (never as a picture over it), and opens it in the
+     * map view. Choosing a map anywhere means "show this map" (Danny, 2026-12-11).
+     */
+    @Synchronized
+    fun showMap(pick: MapPick) = changed {
+        game.mapEdit = pick
+        val key = if (pick.file.isEmpty()) pick.key else Pictures.shownKey(java.io.File(pick.file), System.currentTimeMillis())
+        game.putMapOnTable(pick, key)
+        keepDraftPicture()
+    }
+
+    /**
+     * "Show this hero on the map" in one click (Danny, 2026-12-11): with no map on the
+     * Table, the party's map goes up (the one open in the map view, else the story's
+     * first map); with no party marker on it, [markScene] puts the party at the AI
+     * helper's scene, else the marker goes in the middle of the map. Returns a note for
+     * the Story Guide when something was guessed, or null.
+     */
+    @Synchronized
+    fun pointOut(heroId: String, markScene: () -> Boolean): String? {
+        var note: String? = null
+        if (game.tableShow.tableMap == null) {
+            val pick = game.mapEdit ?: pack?.pictures?.firstOrNull { it.isMap }?.let { MapPick(it.key, it.name) }
+                ?: return "This game has no map yet: add one with Contents > Maps > Add a map to this game."
+            showMap(pick)
+        }
+        if (game.tableShow.tableMap?.marker == null && !runCatching(markScene).getOrDefault(false)) {
+            val id = game.tableShow.mapId
+            changed {
+                if (game.mapEdit?.id != id) game.tableShow.let { t -> game.mapEdit = MapPick(t.picture ?: id, t.pictureName, t.pictureFile) }
+                game.updateMap(id) { it.copy(marker = MapSpot(0.5f, 0.5f)).let { m -> if (m.fog) m.uncoverAround(0.5f, 0.5f) else m } }
+                game.uncoverOnTable(0.5f, 0.5f)
+            }
+            note = "The party had no spot on the map yet, so it's in the middle for now. In the Map panel, pick \"Party marker\" and click where they are."
+        }
+        pickHero(heroId)
+        return note
+    }
+
+    /** An old save showing a map as a picture over the Table: it becomes the map itself. */
+    @Synchronized
+    fun mendMapOverlay() {
+        val t = game.tableShow
+        val map = pack?.pictures?.firstOrNull { it.isMap && it.key == t.overlay } ?: return
+        changed { game.tableShow = t.copy(overlay = null, overlayName = "", overlayFile = "") }
+        if (t.mapId != map.key) showMap(MapPick(map.key, map.name))
     }
 
     /** Turns Live on or off: on, every editor change goes to the Table at once while that map is on it. */

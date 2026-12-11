@@ -122,6 +122,12 @@ class AiDesk(
         if (moveMarker) markParty(sceneId)
     }
 
+    /** Puts the party marker at the current scene's spot, if it has one. True when the Table's map then has the party on it. */
+    fun markScene(): Boolean {
+        markParty(notesState.value.sceneId ?: return false)
+        return table.tableMap()?.marker != null
+    }
+
     /** Puts the party marker on the scene's spot on the story map, if the context map gives it one. */
     private fun markParty(sceneId: String?) {
         val spot = mapState.value?.scene(sceneId)?.spots?.firstOrNull() ?: return

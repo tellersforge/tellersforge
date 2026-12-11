@@ -159,7 +159,7 @@ class AiHelper(
 
     override fun saveMapsForAi() {
         val maps = mapsFor()
-        if (maps.isEmpty()) { say("This game has no maps yet. Add one in the map editor (Add a map to this game…)."); return }
+        if (maps.isEmpty()) { say("This game has no maps yet. Add one in the Map panel (Add a map to this game…)."); return }
         val saved = runCatching { saveMaps(pictureBytes, maps, mapsFolder) }.getOrElse { say("Couldn't save the maps: ${it.message}"); return }
         runCatching { java.awt.Desktop.getDesktop().open(mapsFolder) }
         say("Saved $saved map${if (saved == 1) "" else "s"} in ${mapsFolder.path}. Drag them into the AI chat with the prep packet.")
