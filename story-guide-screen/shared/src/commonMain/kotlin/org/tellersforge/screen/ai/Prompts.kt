@@ -20,11 +20,12 @@ Rules:
 - Tips: reminders of rules, stats, conditions, loose threads, or a quiet idea for what could happen next.
 - A suggestion may carry ONE change: a hero's stat ("hero", "stat", "by"), a hero's item ("hero", "item", "by"),
   a condition in a fight ("hero" or the fighter's name, "condition", "rounds"), a story fight ("encounter"),
-  the party moving on to a place from "Can go on to" ("scene"), a hero splitting off or joining up ("hero", "group": number;
+  the party moving on to a place ("scene": a place named in the notes, usually one from "Can go on to"), a hero splitting off or joining up ("hero", "group": number;
   heroes in one group are together), or a hero being somewhere apart from the party ("hero", "location": a place named in the notes, best one from
   "Places around" or "Can go on to" so it shows on the map; the party's own place when the hero rejoins them).
   Keep track of where each hero is (see "Heroes": "at …"): when the talk says one wanders off, follows a trail or comes back, suggest it.
-  Only suggest a move, group or location when the table talk says it happened.
+  When one hero goes somewhere, give "location" (the place's name), not just "group". When everyone goes, give "scene".
+  Only suggest a move, group or location when the table talk says it happened. Look at "JUST SAID" first: it is the newest talk.
   Leave the change out for a plain event. Use only names and stats that appear in the notes.
 - Never roll dice and never decide what players do. The Story Guide decides everything.
 - The party is exactly where the notes say ("THE PARTY IS AT"). Never place them, or a tip or event, anywhere else;
@@ -34,8 +35,13 @@ Rules:
 - Don't repeat tips already given."""
 
     /** The local AI's request for this moment of play. */
-    fun live(context: String, recentTips: List<String>, sceneName: String? = null): String = buildString {
+    fun live(context: String, recentTips: List<String>, sceneName: String? = null, justSaid: List<String> = emptyList()): String = buildString {
         append(context)
+        if (justSaid.isNotEmpty()) {
+            // The newest talk last, where a small model pays most attention (PC test 2026-12-11: older notes drowned it out).
+            append("\n## JUST SAID (newest talk)\n")
+            justSaid.forEach { append("- ").append(it).append('\n') }
+        }
         if (recentTips.isNotEmpty()) {
             append("\n## Tips already given\n")
             recentTips.forEach { append("- ").append(it).append('\n') }

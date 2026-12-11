@@ -16,6 +16,7 @@ import org.tellersforge.screen.ai.Effect
 import org.tellersforge.screen.ai.EffectKind
 import org.tellersforge.screen.ai.LiveContext
 import org.tellersforge.screen.ai.LiveDiff
+import org.tellersforge.screen.ai.MoveSpotter
 import org.tellersforge.screen.ai.NameGuard
 import org.tellersforge.screen.ai.Prompts
 import org.tellersforge.screen.ai.SameIdea
@@ -190,6 +191,21 @@ class AiDesk(
         val t = text.trim()
         if (t.isEmpty()) return
         update { it.copy(talk = it.talk + TalkLine(clock(), t)) }
+        spotMoves(t)
+    }
+
+    /** Moves said aloud become cards at once, without waiting for the local AI (it kept missing them). */
+    private fun spotMoves(talk: String) {
+        val m = mapState.value ?: return
+        val scenes = m.scenes.associate { it.id to it.name }
+        val heroes = table.view.value.heroes
+        talk.split(Regex("""(?<=[.!?])\s+""")).forEach { line ->
+            val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId) ?: return@forEach
+            update { n ->
+                if (n.cards.any { it.effect == move.effect }) n
+                else n.copy(cards = n.cards + Suggestion(n.nextId, move.text, move.effect), nextId = n.nextId + 1)
+            }
+        }
     }
 
     /**
@@ -235,7 +251,8 @@ class AiDesk(
         val (context, recent, sceneName) = synchronized(this) {
             Triple(context(), notesState.value.tips.map { it.text }, mapState.value?.scene(notesState.value.sceneId)?.name)
         }
-        val ask = Prompts.live(context, recent, sceneName)
+        val justSaid = notesState.value.talk.takeLast(3).map { it.text }
+        val ask = Prompts.live(context, recent, sceneName, justSaid)
         val text = working { ai.chat(Prompts.LIVE_SYSTEM, ask, json = true) } ?: return 0
         return synchronized(this) {
             val read = AiReplyReader.read(text, table.view.value, table.story.value, scenes = mapState.value?.scenes.orEmpty().associate { it.id to it.name })

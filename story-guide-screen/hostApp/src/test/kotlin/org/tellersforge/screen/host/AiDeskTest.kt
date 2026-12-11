@@ -386,4 +386,29 @@ class AiDeskTest {
         desk.think()
         assertContains(s.model.asked.last(), "${hero.name} is now at Mile 9")
     }
+
+    @Test
+    fun movesSaidAloudBecomeCardsWithoutTheModel() {
+        val s = setup()
+        val desk = s.desk()
+        desk.setScene("sunburn-springs")
+        val heroes = s.table.view.value.heroes
+        val hero = heroes.first()
+        // One hero, named, heads off alone; then the whole group goes on.
+        desk.hear("${hero.name} says she'll head over to Geyser Basins alone. The others stay put.")
+        desk.hear("Okay, the whole group walks up to the Drake's Nest.")
+        val cards = desk.notes.value.cards
+        assertTrue(cards.any { it.effect == org.tellersforge.screen.ai.Effect(org.tellersforge.screen.ai.EffectKind.PLACE, target = hero.id, name = "Geyser Basins") }, cards.toString())
+        assertTrue(cards.any { it.effect == org.tellersforge.screen.ai.Effect(org.tellersforge.screen.ai.EffectKind.MOVE, name = "the-drake-s-nest") }, cards.toString())
+        // Said again: no second card. Chatter without a move: none.
+        desk.hear("The whole group walks up to the Drake's Nest.")
+        desk.hear("I love Geyser Basins, it's pretty.")
+        assertEquals(cards.size, desk.notes.value.cards.size)
+        // The model wrote only a group change, but its text names the place: the hero gets the place.
+        s.model.reply = """{"suggestions":[{"text":"${heroes.last().name} should move to Pit Dogs Camp alone.","hero":"${heroes.last().name}","group":2}]}"""
+        desk.think()
+        assertTrue(desk.notes.value.cards.any { it.effect.kind == org.tellersforge.screen.ai.EffectKind.PLACE && it.effect.name == "Pit Dogs Camp" }, desk.notes.value.cards.toString())
+        // The newest talk comes last in what the model reads.
+        assertTrue(s.model.asked.last().substringAfter("JUST SAID").contains("Geyser Basins, it's pretty"))
+    }
 }
