@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -15,14 +16,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import java.io.File
 import org.tellersforge.screen.screens.Look
 import org.tellersforge.screen.screens.SkinButton
 import org.tellersforge.screen.screens.SkinWall
+import org.tellersforge.screen.screens.skinPanel
+import org.tellersforge.screen.screens.skinPanelContent
+import org.tellersforge.screen.screens.skinPanelInset
+import org.tellersforge.screen.screens.skinPanelPadding
 
 /** What the "Send to AI" wizard collects, and what it hands back to the host to do. */
 class WizardActions(
@@ -51,7 +58,14 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
     var askFirst by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<String?>(null) }
     val steps = listOf("AI", "Book", "Maps", "Character sheets", "Questions", "Send", "Paste the reply")
-    Column(Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // The text sits on a panel (parchment, card, plate or the skin's page), never straight on the wall:
+    // on a dark wall, such as wood planks, the panel's ink can't be read (Danny, 2026-12-11).
+    val inset = skinPanelInset()
+    Column(Modifier.fillMaxSize().padding(16.dp).skinPanel("prep").padding(inset).clipToBounds().verticalScroll(rememberScrollState())) {
+    Column(
+        Modifier.fillMaxWidth().skinPanelContent("prep").padding(max(0.dp, skinPanelPadding() - inset)),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Say("Game prep: send to AI", Look.Text, 22, bold = true)
         Say(steps.mapIndexed { i, s -> if (i == step) "[${i + 1}. $s]" else "${i + 1}. $s" }.joinToString("   "), Look.Text, 13)
         when (step) {
@@ -105,6 +119,7 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
                 if (step == 1 && books.isEmpty()) message = "Pick the book first." else step += 1
             }
         }
+    }
     }
 }
 
