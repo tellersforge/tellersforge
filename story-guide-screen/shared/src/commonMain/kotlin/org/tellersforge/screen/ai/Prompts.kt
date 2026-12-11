@@ -176,6 +176,7 @@ Never invent names: call every hero, person and place exactly what the notes cal
         if (worldBrief != null) {
             append("I've also attached the setting's world brief (").append(worldBrief).append("): its era, technology, how places are built and how they are laid out. ")
             append("Read it first and follow it in every map you draw and every place you describe. The book wins where the two differ. ")
+            append("If a \"map textures\" .svg came with it, copy the <defs> you need from it into each map you draw and use its patterns (fill=\"url(#tf-...)\") and objects (<use href=\"#tf-...\">), so every map shares one look. ")
         }
         append("Please read all of it and set the game up for my Story Guide screen app. ")
         append("A small local AI will run live play from what you write, so keep every entry short and factual: plain sentences, no prose.\n\n")
@@ -372,6 +373,7 @@ Never name an addition; describe it ("a tin shed"). Draw each tier 2 and tier 3 
 - **Bridge:** <x>, <y>   (one line per bridge; also Ford)
 - **Main road:** <x>, <y>; ...   (also Road, Track, Path)
 - **Wood (<name>):** <x>, <y>; ...   (outline; also Marsh, Rugged, Mountains, Sand, Scrub, Town)
+- **Deck:** <x>, <y>; ...   (outline of boardwalk platforms on stilts over water: people walk on them)
 - **Cliff:** <x>, <y>; ...   (a line that can't be climbed)
 - **Contour <height>:** <x>, <y>; ...   (a height line, if the map shows relief)
 - **Height <height>:** <x>, <y>   (a peak or spot height)

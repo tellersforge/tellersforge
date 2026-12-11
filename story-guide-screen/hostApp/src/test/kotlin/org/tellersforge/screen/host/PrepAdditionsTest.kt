@@ -49,7 +49,9 @@ class PrepAdditionsTest {
     @Test
     fun theWildlandsBriefComesWithTheApp() {
         val briefs = WorldBrief.builtIn()
-        assertTrue(briefs.any { it.title == "Wildlands of Old America" }, briefs.map { it.title }.toString())
+        val wild = briefs.firstOrNull { it.title == "Wildlands of Old America" }
+        assertTrue(wild != null, briefs.map { it.title }.toString())
+        assertTrue(wild.textures?.contains("tf-stiltdeck") == true)
     }
 
     @Test

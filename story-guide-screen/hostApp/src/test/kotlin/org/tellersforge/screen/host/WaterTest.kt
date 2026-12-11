@@ -116,4 +116,12 @@ class WaterTest {
         assertTrue(words.contains("main road"), words)
         assertTrue(!words.contains("lake"), words)
     }
+
+    @Test
+    fun decksOnStiltsCanBeWalkedOverWater() {
+        val deck = MapFeature(Feature.DECK, listOf(p(0.38f, 0.45f), p(0.62f, 0.45f), p(0.62f, 0.55f), p(0.38f, 0.55f)))
+        val w = assertNotNull(grid(pond, deck).way(0.3f, 0.5f, 0.7f, 0.5f))
+        assertTrue(w.length < 0.42f)
+        assertEquals(Feature.DECK, Feature.of("Deck"))
+    }
 }
