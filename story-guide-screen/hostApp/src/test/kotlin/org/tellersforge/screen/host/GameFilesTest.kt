@@ -15,9 +15,21 @@ import org.tellersforge.screen.game.Stat
 class GameFilesTest {
     private val dir = Files.createTempDirectory("tf-files").toFile()
     private val store = GameStore(File(dir, "games"))
-    private val files = GameFiles(store)
+    private val files = GameFiles(store, File(dir, "Documents/Teller's Forge"))
 
     private fun hero(id: String) = Hero(id, id.replaceFirstChar { it.uppercase() }, listOf(Stat("Life", 10, 10), Stat("Courage", 9, 9)))
+
+    @Test
+    fun oldBackupsAreCopiedToTheStandardPlaceAndListedNewestFirst() {
+        val old = File(dir, "backups").apply { mkdirs() }
+        File(old, "A-1.tfgame").apply { writeText("a"); setLastModified(1_000_000L) }
+        File(old, "B-2.tfgame").apply { writeText("b"); setLastModified(2_000_000L) }
+        assertEquals(2, files.moveOldBackups())
+        assertEquals(0, files.moveOldBackups(), "copied once")
+        assertTrue(File(old, "A-1.tfgame").isFile, "the old ones stay")
+        assertEquals(listOf("B-2.tfgame", "A-1.tfgame"), files.recentBackups().map { it.name })
+        assertEquals(File(dir, "Documents/Teller's Forge/Games"), files.saves)
+    }
 
     @Test
     fun saveOpenAndClear() {

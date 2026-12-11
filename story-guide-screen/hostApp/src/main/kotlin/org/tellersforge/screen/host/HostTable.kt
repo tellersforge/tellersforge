@@ -273,6 +273,27 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     }
 
     /**
+     * The party moved to a place marked on several maps (the book's map, its redraw, a page close-up...):
+     * the marker moves on every one of them, so it is right whichever map is on the Table or open in the
+     * map view (Danny's live test, 2026-12-11: it moved only on the first map listed). The Table keeps its
+     * map when the place is on it; otherwise the map open in the map view goes up, else the first one.
+     */
+    @Synchronized
+    fun moveParty(spots: List<Triple<String, Float, Float>>) = changed {
+        val found = spots.mapNotNull { (name, x, y) -> pack?.pictures?.firstOrNull { it.name.equals(name, true) }?.let { Triple(it, x, y) } }
+        if (found.isEmpty()) return@changed
+        found.forEach { (picture, x, y) -> game.updateMap(picture.key) { m -> m.copy(marker = MapSpot(x, y)).let { if (it.fog) it.uncoverAround(x, y) else it } } }
+        val onTable = found.firstOrNull { it.first.key == game.tableShow.mapId }
+        if (onTable != null) { game.uncoverOnTable(onTable.second, onTable.third); return@changed }
+        // Book or attached maps come before the AI's redraws, which may not line up (Danny, 2026-12-11).
+        val (picture, _, _) = found.firstOrNull { it.first.key == game.mapEdit?.id }
+            ?: found.firstOrNull { !it.first.name.trimEnd().endsWith("(drawn)", true) } ?: found.first()
+        val pick = MapPick(picture.key, picture.name)
+        if (game.mapEdit == null || found.none { it.first.key == game.mapEdit?.id }) game.mapEdit = pick
+        game.putMapOnTable(pick); keepDraftPicture()
+    }
+
+    /**
      * Puts a map on the Table as a map (never as a picture over it), and opens it in the
      * map view. Choosing a map anywhere means "show this map" (Danny, 2026-12-11).
      */
@@ -369,10 +390,10 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     fun followScene(name: () -> String?) { game.sceneName = name }
 
     /** Finds a place by name on the story's maps (the AI's context map knows where its scenes are): map name and spot. */
-    private var placeSpot: (String) -> Pair<String, MapSpot>? = { null }
+    private var placeSpots: (String) -> List<Pair<String, MapSpot>> = { emptyList() }
 
     /** Where places are on the maps comes from the AI helper's context map. */
-    fun followPlaces(find: (String) -> Pair<String, MapSpot>?) { placeSpot = find }
+    fun followPlaces(find: (String) -> List<Pair<String, MapSpot>>) { placeSpots = find }
 
     /**
      * Where a hero is; blank (or the party's place) is with the party again. A place the
@@ -381,10 +402,15 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
      */
     @Synchronized
     fun setHeroLocation(heroId: String, location: String) = changed {
-        val found = location.trim().takeIf { it.isNotEmpty() }?.let { runCatching { placeSpot(it) }.getOrNull() }
-        val mapId = found?.let { (name, _) -> pack?.pictures?.firstOrNull { it.name.equals(name, true) }?.key }
-        game.setHeroLocation(heroId, location, found?.second?.takeIf { mapId != null }, mapId.orEmpty())
-        mapId?.let { id -> found.second.let { uncoverForHero(id, it) } }
+        // A place marked on several maps: the hero's dot goes on the map the Table shows, if the place is on it,
+        // else the one open in the map view, else a book map before the AI's redraws (Danny, 2026-12-11: accepted
+        // moves didn't show, since the dot went on another map than the one on screen).
+        val spots = location.trim().takeIf { it.isNotEmpty() }?.let { runCatching { placeSpots(it) }.getOrNull() }.orEmpty()
+            .mapNotNull { (name, spot) -> pack?.pictures?.firstOrNull { it.name.equals(name, true) }?.let { Triple(it.key, it.name, spot) } }
+        val pick = spots.firstOrNull { it.first == game.tableShow.mapId } ?: spots.firstOrNull { it.first == game.mapEdit?.id }
+            ?: spots.firstOrNull { !it.second.trimEnd().endsWith("(drawn)", true) } ?: spots.firstOrNull()
+        game.setHeroLocation(heroId, location, pick?.third, pick?.first.orEmpty())
+        pick?.let { (id, _, spot) -> uncoverForHero(id, spot) }
     }
 
     /**

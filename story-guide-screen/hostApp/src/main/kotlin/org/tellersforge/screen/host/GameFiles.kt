@@ -13,11 +13,34 @@ import org.tellersforge.screen.connect.GameCard
  * in its games folder (saved after every change, so nothing is lost); a game file
  * is a snapshot of that copy: the card, the state, the story, the maps and the AI notes.
  */
-class GameFiles(private val store: GameStore) {
+class GameFiles(private val store: GameStore, val root: File = standardRoot()) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Where Clear game keeps a copy first, so a clear can be undone by opening it. */
-    val backups: File get() = File(store.folder.parentFile ?: store.folder, "backups")
+    /** Where game files are saved and opened from by default: the same place on every machine (Danny, 2026-12-11). */
+    val saves: File get() = File(root, "Games")
+
+    /** Where Clear game (and opening over a game) keeps a copy first, so it can be undone by opening it. */
+    val backups: File get() = File(root, "Backups")
+
+    /** The backups, newest first. */
+    fun recentBackups(max: Int = 15): List<File> =
+        backups.listFiles { f -> f.isFile && f.name.endsWith(EXT, true) }.orEmpty().sortedByDescending { it.lastModified() }.take(max)
+
+    /**
+     * Copies backups from the old place (beside the games folder) to [backups], leaving the old ones where they
+     * are, so none is lost. Returns how many were copied.
+     */
+    fun moveOldBackups(): Int {
+        val old = File(store.folder.parentFile ?: store.folder, "backups")
+        if (!old.isDirectory || old.canonicalPath == backups.canonicalPath) return 0
+        backups.mkdirs()
+        var n = 0
+        old.listFiles { f -> f.isFile && f.name.endsWith(EXT, true) }.orEmpty().forEach { f ->
+            val to = File(backups, f.name)
+            if (!to.exists()) { f.copyTo(to); to.setLastModified(f.lastModified()); n++ }
+        }
+        return n
+    }
 
     private fun dir(card: GameCard) = File(store.folder, card.gameId)
 
@@ -119,6 +142,18 @@ class GameFiles(private val store: GameStore) {
     }
 
     companion object {
+        /**
+         * "Teller's Forge" in the user's Documents folder: on Windows the real Documents folder (also when it is
+         * moved, e.g. into OneDrive), elsewhere ~/Documents, or the home folder when there is none.
+         */
+        fun standardRoot(): File {
+            val home = File(System.getProperty("user.home"))
+            val docs = if (System.getProperty("os.name").orEmpty().startsWith("Windows"))
+                runCatching { javax.swing.filechooser.FileSystemView.getFileSystemView().defaultDirectory }.getOrNull()?.takeIf { it.isDirectory }
+            else null
+            return File(docs ?: File(home, "Documents").takeIf { it.isDirectory } ?: home, "Teller's Forge")
+        }
+
         const val EXT = ".tfgame"
         /** In the game's folder: where its game file is. */
         const val PATH_FILE = "game-file.txt"

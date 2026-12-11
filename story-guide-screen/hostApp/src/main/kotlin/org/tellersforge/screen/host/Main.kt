@@ -74,11 +74,12 @@ fun main(args: Array<String>) {
     val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() }, pictureBytes = { pictures.bytes(it) })
     // Heroes' places and the Table's place follow the AI helper's scene (where it has the party).
     table.followScene { ai.desk.map.value?.scene(ai.desk.notes.value.sceneId)?.name }
-    table.followPlaces { name -> ai.desk.placeSpot(name) }
+    table.followPlaces { name -> ai.desk.placeSpots(name) }
     // Close-up maps from the AI's context map, laid into the bigger maps (on the Table and in the Map panel).
     pictures.closeUps = { mapId -> closeUpsOf(table, ai.desk.map.value, mapId, pictures, wait = true).mapNotNull { (inset, pick) -> pictures.picture(pick.id, pick.key)?.let { it to inset } } }
     val status = startHosting(card, server, announcer)
     val files = GameFiles(store)
+    runCatching { files.saves.mkdirs(); files.moveOldBackups() }
     Runtime.getRuntime().addShutdownHook(Thread { ai.listener.stop(); announcer.stop(); server.stop() })
 
     application {
@@ -446,6 +447,7 @@ fun main(args: Array<String>) {
                     openStoryZip = { actions.openStory() },
                     openGameFile = {
                         val dialog = java.awt.FileDialog(window, "Open a game file", java.awt.FileDialog.LOAD)
+                        dialog.directory = files.saves.apply { mkdirs() }.path
                         dialog.setFilenameFilter { _, name -> name.endsWith(GameFiles.EXT, ignoreCase = true) }
                         dialog.isVisible = true
                         dialog.file?.let { name ->
@@ -456,9 +458,17 @@ fun main(args: Array<String>) {
                             }.getOrElse { "Couldn't open ${file.name}: ${it.message}" }
                         }
                     },
+                    backups = files.recentBackups().map { it.name.removeSuffix(GameFiles.EXT) },
+                    openBackup = { name ->
+                        val file = java.io.File(files.backups, name + GameFiles.EXT)
+                        storyMessage = runCatching {
+                            files.open(file)
+                            if (!restartApp()) "Opened the backup ${file.name}. Close and start the app again to see it." else null
+                        }.getOrElse { "Couldn't open ${file.name}: ${it.message}" }
+                    },
                     openGame = { actions.openGame(it) },
                     save = {
-                        val target = gameFile ?: askSaveFile(window, cardState.value.name)
+                        val target = gameFile ?: askSaveFile(window, cardState.value.name, saves = files.saves)
                         if (target != null) storyMessage = runCatching {
                             val saved = files.save(cardState.value, target)
                             gameFile = saved; savedGame = table.view.value
@@ -466,7 +476,7 @@ fun main(args: Array<String>) {
                         }.getOrElse { "Couldn't save: ${it.message}" }
                     },
                     saveAs = {
-                        askSaveFile(window, cardState.value.name, gameFile)?.let { target ->
+                        askSaveFile(window, cardState.value.name, gameFile, files.saves)?.let { target ->
                             storyMessage = runCatching {
                                 val saved = files.save(cardState.value, target)
                                 gameFile = saved; savedGame = table.view.value
@@ -640,10 +650,10 @@ private fun appIcon(): BitmapPainter? = runCatching {
     HostServer::class.java.getResourceAsStream("/web/icon.png")!!.use { javax.imageio.ImageIO.read(it) }.toComposeImageBitmap()
 }.getOrNull()?.let(::BitmapPainter)
 
-/** Asks where to save the game file; starts in Documents (or beside [current]) with the game's name. */
-private fun askSaveFile(owner: java.awt.Frame, name: String, current: java.io.File? = null): java.io.File? {
+/** Asks where to save the game file; starts in Documents\\Teller's Forge\\Games (or beside [current]) with the game's name. */
+private fun askSaveFile(owner: java.awt.Frame, name: String, current: java.io.File? = null, saves: java.io.File = GameFiles.standardRoot().resolve("Games")): java.io.File? {
     val dialog = java.awt.FileDialog(owner, "Save the game", java.awt.FileDialog.SAVE)
-    dialog.directory = (current?.parentFile ?: java.io.File(System.getProperty("user.home"), "Documents").takeIf { it.isDirectory } ?: java.io.File(System.getProperty("user.home"))).path
+    dialog.directory = (current?.parentFile ?: saves.apply { mkdirs() }).path
     dialog.file = current?.name ?: (name.replace(Regex("[^A-Za-z0-9 ._-]"), "").trim().ifEmpty { "game" } + GameFiles.EXT)
     dialog.isVisible = true
     val file = dialog.file ?: return null

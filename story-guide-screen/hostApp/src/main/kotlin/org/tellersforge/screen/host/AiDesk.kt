@@ -133,6 +133,10 @@ class AiDesk(
         return p.map to MapSpot(p.x, p.y)
     }
 
+    /** Every spot a place (a scene, by name) has on the story's maps: map name and spot. */
+    fun placeSpots(name: String): List<Pair<String, MapSpot>> =
+        mapState.value?.scenes?.firstOrNull { it.name.equals(name.trim(), true) }?.spots.orEmpty().map { it.map to MapSpot(it.x, it.y) }
+
     /** The scene near a spot on a map, by name, without moving the party there. */
     fun placeAt(mapName: String, x: Float, y: Float): String? = mapState.value?.sceneNear(mapName, x, y)?.name
 
@@ -144,8 +148,8 @@ class AiDesk(
 
     /** Puts the party marker on the scene's spot on the story map, if the context map gives it one. */
     private fun markParty(sceneId: String?) {
-        val spot = mapState.value?.scene(sceneId)?.spots?.firstOrNull() ?: return
-        runCatching { table.moveParty(spot.map, spot.x, spot.y) }
+        val spots = mapState.value?.scene(sceneId)?.spots?.takeIf { it.isNotEmpty() } ?: return
+        runCatching { table.moveParty(spots.map { Triple(it.map, it.x, it.y) }) }
     }
 
     /**
@@ -199,8 +203,14 @@ class AiDesk(
         val m = mapState.value ?: return
         val scenes = m.scenes.associate { it.id to it.name }
         val heroes = table.view.value.heroes
-        talk.split(Regex("""(?<=[.!?])\s+""")).forEach { line ->
-            val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId) ?: return@forEach
+        // Whisper cuts the talk into pieces, so a move can start in one piece and end in the next:
+        // a line that says nothing alone is tried again with the piece before it.
+        val before = notesState.value.talk.dropLast(1).lastOrNull()?.text?.split(Regex("""(?<=[.!?])\s+"""))?.lastOrNull()
+            ?.takeIf { !it.trimEnd().endsWith(".") && !it.trimEnd().endsWith("!") && !it.trimEnd().endsWith("?") }
+        talk.split(Regex("""(?<=[.!?])\s+""")).forEachIndexed { i, line ->
+            val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId)
+                ?: before?.takeIf { i == 0 && MoveSpotter.spot(it, scenes, heroes, notesState.value.sceneId) == null }?.let { MoveSpotter.spot("$it $line", scenes, heroes, notesState.value.sceneId) }
+                ?: return@forEachIndexed
             update { n ->
                 if (n.cards.any { it.effect == move.effect }) n
                 else n.copy(cards = n.cards + Suggestion(n.nextId, move.text, move.effect), nextId = n.nextId + 1)

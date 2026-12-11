@@ -115,7 +115,7 @@ class MapTrackingTest {
 
     @Test
     fun aHeroApartFromThePartyGetsTheirOwnDot() {
-        table.followPlaces { desk.placeSpot(it) }
+        table.followPlaces { desk.placeSpots(it) }
         table.followScene { desk.map.value?.scene(desk.notes.value.sceneId)?.name }
         desk.setScene("sunburn-springs")
         val hero = table.view.value.heroes.first()
@@ -183,6 +183,37 @@ class MapTrackingTest {
         desk.travelTo("the-drake-s-nest")
         assertEquals(MapSpot(0.72f, 0.43f), table.view.value.maps[region.key]?.marker)
         assertEquals(MapSpot(0.72f, 0.43f), table.view.value.tableShow.tableMap?.marker, "the Table's dots follow")
+    }
+
+    @Test
+    fun aPlaceOnSeveralMapsMovesTheMarkerOnEachAndKeepsTheTablesMap() {
+        val town = story.pack.pictures.first { it.name == "Test town map" }
+        assertTrue(desk.importMap("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** Test region map @ 10, 20; Test town map @ 50, 60\n"), desk.message.value)
+        table.showMap(MapPick(town.key, town.name))
+        desk.setScene("camp")
+        val save = table.view.value
+        assertEquals(town.key, save.tableShow.mapId, "the Table keeps the map it shows, since the place is on it")
+        assertEquals(MapSpot(0.5f, 0.6f), save.tableShow.tableMap?.marker)
+        assertEquals(MapSpot(0.1f, 0.2f), save.maps[region.key]?.marker, "and the other map's marker moved too")
+        // An accepted hero move to a place on both maps: the dot shows on the map the Table has up.
+        assertTrue(desk.importMap("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** Test region map @ 10, 20; Test town map @ 50, 60\n\n### Ford\n- **Map:** Test region map @ 80, 80; Test town map @ 20, 30\n"), desk.message.value)
+        table.followPlaces { desk.placeSpots(it) }
+        val hero = table.view.value.heroes.first()
+        table.setHeroLocation(hero.id, "Ford")
+        val moved = table.view.value.heroes.first()
+        assertEquals(town.key, moved.spotMap)
+        assertEquals(MapSpot(0.2f, 0.3f), moved.spot)
+    }
+
+    @Test
+    fun heroesAlreadyWhereThePartyGoesRejoinIt() {
+        table.followScene { desk.map.value?.scene(desk.notes.value.sceneId)?.name }
+        desk.setScene("sunburn-springs")
+        val hero = table.view.value.heroes.first()
+        table.setHeroLocation(hero.id, "Geyser Basins")
+        assertEquals("Geyser Basins", table.view.value.heroes.first().location)
+        desk.setScene("geyser-basins")
+        assertEquals("", table.view.value.heroes.first().location, "with the party again")
     }
 
     @Test

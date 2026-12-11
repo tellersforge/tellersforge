@@ -33,6 +33,8 @@ class MenuModel(
     val openStoryZip: () -> Unit,
     val openGameFile: () -> Unit,
     val openGame: (String) -> Unit,
+    val backups: List<String>,
+    val openBackup: (String) -> Unit,
     val save: () -> Unit,
     val saveAs: () -> Unit,
     val clearGame: () -> Unit,
@@ -85,6 +87,11 @@ fun FrameWindowScope.HostMenuBar(m: MenuModel) = MenuBar {
         Item("Open game file…", onClick = m.openGameFile, shortcut = KeyShortcut(Key.O, ctrl = true))
         Menu("Open recent") {
             m.games.forEach { name -> Item(if (name == m.currentGame) "• $name" else name, onClick = { m.openGame(name) }) }
+        }
+        // Copies kept before a clear or before opening over a game, newest first: one click brings one back.
+        Menu("Open a backup") {
+            if (m.backups.isEmpty()) Item("No backups yet", enabled = false, onClick = {})
+            m.backups.forEach { name -> Item(name, onClick = { m.openBackup(name) }) }
         }
         Separator()
         Item("Save game", onClick = m.save, shortcut = KeyShortcut(Key.S, ctrl = true))

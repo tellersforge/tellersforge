@@ -414,6 +414,17 @@ class AiDeskTest {
         desk.hear("The whole group walks up to the Drake's Nest.")
         desk.hear("I love Geyser Basins, it's pretty.")
         assertEquals(cards.size, desk.notes.value.cards.size)
+        // Danny's own words at the table (2026-12-11), as Whisper wrote them.
+        val lake = mapOf("sunburn-springs" to "Sunburn Springs", "yellerstone-lake" to "Yellerstone Lake", "sutton-yellerstone-ranch" to "Sutton Yellerstone Ranch", "mile-9" to "Mile 9")
+        val toLake = org.tellersforge.screen.ai.Effect(org.tellersforge.screen.ai.EffectKind.MOVE, name = "yellerstone-lake")
+        assertEquals(toLake, org.tellersforge.screen.ai.MoveSpotter.spot("Everybody wandered over to Yellowstone Lake, they're on the west coast of the lake, the west shore of the lake.", lake, heroes, "sunburn-springs")?.effect)
+        assertEquals(toLake, org.tellersforge.screen.ai.MoveSpotter.spot("They're on the west shore of Yellowstone Lake.", lake, heroes, "sunburn-springs")?.effect)
+        // Whisper cut the line in two: the move still counts.
+        val before = desk.notes.value.cards.size
+        desk.hear("Everybody wandered over to")
+        desk.hear("Geyser Basins, they're by the vents.")
+        assertEquals(before + 1, desk.notes.value.cards.size, desk.notes.value.cards.toString())
+        assertEquals(org.tellersforge.screen.ai.EffectKind.MOVE, desk.notes.value.cards.last().effect.kind)
         // The model wrote only a group change, but its text names the place: the hero gets the place.
         s.model.reply = """{"suggestions":[{"text":"${heroes.last().name} should move to Pit Dogs Camp alone.","hero":"${heroes.last().name}","group":2}]}"""
         desk.think()
