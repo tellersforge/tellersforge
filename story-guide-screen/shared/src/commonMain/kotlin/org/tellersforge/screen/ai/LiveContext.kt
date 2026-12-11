@@ -31,6 +31,8 @@ data class AiNotes(
     /** Cards the Story Guide declined lately, so the AI's same idea isn't shown again. */
     val declined: List<String> = emptyList(),
     val nextId: Long = 1,
+    /** The quest notes the local AI keeps (Danny's top ask for the AI, 2026-12-11). */
+    val quests: QuestNotes = QuestNotes(),
 ) {
     companion object {
         const val MAX_TIPS = 12
@@ -95,6 +97,7 @@ object LiveContext {
             appendLine(partyLine(scene?.name))
             appendLine("Game: $gameName" + (pack?.let { " · story: ${it.name}" } ?: ""))
             appendLine(diceLine(pack?.dice ?: DiceSystem.D20))
+            notes.quests.focus()?.let { appendLine(it) }
             if (scene != null) {
                 if (scene.where.isNotBlank()) appendLine("What it is like: ${scene.where}")
                 if (scene.present.isNotBlank()) appendLine("Also present: ${scene.present}")

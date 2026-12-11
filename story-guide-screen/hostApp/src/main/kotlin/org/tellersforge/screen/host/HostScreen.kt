@@ -188,6 +188,8 @@ fun HostScreen(
     pointNote: String? = null,
     /** The Map panel: the map with its controls on it. */
     mapPanel: (@Composable () -> Unit)? = null,
+    /** The quest notes, shown at the top of the action window with the fights. */
+    questPanel: (@Composable () -> Unit)? = null,
 ) {
     // The look: the Story Guide's pick for this game, else the story's Skin line.
     val skin = game.skin ?: story?.skin ?: SkinId.Plain
@@ -204,7 +206,7 @@ fun HostScreen(
                         PanelId.Join -> { JoinPanel(status, card, paused, actions); Divider(); SeatPanel(seats, game.heroes, seen, actions) }
                         PanelId.Table -> TablePanel(game.tableShow, seats.any { it.table }, story?.pictures.orEmpty(), sceneName, preview, actions)
                         PanelId.Story -> StoryPanel(story, storyMessage, game.heroes, skin, game.skin != null, card.name, actions)
-                        PanelId.Fight -> { RequestPanel(game, actions); CombatPanel(game, encounters, reminders, combatActions) }
+                        PanelId.Fight -> { questPanel?.invoke(); RequestPanel(game, actions); CombatPanel(game, encounters, reminders, combatActions) }
                         PanelId.Heroes -> {
                             Title("Heroes")
                             if (game.heroes.isEmpty()) Small("No heroes yet.", Look.Muted)

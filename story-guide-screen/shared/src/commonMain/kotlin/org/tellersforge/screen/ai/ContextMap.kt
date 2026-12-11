@@ -166,6 +166,8 @@ data class ContextMap(
     val sheets: List<MapSheet> = emptyList(),
     /** Things the big AI added that the book doesn't have (## Additions to review), for the Story Guide to approve. */
     val additions: List<Addition> = emptyList(),
+    /** The book's quests with their critical plot points (## Quests), for the quest notes. */
+    val quests: List<Quest> = emptyList(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
 
@@ -411,7 +413,19 @@ object ContextMapMarkdown {
                 why = field(body, "Why").orEmpty(),
             )
         }
-        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, sheets, additions)
+        // Quests: "### <quest>" with Starts, Plot points (";"-separated or one "- " line each), Leads to and Plays at.
+        val quests = entries(sections["quests"]).map { (name, body) ->
+            val inline = field(body, "Plot points")?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+            val listed = fields(body, "Plot point")
+            Quest(
+                id = StoryMarkdown.slug(name), name = name,
+                starts = field(body, "Starts").orEmpty(),
+                points = (inline + listed).distinct().take(QuestNotes.MAX_POINTS),
+                leadsTo = list(field(body, "Leads to")),
+                places = list(field(body, "Plays at")),
+            )
+        }
+        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, sheets, additions, quests)
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {

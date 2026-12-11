@@ -399,6 +399,16 @@ Each building is its own area, by its roof (Tin roof, Rusted roof, Tarp, Shingle
 - **Encounter:** <a story encounter>   (or instead: - **Creatures:** <story creatures, such as Roach ×3>)
 - **Text:** <what happens, one sentence>
 
+## Quests
+
+(Every quest and story thread in the book, in the order players usually meet them. The local AI keeps the Story Guide's quest notes from these: which quest is on, which plot points have happened, what could follow.)
+
+### <quest name, as the book calls it; else described>
+- **Starts:** <the scene, person or event that starts it>
+- **Plot points:** <critical point 1>; <critical point 2>; ...   (the moments the quest can't do without, in order, one short sentence each, 3 to 8)
+- **Leads to:** <quests that follow from it, comma-separated>
+- **Plays at:** <scenes where it happens, comma-separated>
+
 ## Close-up maps
 
 ### <close-up map name>
