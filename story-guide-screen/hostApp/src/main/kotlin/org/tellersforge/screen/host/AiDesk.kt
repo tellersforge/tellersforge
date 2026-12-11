@@ -199,8 +199,14 @@ class AiDesk(
         val m = mapState.value ?: return
         val scenes = m.scenes.associate { it.id to it.name }
         val heroes = table.view.value.heroes
-        talk.split(Regex("""(?<=[.!?])\s+""")).forEach { line ->
-            val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId) ?: return@forEach
+        // Whisper cuts the talk into pieces, so a move can start in one piece and end in the next:
+        // a line that says nothing alone is tried again with the piece before it.
+        val before = notesState.value.talk.dropLast(1).lastOrNull()?.text?.split(Regex("""(?<=[.!?])\s+"""))?.lastOrNull()
+            ?.takeIf { !it.trimEnd().endsWith(".") && !it.trimEnd().endsWith("!") && !it.trimEnd().endsWith("?") }
+        talk.split(Regex("""(?<=[.!?])\s+""")).forEachIndexed { i, line ->
+            val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId)
+                ?: before?.takeIf { i == 0 && MoveSpotter.spot(it, scenes, heroes, notesState.value.sceneId) == null }?.let { MoveSpotter.spot("$it $line", scenes, heroes, notesState.value.sceneId) }
+                ?: return@forEachIndexed
             update { n ->
                 if (n.cards.any { it.effect == move.effect }) n
                 else n.copy(cards = n.cards + Suggestion(n.nextId, move.text, move.effect), nextId = n.nextId + 1)

@@ -10,10 +10,10 @@ import org.tellersforge.screen.game.Hero
  */
 object MoveSpotter {
     private val going = Regex(
-        """\b(go|goes|going|went|gone|head|heads|heading|headed|walk|walks|walking|walked|travel|travels|travell?ing|travell?ed|ride|rides|riding|rode|drive|drives|driving|drove|move|moves|moving|moved|leave|leaves|leaving|left for|set off|sets off|make (?:our|their|his|her|my) way|return|returns|returning|returned|run|runs|ran|sneak|sneaks|snuck|climb|climbs|arrive|arrives|arrived|reach|reaches|reached|get to|gets to|got to|over to|up to|down to|back to)\b""",
+        """\b(go|goes|going|went|gone|head|heads|heading|headed|walk|walks|walking|walked|travel|travels|travell?ing|travell?ed|ride|rides|riding|rode|drive|drives|driving|drove|move|moves|moving|moved|leave|leaves|leaving|left for|set off|sets off|make (?:our|their|his|her|my) way|return|returns|returning|returned|run|runs|ran|sneak|sneaks|snuck|climb|climbs|arrive|arrives|arrived|reach|reaches|reached|get to|gets to|got to|over to|up to|down to|back to|wander|wanders|wandered|wandering|stroll|strolls|strolled|strolling|hike|hikes|hiked|hiking|march|marches|marched|marching|trek|treks|trekked|trekking|wade|wades|waded|swim|swims|swam|made it to|make it to|makes it to|end up|ends up|ended up|camp at|camps at|camped at|now at|(?:are|is|were|was|'re|'s) (?:now )?(?:at|on|by|in|near|inside)(?= (?:the )?[A-Za-z']+))\b""",
         RegexOption.IGNORE_CASE,
     )
-    private val together = Regex("""\b(we|us|everyone|everybody|all of (?:us|them|you)|the (?:whole )?(?:group|party|team)|whole group|together|they all|you all|y'all)\b""", RegexOption.IGNORE_CASE)
+    private val together = Regex("""\b(we|us|everyone|everybody|all of (?:us|them|you)|the (?:whole )?(?:group|party|team)|whole group|together|they all|they|they.re|you all|y'all)\b""", RegexOption.IGNORE_CASE)
 
     /** Whether [text] says someone goes somewhere. */
     fun moving(text: String) = going.containsMatchIn(text)
