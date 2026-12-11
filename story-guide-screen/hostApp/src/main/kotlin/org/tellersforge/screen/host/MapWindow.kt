@@ -185,6 +185,8 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
     // The travel arrow under the mouse, and the one clicked (asking "Travel this way?").
     var hoverWay by remember { mutableStateOf<MapWay?>(null) }
     var askWay by remember { mutableStateOf<MapWay?>(null) }
+    // The place pin under the mouse: its name always shows, in front of the others.
+    var hoverPlace by remember { mutableStateOf<String?>(null) }
 
     val shown = if (stroke.isNotEmpty()) draft.withStroke(FogStroke(brush == Brush.Cover, size, stroke)) else draft
     val seeFog = holding || stroke.isNotEmpty()
@@ -252,11 +254,17 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
         Modifier.fillMaxSize()
             .onSizeChanged { box = it }
             // The wheel zooms around the mouse, like a web map.
-            .pointerInput(bitmap.width, bitmap.height, box, ways, draft.marker) {
+            .pointerInput(bitmap.width, bitmap.height, box, ways, draft.marker, places) {
                 awaitPointerEventScope {
                     while (true) {
                         val e = awaitPointerEvent()
-                        if (e.type == PointerEventType.Move) e.changes.firstOrNull()?.let { c -> if (!c.pressed) hoverWay = wayAt(c.position) }
+                        if (e.type == PointerEventType.Move) e.changes.firstOrNull()?.let { c ->
+                            if (!c.pressed) {
+                                hoverWay = wayAt(c.position)
+                                hoverPlace = places.map { (n, p) -> n to (pixel(p.x, p.y) - c.position).getDistance() }
+                                    .filter { it.second <= grab }.minByOrNull { it.second }?.first
+                            }
+                        }
                         if (e.type == PointerEventType.Scroll) {
                             val c = e.changes.firstOrNull() ?: continue
                             val dy = c.scrollDelta.y
@@ -405,14 +413,22 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                     .background(Color(0xCC0E3B38), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
             ) { Words("Close-up: " + p.name, Color.White) }
         }
-        // The places' names, once zoomed in enough to have room for them.
-        if (zoom >= 2f) places.forEach { (name, p) ->
-            val at = pixel(p.x, p.y)
+        // The places' names, once zoomed in enough to have room for them. Names never sit on top of each other
+        // (Danny, 2026-12-11): each tries the right, left, above and below of its pin, and one with no free
+        // spot waits until zooming in makes room. The name under the mouse always shows, in front.
+        run {
             val d = LocalDensity.current
-            if (at.x >= 0 && at.y >= 0 && at.x < box.width && at.y < box.height) Box(
-                Modifier.padding(start = with(d) { (at.x + 8).toDp() }, top = with(d) { (at.y - 8).toDp() }.coerceAtLeast(0.dp))
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
-            ) { Words(name, Color(0xFFE8E2D0)) }
+            val charW = with(d) { 6.6.dp.toPx() }
+            val lineH = with(d) { 17.dp.toPx() }
+            val shown = places.filter { (n, p) -> val at = pixel(p.x, p.y); at.x >= 0 && at.y >= 0 && at.x < box.width && at.y < box.height && (zoom >= 2f || n == hoverPlace) }
+            val laid = LabelLayout.lay(shown.map { (n, p) -> val at = pixel(p.x, p.y); Triple(n, LabelLayout.Pt(at.x, at.y), n.length * charW + 10f) }, lineH, box.width.toFloat(), box.height.toFloat(), first = hoverPlace)
+            laid.sortedBy { it.first == hoverPlace }.forEach { (name, at) ->
+                val lit = name == hoverPlace
+                Box(
+                    Modifier.padding(start = with(d) { at.x.toDp() }.coerceAtLeast(0.dp), top = with(d) { at.y.toDp() }.coerceAtLeast(0.dp))
+                        .background(Color.Black.copy(alpha = if (lit) 0.9f else 0.55f), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
+                ) { Words(name, if (lit) Color(0xFFFFE08A) else Color(0xFFE8E2D0), bold = lit) }
+            }
         }
         // The names of the heroes apart from the party, beside their dots.
         apart.forEach { (_, h) ->
