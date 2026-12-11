@@ -397,8 +397,14 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         val pick = game.mapEdit ?: return@changed
         val hero = game.hero(heroId) ?: return@changed
         val name = place ?: hero.location.ifBlank { "Away from the party" }
-        game.setHeroLocation(heroId, name, MapSpot(x, y), pick.id)
+        game.setHeroLocation(heroId, name, MapSpot(x, y), pick.id, apart = true)
         uncoverForHero(pick.id, MapSpot(x, y))
+    }
+
+    /** The Story Guide dropped the party on the map that is on the Table: that patch opens there too, even with Live off. */
+    @Synchronized
+    fun uncoverPartyOnTable(x: Float, y: Float) = changed {
+        if (game.tableShow.mapId == game.mapEdit?.id) game.uncoverOnTable(x, y)
     }
 
     /** A hero apart from the party opens the fog around them on that map (and on the Table, if it is up there). */

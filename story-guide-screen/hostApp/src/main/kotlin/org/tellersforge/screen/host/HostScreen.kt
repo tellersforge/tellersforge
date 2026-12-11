@@ -491,7 +491,7 @@ private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, 
                     actions.setHeroLocation(hero.id, if (it.trim() == partyPlace.trim()) "" else it)
                 }
                 // Apart from the party (their own dot on the map): one click brings them back.
-                if (hero.location.isNotBlank()) SmallButton("Back with the party") { actions.setHeroLocation(hero.id, "") }
+                if (hero.location.isNotBlank() && hero.spot != null) SmallButton("Back with the party") { actions.setHeroLocation(hero.id, "") }
             }
             // The proximity group: 1 unless the party splits up; a fight moves it too.
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

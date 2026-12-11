@@ -208,7 +208,9 @@ fun main(args: Array<String>) {
                 }
                 override fun update(change: (MapState) -> MapState) { runCatching { table.updateMapDraft(change) } }
                 override fun placeParty(x: Float, y: Float) {
-                    runCatching { table.updateMapDraft { it.copy(marker = MapSpot(x, y)) } }
+                    // The party sees where it stands: on a fogged map, the area around the new spot opens, as when the AI moves them.
+                    runCatching { table.updateMapDraft { m -> m.copy(marker = MapSpot(x, y)).let { if (it.fog) it.uncoverAround(x, y) else it } } }
+                    runCatching { table.uncoverPartyOnTable(x, y) }
                     // The map is the Table's resting picture: placing the party on a map when the Table has none puts it up.
                     if (table.tableShow().tableMap == null) runCatching { table.showMapOnTable() }
                     table.view.value.mapEdit?.let { pick -> runCatching { ai.desk.partyPlaced(pick.name, x, y) } }

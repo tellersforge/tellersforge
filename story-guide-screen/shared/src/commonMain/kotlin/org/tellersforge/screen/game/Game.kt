@@ -466,9 +466,10 @@ class Game(save: GameSave = GameSave()) {
     }
 
     /** The Story Guide types where a hero is (blank: follow the party's place again). */
-    fun setHeroLocation(heroId: String, location: String, spot: MapSpot? = null, mapId: String = "") {
+    fun setHeroLocation(heroId: String, location: String, spot: MapSpot? = null, mapId: String = "", apart: Boolean = false) {
         // Where the party is means with the party again: the dot goes back beside the others.
-        val place = location.trim().take(80).let { if (it.equals(partyPlace(), true)) "" else it }
+        // A hero put on the map by hand ([apart]) stays where they were put, whatever the place is called.
+        val place = location.trim().take(80).let { if (!apart && it.equals(partyPlace(), true)) "" else it }
         val at = spot?.takeIf { place.isNotEmpty() }
         heroesById[heroId] = heroOrFail(heroId).copy(location = place, spot = at, spotMap = if (at == null) "" else mapId)
     }

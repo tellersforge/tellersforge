@@ -91,6 +91,9 @@ class MapTrackingTest {
         table.placeHero(hero.id, 0.2f, 0.3f, null)
         assertEquals(MapSpot(0.2f, 0.3f), table.view.value.heroes.first().spot)
         assertEquals("somewhere dark", table.view.value.heroes.first().location)
+        // Put by hand at the party's own place: still apart, with their own dot.
+        table.placeHero(hero.id, 0.62f, 0.3f, "Sunburn Springs")
+        assertEquals(MapSpot(0.62f, 0.3f), table.view.value.heroes.first().spot)
     }
 
     @Test
