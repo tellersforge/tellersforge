@@ -35,6 +35,11 @@ interface AiActions {
     fun newSession()
     fun changeSettings(change: (AiSettings) -> AiSettings)
     fun nextModel()
+    /** Quest notes (shown in the action window with fights). */
+    fun updateQuests() {}
+    fun togglePoint(thread: String, point: String) {}
+    fun startQuest(name: String) {}
+    fun dropThread(name: String) {}
 }
 
 /** What the AI panel shows. */
@@ -96,7 +101,7 @@ class AiHelper(
         hints = desk::whisperHints,
         heard = { words ->
             desk.hear(words)
-            if (settingsState.value.autoTips) queueThink() else queue { desk.summariseIfDue() }
+            if (settingsState.value.autoTips) queueThink() else queue { if (desk.summariseIfDue()) desk.updateQuests() }
         },
     )
 
@@ -139,7 +144,8 @@ class AiHelper(
         if (!thinkQueued.compareAndSet(false, true)) return
         queue {
             thinkQueued.set(false)
-            desk.summariseIfDue()
+            // Each new summary means the story moved on: the quest notes catch up too.
+            if (desk.summariseIfDue()) desk.updateQuests()
             desk.think()
         }
     }
@@ -196,7 +202,11 @@ class AiHelper(
     }
 
     override fun getTips() = queue { desk.think() }
-    override fun summariseNow() = queue { desk.summariseIfDue(force = true) }
+    override fun summariseNow() = queue { if (desk.summariseIfDue(force = true)) desk.updateQuests() }
+    override fun updateQuests() = queue { desk.updateQuests() }
+    override fun togglePoint(thread: String, point: String) = desk.togglePoint(thread, point)
+    override fun startQuest(name: String) = desk.startQuest(name)
+    override fun dropThread(name: String) = desk.dropThread(name)
     override fun hear(text: String) { desk.hear(text); if (settingsState.value.autoTips) queueThink() }
     override fun accept(cardId: Long, edited: Suggestion?) { desk.accept(cardId, edited) }
     override fun decline(cardId: Long) = desk.decline(cardId)

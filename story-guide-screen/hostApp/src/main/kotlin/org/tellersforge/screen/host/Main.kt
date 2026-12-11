@@ -598,6 +598,12 @@ fun main(args: Array<String>) {
                     val faces = remember(keys) { keys.mapNotNull { k -> decode(runCatching { pictures.bytes(k) }.getOrNull())?.let { k to it } }.toMap() }
                     TablePreviewState(view, bitmap, tableDraft, previewFirst, overlay, faces)
                 },
+                questPanel = {
+                    val notes by ai.desk.notes.collectAsState()
+                    val map by ai.desk.map.collectAsState()
+                    val busy by ai.desk.busy.collectAsState()
+                    QuestPanel(notes.quests, map?.quests.orEmpty(), busy, ai)
+                },
                 aiPanel = {
                     val notes by ai.desk.notes.collectAsState()
                     val map by ai.desk.map.collectAsState()
@@ -621,7 +627,7 @@ fun main(args: Array<String>) {
                 state = rememberWindowState(width = 900.dp, height = 760.dp),
             ) {
                 SkinProvider(game.skin ?: currentStory?.skin ?: SkinId.Plain) {
-                    PrepWizard(WizardActions(::prepare, { url -> OnlineAi.open(url, ai.settings.value.browser) }, { pasteReply().also { storyMessage = it } }, { openReplyFile().also { storyMessage = it } }))
+                    PrepWizard(WizardActions(::prepare, { url -> OnlineAi.open(url, ai.settings.value.browser) }, { pasteReply().also { storyMessage = it } }, { openReplyFile().also { storyMessage = it } }, finish = { wizardOpen = false }))
                 }
             }
         }

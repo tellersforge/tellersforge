@@ -74,6 +74,12 @@ fun main() {
     if (!desk.summariseIfDue(force = true)) fail("no summary: ${desk.message.value}")
     println("OK: summary in ${(System.currentTimeMillis() - started) / 1000} s: ${desk.notes.value.summary}")
 
+    started = System.currentTimeMillis()
+    if (!desk.updateQuests()) fail("no quest notes: ${desk.message.value}")
+    println("OK: quest notes in ${(System.currentTimeMillis() - started) / 1000} s")
+    desk.notes.value.quests.threads.forEach { t -> println("   Quest: ${t.name}: ${t.note} ${t.points.joinToString("; ") { (if (it.done) "[x] " else "[ ] ") + it.text }}") }
+    desk.notes.value.quests.next.forEach { println("   Could follow: $it") }
+
     desk.hear("The Universalist says: I drink from the hot spring, I don't care what it smells like.")
     started = System.currentTimeMillis()
     val added = desk.think()

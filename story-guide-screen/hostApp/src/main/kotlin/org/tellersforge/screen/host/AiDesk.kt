@@ -22,6 +22,10 @@ import org.tellersforge.screen.ai.Prompts
 import org.tellersforge.screen.ai.SameIdea
 import org.tellersforge.screen.ai.Suggestion
 import org.tellersforge.screen.ai.SummaryRule
+import org.tellersforge.screen.ai.PlotPoint
+import org.tellersforge.screen.ai.QuestThread
+import org.tellersforge.screen.ai.QuestNotes
+import org.tellersforge.screen.ai.QuestKeeper
 import org.tellersforge.screen.ai.TalkLine
 import org.tellersforge.screen.ai.Tip
 import org.tellersforge.screen.ai.Travel
@@ -412,7 +416,52 @@ class AiDesk(
 
     /** Starts the notes afresh for a new session; the map and the scene stay. */
     @Synchronized
-    fun newSession() = update { AiNotes(sceneId = it.sceneId, nextId = it.nextId) }
+    // A new session keeps the quest notes: the story goes on.
+    fun newSession() = update { AiNotes(sceneId = it.sceneId, nextId = it.nextId, quests = it.quests) }
+
+    /**
+     * Asks the local AI to bring the quest notes up to date (Danny, 2026-12-11: the most important help the AI gives):
+     * the threads the players are on, their critical plot points, and what could follow. Returns true when it did.
+     */
+    fun updateQuests(): Boolean {
+        val ai = model ?: run { messageState.value = "No local AI set up. Check AI settings."; return false }
+        val (ask, quests, old) = synchronized(this) {
+            val n = notesState.value
+            val quests = mapState.value?.quests.orEmpty()
+            Triple(QuestKeeper.ask(context(), quests, n.quests, n.summary, n.talk.takeLast(4).map { it.text }), quests, n.quests)
+        }
+        val text = working { ai.chat(QuestKeeper.SYSTEM, ask, json = true) } ?: return false
+        val given = ask + "\n" + nameSources()
+        val read = QuestKeeper.read(text, quests, old, clock()) { NameGuard.invented(it, given).isEmpty() } ?: return false
+        synchronized(this) {
+            // Ticks the Story Guide made while the AI was thinking stay.
+            val now = notesState.value.quests
+            fun doneIn(q: QuestNotes, t: String, p: String) = q.threads.firstOrNull { it.name == t }?.points?.firstOrNull { it.text == p }?.done
+            val merged = read.copy(threads = read.threads.map { t ->
+                t.copy(points = t.points.map { p ->
+                    val mine = doneIn(now, t.name, p.text)
+                    if (mine != null && mine != (doneIn(old, t.name, p.text) ?: false)) p.copy(done = mine) else p
+                })
+            })
+            update { it.copy(quests = merged) }
+        }
+        return true
+    }
+
+    /** The Story Guide ticks a plot point on or off by hand. */
+    fun togglePoint(thread: String, point: String) = synchronized(this) { update { it.copy(quests = it.quests.toggle(thread, point)) } }
+
+    /** The Story Guide starts a quest from prep by hand (it goes first, as the current one). */
+    fun startQuest(name: String) = synchronized(this) {
+        val q = mapState.value?.quests?.firstOrNull { it.name == name } ?: return@synchronized
+        update { n ->
+            val existing = n.quests.threads.firstOrNull { it.name == q.name } ?: QuestThread(q.name, points = q.points.map { PlotPoint(it) }, fromPrep = true)
+            n.copy(quests = n.quests.copy(threads = (listOf(existing) + n.quests.threads.filter { it.name != q.name }).take(QuestNotes.MAX_THREADS), next = n.quests.next.filterNot { it.equals(q.name, true) }))
+        }
+    }
+
+    /** The Story Guide drops a thread from the notes (finished, or not one they follow). */
+    fun dropThread(name: String) = synchronized(this) { update { n -> n.copy(quests = n.quests.copy(threads = n.quests.threads.filter { it.name != name })) } }
 
     private fun apply(effect: Effect) {
         when (effect.kind) {

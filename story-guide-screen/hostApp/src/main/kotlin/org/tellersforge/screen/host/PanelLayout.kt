@@ -11,7 +11,8 @@ enum class PanelId(val key: String, val label: String, val home: Int) {
     Story("story", "Game, story and look", 0),
     /** The map itself, with its controls on it (Danny, 2026-12-11: no separate map window). */
     Map("map", "Map", 1),
-    Fight("main", "Requests and fight", 1),
+    /** What is happening now: quest notes, requests and fights (Danny, 2026-12-11). */
+    Fight("main", "Quests, requests and fight", 1),
     Heroes("heroes", "Heroes", 1),
     Ai("ai", "AI helper", 2),
     ;
