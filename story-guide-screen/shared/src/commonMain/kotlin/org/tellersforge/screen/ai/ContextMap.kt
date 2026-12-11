@@ -25,7 +25,16 @@ data class SceneCard(
     val notes: String = "",
     /** Where this place is on the story's maps (the big AI reads them off the map pictures during prep). */
     val spots: List<ScenePlace> = emptyList(),
+    /**
+     * Named parts of a big place ("West shore" of a lake, a town's market), each with its own spots, so a
+     * phrase said at the table puts the party on the exact spot when zoomed in (Danny, 2026-12-11).
+     */
+    val areas: List<SceneArea> = emptyList(),
 )
+
+/** A named part of a scene, with where it is on the story's maps. */
+@Serializable
+data class SceneArea(val name: String, val spots: List<ScenePlace> = emptyList())
 
 /**
  * A scene's spot on one of the story's maps: [map] is the map's name as the
@@ -220,6 +229,11 @@ object ContextMapMarkdown {
                 leadsTo = list(field(body, "Leads to")),
                 notes = field(body, "Notes").orEmpty(),
                 spots = spots(title, name, field(body, "Map"), pack, missing),
+                areas = fields(body, "Area").mapNotNull { a ->
+                    val areaName = a.substringBefore('=').trim()
+                    if (areaName.isEmpty() || !a.contains('=')) throw StoryMarkdown.StoryProblem("$title, scene $name: an Area line should look like \"West shore = Region map @ 47.5, 55.2\".")
+                    SceneArea(areaName, spots(title, "$name, area $areaName", a.substringAfter('='), pack, missing))
+                },
             )
         }
         val sceneIds = scenes.map { it.id }.toSet()
@@ -336,6 +350,11 @@ object ContextMapMarkdown {
     private fun isField(line: String) = Regex("""^\s*-?\s*\*\*[^*]+:\*\*""").containsMatchIn(line)
 
     private fun field(lines: List<String>, label: String): String? = lines.firstNotNullOfOrNull { line ->
+        val p = Bestiary.plain(line.trim().removePrefix("- "))
+        if (p.startsWith("$label:", ignoreCase = true)) p.substring(label.length + 1).trim().takeIf { it.isNotEmpty() } else null
+    }
+
+    private fun fields(lines: List<String>, label: String): List<String> = lines.mapNotNull { line ->
         val p = Bestiary.plain(line.trim().removePrefix("- "))
         if (p.startsWith("$label:", ignoreCase = true)) p.substring(label.length + 1).trim().takeIf { it.isNotEmpty() } else null
     }

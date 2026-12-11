@@ -68,6 +68,19 @@ object MoveSpotter {
     /** Words too common to stand for one place. */
     private val COMMON = setOf("with", "from", "into", "over", "under", "near", "road", "side", "part", "page", "drawn", "complete", "there", "here", "where", "place", "area", "others", "group", "party", "whole")
 
+    /**
+     * The named part of a place said in [text] ("the west shore"), among [areaNames]: every word of its name heard
+     * (small words left out); the one with most words wins, so "northwest shore" beats "shore".
+     */
+    fun areaIn(text: String, areaNames: List<String>): String? {
+        val said = " " + MapNames.key(text) + " "
+        return areaNames.map { it to MapNames.key(it).split(' ').filter { w -> w.length >= 3 && w !in SMALL } }
+            .filter { (_, ws) -> ws.isNotEmpty() && ws.all { said.contains(" $it ") } }
+            .maxByOrNull { it.second.size }?.first
+    }
+
+    private val SMALL = setOf("the", "and", "of", "side", "part")
+
     /** Why [talk] gave no move, in plain words, for the heard log. */
     fun why(talk: String, scenes: Map<String, String>, partySceneId: String?): String {
         if (!moving(talk)) return "no move (no going word)"
@@ -83,10 +96,15 @@ object MoveSpotter {
      * The move [line] tells of, if any: a hero named in it (by a word only their name has) goes to the
      * place; with no hero named but words for the whole group, the party moves there. [scenes]: id to name.
      */
-    fun spot(line: String, scenes: Map<String, String>, heroes: List<Hero>, partySceneId: String?): Move? {
+    fun spot(
+        line: String, scenes: Map<String, String>, heroes: List<Hero>, partySceneId: String?,
+        areas: Map<String, List<String>> = emptyMap(), partyArea: String = "",
+    ): Move? {
         if (!moving(line)) return null
         val place = sceneIn(line, scenes.values) ?: return null
         val sceneId = scenes.entries.first { it.value == place }.key
+        val area = areaIn(line, areas[sceneId].orEmpty()).orEmpty()
+        val there = if (area.isEmpty()) place else "$place ($area)"
         val said = " " + MapNames.key(line) + " "
         val words = heroes.associateWith { h -> MapNames.key(h.name).split(' ').filter { it.length >= 3 && it != "the" } }
         val named = heroes.filter { h ->
@@ -99,8 +117,8 @@ object MoveSpotter {
                 if (h.location.equals(place, true) || (h.location.isBlank() && sceneId == partySceneId)) null
                 else Move("${h.name} goes to $place.", Effect(EffectKind.PLACE, target = h.id, name = place))
             }
-            named.isEmpty() && together.containsMatchIn(line) && sceneId != partySceneId ->
-                Move("The party goes to $place.", Effect(EffectKind.MOVE, name = sceneId))
+            named.isEmpty() && together.containsMatchIn(line) && (sceneId != partySceneId || (area.isNotEmpty() && !area.equals(partyArea, true))) ->
+                Move("The party goes to $there.", Effect(EffectKind.MOVE, name = sceneId, area = area))
             else -> null
         }
     }

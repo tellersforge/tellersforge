@@ -46,6 +46,8 @@ data class Effect(
     val rounds: Int = 0,
     val encounter: String = "",
     val creatures: Map<String, Int> = emptyMap(),
+    /** For a move: the named part of the place (an Area of the scene), or empty for the place itself. */
+    val area: String = "",
 )
 
 /** Where a card came from. */

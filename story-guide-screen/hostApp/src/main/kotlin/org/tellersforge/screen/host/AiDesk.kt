@@ -122,12 +122,12 @@ class AiDesk(
 
     /** The Story Guide says where the party is now (no travel roll). */
     @Synchronized
-    fun setScene(sceneId: String?, moveMarker: Boolean = true) {
+    fun setScene(sceneId: String?, moveMarker: Boolean = true, area: String = "") {
         if (sceneId != null) requireNotNull(mapState.value?.scene(sceneId)) { "No scene $sceneId." }
         val moved = sceneId != notesState.value.sceneId
-        update { it.copy(sceneId = sceneId) }
+        update { it.copy(sceneId = sceneId, area = area) }
         if (moved && sceneId != null) runCatching { table.sceneChanged() }
-        if (moveMarker) markParty(sceneId)
+        if (moveMarker) markParty(sceneId, area)
     }
 
     /** Where a place (a scene, by name) is on the story's maps: the map's name and the spot, or null. */
@@ -151,8 +151,11 @@ class AiDesk(
     }
 
     /** Puts the party marker on the scene's spot on the story map, if the context map gives it one. */
-    private fun markParty(sceneId: String?) {
-        val spots = mapState.value?.scene(sceneId)?.spots?.takeIf { it.isNotEmpty() } ?: return
+    private fun markParty(sceneId: String?, area: String = "") {
+        val scene = mapState.value?.scene(sceneId) ?: return
+        // A named part of the place (the west shore of a lake) puts the marker on its own spot, on the maps that mark it.
+        val spots = scene.areas.firstOrNull { it.name.equals(area, true) }?.spots?.takeIf { it.isNotEmpty() }
+            ?: scene.spots.takeIf { it.isNotEmpty() } ?: return
         runCatching { table.moveParty(spots.map { Triple(it.map, it.x, it.y) }) }
     }
 
@@ -182,6 +185,7 @@ class AiDesk(
             }
             n.copy(
                 sceneId = sceneId,
+                area = "",
                 log = (n.log + result.describe(to.name)).takeLast(AiNotes.MAX_LOG),
                 cards = n.cards + listOfNotNull(card),
                 nextId = if (card != null) n.nextId + 1 else n.nextId,
@@ -220,6 +224,8 @@ class AiDesk(
     private fun spotMoves(talk: String): String {
         val m = mapState.value ?: return "no context map, so no places to move to"
         val scenes = m.scenes.associate { it.id to it.name }
+        val areas = m.scenes.associate { it.id to it.areas.map { a -> a.name } }
+        val partyArea = notesState.value.area
         val heroes = table.view.value.heroes
         val said = mutableListOf<String>()
         // Whisper cuts the talk into pieces, so a move can start in one piece and end in the next:
@@ -227,8 +233,9 @@ class AiDesk(
         val before = notesState.value.talk.dropLast(1).lastOrNull()?.text?.split(Regex("""(?<=[.!?])\s+"""))?.lastOrNull()
             ?.takeIf { !it.trimEnd().endsWith(".") && !it.trimEnd().endsWith("!") && !it.trimEnd().endsWith("?") }
         talk.split(Regex("""(?<=[.!?])\s+""")).forEachIndexed { i, line ->
-            val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId)
-                ?: before?.takeIf { i == 0 && MoveSpotter.spot(it, scenes, heroes, notesState.value.sceneId) == null }?.let { MoveSpotter.spot("$it $line", scenes, heroes, notesState.value.sceneId) }
+            val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId, areas, partyArea)
+                ?: before?.takeIf { i == 0 && MoveSpotter.spot(it, scenes, heroes, notesState.value.sceneId, areas, partyArea) == null }
+                    ?.let { MoveSpotter.spot("$it $line", scenes, heroes, notesState.value.sceneId, areas, partyArea) }
                 ?: return@forEachIndexed
             val already = notesState.value.cards.any { it.effect == move.effect }
             update { n ->
@@ -411,7 +418,7 @@ class AiDesk(
             EffectKind.ITEM -> table.storyGuideChange(effect.target, Change.AdjustItem(effect.name, effect.by))
             EffectKind.CONDITION -> table.addCondition(effect.target, effect.name, effect.rounds)
             EffectKind.FIGHT -> table.fightCreatures(table.storyCreatures(effect.encounter, effect.creatures))
-            EffectKind.MOVE -> setScene(effect.name)
+            EffectKind.MOVE -> setScene(effect.name, area = effect.area)
             EffectKind.GROUP -> table.setHeroGroup(effect.target, effect.by)
             EffectKind.PLACE -> table.setHeroLocation(effect.target, effect.name)
         }
@@ -445,7 +452,7 @@ class AiDesk(
         val m = mapState.value
         val here = m?.scene(notesState.value.sceneId)
         val near = here?.leadsTo.orEmpty().mapNotNull { n -> m?.scenes?.firstOrNull { it.name.equals(n, true) || it.id == n }?.name }
-        val names = listOfNotNull(here?.name) + near + m?.scenes.orEmpty().map { it.name } +
+        val names = listOfNotNull(here?.name) + here?.areas.orEmpty().map { it.name } + near + m?.scenes.orEmpty().map { it.name } +
             table.view.value.heroes.map { it.name } + table.story.value?.creatures.orEmpty().map { it.name }
         return names.distinct().joinToString(", ").take(600)
     }

@@ -127,7 +127,12 @@ Never invent names: call every hero, person and place exactly what the notes cal
         if (bookMaps) append(" of the map itself (its drawn picture, not the whole page)")
         append(" (for example \"").append(mapNames.firstOrNull() ?: "Region map").append(" @ 28, 68\"). A place on two maps gets both, joined by \";\". ")
         append("Places on a map that $source doesn't name can become scenes too, if the party could go there. ")
-        append("The app uses these spots to move the party marker and to tell the small AI which places are near.\n")
+        append("The app uses these spots to move the party marker and to tell the small AI which places are near. ")
+        append("Use decimals for exact spots (\"@ 47.5, 55.2\"); positions are free points on the map, not hexes or grid squares.\n")
+        append("- Big places have parts people name at the table (a lake's west shore and north shore, a town's market and gate, a ranch's barn). ")
+        append("Give each such part its own Area line under the scene, with its exact spot on every map it shows on ")
+        append("(for example \"- **Area:** West shore = ").append(mapNames.firstOrNull() ?: "Region map").append(" @ 47.5, 55.2\"). ")
+        append("When someone says \"we go to the west shore of the lake\", the party marker goes to that spot. Close-up maps are where these matter most.\n")
         append("- Some maps are close-ups of part of another map (a town on the region map, say). For each one, add it under ## Close-up maps ")
         append("with the box it covers on the bigger map: percent from the left, percent from the top, width and height in percent ")
         append("(for example \"- **On:** ").append(mapNames.firstOrNull() ?: "Region map").append(" @ 20, 55, 12, 10\"). ")
@@ -237,10 +242,15 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append("open the original picture and read the positions from its pixels (water by its colour, roads, the hex grid) before drawing. ")
         append("Check a few landmarks against the original before you hand it back; a place on a lake's shore must sit on that shore in the redraw too. ")
         append("If a redraw can't be made to line up, leave it out and say so in a note.\n")
-        append("Draw for play, not as a copy: a map traced from a satellite or photo picture should bring out what matters at the table ")
-        append("(roads, rivers, landmarks, the story's places) and drop clutter. Label places with the book's names only. ")
-        append("Plain flat shapes and lines, readable at a glance; a viewBox; no pictures, scripts, links or outside fonts (use font-family serif or sans-serif); ")
-        append("light ground colours, so the party marker shows. Keep each map under about 40 KB.\n")
+        append("Match the style of the game's own maps, so a drawn map looks like it came from the same book (Danny, 2026-12-11: the first ")
+        append("drawn maps didn't look like maps at all). Before drawing, study the book's maps and write down their style once, then use it ")
+        append("for every map you draw: paper or ground colour and texture, the colours of water, land, roads and forest, line weights, ")
+        append("how terrain is shown (hatching, stippling, tree and hill symbols), border and grid style, the lettering (serif or hand-lettered ")
+        append("look, size, caps, where labels sit) and the symbols used for towns, ruins and camps. Draw those with SVG patterns, gradients ")
+        append("and paths, so a close-up looks like a zoomed-in part of its parent map with more detail, not a diagram. ")
+        append("Put that style list as a Note on the first drawn map. ")
+        append("Label places with the book's names only. A viewBox; no embedded pictures, scripts, links or outside fonts ")
+        append("(use font-family serif or sans-serif); keep the ground light enough that the party marker shows. Keep each map under about 80 KB.\n")
         append("In the zip, each map is its own .svg file named after the map, and prep.md's drawn maps part lists each map with its notes only, no SVG. ")
         append("Without files, write each map in the reply. Either way, list each map like this:\n")
         append("### <map name>\n")
@@ -296,6 +306,7 @@ Never invent names: call every hero, person and place exactly what the notes cal
 - **Leads to:** <other scenes, comma separated>
 - **Notes:** <facts the AI should keep in mind here>
 - **Map:** <map name> @ <percent from the left>, <percent from the top>   (leave out if the place isn't on a map)
+- **Area:** <part of the place> = <map name> @ <left %>, <top %>; <another map> @ <left %>, <top %>   (one line per part; leave out if none)
 
 ## Drawers
 
