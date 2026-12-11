@@ -55,6 +55,17 @@ class MapTrackingTest {
     }
 
     @Test
+    fun closeUpsOnABookMapTheGameOnlyHasAsARedrawStillShow() {
+        // A fresh prep import holds only the redrawn "(drawn)" map, but the close-ups still name the book's original.
+        val pack = story.pack.copy(pictures = story.pack.pictures.map { if (it.name == "Test region map") it.copy(name = "Test region map (drawn)") else it })
+        val md = "# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** Test region map @ 10, 20\n\n## Close-up maps\n\n### Test town map\n- **On:** Test region map @ 20, 50, 10, 8\n"
+        val map = ContextMapMarkdown.read(md, pack)
+        assertEquals("Test town map", map.insetsOn("Test region map (drawn)").single().map)
+        assertEquals("Test region map (drawn)", map.scenes.single().spots.single().map)
+        assertTrue(map.missingMaps.isEmpty(), map.missingMaps.toString())
+    }
+
+    @Test
     fun closeUpMapsLayIntoTheBiggerMapAndShowOnAZoomedTable() {
         val md = "# Context map: X\n\n## Scenes\n\n### Camp\n\n## Close-up maps\n\n### Test town map\n- **On:** Test region map @ 20, 50, 10, 8\n\n### Moon map\n- **On:** Test region map @ 1, 1, 5, 5\n"
         val map = ContextMapMarkdown.read(md, story.pack)

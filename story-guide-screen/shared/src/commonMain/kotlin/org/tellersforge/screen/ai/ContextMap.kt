@@ -399,7 +399,8 @@ object ContextMapMarkdown {
             val (parent, xs, ys, ws, hs) = m.destructured
             val known = { n: String -> pack?.let { findMap(it, n)?.name } ?: n.trim().takeIf { pack == null } }
             val inset = known(name) ?: return@mapNotNull null
-            val big = known(parent) ?: return@mapNotNull null
+            // The original may not be in the game when only its clean redraw came with the prep: the redraw lines up with it.
+            val big = (pack?.let { findMapOrRedraw(it, parent)?.name } ?: parent.trim().takeIf { pack == null }) ?: return@mapNotNull null
             val nums = listOf(xs, ys, ws, hs).map { (it.toFloatOrNull() ?: return@mapNotNull null) / 100f }
             if (nums.any { it < 0f || it > 1f } || nums[2] <= 0f || nums[3] <= 0f) return@mapNotNull null
             MapInset(inset, big, nums[0], nums[1], nums[2], nums[3])
@@ -411,13 +412,13 @@ object ContextMapMarkdown {
         val dayOnFoot = sections["map scale"].orEmpty().mapNotNull { line ->
             Regex("""\*\*(.+?):\*\*\s*([\d.]+)""").find(line)?.let { m -> m.groupValues[2].toFloatOrNull()?.let { m.groupValues[1].trim() to it / 100f } }
         }.toMap()
-        val sheets = MapSheet.read(sections) { name -> pack?.let { findMap(it, name)?.name } ?: name.trim().takeIf { pack == null && it.isNotEmpty() } }
+        val sheets = MapSheet.read(sections) { name -> pack?.let { findMapOrRedraw(it, name)?.name } ?: name.trim().takeIf { pack == null && it.isNotEmpty() } }
             .map { sh -> sh.copy(dayOnFoot = dayOnFoot.entries.firstOrNull { MapNames.key(it.key) == MapNames.key(sh.map) }?.value ?: 0f) }
         // Additions to review: "### <what it is>" with Tier, Map ("<map> @ x, y"), Why and SVG id lines.
         val additions = entries(sections["additions to review"]).mapNotNull { (what, body) ->
             val spot = field(body, "Map")?.let { Regex("""^(.+?)\s*@\s*([\d.]+)\s*%?\s*,\s*([\d.]+)\s*%?""").find(it.trim()) } ?: return@mapNotNull null
             val mapName = spot.groupValues[1].trim()
-            val known = pack?.let { findMap(it, mapName)?.name } ?: mapName.takeIf { pack == null } ?: return@mapNotNull null
+            val known = pack?.let { findMapOrRedraw(it, mapName)?.name } ?: mapName.takeIf { pack == null } ?: return@mapNotNull null
             val tier = field(body, "Tier")?.let { Regex("""\d""").find(it)?.value?.toIntOrNull() } ?: 3
             Addition(
                 id = field(body, "SVG id")?.trim()?.takeIf { it.isNotEmpty() } ?: ("add-" + StoryMarkdown.slug(what)),
@@ -458,7 +459,7 @@ object ContextMapMarkdown {
             val x = xs.toFloat()
             val y = ys.toFloat()
             if (x > 100f || y > 100f) throw StoryMarkdown.StoryProblem("$title, scene $scene: map spots go from 0 to 100.")
-            val known = pack?.let { findMap(it, mapName) }
+            val known = pack?.let { findMapOrRedraw(it, mapName) }
             // A map the story doesn't have (yet): an AI-drawn one that went on in a later reply, or one named
             // a little differently. Its spot is passed over, so the rest of the map still works.
             if (pack != null && known == null) {
@@ -466,7 +467,7 @@ object ContextMapMarkdown {
                 return@mapNotNull null
             }
             ScenePlace(known?.name ?: mapName.trim(), x / 100f, y / 100f)
-        }
+        }.distinctBy { it.map.lowercase() }
 
     /**
      * The story's map called [name]: the same name, or failing that the same once case, commas,
@@ -475,6 +476,13 @@ object ContextMapMarkdown {
     fun findMap(pack: StoryPack, name: String): StoryPicture? =
         pack.pictures.firstOrNull { it.name.equals(name.trim(), true) }
             ?: MapNames.key(name).let { k -> pack.pictures.firstOrNull { MapNames.key(it.name) == k } }
+
+    /**
+     * As [findMap], or else the map's clean redraw ("<name> (drawn)"), which lines up with it pixel for pixel
+     * (2026-12-11: the prep zip carried only the redraw, so every close-up "On" the original was dropped).
+     */
+    fun findMapOrRedraw(pack: StoryPack, name: String): StoryPicture? =
+        findMap(pack, name) ?: if (name.trim().endsWith(DRAWN_SUFFIX, true)) null else findMap(pack, "${name.trim()} $DRAWN_SUFFIX")
 
     private fun isField(line: String) = Regex("""^\s*-?\s*\*\*[^*]+:\*\*""").containsMatchIn(line)
 
