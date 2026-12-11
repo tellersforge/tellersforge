@@ -103,6 +103,8 @@ interface HostActions {
     fun prepFromBook()
     /** Make the game's story from the big AI's reply to the book prep packet (on the clipboard). */
     fun pastePrepResult()
+    /** Make the game's story from the AI's reply saved as Markdown files. */
+    fun openPrepFile()
     /** Adds the story's heroes that aren't in the game yet. */
     fun addStoryHeroes()
     /** Picks the game's look (skin); null goes back to the story's own Skin line. */
@@ -324,6 +326,7 @@ private fun StoryPanel(story: StoryPack?, message: String?, heroes: List<Hero>, 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Button("Open story zip…") { actions.openStory() }
         Button("Prep from a book…") { actions.prepFromBook() }
+        Button("Open prep reply file…") { actions.openPrepFile() }
         Button("Paste prep result") { actions.pastePrepResult() }
     }
     Small("Prep from a book: pick the book (PDF or Word) and any extra maps. Maps and pictures printed in the book are cut out for you when you paste the result. Drag the files from the folder that opens into a big online AI's chat, paste the packet, send, then copy its whole reply and press Paste prep result.", Look.Muted)

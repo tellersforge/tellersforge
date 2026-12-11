@@ -29,6 +29,7 @@ class MenuModel(
     val newEmptyGame: () -> Unit,
     val openWizard: () -> Unit,
     val pastePrepResult: () -> Unit,
+    val openPrepFile: () -> Unit,
     val openStoryZip: () -> Unit,
     val openGameFile: () -> Unit,
     val openGame: (String) -> Unit,
@@ -76,6 +77,7 @@ fun FrameWindowScope.HostMenuBar(m: MenuModel) = MenuBar {
                 Item("Send to AI wizard…", onClick = m.openWizard)
             }
             Menu("Import game packet") {
+                Item("Open the AI's reply file…", onClick = m.openPrepFile)
                 Item("Paste the AI's reply", onClick = m.pastePrepResult)
                 Item("Open a story zip…", onClick = m.openStoryZip)
             }
