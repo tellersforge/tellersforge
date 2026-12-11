@@ -121,10 +121,11 @@ private data class MenuLine(val text: String, val heading: Boolean = false, val 
  * hidden from the players. Picking a map puts it on the Table.
  */
 @Composable
-fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList(), storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false, additions: List<org.tellersforge.screen.ai.Addition> = emptyList()) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
+fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList(), storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false, additions: List<org.tellersforge.screen.ai.Addition> = emptyList(), mainMap: String? = null) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
     val pick = game.mapEdit
     val draft = pick?.let { game.maps[it.id] ?: MapState() }
-    val maps = pictures.filter { it.isMap }
+    // The game's main map (the one prep built, with the close-ups laid in) heads the list (Danny, 2026-12-11).
+    val maps = pictures.filter { it.isMap }.sortedByDescending { it.key == mainMap }
     val source = pick?.let { p -> remember(p) { actions.picture(p.id, p.key, p.file) } }
     var settings by remember { mutableStateOf(false) }
     var brush by remember { mutableStateOf(Brush.Off) }
@@ -141,13 +142,13 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
                 },
                 Look.Text,
             )
-            MapChooser(pick, maps, actions)
+            MapChooser(pick, maps, actions, mainMap)
         }
     } else {
         MapView(game, source, draft, brush, size, holding, actions, closeUps, places, storyScale, sheet, hasBoat, additions)
         // A few small controls lie on the map's corners, like a web map's.
         Row(Modifier.align(Alignment.TopStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            MapChooser(pick, maps, actions)
+            MapChooser(pick, maps, actions, mainMap)
             val show = game.tableShow
             val onTable = show.tableMap != null && show.mapId == pick.id
             Chip(
@@ -607,9 +608,9 @@ private fun SettingsPopup(
 
 /** The map drop-down at the map's top left: picking a map puts it on the Table. */
 @Composable
-private fun MapChooser(pick: MapPick?, maps: List<StoryPicture>, actions: MapActions) = DropMenu(
+private fun MapChooser(pick: MapPick?, maps: List<StoryPicture>, actions: MapActions, mainMap: String? = null) = DropMenu(
     pick?.name ?: "Pick a map",
-    maps.map { p -> ((if (pick?.id == p.key) "▶ " else "") + p.name) to { actions.show(MapPick(p.key, p.name)) } } +
+    maps.map { p -> ((if (pick?.id == p.key) "▶ " else "") + p.name + (if (p.key == mainMap) "  (main map)" else "")) to { actions.show(MapPick(p.key, p.name)) } } +
         listOf("Add a map to this game…" to { actions.addMap() }, "Open a map file once…" to { actions.pickFile() }),
 )
 

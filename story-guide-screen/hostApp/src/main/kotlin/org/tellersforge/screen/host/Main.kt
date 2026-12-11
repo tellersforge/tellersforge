@@ -2,6 +2,7 @@ package org.tellersforge.screen.host
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -581,11 +582,18 @@ fun main(args: Array<String>) {
                 mapPanel = {
                     val contextMap by ai.desk.map.collectAsState()
                     val aiNotes by ai.desk.notes.collectAsState()
+                    val storyMaps = currentStory?.pictures.orEmpty().filter { it.isMap }
+                    val main = remember(contextMap, storyMaps) { mainMapOf(contextMap, storyMaps) }
+                    // With no map open (a new or imported game), the main map opens by itself: no picking needed.
+                    LaunchedEffect(main?.key, game.mapEdit == null) {
+                        if (main != null && (game.mapEdit == null || storyMaps.none { it.key == game.mapEdit?.id })) mapActions.edit(MapPick(main.key, main.name))
+                    }
                     MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId),
                         storyScale = contextMap?.dayOnFoot?.entries?.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) }?.value ?: 0f,
                         sheet = contextMap?.sheetFor(game.mapEdit?.name.orEmpty()),
                         additions = contextMap?.additions.orEmpty().filter { org.tellersforge.screen.ai.MapNames.key(it.map) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) },
-                        hasBoat = game.heroes.any { h -> h.items.any { org.tellersforge.screen.ai.WalkRoute.BOATS.containsMatchIn(it.name) } })
+                        hasBoat = game.heroes.any { h -> h.items.any { org.tellersforge.screen.ai.WalkRoute.BOATS.containsMatchIn(it.name) } },
+                        mainMap = main?.key)
                 },
                 partyPlace = aiScene ?: game.tableShow.place,
                 preview = run {
@@ -718,6 +726,17 @@ private fun askMapPages(count: Int): List<Int>? {
         javax.swing.JOptionPane.QUESTION_MESSAGE,
     ) ?: return null
     return MapIntake.parsePages(answer, count).takeIf { it.isNotEmpty() }
+}
+
+/**
+ * The game's main map: the one most close-ups are laid into (the region map prep built), else the one most
+ * scenes have a spot on, else the first map.
+ */
+internal fun mainMapOf(contextMap: org.tellersforge.screen.ai.ContextMap?, maps: List<org.tellersforge.screen.game.StoryPicture>): org.tellersforge.screen.game.StoryPicture? {
+    if (maps.isEmpty()) return null
+    fun count(name: String) = (contextMap?.insets.orEmpty().count { it.on.equals(name, true) } * 100) +
+        contextMap?.scenes.orEmpty().count { s -> s.spots.any { it.map.equals(name, true) } }
+    return maps.maxByOrNull { count(it.name) }?.takeIf { count(it.name) > 0 } ?: maps.first()
 }
 
 /**
