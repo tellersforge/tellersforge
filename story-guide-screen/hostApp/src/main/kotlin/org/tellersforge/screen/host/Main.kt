@@ -75,6 +75,8 @@ fun main(args: Array<String>) {
     // Heroes' places and the Table's place follow the AI helper's scene (where it has the party).
     table.followScene { ai.desk.map.value?.scene(ai.desk.notes.value.sceneId)?.name }
     table.followPlaces { name -> ai.desk.placeSpot(name) }
+    // Close-up maps from the AI's context map, laid into the bigger maps (on the Table and in the Map panel).
+    pictures.closeUps = { mapId -> closeUpsOf(table, ai.desk.map.value, mapId).mapNotNull { (inset, pick) -> pictures.picture(pick.id, pick.key)?.let { it to inset } } }
     val status = startHosting(card, server, announcer)
     val files = GameFiles(store)
     Runtime.getRuntime().addShutdownHook(Thread { ai.listener.stop(); announcer.stop(); server.stop() })
@@ -475,7 +477,10 @@ fun main(args: Array<String>) {
                 onLayout = setLayout,
                 pickedHero = pickedHero,
                 pointNote = pointNote,
-                mapPanel = { MapPanel(game, currentStory?.pictures.orEmpty(), mapActions) },
+                mapPanel = {
+                    val contextMap by ai.desk.map.collectAsState()
+                    MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id) }.orEmpty())
+                },
                 partyPlace = aiScene ?: game.tableShow.place,
                 preview = run {
                     // What the Table would show (the draft, or what it shows now), with its pictures as the Table gets them.
@@ -601,12 +606,19 @@ private fun askMapPages(count: Int): List<Int>? {
     return MapIntake.parsePages(answer, count).takeIf { it.isNotEmpty() }
 }
 
+/** The close-up maps laid into the map [mapId], each with the pick that opens it. */
+private fun closeUpsOf(table: HostTable, contextMap: org.tellersforge.screen.ai.ContextMap?, mapId: String): List<Pair<org.tellersforge.screen.ai.MapInset, MapPick>> {
+    val maps = table.story.value?.pictures.orEmpty()
+    val name = maps.firstOrNull { it.key == mapId }?.name ?: return emptyList()
+    return contextMap?.insetsOn(name).orEmpty().mapNotNull { inset -> maps.firstOrNull { it.name.equals(inset.map, true) }?.let { inset to MapPick(it.key, it.name) } }
+}
+
 /** The map the Table would show for [show], painted as the Table gets it. */
 private fun previewPicture(pictures: Pictures, show: TableShow): ByteArray? = runCatching {
     val key = show.picture ?: return@runCatching null
     val map = show.tableMap
     when {
-        map != null -> pictures.picture(show.mapId, key, show.pictureFile)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280)) }
+        map != null -> pictures.picture(show.mapId, key, show.pictureFile)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId) }.getOrDefault(emptyList()))) }
         show.pictureFile.isNotEmpty() -> java.io.File(show.pictureFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
         else -> pictures.bytes(key)
     }

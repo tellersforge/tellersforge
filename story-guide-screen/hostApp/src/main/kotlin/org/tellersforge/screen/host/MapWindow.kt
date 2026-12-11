@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -50,6 +52,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import java.awt.image.BufferedImage
+import org.tellersforge.screen.ai.MapInset
 import org.tellersforge.screen.game.FogStroke
 import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
@@ -107,7 +110,7 @@ private data class MenuLine(val text: String, val heading: Boolean = false, val 
  * hidden from the players. Picking a map puts it on the Table.
  */
 @Composable
-fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
+fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList()) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
     val pick = game.mapEdit
     val draft = pick?.let { game.maps[it.id] ?: MapState() }
     val maps = pictures.filter { it.isMap }
@@ -130,7 +133,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions) 
             MapChooser(pick, maps, actions)
         }
     } else {
-        MapView(game, source, draft, brush, size, holding, actions)
+        MapView(game, source, draft, brush, size, holding, actions, closeUps)
         // A few small controls lie on the map's corners, like a web map's.
         Row(Modifier.align(Alignment.TopStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             MapChooser(pick, maps, actions)
@@ -152,7 +155,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions) 
         }
         // Help along the bottom, small.
         Box(Modifier.align(Alignment.BottomStart).padding(8.dp).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 3.dp)) {
-            Words("Wheel: zoom · drag: move the map · right-click: menu · drag the party marker or a hero's dot to move them", Color(0xFFDDDDDD))
+            Words("Wheel: zoom · drag: move the map · right-click: menu · drag the party or a hero to move them · teal boxes: close-up maps, zoom in to see them", Color(0xFFDDDDDD))
         }
         if (settings) SettingsPopup(game, draft, brush, { brush = it }, size, { size = it }, actions) { settings = false }
     }
@@ -160,7 +163,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions) 
 
 /** The map, with zoom and drag like a web map, the party marker and heroes apart from the party on it. */
 @Composable
-private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions) {
+private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>>) {
     val pick = game.mapEdit ?: return
     // The view: zoom (1 = the whole map fits) and how far it is moved, in pixels.
     var zoom by remember(pick.id) { mutableStateOf(1f) }
@@ -177,6 +180,8 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
     val shown = if (stroke.isNotEmpty()) draft.withStroke(FogStroke(brush == Brush.Cover, size, stroke)) else draft
     val seeFog = holding || stroke.isNotEmpty()
     val bitmap = remember(source, shown, seeFog) { MapPainter.guide(source, shown, seeFog, maxSide = 2400).toComposeImageBitmap() }
+    // Close-up maps laid into this one (like a GPS map's layers): a box shows where each is; zoom in and it takes over there.
+    val closeUpPictures = closeUps.map { (inset, p) -> Triple(inset, p, key(p.key) { remember(p.key) { actions.picture(p.id, p.key, p.file)?.let { MapPainter.guide(it, MapState(fog = false), false, 2000).toComposeImageBitmap() } } }) }
     val heroes = game.heroes
     val apart = heroes.withIndex().filter { (_, h) -> h.spot != null && h.spotMap == pick.id && h.location.isNotBlank() }
 
@@ -285,6 +290,17 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             val tl = topLeft()
             val s = scale()
             drawImage(bitmap, dstOffset = IntOffset(tl.x.toInt(), tl.y.toInt()), dstSize = IntSize((bitmap.width * s).toInt(), (bitmap.height * s).toInt()))
+            closeUpPictures.forEach { (box, _, picture) ->
+                val a = pixel(box.x, box.y)
+                val b = pixel(box.x + box.w, box.y + box.h)
+                val share = (b.x - a.x) / this.size.width
+                // Fades in between 30% and 50% of the view's width (not while showing the fog, which it would hide).
+                val alpha = ((share - 0.3f) / 0.2f).coerceIn(0f, 1f)
+                if (picture != null && alpha > 0f && !seeFog) {
+                    drawImage(picture, dstOffset = IntOffset(a.x.toInt(), a.y.toInt()), dstSize = IntSize((b.x - a.x).toInt().coerceAtLeast(1), (b.y - a.y).toInt().coerceAtLeast(1)), alpha = alpha)
+                }
+                drawRect(Color(0xFF4EE0D2), topLeft = a, size = androidx.compose.ui.geometry.Size(b.x - a.x, b.y - a.y), style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f))))
+            }
             val r = 9.dp.toPx()
             // Heroes apart from the party, each in their own colour (the same as on the Table).
             apart.forEach { (i, h) ->
@@ -302,6 +318,15 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 drawCircle(Color(0xFFF2C14E), r * 0.5f, c)
             }
         }
+        // Each close-up's name at its box's corner.
+        closeUpPictures.forEach { (box, p, _) ->
+            val a = pixel(box.x, box.y)
+            val d = LocalDensity.current
+            if (a.x >= 0 && a.y >= 0) Box(
+                Modifier.padding(start = with(d) { a.x.toDp() }, top = with(d) { a.y.toDp() })
+                    .background(Color(0xCC0E3B38), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+            ) { Words("Close-up: " + p.name, Color.White) }
+        }
         // The names of the heroes apart from the party, beside their dots.
         apart.forEach { (_, h) ->
             val s = h.spot!!
@@ -313,7 +338,8 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             ) { Words(h.name, Color.White) }
         }
         menu?.let { (at, where) ->
-            ContextMenu(at, onClose = { menu = null }, lines = spotMenu(game, draft, heroes, where, brush, actions) { zoomAt(at, it) })
+            val inside = closeUps.filter { (b, _) -> where.first in b.x..(b.x + b.w) && where.second in b.y..(b.y + b.h) }
+            ContextMenu(at, onClose = { menu = null }, lines = inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions) { zoomAt(at, it) })
         }
     }
 }

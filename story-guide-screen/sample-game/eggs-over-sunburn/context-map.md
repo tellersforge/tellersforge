@@ -101,3 +101,8 @@ The handler will call off the dogs for a fair trade.
 
 ### Steam burst
 - **Text:** A vent bursts beside the path; anyone not quick gets a face full of hot steam.
+
+## Close-up maps
+
+### Test town map
+- **On:** Test region map @ 20, 58, 16, 18
