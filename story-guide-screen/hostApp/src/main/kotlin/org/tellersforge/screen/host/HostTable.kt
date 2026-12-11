@@ -285,7 +285,9 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         found.forEach { (picture, x, y) -> game.updateMap(picture.key) { m -> m.copy(marker = MapSpot(x, y)).let { if (it.fog) it.uncoverAround(x, y) else it } } }
         val onTable = found.firstOrNull { it.first.key == game.tableShow.mapId }
         if (onTable != null) { game.uncoverOnTable(onTable.second, onTable.third); return@changed }
-        val (picture, _, _) = found.firstOrNull { it.first.key == game.mapEdit?.id } ?: found.first()
+        // Book or attached maps come before the AI's redraws, which may not line up (Danny, 2026-12-11).
+        val (picture, _, _) = found.firstOrNull { it.first.key == game.mapEdit?.id }
+            ?: found.firstOrNull { !it.first.name.trimEnd().endsWith("(drawn)", true) } ?: found.first()
         val pick = MapPick(picture.key, picture.name)
         if (game.mapEdit == null || found.none { it.first.key == game.mapEdit?.id }) game.mapEdit = pick
         game.putMapOnTable(pick); keepDraftPicture()
