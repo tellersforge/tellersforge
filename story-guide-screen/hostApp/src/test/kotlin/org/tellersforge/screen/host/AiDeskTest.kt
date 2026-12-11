@@ -406,6 +406,10 @@ class AiDeskTest {
         assertEquals("Geyser Basins", org.tellersforge.screen.ai.MoveSpotter.sceneIn("she moved to the basins", desk.map.value!!.scenes.map { it.name }))
         assertEquals("Pit Dogs Camp", org.tellersforge.screen.ai.MoveSpotter.sceneIn("Bob went to the camp", desk.map.value!!.scenes.map { it.name }))
         assertEquals(null, org.tellersforge.screen.ai.MoveSpotter.sceneIn("we went to the shop", desk.map.value!!.scenes.map { it.name }))
+        // Whisper's spelling of a made-up name: close enough still counts.
+        assertEquals("Yellerstone Lake", org.tellersforge.screen.ai.MoveSpotter.sceneIn("Bob moved to Yellowstone Lake", listOf("Yellerstone Lake", "Mile 9", "The big lodge", "Mongo hunting lodge")))
+        assertEquals("Yellerstone Lake", org.tellersforge.screen.ai.MoveSpotter.sceneIn("Bob moved to the lake", listOf("Yellerstone Lake", "Mile 9", "The big lodge", "Mongo hunting lodge")))
+        assertEquals(null, org.tellersforge.screen.ai.MoveSpotter.sceneIn("Bob went to the lodge", listOf("Yellerstone Lake", "Mile 9", "The big lodge", "Mongo hunting lodge")))
         // Said again: no second card. Chatter without a move: none.
         desk.hear("The whole group walks up to the Drake's Nest.")
         desk.hear("I love Geyser Basins, it's pretty.")
