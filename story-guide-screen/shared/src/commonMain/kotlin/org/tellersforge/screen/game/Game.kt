@@ -463,6 +463,10 @@ class Game(save: GameSave = GameSave()) {
     /** The party moved to another scene: a place typed on the Table gives way, so the scene's name shows there. */
     fun sceneChanged() {
         if (tableShow.place.isNotBlank()) tableShow = tableShow.copy(place = "")
+        // Heroes who were already where the party now is are with the party again (no dot of their own).
+        val here = partyPlace()
+        if (here.isNotBlank()) heroesById.values.filter { it.location.isNotBlank() && it.location.equals(here, true) }
+            .forEach { heroesById[it.id] = it.copy(location = "", spot = null, spotMap = "") }
     }
 
     /** The Story Guide types where a hero is (blank: follow the party's place again). */

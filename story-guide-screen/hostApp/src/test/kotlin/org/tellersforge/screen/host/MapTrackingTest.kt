@@ -206,6 +206,17 @@ class MapTrackingTest {
     }
 
     @Test
+    fun heroesAlreadyWhereThePartyGoesRejoinIt() {
+        table.followScene { desk.map.value?.scene(desk.notes.value.sceneId)?.name }
+        desk.setScene("sunburn-springs")
+        val hero = table.view.value.heroes.first()
+        table.setHeroLocation(hero.id, "Geyser Basins")
+        assertEquals("Geyser Basins", table.view.value.heroes.first().location)
+        desk.setScene("geyser-basins")
+        assertEquals("", table.view.value.heroes.first().location, "with the party again")
+    }
+
+    @Test
     fun withLiveOnTheTableFollowsTheParty() {
         table.editMap(MapPick(region.key, region.name))
         table.showMapOnTable()
