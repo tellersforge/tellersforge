@@ -266,13 +266,19 @@ class Game(save: GameSave = GameSave()) {
 
     /** Changes any map by its [MapPick.id]. With [mapLive] on and that map on the Table, the Table gets it at once. */
     fun updateMap(id: String, change: (MapState) -> MapState) {
-        val map = change(maps[id] ?: MapState())
+        val before = maps[id] ?: MapState()
+        val changed = change(before)
+        // A party that moved off what the zoomed-in Table sees brings the view along.
+        val map = if (changed.marker != before.marker) changed.keepingPartyInView() else changed
         maps[id] = map
         val onTable = tableShow.tableMap?.takeIf { tableShow.mapId == id }
         if (onTable != null) {
             if (mapLive) tableShow = tableShow.copy(tableMap = map, mapVersion = tableShow.mapVersion + 1)
             // Where the party stands always reaches the Table at once: it only moves the dots, it uncovers nothing.
-            else if (onTable.marker != map.marker) tableShow = tableShow.copy(tableMap = onTable.copy(marker = map.marker))
+            else if (onTable.marker != map.marker) {
+                val moved = onTable.copy(marker = map.marker).keepingPartyInView()
+                tableShow = tableShow.copy(tableMap = moved, mapVersion = if (moved.centerX != onTable.centerX || moved.centerY != onTable.centerY) tableShow.mapVersion + 1 else tableShow.mapVersion)
+            }
         }
     }
 

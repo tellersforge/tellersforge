@@ -225,8 +225,11 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             }
             .pointerInput(brush, size, bitmap.width, bitmap.height, box, apart, draft.marker) {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val right = currentEvent.buttons.isSecondaryPressed
+                    // Wait for a press of either button (awaitFirstDown only answers the left one).
+                    var press = awaitPointerEvent()
+                    while (press.type != PointerEventType.Press) press = awaitPointerEvent()
+                    val down = press.changes.firstOrNull() ?: return@awaitEachGesture
+                    val right = press.buttons.isSecondaryPressed
                     down.consume()
                     val start = down.position
                     var moved = false

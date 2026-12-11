@@ -63,6 +63,14 @@ data class MapState(
         return withStroke(stroke)
     }
 
+    /** With the Table zoomed in, a party marker outside what the Table sees brings the view to it, so the dots stay on screen. */
+    fun keepingPartyInView(): MapState {
+        val m = marker ?: return this
+        if (zoom <= MIN_ZOOM) return this
+        val (l, t, w, h) = view()
+        return if (m.x in l..(l + w) && m.y in t..(t + h)) this else centeredOn(m.x, m.y)
+    }
+
     /** Takes off the last brush stroke. */
     fun undo() = copy(strokes = strokes.dropLast(1))
 
