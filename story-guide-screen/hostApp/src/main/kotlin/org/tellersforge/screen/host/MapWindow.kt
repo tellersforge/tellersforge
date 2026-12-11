@@ -91,7 +91,7 @@ interface MapActions {
 }
 
 /** A place the party can travel to from where it is, with its spot on the map shown: drawn as an arrow (Danny, 2026-12-11). */
-data class MapWay(val id: String, val name: String, val spot: MapSpot)
+data class MapWay(val id: String, val name: String, val spot: MapSpot, val onFoot: String = "")
 
 /** What a left drag on an empty part of the map does: move the view (like a web map), or paint the fog. */
 private enum class Brush(val label: String) { Off("Move the map"), Uncover("Uncover (paint to show)"), Cover("Cover (paint to hide)") }
@@ -431,7 +431,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             if (at.x >= 0 && at.y >= 0) Box(
                 Modifier.padding(start = with(d) { (at.x + 12).toDp() }, top = with(d) { (at.y + 6).toDp() })
                     .background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
-            ) { Words("Travel to " + w.name, Color(0xFFFFE08A), bold = true) }
+            ) { Words("Travel to " + w.name + if (w.onFoot.isNotBlank()) " · ${w.onFoot}" else "", Color(0xFFFFE08A), bold = true) }
         }
         // Clicked an arrow: "Travel this way?"
         askWay?.let { w ->
@@ -441,6 +441,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                     verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Words("Travel to ${w.name}?", Color.White, bold = true)
+                    if (w.onFoot.isNotBlank()) Words(w.onFoot.replaceFirstChar { it.uppercase() } + ".", Color(0xFFFFE08A))
                     Words("The road may bring a random encounter.", Color(0xFFBBBBBB))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Chip("Travel", Look.Live) { actions.travelTo(w.id); askWay = null; hoverWay = null }

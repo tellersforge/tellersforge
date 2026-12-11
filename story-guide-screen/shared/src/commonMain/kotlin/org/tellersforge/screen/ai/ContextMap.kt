@@ -101,7 +101,7 @@ data class Chance(val inN: Int, val outOf: Int) {
 
 /** The road between two places, and how likely a random encounter is on the way. Works both ways. */
 @Serializable
-data class Route(val from: String, val to: String, val chance: Chance, val cards: List<String>) {
+data class Route(val from: String, val to: String, val chance: Chance, val cards: List<String>, val onFoot: String = "") {
     fun joins(a: String, b: String) = (from == a && to == b) || (from == b && to == a)
 }
 
@@ -137,8 +137,31 @@ data class ContextMap(
     val insets: List<MapInset> = emptyList(),
     /** Maps the Map lines name that the story doesn't have (their spots are passed over), to tell the Story Guide. */
     val missingMaps: List<String> = emptyList(),
+    /** For each map (by name): how far one day on foot reaches, as a share of the map's width (## Map scale). */
+    val dayOnFoot: Map<String, Float> = emptyMap(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
+
+    /**
+     * How long the walk from one scene to another takes (Danny, 2026-12-11): the road's own "On foot" if the
+     * big AI gave one, else worked out from the map's scale and the straight distance (a third more for the
+     * road's bends). Empty when neither is known.
+     */
+    fun footTime(fromId: String, toId: String): String {
+        route(fromId, toId)?.onFoot?.takeIf { it.isNotBlank() }?.let { return it }
+        val a = scene(fromId)?.spots.orEmpty()
+        val b = scene(toId)?.spots.orEmpty()
+        for (p in a) {
+            val q = b.firstOrNull { it.map.equals(p.map, true) } ?: continue
+            val day = dayOnFoot.entries.firstOrNull { MapNames.key(it.key) == MapNames.key(p.map) }?.value ?: continue
+            if (day <= 0f) continue
+            // Spots are shares of width and height; the scale is a share of the width, so this works for the map's own shape only roughly.
+            val dx = q.x - p.x
+            val dy = q.y - p.y
+            return walk(kotlin.math.sqrt(dx * dx + dy * dy) * 1.33f / day)
+        }
+        return ""
+    }
 
     /** The close-ups laid into the map called [mapName]. */
     fun insetsOn(mapName: String): List<MapInset> = insets.filter { it.on.equals(mapName, true) }
@@ -179,6 +202,17 @@ data class ContextMap(
             val off = kotlin.math.abs(((bearing - way.degrees + 540) % 360) - 180)
             (dx != 0f || dy != 0f) && off <= 35.0
         }.sortedBy { (_, dx, dy) -> dx * dx + dy * dy }.map { (s, dx, dy) -> s to direction(dx, dy).substringAfter(", ") }
+    }
+
+    /** A walk of [days] (eight hours' walking a day) in plain words: "about 3 hours", "about 1½ days". */
+    private fun walk(days: Float): String {
+        val hours = days * 8
+        if (hours < 1f) return "under an hour on foot"
+        if (hours < 7f) return "about ${kotlin.math.round(hours).toInt()} hours on foot"
+        val halves = kotlin.math.round(days * 2).toInt().coerceAtLeast(2)
+        val whole = halves / 2
+        val text = if (halves % 2 == 0) "$whole" else if (whole == 0) "½" else "$whole½"
+        return "about $text day" + (if (halves == 2) "" else "s") + " on foot"
     }
 
     /** "north-east, near" from a step across the map (y grows downward, north is up). */
@@ -313,6 +347,7 @@ object ContextMapMarkdown {
                 from = sceneId("route $name", parts[0].trim()),
                 to = sceneId("route $name", parts[1].trim()),
                 chance = chance,
+                onFoot = field(body, "On foot").orEmpty(),
                 cards = list(field(body, "Cards")).map { c ->
                     StoryMarkdown.slug(c).also {
                         if (it !in cardIds) throw StoryMarkdown.StoryProblem("$title, route $name: there is no encounter card called \"$c\".")
@@ -337,7 +372,11 @@ object ContextMapMarkdown {
         dupes(scenes.map { it.id }, "scenes", title)
         dupes(drawers.map { it.id }, "drawers", title)
         dupes(cards.map { it.id }, "encounter cards", title)
-        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() })
+        // Map scale: "- **<map name>:** <percent of the map's width one day on foot reaches>".
+        val dayOnFoot = sections["map scale"].orEmpty().mapNotNull { line ->
+            Regex("""\*\*(.+?):\*\*\s*([\d.]+)""").find(line)?.let { m -> m.groupValues[2].toFloatOrNull()?.let { m.groupValues[1].trim() to it / 100f } }
+        }.toMap()
+        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot)
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {

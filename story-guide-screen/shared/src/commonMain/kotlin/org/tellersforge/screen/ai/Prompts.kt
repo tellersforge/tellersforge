@@ -324,6 +324,11 @@ Never invent names: call every hero, person and place exactly what the notes cal
 ### <Place> to <Place>
 - **Chance:** <such as 2 in 6, or 30%>
 - **Cards:** <encounter cards, comma separated>
+- **On foot:** <how long the walk takes, such as "about 1 day" or "about 3 hours", from the book's scale and the terrain>
+
+## Map scale
+
+- **<map name>:** <percent of the map's width that one day on foot covers, such as 10 when one hex is one day and ten hexes span the map>
 
 ## Encounter cards
 

@@ -249,6 +249,17 @@ class MapTrackingTest {
     }
 
     @Test
+    fun theWalkTakesTheRoadsTimeOrOneWorkedOutFromTheMapsScale() {
+        val md = "# Context map: X\n\n## Scenes\n\n### Home\n- **Map:** Test region map @ 50, 50\n- **Leads to:** Hill, Ford\n\n### Hill\n- **Map:** Test region map @ 50, 20\n\n### Ford\n- **Map:** Test region map @ 53, 52\n\n" +
+            "## Routes\n\n### Home to Hill\n- **Chance:** 1 in 6\n- **On foot:** about 2 days\n\n## Map scale\n\n- **Test region map:** 20\n"
+        assertTrue(desk.importMap(md), desk.message.value)
+        val m = desk.map.value!!
+        assertEquals("about 2 days", m.footTime("home", "hill"))
+        // No road time: 3.6% of the map, a third more for the bends, at a fifth of the map a day: about 2 hours.
+        assertEquals("about 2 hours on foot", m.footTime("home", "ford"))
+    }
+
+    @Test
     fun withLiveOnTheTableFollowsTheParty() {
         table.editMap(MapPick(region.key, region.name))
         table.showMapOnTable()

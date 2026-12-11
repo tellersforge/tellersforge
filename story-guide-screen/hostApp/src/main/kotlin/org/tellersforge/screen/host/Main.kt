@@ -704,7 +704,7 @@ private fun waysOn(contextMap: org.tellersforge.screen.ai.ContextMap?, mapName: 
     val m = contextMap ?: return emptyList()
     if (m.scene(sceneId) == null) return emptyList()
     return m.nextScenes(sceneId!!).mapNotNull { sc ->
-        sc.spots.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.map) == key }?.let { MapWay(sc.id, sc.name, org.tellersforge.screen.game.MapSpot(it.x, it.y)) }
+        sc.spots.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.map) == key }?.let { MapWay(sc.id, sc.name, org.tellersforge.screen.game.MapSpot(it.x, it.y), m.footTime(sceneId, sc.id)) }
     }
 }
 
