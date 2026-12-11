@@ -579,7 +579,8 @@ private fun HeroCardFoot(hero: Hero, actions: HostActions) {
 private fun Panel(key: String, modifier: Modifier, content: @Composable () -> Unit) {
     // The content scrolls inside the painted frame (clipped there), and the skin's decor lies on the
     // content, so it scrolls with it. The content reaches at least the panel's height, so the decor can
-    // use the empty page below a short list.
+    // use the empty page below a short list. The Map panel doesn't scroll: the map shrinks to fit.
+    val fits = key == PanelId.Map.key
     val inset = skinPanelInset()
     val density = LocalDensity.current
     var viewH by remember { mutableStateOf(0) }
@@ -589,11 +590,10 @@ private fun Panel(key: String, modifier: Modifier, content: @Composable () -> Un
             .padding(inset)
             .onSizeChanged { viewH = it.height }
             .clipToBounds()
-            .verticalScroll(rememberScrollState()),
+            .then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())),
     ) {
         Column(
-            Modifier.fillMaxWidth()
-                .heightIn(min = with(density) { viewH.toDp() })
+            (if (fits) Modifier.fillMaxSize() else Modifier.fillMaxWidth().heightIn(min = with(density) { viewH.toDp() }))
                 .skinPanelContent(key)
                 .padding(max(0.dp, skinPanelPadding() - inset)),
             verticalArrangement = Arrangement.spacedBy(10.dp),

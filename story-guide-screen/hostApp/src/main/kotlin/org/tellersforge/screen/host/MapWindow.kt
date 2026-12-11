@@ -84,7 +84,7 @@ private val BRUSHES = listOf("Small" to 0.015f, "Medium" to 0.04f, "Large" to 0.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions) = Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val pick = game.mapEdit
     val draft = pick?.let { game.maps[it.id] ?: MapState() }
     val show = game.tableShow
@@ -125,7 +125,8 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions) 
             Look.Muted,
         )
     }
-    MapCanvas(source, draft, actions, Modifier.fillMaxWidth().height(600.dp))
+    // The map takes the rest of the panel and shrinks to fit (the panel doesn't scroll).
+    MapCanvas(source, draft, actions, Modifier.weight(1f).fillMaxWidth())
 }
 
 /** The map, with the tools above it. Clicks and drags use the picked tool. */
