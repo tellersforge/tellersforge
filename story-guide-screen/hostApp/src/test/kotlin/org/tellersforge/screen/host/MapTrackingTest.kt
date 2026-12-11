@@ -235,6 +235,17 @@ class MapTrackingTest {
     }
 
     @Test
+    fun theCompassListsThePlacesThatLieThatWay() {
+        assertTrue(desk.importMap("# Context map: X\n\n## Scenes\n\n### Home\n- **Map:** Test region map @ 50, 50\n\n### North hill\n- **Map:** Test region map @ 52, 20\n\n### Far north\n- **Map:** Test region map @ 48, 5\n\n### East camp\n- **Map:** Test region map @ 80, 52\n\n### South ford\n- **Map:** Test region map @ 50, 90\n"), desk.message.value)
+        val m = desk.map.value!!
+        assertEquals(listOf("North hill", "Far north"), m.toward("home", org.tellersforge.screen.ai.Compass.N).map { it.first.name })
+        assertEquals(listOf("East camp"), m.toward("home", org.tellersforge.screen.ai.Compass.E).map { it.first.name })
+        assertEquals(listOf("South ford"), m.toward("home", org.tellersforge.screen.ai.Compass.S).map { it.first.name })
+        assertTrue(m.toward("home", org.tellersforge.screen.ai.Compass.W).isEmpty())
+        assertTrue(m.toward("home", org.tellersforge.screen.ai.Compass.NE).isEmpty(), "East camp is east, not north-east")
+    }
+
+    @Test
     fun withLiveOnTheTableFollowsTheParty() {
         table.editMap(MapPick(region.key, region.name))
         table.showMapOnTable()

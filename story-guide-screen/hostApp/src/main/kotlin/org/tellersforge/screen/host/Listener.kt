@@ -83,6 +83,8 @@ class Listener(
         while (thread === me) {
             var filled = 0
             var loudest = 0.0
+            var spoke = false
+            var quietSince = 0
             while (filled < piece.size && thread === me) {
                 val n = mic.read(piece, filled, minOf(step, piece.size - filled))
                 if (n <= 0) break
@@ -92,6 +94,10 @@ class Listener(
                 floor = if (floor < 0 || l < floor) l else floor + (l - floor) * 0.02
                 levelState.value = (l / LOUD).toFloat().coerceIn(0f, 1f)
                 filled += n
+                // Someone spoke and then stopped for a second: send it now rather than wait out the piece
+                // (Danny, 2026-12-11: cards came slowly).
+                if (loudEnough(l, floor)) { spoke = true; quietSince = 0 } else quietSince += n
+                if (spoke && quietSince >= RATE * 2) break
             }
             if (filled == 0 || thread !== me) break
             val pcm = piece.copyOf(filled)

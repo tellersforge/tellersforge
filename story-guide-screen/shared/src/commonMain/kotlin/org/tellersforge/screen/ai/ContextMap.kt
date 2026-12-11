@@ -36,6 +36,16 @@ data class SceneCard(
 @Serializable
 data class SceneArea(val name: String, val spots: List<ScenePlace> = emptyList())
 
+/** The eight ways the party can set off, with their heading in degrees clockwise from north. */
+enum class Compass(val label: String, val degrees: Double) {
+    N("N", 0.0), NE("NE", 45.0), E("E", 90.0), SE("SE", 135.0), S("S", 180.0), SW("SW", 225.0), W("W", 270.0), NW("NW", 315.0);
+
+    /** The full name, "north-east". */
+    val words: String get() = when (this) {
+        N -> "north"; NE -> "north-east"; E -> "east"; SE -> "south-east"; S -> "south"; SW -> "south-west"; W -> "west"; NW -> "north-west"
+    }
+}
+
 /**
  * A scene's spot on one of the story's maps: [map] is the map's name as the
  * story's ## Pictures writes it; [x] and [y] are fractions (0 left/top, 1 right/bottom).
@@ -151,6 +161,24 @@ data class ContextMap(
         return scenes.filter { it.id != sceneId }.mapNotNull { s ->
             s.spots.firstOrNull { it.map.equals(here.map, true) }?.let { p -> Triple(s, p.x - here.x, p.y - here.y) }
         }.sortedBy { (_, dx, dy) -> dx * dx + dy * dy }.map { (s, dx, dy) -> s to direction(dx, dy) }
+    }
+
+    /**
+     * The places that lie roughly [way] from the party (Danny, 2026-12-11: an 8-way compass to pick where they
+     * set off to): within 35 degrees of that heading from the party's spot ([area]'s spot if it has one), on the
+     * same map, nearest first, with how far each is.
+     */
+    fun toward(sceneId: String?, way: Compass, area: String = ""): List<Pair<SceneCard, String>> {
+        val scene = scene(sceneId) ?: return emptyList()
+        val here = scene.areas.firstOrNull { it.name.equals(area, true) }?.spots?.firstOrNull() ?: scene.spots.firstOrNull() ?: return emptyList()
+        return scenes.filter { it.id != sceneId }.mapNotNull { s ->
+            s.spots.firstOrNull { it.map.equals(here.map, true) }?.let { p -> Triple(s, p.x - here.x, p.y - here.y) }
+        }.filter { (_, dx, dy) ->
+            // Bearing clockwise from north; the map's y grows downward.
+            val bearing = (kotlin.math.atan2(dx.toDouble(), (-dy).toDouble()) * 180 / kotlin.math.PI + 360) % 360
+            val off = kotlin.math.abs(((bearing - way.degrees + 540) % 360) - 180)
+            (dx != 0f || dy != 0f) && off <= 35.0
+        }.sortedBy { (_, dx, dy) -> dx * dx + dy * dy }.map { (s, dx, dy) -> s to direction(dx, dy).substringAfter(", ") }
     }
 
     /** "north-east, near" from a step across the map (y grows downward, north is up). */
