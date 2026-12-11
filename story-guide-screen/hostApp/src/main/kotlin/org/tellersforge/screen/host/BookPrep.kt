@@ -219,6 +219,8 @@ class BookPrep(
     companion object {
         /** In the prep folder: the books' file names, the main book first (to cut pictures from). */
         const val BOOKS_FILE = ".books"
+        /** The prep instructions, written beside the files so they reach the AI even if the clipboard is lost. */
+        const val INSTRUCTIONS_FILE = "00 Instructions for the AI - read first.md"
 
         val BOOK_TYPES = setOf("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "epub")
         /** Google Docs, Sheets and Slides shortcuts: small files holding the document's link. */

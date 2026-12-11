@@ -109,12 +109,16 @@ fun main(args: Array<String>) {
             val g = bookPrep.gather(books + maps, existing, sheets) { f, name -> table.addMap(f, name); name }
             // Only Bestiary pages with real pictures are worth offering.
             val bestiary = wiki.creatures.filter { it.creature.picture.isNotEmpty() }.map { it.creature.id }
-            Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(bookPrep.packet(g, bestiary, askFirst)), null)
+            val packet = bookPrep.packet(g, bestiary, askFirst)
+            // The instructions also go in the folder as a file, so they reach the AI with the other files even
+            // when the clipboard gets overwritten on the way (copying the files in Explorer does that).
+            java.io.File(bookPrep.folder, BookPrep.INSTRUCTIONS_FILE).writeText(packet)
+            Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(packet), null)
             runCatching { java.awt.Desktop.getDesktop().open(bookPrep.folder) }
             buildString {
                 append("Prep packet copied. ")
                 if (g.books.isEmpty() && g.links.isEmpty()) append("No book picked (PDF or Word): the AI needs one. ")
-                append("Drag the ${bookPrep.folder.listFiles().orEmpty().count { it.isFile && !it.name.startsWith(".") }} files in the folder that opened into a new chat with a big online AI (such as Claude Opus), paste, and send. ")
+                append("Drag all ${bookPrep.folder.listFiles().orEmpty().count { it.isFile && !it.name.startsWith(".") }} files in the folder that opened into a new chat with a big online AI (such as Claude Opus), then send. The instructions are on the clipboard and also in the file \"${BookPrep.INSTRUCTIONS_FILE}\": paste them, or just type \"Follow ${BookPrep.INSTRUCTIONS_FILE}\". ")
                 if (g.links.isNotEmpty()) append("The Google Docs go as links in the packet; if the AI can't open them, download them as PDF and add those. ")
                 append("Then copy its whole reply and paste it (Games > New game > Import game packet > Paste the AI's reply).")
                 if (g.skipped.isNotEmpty()) append(" Skipped: ${g.skipped.joinToString(", ")}.")
