@@ -217,6 +217,49 @@ class MapTrackingTest {
     }
 
     @Test
+    fun aNamedPartOfAPlacePutsThePartyOnItsOwnSpot() {
+        assertTrue(desk.importMap("# Context map: X\n\n## Scenes\n\n### Home\n- **Map:** Test region map @ 50, 50\n\n### Lake\n- **Map:** Test region map @ 40, 40\n- **Area:** West shore = Test region map @ 35.5, 40.25\n- **Area:** Northwest shore = Test region map @ 36, 36\n"), desk.message.value)
+        val lake = desk.map.value!!.scene("lake")!!
+        assertEquals(listOf("West shore", "Northwest shore"), lake.areas.map { it.name })
+        desk.setScene("home")
+        // Said at the table: a card for the exact part, and accepting it puts the marker there.
+        desk.hear("Everybody heads to the northwest shore of the lake.")
+        val card = desk.notes.value.cards.last()
+        assertEquals("Northwest shore", card.effect.area, card.toString())
+        desk.accept(card.id)
+        assertEquals(MapSpot(0.36f, 0.36f), table.view.value.maps[region.key]?.marker)
+        assertEquals("Northwest shore", desk.notes.value.area)
+        // Moving along the shore, already at the lake: still a card.
+        desk.hear("We walk down to the west shore of the lake.")
+        assertEquals("West shore", desk.notes.value.cards.last().effect.area)
+        // Dropping the party marker on the west shore by hand tells the AI so.
+        assertEquals("Lake (West shore)", desk.partyPlaced("Test region map", 0.356f, 0.403f))
+        assertEquals("West shore", desk.notes.value.area)
+    }
+
+    @Test
+    fun theCompassListsThePlacesThatLieThatWay() {
+        assertTrue(desk.importMap("# Context map: X\n\n## Scenes\n\n### Home\n- **Map:** Test region map @ 50, 50\n\n### North hill\n- **Map:** Test region map @ 52, 20\n\n### Far north\n- **Map:** Test region map @ 48, 5\n\n### East camp\n- **Map:** Test region map @ 80, 52\n\n### South ford\n- **Map:** Test region map @ 50, 90\n"), desk.message.value)
+        val m = desk.map.value!!
+        assertEquals(listOf("North hill", "Far north"), m.toward("home", org.tellersforge.screen.ai.Compass.N).map { it.first.name })
+        assertEquals(listOf("East camp"), m.toward("home", org.tellersforge.screen.ai.Compass.E).map { it.first.name })
+        assertEquals(listOf("South ford"), m.toward("home", org.tellersforge.screen.ai.Compass.S).map { it.first.name })
+        assertTrue(m.toward("home", org.tellersforge.screen.ai.Compass.W).isEmpty())
+        assertTrue(m.toward("home", org.tellersforge.screen.ai.Compass.NE).isEmpty(), "East camp is east, not north-east")
+    }
+
+    @Test
+    fun theWalkTakesTheRoadsTimeOrOneWorkedOutFromTheMapsScale() {
+        val md = "# Context map: X\n\n## Scenes\n\n### Home\n- **Map:** Test region map @ 50, 50\n- **Leads to:** Hill, Ford\n\n### Hill\n- **Map:** Test region map @ 50, 20\n\n### Ford\n- **Map:** Test region map @ 53, 52\n\n" +
+            "## Routes\n\n### Home to Hill\n- **Chance:** 1 in 6\n- **On foot:** about 2 days\n\n## Map scale\n\n- **Test region map:** 20\n"
+        assertTrue(desk.importMap(md), desk.message.value)
+        val m = desk.map.value!!
+        assertEquals("about 2 days", m.footTime("home", "hill"))
+        // No road time: 3.6% of the map, a third more for the bends, at a fifth of the map a day: about 2 hours.
+        assertEquals("about 2 hours on foot", m.footTime("home", "ford"))
+    }
+
+    @Test
     fun withLiveOnTheTableFollowsTheParty() {
         table.editMap(MapPick(region.key, region.name))
         table.showMapOnTable()

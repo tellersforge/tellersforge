@@ -29,9 +29,13 @@ object MoveSpotter {
             .filter { (_, k) -> k.length >= 3 && said.contains(" $k ") }
             .maxByOrNull { (_, k) -> k.length }?.first?.let { return it }
         val words = sceneNames.associateWith { n -> MapNames.key(n).split(' ').filter { it.length >= 4 && it !in COMMON } }
-        val heard = said.trim().split(' ').filter { it.length >= 4 }
+        // Whisper splits made-up names ("Yeller Stonelik"): two words heard together count as one too.
+        val spoken = said.trim().split(' ').filter { it.isNotEmpty() }
+        val heard = (spoken + spoken.zipWithNext { a, b -> a + b }).filter { it.length >= 4 }
         fun near(a: String, b: String) = a == b || (a.endsWith("s") && a.dropLast(1) == b) ||
-            (minOf(a.length, b.length) >= 6 && kotlin.math.abs(a.length - b.length) <= 2 && edits(a, b) <= 2)
+            (minOf(a.length, b.length) >= 6 && kotlin.math.abs(a.length - b.length) <= 2 && edits(a, b) <= 2) ||
+            // A long name with a bit more run on ("yellerstonelik" for Yellerstone Lake).
+            (b.length >= 7 && a.length > b.length && edits(a.take(b.length), b) <= 1)
         // Every word of a place's name heard, spelled close enough (Whisper hears "Yellowstone" for "Yellerstone").
         val full = sceneNames.filter { n -> words.getValue(n).isNotEmpty() && words.getValue(n).all { w -> heard.any { near(it, w) } } }
         val most = full.maxOfOrNull { words.getValue(it).size }
@@ -41,8 +45,12 @@ object MoveSpotter {
             if (best.size == 1 && (most >= 2 || sceneNames.count { n -> words.getValue(n).any { w -> heard.any { near(it, w) } } } == 1)) return best.single()
             if (best.size > 1 || most < 2) return null
         }
-        // Else one word that only one place's name has ("the lake").
-        return heard.firstNotNullOfOrNull { h -> words.filterValues { ws -> ws.any { near(h, it) } }.keys.singleOrNull() }
+        // Else one word that only one place's name has ("the lake"); when a few places share it ("Yellowstone" for
+        // Yellerstone Lake and Sutton Yellerstone Ranch), the one whose name is shortest, if only one is.
+        return heard.firstNotNullOfOrNull { h ->
+            val fits = words.filterValues { ws -> ws.any { near(h, it) } }
+            fits.keys.singleOrNull() ?: fits.minOfOrNull { it.value.size }?.let { least -> fits.filterValues { it.size == least }.keys.singleOrNull() }
+        }
     }
 
     /** How many letters must change to turn [a] into [b]. */
@@ -60,6 +68,27 @@ object MoveSpotter {
     /** Words too common to stand for one place. */
     private val COMMON = setOf("with", "from", "into", "over", "under", "near", "road", "side", "part", "page", "drawn", "complete", "there", "here", "where", "place", "area", "others", "group", "party", "whole")
 
+    /**
+     * The named part of a place said in [text] ("the west shore"), among [areaNames]: every word of its name heard
+     * (small words left out); the one with most words wins, so "northwest shore" beats "shore".
+     */
+    fun areaIn(text: String, areaNames: List<String>): String? {
+        val said = " " + MapNames.key(text) + " "
+        return areaNames.map { it to MapNames.key(it).split(' ').filter { w -> w.length >= 3 && w !in SMALL } }
+            .filter { (_, ws) -> ws.isNotEmpty() && ws.all { said.contains(" $it ") } }
+            .maxByOrNull { it.second.size }?.first
+    }
+
+    private val SMALL = setOf("the", "and", "of", "side", "part")
+
+    /** Why [talk] gave no move, in plain words, for the heard log. */
+    fun why(talk: String, scenes: Map<String, String>, partySceneId: String?): String {
+        if (!moving(talk)) return "no move (no going word)"
+        val place = sceneIn(talk, scenes.values) ?: return "no move (no place of the story named)"
+        val id = scenes.entries.firstOrNull { it.value == place }?.key
+        return if (id != null && id == partySceneId) "no move (the party is already at $place)" else "no move ($place named, but not who goes)"
+    }
+
     /** A move heard in one line of talk: its card text and effect. */
     data class Move(val text: String, val effect: Effect)
 
@@ -67,10 +96,15 @@ object MoveSpotter {
      * The move [line] tells of, if any: a hero named in it (by a word only their name has) goes to the
      * place; with no hero named but words for the whole group, the party moves there. [scenes]: id to name.
      */
-    fun spot(line: String, scenes: Map<String, String>, heroes: List<Hero>, partySceneId: String?): Move? {
+    fun spot(
+        line: String, scenes: Map<String, String>, heroes: List<Hero>, partySceneId: String?,
+        areas: Map<String, List<String>> = emptyMap(), partyArea: String = "",
+    ): Move? {
         if (!moving(line)) return null
         val place = sceneIn(line, scenes.values) ?: return null
         val sceneId = scenes.entries.first { it.value == place }.key
+        val area = areaIn(line, areas[sceneId].orEmpty()).orEmpty()
+        val there = if (area.isEmpty()) place else "$place ($area)"
         val said = " " + MapNames.key(line) + " "
         val words = heroes.associateWith { h -> MapNames.key(h.name).split(' ').filter { it.length >= 3 && it != "the" } }
         val named = heroes.filter { h ->
@@ -83,8 +117,8 @@ object MoveSpotter {
                 if (h.location.equals(place, true) || (h.location.isBlank() && sceneId == partySceneId)) null
                 else Move("${h.name} goes to $place.", Effect(EffectKind.PLACE, target = h.id, name = place))
             }
-            named.isEmpty() && together.containsMatchIn(line) && sceneId != partySceneId ->
-                Move("The party goes to $place.", Effect(EffectKind.MOVE, name = sceneId))
+            named.isEmpty() && together.containsMatchIn(line) && (sceneId != partySceneId || (area.isNotEmpty() && !area.equals(partyArea, true))) ->
+                Move("The party goes to $there.", Effect(EffectKind.MOVE, name = sceneId, area = area))
             else -> null
         }
     }

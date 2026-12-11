@@ -228,6 +228,10 @@ class AiDeskTest {
         assertEquals(44 + 32000, wav.size)
         assertEquals(0.0, Listener.loudness(ByteArray(100)))
         assertTrue(Listener.loudness(ByteArray(100) { if (it % 2 == 1) 0x10 else 0 }) > Listener.QUIET)
+        // Soft speech in a quiet room counts; the same level in a noisy room doesn't.
+        assertTrue(Listener.loudEnough(120.0, 20.0))
+        assertFalse(Listener.loudEnough(120.0, 60.0))
+        assertFalse(Listener.loudEnough(40.0, 5.0))
         assertEquals("", WhisperClient.clean(" [BLANK_AUDIO] "))
         assertEquals("", WhisperClient.clean("Thank you."))
         assertEquals("I open the door.", WhisperClient.clean("(door creaks) I open the door."))
@@ -419,12 +423,20 @@ class AiDeskTest {
         val toLake = org.tellersforge.screen.ai.Effect(org.tellersforge.screen.ai.EffectKind.MOVE, name = "yellerstone-lake")
         assertEquals(toLake, org.tellersforge.screen.ai.MoveSpotter.spot("Everybody wandered over to Yellowstone Lake, they're on the west coast of the lake, the west shore of the lake.", lake, heroes, "sunburn-springs")?.effect)
         assertEquals(toLake, org.tellersforge.screen.ai.MoveSpotter.spot("They're on the west shore of Yellowstone Lake.", lake, heroes, "sunburn-springs")?.effect)
+        // "Yellowstone" alone: the shorter of the two places with that word.
+        assertEquals("Yellerstone Lake", org.tellersforge.screen.ai.MoveSpotter.sceneIn("Everybody goes to Yellowstone", lake.values))
+        // What Whisper wrote for it with no hint (laptop test, 2026-12-11).
+        assertEquals("Yellerstone Lake", org.tellersforge.screen.ai.MoveSpotter.sceneIn("Everybody goes to Yeller Stonelik.", lake.values))
+        // Already there: no card, and the heard log says why.
+        assertEquals("no move (the party is already at Yellerstone Lake)", org.tellersforge.screen.ai.MoveSpotter.why("Everybody goes to Yellowstone Lake", lake, "yellerstone-lake"))
         // Whisper cut the line in two: the move still counts.
         val before = desk.notes.value.cards.size
         desk.hear("Everybody wandered over to")
         desk.hear("Geyser Basins, they're by the vents.")
         assertEquals(before + 1, desk.notes.value.cards.size, desk.notes.value.cards.toString())
         assertEquals(org.tellersforge.screen.ai.EffectKind.MOVE, desk.notes.value.cards.last().effect.kind)
+        val heard = java.io.File(s.store.aiNotesFile(s.card).parentFile, HEARD_LOG).readText()
+        assertTrue(heard.contains("Geyser Basins, they're by the vents.  =>  The party goes to"), heard)
         // The model wrote only a group change, but its text names the place: the hero gets the place.
         s.model.reply = """{"suggestions":[{"text":"${heroes.last().name} should move to Pit Dogs Camp alone.","hero":"${heroes.last().name}","group":2}]}"""
         desk.think()

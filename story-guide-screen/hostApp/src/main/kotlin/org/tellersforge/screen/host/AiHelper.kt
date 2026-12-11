@@ -47,6 +47,10 @@ data class AiView(
     val settings: AiSettings,
     /** What the last button did, such as "Prep packet copied". */
     val done: String? = null,
+    /** How loud the microphone is now, 0 to 1, while listening. */
+    val micLevel: Float = 0f,
+    /** What happened to the last piece of sound (the words heard, or why none). */
+    val lastPiece: String = "",
 )
 
 /**

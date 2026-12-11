@@ -25,7 +25,26 @@ data class SceneCard(
     val notes: String = "",
     /** Where this place is on the story's maps (the big AI reads them off the map pictures during prep). */
     val spots: List<ScenePlace> = emptyList(),
+    /**
+     * Named parts of a big place ("West shore" of a lake, a town's market), each with its own spots, so a
+     * phrase said at the table puts the party on the exact spot when zoomed in (Danny, 2026-12-11).
+     */
+    val areas: List<SceneArea> = emptyList(),
 )
+
+/** A named part of a scene, with where it is on the story's maps. */
+@Serializable
+data class SceneArea(val name: String, val spots: List<ScenePlace> = emptyList())
+
+/** The eight ways the party can set off, with their heading in degrees clockwise from north. */
+enum class Compass(val label: String, val degrees: Double) {
+    N("N", 0.0), NE("NE", 45.0), E("E", 90.0), SE("SE", 135.0), S("S", 180.0), SW("SW", 225.0), W("W", 270.0), NW("NW", 315.0);
+
+    /** The full name, "north-east". */
+    val words: String get() = when (this) {
+        N -> "north"; NE -> "north-east"; E -> "east"; SE -> "south-east"; S -> "south"; SW -> "south-west"; W -> "west"; NW -> "north-west"
+    }
+}
 
 /**
  * A scene's spot on one of the story's maps: [map] is the map's name as the
@@ -82,7 +101,7 @@ data class Chance(val inN: Int, val outOf: Int) {
 
 /** The road between two places, and how likely a random encounter is on the way. Works both ways. */
 @Serializable
-data class Route(val from: String, val to: String, val chance: Chance, val cards: List<String>) {
+data class Route(val from: String, val to: String, val chance: Chance, val cards: List<String>, val onFoot: String = "") {
     fun joins(a: String, b: String) = (from == a && to == b) || (from == b && to == a)
 }
 
@@ -118,8 +137,31 @@ data class ContextMap(
     val insets: List<MapInset> = emptyList(),
     /** Maps the Map lines name that the story doesn't have (their spots are passed over), to tell the Story Guide. */
     val missingMaps: List<String> = emptyList(),
+    /** For each map (by name): how far one day on foot reaches, as a share of the map's width (## Map scale). */
+    val dayOnFoot: Map<String, Float> = emptyMap(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
+
+    /**
+     * How long the walk from one scene to another takes (Danny, 2026-12-11): the road's own "On foot" if the
+     * big AI gave one, else worked out from the map's scale and the straight distance (a third more for the
+     * road's bends). Empty when neither is known.
+     */
+    fun footTime(fromId: String, toId: String): String {
+        route(fromId, toId)?.onFoot?.takeIf { it.isNotBlank() }?.let { return it }
+        val a = scene(fromId)?.spots.orEmpty()
+        val b = scene(toId)?.spots.orEmpty()
+        for (p in a) {
+            val q = b.firstOrNull { it.map.equals(p.map, true) } ?: continue
+            val day = dayOnFoot.entries.firstOrNull { MapNames.key(it.key) == MapNames.key(p.map) }?.value ?: continue
+            if (day <= 0f) continue
+            // Spots are shares of width and height; the scale is a share of the width, so this works for the map's own shape only roughly.
+            val dx = q.x - p.x
+            val dy = q.y - p.y
+            return walk(kotlin.math.sqrt(dx * dx + dy * dy) * 1.33f / day)
+        }
+        return ""
+    }
 
     /** The close-ups laid into the map called [mapName]. */
     fun insetsOn(mapName: String): List<MapInset> = insets.filter { it.on.equals(mapName, true) }
@@ -142,6 +184,35 @@ data class ContextMap(
         return scenes.filter { it.id != sceneId }.mapNotNull { s ->
             s.spots.firstOrNull { it.map.equals(here.map, true) }?.let { p -> Triple(s, p.x - here.x, p.y - here.y) }
         }.sortedBy { (_, dx, dy) -> dx * dx + dy * dy }.map { (s, dx, dy) -> s to direction(dx, dy) }
+    }
+
+    /**
+     * The places that lie roughly [way] from the party (Danny, 2026-12-11: an 8-way compass to pick where they
+     * set off to): within 35 degrees of that heading from the party's spot ([area]'s spot if it has one), on the
+     * same map, nearest first, with how far each is.
+     */
+    fun toward(sceneId: String?, way: Compass, area: String = ""): List<Pair<SceneCard, String>> {
+        val scene = scene(sceneId) ?: return emptyList()
+        val here = scene.areas.firstOrNull { it.name.equals(area, true) }?.spots?.firstOrNull() ?: scene.spots.firstOrNull() ?: return emptyList()
+        return scenes.filter { it.id != sceneId }.mapNotNull { s ->
+            s.spots.firstOrNull { it.map.equals(here.map, true) }?.let { p -> Triple(s, p.x - here.x, p.y - here.y) }
+        }.filter { (_, dx, dy) ->
+            // Bearing clockwise from north; the map's y grows downward.
+            val bearing = (kotlin.math.atan2(dx.toDouble(), (-dy).toDouble()) * 180 / kotlin.math.PI + 360) % 360
+            val off = kotlin.math.abs(((bearing - way.degrees + 540) % 360) - 180)
+            (dx != 0f || dy != 0f) && off <= 35.0
+        }.sortedBy { (_, dx, dy) -> dx * dx + dy * dy }.map { (s, dx, dy) -> s to direction(dx, dy).substringAfter(", ") }
+    }
+
+    /** A walk of [days] (eight hours' walking a day) in plain words: "about 3 hours", "about 1½ days". */
+    private fun walk(days: Float): String {
+        val hours = days * 8
+        if (hours < 1f) return "under an hour on foot"
+        if (hours < 7f) return "about ${kotlin.math.round(hours).toInt()} hours on foot"
+        val halves = kotlin.math.round(days * 2).toInt().coerceAtLeast(2)
+        val whole = halves / 2
+        val text = if (halves % 2 == 0) "$whole" else if (whole == 0) "½" else "$whole½"
+        return "about $text day" + (if (halves == 2) "" else "s") + " on foot"
     }
 
     /** "north-east, near" from a step across the map (y grows downward, north is up). */
@@ -220,6 +291,11 @@ object ContextMapMarkdown {
                 leadsTo = list(field(body, "Leads to")),
                 notes = field(body, "Notes").orEmpty(),
                 spots = spots(title, name, field(body, "Map"), pack, missing),
+                areas = fields(body, "Area").mapNotNull { a ->
+                    val areaName = a.substringBefore('=').trim()
+                    if (areaName.isEmpty() || !a.contains('=')) throw StoryMarkdown.StoryProblem("$title, scene $name: an Area line should look like \"West shore = Region map @ 47.5, 55.2\".")
+                    SceneArea(areaName, spots(title, "$name, area $areaName", a.substringAfter('='), pack, missing))
+                },
             )
         }
         val sceneIds = scenes.map { it.id }.toSet()
@@ -271,6 +347,7 @@ object ContextMapMarkdown {
                 from = sceneId("route $name", parts[0].trim()),
                 to = sceneId("route $name", parts[1].trim()),
                 chance = chance,
+                onFoot = field(body, "On foot").orEmpty(),
                 cards = list(field(body, "Cards")).map { c ->
                     StoryMarkdown.slug(c).also {
                         if (it !in cardIds) throw StoryMarkdown.StoryProblem("$title, route $name: there is no encounter card called \"$c\".")
@@ -295,7 +372,11 @@ object ContextMapMarkdown {
         dupes(scenes.map { it.id }, "scenes", title)
         dupes(drawers.map { it.id }, "drawers", title)
         dupes(cards.map { it.id }, "encounter cards", title)
-        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() })
+        // Map scale: "- **<map name>:** <percent of the map's width one day on foot reaches>".
+        val dayOnFoot = sections["map scale"].orEmpty().mapNotNull { line ->
+            Regex("""\*\*(.+?):\*\*\s*([\d.]+)""").find(line)?.let { m -> m.groupValues[2].toFloatOrNull()?.let { m.groupValues[1].trim() to it / 100f } }
+        }.toMap()
+        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot)
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {
@@ -336,6 +417,11 @@ object ContextMapMarkdown {
     private fun isField(line: String) = Regex("""^\s*-?\s*\*\*[^*]+:\*\*""").containsMatchIn(line)
 
     private fun field(lines: List<String>, label: String): String? = lines.firstNotNullOfOrNull { line ->
+        val p = Bestiary.plain(line.trim().removePrefix("- "))
+        if (p.startsWith("$label:", ignoreCase = true)) p.substring(label.length + 1).trim().takeIf { it.isNotEmpty() } else null
+    }
+
+    private fun fields(lines: List<String>, label: String): List<String> = lines.mapNotNull { line ->
         val p = Bestiary.plain(line.trim().removePrefix("- "))
         if (p.startsWith("$label:", ignoreCase = true)) p.substring(label.length + 1).trim().takeIf { it.isNotEmpty() } else null
     }

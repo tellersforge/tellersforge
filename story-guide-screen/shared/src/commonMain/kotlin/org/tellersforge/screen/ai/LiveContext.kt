@@ -19,6 +19,8 @@ data class TalkLine(val atMillis: Long, val text: String)
 @Serializable
 data class AiNotes(
     val sceneId: String? = null,
+    /** The named part of the scene the party is in (one of its Areas), or empty. */
+    val area: String = "",
     val summary: String = "",
     val talk: List<TalkLine> = emptyList(),
     val lastSummaryAt: Long = 0,
@@ -98,6 +100,8 @@ object LiveContext {
                 if (scene.present.isNotBlank()) appendLine("Also present: ${scene.present}")
                 if (scene.notes.isNotBlank()) appendLine("Keep in mind: ${scene.notes}")
                 if (scene.leadsTo.isNotEmpty()) appendLine("Can go on to: ${scene.leadsTo.joinToString(", ")}")
+                if (notes.area.isNotBlank()) appendLine("Part of the place the party is in: ${notes.area}")
+                if (scene.areas.isNotEmpty()) appendLine("Parts of this place: ${scene.areas.joinToString(", ") { it.name }}")
                 // Location tracking: where the party is on the story's map, and which places lie around it.
                 scene.spots.firstOrNull()?.let { p ->
                     appendLine("On the map (${p.map}): ${(p.x * 100).toInt()}% from the left, ${(p.y * 100).toInt()}% from the top.")

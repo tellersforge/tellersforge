@@ -32,9 +32,33 @@ class VectorMap private constructor(private val doc: SVGDocument, w: Int, h: Int
         doc.render(null, g, ViewBox(0f, 0f, width.toFloat(), height.toFloat()))
     }
 
+    /**
+     * The map drawn once as a plain picture [side] pixels on its long side. Used for maps with SVG filters
+     * (blurs, rough edges): drawn as vectors they took about 13 s each time the zoomed Table repainted
+     * (laptop test, 2026-12-11), so they zoom as a big picture instead.
+     */
+    fun flat(side: Int = FLAT_SIDE): BufferedImage {
+        val k = side / maxOf(width, height).toFloat()
+        val out = BufferedImage(maxOf(1, (width * k).toInt()), maxOf(1, (height * k).toInt()), TYPE_INT_RGB)
+        val g = out.createGraphics()
+        g.color = Color.WHITE
+        g.fillRect(0, 0, out.width, out.height)
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+        doc.render(null, g, ViewBox(0f, 0f, out.width.toFloat(), out.height.toFloat()))
+        g.dispose()
+        return out
+    }
+
     companion object {
         /** The long side of the picture the editor sees. */
         const val BASE_SIDE = 2048
+
+        /** The long side a map with filters is drawn at once, to zoom as a picture. */
+        const val FLAT_SIDE = 4096
+
+        /** True if the SVG in [bytes] uses filters (slow to draw again at every zoom). */
+        fun hasFilters(bytes: ByteArray): Boolean = bytes.decodeToString().contains("<filter")
 
         /** True if [bytes] look like an SVG file. */
         fun isSvg(bytes: ByteArray): Boolean {

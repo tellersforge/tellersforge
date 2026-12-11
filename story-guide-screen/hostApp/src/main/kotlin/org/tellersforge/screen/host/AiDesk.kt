@@ -35,6 +35,10 @@ import org.tellersforge.screen.game.Change
  * Nothing here reaches any client: the AI helper is for the Story Guide only.
  * The local AI is slow, so [think] and [summariseIfDue] are called off the screen's thread.
  */
+/** The file beside a game's AI notes that keeps what was heard, and how many lines it keeps. */
+const val HEARD_LOG = "heard.log"
+const val HEARD_KEPT = 200
+
 class AiDesk(
     private val notesFile: File,
     /** The context map pasted in for this game (`context-map.md` in the game's folder). It wins over the story's own. */
@@ -118,12 +122,12 @@ class AiDesk(
 
     /** The Story Guide says where the party is now (no travel roll). */
     @Synchronized
-    fun setScene(sceneId: String?, moveMarker: Boolean = true) {
+    fun setScene(sceneId: String?, moveMarker: Boolean = true, area: String = "") {
         if (sceneId != null) requireNotNull(mapState.value?.scene(sceneId)) { "No scene $sceneId." }
         val moved = sceneId != notesState.value.sceneId
-        update { it.copy(sceneId = sceneId) }
+        update { it.copy(sceneId = sceneId, area = area) }
         if (moved && sceneId != null) runCatching { table.sceneChanged() }
-        if (moveMarker) markParty(sceneId)
+        if (moveMarker) markParty(sceneId, area)
     }
 
     /** Where a place (a scene, by name) is on the story's maps: the map's name and the spot, or null. */
@@ -147,8 +151,11 @@ class AiDesk(
     }
 
     /** Puts the party marker on the scene's spot on the story map, if the context map gives it one. */
-    private fun markParty(sceneId: String?) {
-        val spots = mapState.value?.scene(sceneId)?.spots?.takeIf { it.isNotEmpty() } ?: return
+    private fun markParty(sceneId: String?, area: String = "") {
+        val scene = mapState.value?.scene(sceneId) ?: return
+        // A named part of the place (the west shore of a lake) puts the marker on its own spot, on the maps that mark it.
+        val spots = scene.areas.firstOrNull { it.name.equals(area, true) }?.spots?.takeIf { it.isNotEmpty() }
+            ?: scene.spots.takeIf { it.isNotEmpty() } ?: return
         runCatching { table.moveParty(spots.map { Triple(it.map, it.x, it.y) }) }
     }
 
@@ -158,8 +165,11 @@ class AiDesk(
      */
     fun partyPlaced(mapName: String, x: Float, y: Float): String? {
         val near = mapState.value?.sceneNear(mapName, x, y) ?: return null
-        if (near.id != notesState.value.sceneId) setScene(near.id, moveMarker = false)
-        return near.name
+        // Dropped on a named part of the place (the west shore): the AI knows that too.
+        val area = near.areas.mapNotNull { a -> a.spots.firstOrNull { it.map.equals(mapName, true) }?.let { p -> a.name to ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y)) } }
+            .filter { it.second <= 0.04f * 0.04f }.minByOrNull { it.second }?.first.orEmpty()
+        if (near.id != notesState.value.sceneId || area != notesState.value.area) setScene(near.id, moveMarker = false, area = area)
+        return if (area.isEmpty()) near.name else "${near.name} ($area)"
     }
 
     /**
@@ -178,6 +188,7 @@ class AiDesk(
             }
             n.copy(
                 sceneId = sceneId,
+                area = "",
                 log = (n.log + result.describe(to.name)).takeLast(AiNotes.MAX_LOG),
                 cards = n.cards + listOfNotNull(card),
                 nextId = if (card != null) n.nextId + 1 else n.nextId,
@@ -195,27 +206,48 @@ class AiDesk(
         val t = text.trim()
         if (t.isEmpty()) return
         update { it.copy(talk = it.talk + TalkLine(clock(), t)) }
-        spotMoves(t)
+        val move = spotMoves(t)
+        keepHeard(t, move)
+    }
+
+    /**
+     * What was heard, kept in "heard.log" beside the notes (the last [HEARD_KEPT] lines), with the move it gave
+     * or why it gave none, so a missed move can be traced to what Whisper actually wrote (Danny, 2026-12-11).
+     */
+    private fun keepHeard(text: String, move: String) {
+        runCatching {
+            val log = File(notesFile.parentFile ?: return, HEARD_LOG)
+            val stamp = java.time.LocalTime.now().withNano(0)
+            val lines = (if (log.isFile) log.readLines() else emptyList()) + "$stamp  $text  =>  $move"
+            log.writeText(lines.takeLast(HEARD_KEPT).joinToString("\n", postfix = "\n"))
+        }
     }
 
     /** Moves said aloud become cards at once, without waiting for the local AI (it kept missing them). */
-    private fun spotMoves(talk: String) {
-        val m = mapState.value ?: return
+    private fun spotMoves(talk: String): String {
+        val m = mapState.value ?: return "no context map, so no places to move to"
         val scenes = m.scenes.associate { it.id to it.name }
+        val areas = m.scenes.associate { it.id to it.areas.map { a -> a.name } }
+        val partyArea = notesState.value.area
         val heroes = table.view.value.heroes
+        val said = mutableListOf<String>()
         // Whisper cuts the talk into pieces, so a move can start in one piece and end in the next:
         // a line that says nothing alone is tried again with the piece before it.
         val before = notesState.value.talk.dropLast(1).lastOrNull()?.text?.split(Regex("""(?<=[.!?])\s+"""))?.lastOrNull()
             ?.takeIf { !it.trimEnd().endsWith(".") && !it.trimEnd().endsWith("!") && !it.trimEnd().endsWith("?") }
         talk.split(Regex("""(?<=[.!?])\s+""")).forEachIndexed { i, line ->
-            val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId)
-                ?: before?.takeIf { i == 0 && MoveSpotter.spot(it, scenes, heroes, notesState.value.sceneId) == null }?.let { MoveSpotter.spot("$it $line", scenes, heroes, notesState.value.sceneId) }
+            val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId, areas, partyArea)
+                ?: before?.takeIf { i == 0 && MoveSpotter.spot(it, scenes, heroes, notesState.value.sceneId, areas, partyArea) == null }
+                    ?.let { MoveSpotter.spot("$it $line", scenes, heroes, notesState.value.sceneId, areas, partyArea) }
                 ?: return@forEachIndexed
+            val already = notesState.value.cards.any { it.effect == move.effect }
             update { n ->
                 if (n.cards.any { it.effect == move.effect }) n
                 else n.copy(cards = n.cards + Suggestion(n.nextId, move.text, move.effect), nextId = n.nextId + 1)
             }
+            said += if (already) "${move.text} (card already waiting)" else move.text
         }
+        return said.joinToString("; ").ifEmpty { MoveSpotter.why(talk, scenes, notesState.value.sceneId) }
     }
 
     /**
@@ -389,7 +421,7 @@ class AiDesk(
             EffectKind.ITEM -> table.storyGuideChange(effect.target, Change.AdjustItem(effect.name, effect.by))
             EffectKind.CONDITION -> table.addCondition(effect.target, effect.name, effect.rounds)
             EffectKind.FIGHT -> table.fightCreatures(table.storyCreatures(effect.encounter, effect.creatures))
-            EffectKind.MOVE -> setScene(effect.name)
+            EffectKind.MOVE -> setScene(effect.name, area = effect.area)
             EffectKind.GROUP -> table.setHeroGroup(effect.target, effect.by)
             EffectKind.PLACE -> table.setHeroLocation(effect.target, effect.name)
         }
@@ -418,8 +450,13 @@ class AiDesk(
 
     /** Names Whisper should know: heroes, creatures and places. */
     fun whisperHints(): String {
-        val names = table.view.value.heroes.map { it.name } +
-            table.story.value?.creatures.orEmpty().map { it.name } + mapState.value?.scenes.orEmpty().map { it.name }
+        // Places first (Whisper only reads the start of its hint, and the 40 creatures pushed the places out, so it
+        // heard "Yeller Stonelik"), the party's place and where it leads before the rest; then heroes, then creatures.
+        val m = mapState.value
+        val here = m?.scene(notesState.value.sceneId)
+        val near = here?.leadsTo.orEmpty().mapNotNull { n -> m?.scenes?.firstOrNull { it.name.equals(n, true) || it.id == n }?.name }
+        val names = listOfNotNull(here?.name) + here?.areas.orEmpty().map { it.name } + near + m?.scenes.orEmpty().map { it.name } +
+            table.view.value.heroes.map { it.name } + table.story.value?.creatures.orEmpty().map { it.name }
         return names.distinct().joinToString(", ").take(600)
     }
 

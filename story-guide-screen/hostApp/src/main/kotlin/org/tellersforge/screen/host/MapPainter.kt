@@ -30,7 +30,7 @@ object MapPainter {
 
     /** The picture in [bytes], or null if it can't be read. */
     fun decode(bytes: ByteArray): BufferedImage? =
-        (if (VectorMap.isSvg(bytes)) VectorMap.read(bytes) else null)
+        (if (VectorMap.isSvg(bytes)) VectorMap.read(bytes)?.let { if (VectorMap.hasFilters(bytes)) it.flat() else it } else null)
             ?: runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull() ?: runCatching { decodeOther(bytes) }.getOrNull()
 
     /** The Table's painting: its zoomed-in part of the map, hidden parts black, and the party marker. No bigger than [maxSide] a side. */

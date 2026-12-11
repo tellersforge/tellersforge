@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,7 +49,7 @@ import org.tellersforge.screen.screens.SkinDivider
 @Composable
 fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions) {
     Head("AI helper")
-    Listen(view.listening, actions)
+    Listen(view.listening, actions, view.micLevel, view.lastPiece)
     view.message?.let { Small(it, Look.Accent) }
     view.done?.let { Small(it, Look.Live) }
 
@@ -112,7 +113,7 @@ fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions)
 }
 
 @Composable
-private fun Listen(listening: Listening, actions: AiActions) {
+private fun Listen(listening: Listening, actions: AiActions, micLevel: Float = 0f, lastPiece: String = "") {
     var asking by remember { mutableStateOf(false) }
     when (listening) {
         Listening.On -> {
@@ -120,6 +121,14 @@ private fun Listen(listening: Listening, actions: AiActions) {
                 Box(Modifier.size(12.dp).background(Color(0xFFE5484D), CircleShape))
                 BasicText("Listening to the table", style = Look.style(color = Color(0xFFE5484D), fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
             }
+            // The microphone's level, so the Story Guide sees it hears them, and what the last piece gave.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Small("Mic", Look.Muted)
+                Box(Modifier.width(120.dp).height(8.dp).background(Look.Muted.copy(alpha = 0.3f))) {
+                    Box(Modifier.fillMaxWidth(micLevel.coerceIn(0f, 1f)).fillMaxHeight().background(Color(0xFF4CC38A)))
+                }
+            }
+            if (lastPiece.isNotBlank()) Small(lastPiece, Look.Muted)
             Btn("Stop listening") { actions.stopListening() }
         }
         else -> {
@@ -152,7 +161,9 @@ private fun Scenes(view: AiView, actions: AiActions) {
     Small("Scene: ${here?.name ?: "not set"}", Look.Text)
     if (here != null && here.where.isNotBlank()) Small(here.where, Look.Muted)
     val next = here?.let { map.nextScenes(it.id) }.orEmpty()
-    if (next.isNotEmpty()) {
+    // On a map, the roads out are arrows on the Map panel (Danny, 2026-12-11); the buttons stay for places off the map.
+    if (next.isNotEmpty() && !here?.spots.isNullOrEmpty()) Small("Where they can go next shows as arrows on the map: click one to travel.", Look.Muted)
+    if (next.isNotEmpty() && here?.spots.isNullOrEmpty()) {
         Small("Travel (rolls for a random encounter on the road):", Look.Muted)
         next.forEach { s -> SmallBtn("Travel to ${s.name}") { actions.travelTo(s.id) } }
     }
