@@ -1,6 +1,7 @@
 package org.tellersforge.screen.host
 
 import androidx.compose.foundation.Canvas
+import org.tellersforge.screen.ai.Feature
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,6 +89,10 @@ interface MapActions {
     fun picture(id: String, key: String, file: String): BufferedImage?
     /** The party sets off to a scene (by id), as the AI helper's Travel does: the road's roll, the marker, the AI's scene. */
     fun travelTo(sceneId: String) {}
+    /** The party travels to this spot: to the place there if one is near (with the road's roll), else just to the spot. */
+    fun travelHere(x: Float, y: Float) { placeParty(x, y) }
+    /** The story's place near this spot on the map open here, if any. */
+    fun placeNear(x: Float, y: Float): String? = null
 }
 
 /** A place the party can travel to from where it is, with its spot on the map shown: drawn as an arrow (Danny, 2026-12-11). */
@@ -116,7 +121,7 @@ private data class MenuLine(val text: String, val heading: Boolean = false, val 
  * hidden from the players. Picking a map puts it on the Table.
  */
 @Composable
-fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList()) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
+fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList(), storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false, additions: List<org.tellersforge.screen.ai.Addition> = emptyList()) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
     val pick = game.mapEdit
     val draft = pick?.let { game.maps[it.id] ?: MapState() }
     val maps = pictures.filter { it.isMap }
@@ -139,7 +144,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
             MapChooser(pick, maps, actions)
         }
     } else {
-        MapView(game, source, draft, brush, size, holding, actions, closeUps, places, ways)
+        MapView(game, source, draft, brush, size, holding, actions, closeUps, places, storyScale, sheet, hasBoat, additions)
         // A few small controls lie on the map's corners, like a web map's.
         Row(Modifier.align(Alignment.TopStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             MapChooser(pick, maps, actions)
@@ -169,7 +174,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
 
 /** The map, with zoom and drag like a web map, the party marker and heroes apart from the party on it. */
 @Composable
-private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>>, places: List<Pair<String, MapSpot>>, ways: List<MapWay> = emptyList()) {
+private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>>, places: List<Pair<String, MapSpot>>, storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false, additions: List<org.tellersforge.screen.ai.Addition> = emptyList()) {
     val pick = game.mapEdit ?: return
     // The view: zoom (1 = the whole map fits) and how far it is moved, in pixels.
     var zoom by remember(pick.id) { mutableStateOf(1f) }
@@ -182,9 +187,11 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
     var dragAt by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     // The right-click menu: where it opens (pixels) and the spot on the map (fractions).
     var menu by remember { mutableStateOf<Pair<Offset, Pair<Float, Float>>?>(null) }
-    // The travel arrow under the mouse, and the one clicked (asking "Travel this way?").
-    var hoverWay by remember { mutableStateOf<MapWay?>(null) }
-    var askWay by remember { mutableStateOf<MapWay?>(null) }
+    // Where the mouse is on the map (an arrow runs there from the party, with how far and how long), and a
+    // clicked spot asking "Travel here?" (Danny, 2026-12-11).
+    var hoverAt by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    var askAt by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    var showSheet by remember { mutableStateOf(false) }
     // The place pin under the mouse: its name always shows, in front of the others.
     var hoverPlace by remember { mutableStateOf<String?>(null) }
 
@@ -234,37 +241,57 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
         draft.marker?.let { m -> if ((pixel(m.x, m.y) - at).getDistance() <= grab * 1.3f) return Dragging.Party }
         return null
     }
-    // The travel arrow at [at]: near its line (past the party marker), or on its head. Only with a party marker to start from.
-    fun wayAt(at: Offset): MapWay? {
+    // One day on foot as a share of the map's width: the Story Guide's own scale, else the prep's.
+    val day = if (draft.dayOnFoot > 0f) draft.dayOnFoot else storyScale
+    val aspect = bitmap.height / bitmap.width.toFloat()
+    // The way from the party to a spot over the map sheet (Danny, 2026-12-11): roads are quicker, woods, marsh,
+    // rough ground and climbs slower; lakes and rivers block walking except at bridges and fords, and a boat
+    // can also go on water. Null when the spot can't be reached.
+    val grid = remember(sheet, aspect, hasBoat) { org.tellersforge.screen.ai.TravelGrid(sheet ?: org.tellersforge.screen.ai.MapSheet(""), aspect, boat = hasBoat) }
+    val ways = remember(grid, draft.marker) { HashMap<Pair<Int, Int>, org.tellersforge.screen.ai.TravelGrid.Way?>() }
+    fun routeTo(x: Float, y: Float): org.tellersforge.screen.ai.TravelGrid.Way? {
         val m = draft.marker ?: return null
-        val a = pixel(m.x, m.y)
-        return ways.mapNotNull { w ->
-            val b = pixel(w.spot.x, w.spot.y)
-            val ab = b - a
-            val len2 = ab.x * ab.x + ab.y * ab.y
-            if (len2 < 1f) return@mapNotNull null
-            val t = (((at.x - a.x) * ab.x + (at.y - a.y) * ab.y) / len2).coerceIn(0f, 1f)
-            val d = (at - Offset(a.x + ab.x * t, a.y + ab.y * t)).getDistance()
-            val onHead = (at - b).getDistance() <= grab * 1.2f
-            if (onHead || (t > 0.15f && d <= grab * 0.6f)) w to d else null
-        }.minByOrNull { it.second }?.first
+        val cell = grid.cellOf(x, y)
+        val found = ways.getOrPut(cell) { grid.way(m.x, m.y, x, y) } ?: return null
+        // The cached way ends at the cell's spot; end it at the mouse itself.
+        val pts = found.points.toMutableList().also { it[it.size - 1] = org.tellersforge.screen.ai.WalkRoute.Pt(x, y) }
+        return found.copy(points = pts)
+    }
+    fun walkWords(x: Float, y: Float): String {
+        if (draft.marker == null) return ""
+        val way = routeTo(x, y) ?: return if (grid.costAt(x, y).isInfinite()) "On the water: they can't walk there" else "Water in the way: they can't get there on foot"
+        val slow = way.effort / way.length.coerceAtLeast(0.0001f)
+        val ground = when {
+            hasBoat && sheet?.water?.isNotEmpty() == true -> ""
+            slow < 0.85f -> " (by road)"
+            slow > 1.3f -> " (rough going)"
+            way.points.size > 2 && sheet?.water?.isNotEmpty() == true -> " (around the water)"
+            else -> ""
+        }
+        val where = " · " + org.tellersforge.screen.ai.GridRef.of(x, y, aspect)
+        if (day <= 0f) return "No scale yet: right-click a spot one day's walk from the party and pick \"One day on foot from the party to here\"$where"
+        val days = way.days(day)
+        // Miles are measured along the way; time follows the ground.
+        val miles = org.tellersforge.screen.ai.Walk.miles(way.length / day)
+        return "$miles · ${org.tellersforge.screen.ai.Walk.text(days)}$ground$where"
     }
 
     Box(
         Modifier.fillMaxSize()
             .onSizeChanged { box = it }
             // The wheel zooms around the mouse, like a web map.
-            .pointerInput(bitmap.width, bitmap.height, box, ways, draft.marker, places) {
+            .pointerInput(bitmap.width, bitmap.height, box, draft.marker, places) {
                 awaitPointerEventScope {
                     while (true) {
                         val e = awaitPointerEvent()
                         if (e.type == PointerEventType.Move) e.changes.firstOrNull()?.let { c ->
                             if (!c.pressed) {
-                                hoverWay = wayAt(c.position)
+                                hoverAt = spot(c.position)
                                 hoverPlace = places.map { (n, p) -> n to (pixel(p.x, p.y) - c.position).getDistance() }
                                     .filter { it.second <= grab }.minByOrNull { it.second }?.first
                             }
                         }
+                        if (e.type == PointerEventType.Exit) hoverAt = null
                         if (e.type == PointerEventType.Scroll) {
                             val c = e.changes.firstOrNull() ?: continue
                             val dy = c.scrollDelta.y
@@ -274,7 +301,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                     }
                 }
             }
-            .pointerInput(brush, size, bitmap.width, bitmap.height, box, apart, draft.marker, ways) {
+            .pointerInput(brush, size, bitmap.width, bitmap.height, box, apart, draft.marker) {
                 awaitEachGesture {
                     // Wait for a press of either button (awaitFirstDown only answers the left one).
                     var press = awaitPointerEvent()
@@ -286,8 +313,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                     var moved = false
                     val slop = viewConfiguration.touchSlop
                     val what = if (right) null else hit(start)
-                    val way = if (right || what != null) null else wayAt(start)
-                    val painting = !right && what == null && way == null && brush != Brush.Off && spot(start) != null
+                    val painting = !right && what == null && brush != Brush.Off && spot(start) != null
                     var points = spot(start)?.let { listOf(it.first, it.second) } ?: emptyList()
                     if (painting) stroke = points
                     if (what != null) { dragging = what; dragAt = spot(start) }
@@ -312,7 +338,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                     }
                     when {
                         right && !moved -> menu = start to (spot(start) ?: return@awaitEachGesture)
-                        way != null && !moved -> askWay = way
+                        !right && what == null && !painting && !moved && draft.marker != null -> askAt = spot(start)
                         what != null -> {
                             dragAt?.let { (x, y) ->
                                 when (what) {
@@ -349,6 +375,24 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 // The boxes mark where close-ups are; the one shown alone needs none.
                 if (box != up || upAlpha < 1f) drawRect(Color(0xFF4EE0D2), topLeft = a, size = androidx.compose.ui.geometry.Size(b.x - a.x, b.y - a.y), style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f))))
             }
+            // The map sheet over the map, to check what prep traced: the grid, then each feature by its type.
+            if (showSheet && upAlpha < 1f) {
+                val gridInk = Color.White.copy(alpha = 0.35f)
+                for (i in 0..10) {
+                    drawLine(gridInk, pixel(i / 10f, 0f), pixel(i / 10f, 1f), strokeWidth = 1f)
+                    val yy = i / 10f / aspect
+                    if (yy <= 1f) drawLine(gridInk, pixel(0f, yy), pixel(1f, yy), strokeWidth = 1f)
+                }
+                sheet?.features?.forEach { f -> drawFeature(f, ::pixel) }
+            }
+            // The AI's additions (Danny, 2026-12-11): dotted rings until approved, then solid. Only approved ones reach the Table.
+            if (upAlpha < 1f) additions.forEach { a ->
+                val c = pixel(a.x, a.y)
+                val ok = a.id in draft.approved
+                val ink = if (a.tier == 2) Color(0xFFFFB347) else Color(0xFFB0B0B0)
+                drawCircle(Color.Black.copy(alpha = 0.5f), 9.dp.toPx(), c, style = Stroke(width = 4.dp.toPx()))
+                drawCircle(ink, 9.dp.toPx(), c, style = Stroke(width = 2.dp.toPx(), pathEffect = if (ok) null else PathEffect.dashPathEffect(floatArrayOf(5f, 4f))))
+            }
             // The story's places, as the big AI marked them (the Story Guide's view only, never the Table).
             if (upAlpha < 1f) places.forEach { (_, p) ->
                 val c = pixel(p.x, p.y)
@@ -356,35 +400,39 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 drawCircle(Color(0xFFE8E2D0), 3.5f.dp.toPx(), c)
             }
             val r = 9.dp.toPx()
-            // Where the party can go from here: an arrow from the party marker to each place (brighter under the mouse).
-            draft.marker?.let { m ->
-                val a = pixel(m.x, m.y)
-                ways.forEach { w ->
-                    val b = pixel(w.spot.x, w.spot.y)
-                    val ab = b - a
-                    val len = ab.getDistance()
-                    if (len < r * 3) return@forEach
-                    val u = Offset(ab.x / len, ab.y / len)
-                    val from = a + u * (r * 1.8f)
-                    val to = b - u * (r * 0.6f)
-                    val lit = w == hoverWay || w == askWay
-                    val colour = if (lit) Color(0xFFFFE08A) else Color(0xFFF2C14E).copy(alpha = 0.75f)
-                    val width = if (lit) 5.dp.toPx() else 3.dp.toPx()
-                    drawLine(Color.Black.copy(alpha = 0.6f), from, to, strokeWidth = width + 3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 8f)))
-                    drawLine(colour, from, to, strokeWidth = width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 8f)))
-                    // The arrow's head.
+            // An arrow from the party to the mouse (or to the spot asking "Travel here?"), going around water.
+            val target = askAt ?: hoverAt.takeIf { dragging == null && stroke.isEmpty() }
+            draft.marker?.let { m -> target?.let { (tx, ty) ->
+                val route = routeTo(tx, ty)
+                val pts = (route?.points ?: listOf(org.tellersforge.screen.ai.WalkRoute.Pt(m.x, m.y), org.tellersforge.screen.ai.WalkRoute.Pt(tx, ty))).map { pixel(it.x, it.y) }
+                val a = pts.first()
+                val b = pts.last()
+                if ((b - a).getDistance() >= r * 3) {
+                    val colour = if (route == null) Color(0xFFE5484D) else Color(0xFFFFE08A)
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(14f, 8f))
+                    pts.zipWithNext().forEachIndexed { i, (p, q) ->
+                        val pq = q - p
+                        val l = pq.getDistance()
+                        val start = if (i == 0 && l > r * 1.8f) p + pq * (r * 1.8f / l) else p
+                        drawLine(Color.Black.copy(alpha = 0.6f), start, q, strokeWidth = 6.dp.toPx(), pathEffect = dash)
+                        drawLine(colour, start, q, strokeWidth = 3.dp.toPx(), pathEffect = dash)
+                    }
+                    val last = pts[pts.size - 2]
+                    val lv = b - last
+                    val ll = lv.getDistance().coerceAtLeast(1f)
+                    val u = Offset(lv.x / ll, lv.y / ll)
                     val side = Offset(-u.y, u.x)
-                    val head = r * (if (lit) 1.6f else 1.2f)
+                    val head = r * 1.3f
                     val path = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(to.x, to.y)
-                        lineTo(to.x - u.x * head * 1.6f + side.x * head, to.y - u.y * head * 1.6f + side.y * head)
-                        lineTo(to.x - u.x * head * 1.6f - side.x * head, to.y - u.y * head * 1.6f - side.y * head)
+                        moveTo(b.x, b.y)
+                        lineTo(b.x - u.x * head * 1.6f + side.x * head, b.y - u.y * head * 1.6f + side.y * head)
+                        lineTo(b.x - u.x * head * 1.6f - side.x * head, b.y - u.y * head * 1.6f - side.y * head)
                         close()
                     }
                     drawPath(path, Color.Black.copy(alpha = 0.7f), style = Stroke(width = 3.dp.toPx()))
                     drawPath(path, colour)
                 }
-            }
+            } }
             // Heroes apart from the party, each in their own colour (the same as on the Table).
             apart.forEach { (i, h) ->
                 val at = if (dragging == Dragging.OneHero(h.id)) dragAt else h.spot!!.let { it.x to it.y }
@@ -440,35 +488,57 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                     .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
             ) { Words(h.name, Color.White) }
         }
-        // The arrow under the mouse names where it goes.
-        (hoverWay ?: askWay)?.let { w ->
-            val at = pixel(w.spot.x, w.spot.y)
+        // Beside the arrow: how far, and how long on foot.
+        (askAt ?: hoverAt.takeIf { dragging == null && stroke.isEmpty() && menu == null })?.let { (tx, ty) ->
+            val m = draft.marker
+            val at = pixel(tx, ty)
             val d = LocalDensity.current
-            if (at.x >= 0 && at.y >= 0) Box(
-                Modifier.padding(start = with(d) { (at.x + 12).toDp() }, top = with(d) { (at.y + 6).toDp() })
-                    .background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
-            ) { Words("Travel to " + w.name + if (w.onFoot.isNotBlank()) " · ${w.onFoot}" else "", Color(0xFFFFE08A), bold = true) }
+            if (m != null && (pixel(m.x, m.y) - at).getDistance() >= with(d) { 27.dp.toPx() } && at.x >= 0 && at.y >= 0) Box(
+                Modifier.padding(start = with(d) { (at.x + 14).toDp() }, top = with(d) { (at.y + 8).toDp() })
+                    .widthIn(max = 280.dp)
+                    .background(Color.Black.copy(alpha = 0.82f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 3.dp),
+            ) {
+                val near = actions.placeNear(tx, ty)
+                Words((if (near != null) "$near · " else "") + walkWords(tx, ty), Color(0xFFFFE08A), bold = near != null)
+            }
         }
-        // Clicked an arrow: "Travel this way?"
-        askWay?.let { w ->
+        // A click on the map: "Travel here?"
+        askAt?.let { (tx, ty) ->
+            val near = actions.placeNear(tx, ty)
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(
                     Modifier.background(Color(0xEE1A1A1A), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFF2C14E), RoundedCornerShape(6.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Words("Travel to ${w.name}?", Color.White, bold = true)
-                    if (w.onFoot.isNotBlank()) Words(w.onFoot.replaceFirstChar { it.uppercase() } + ".", Color(0xFFFFE08A))
-                    Words("The road may bring a random encounter.", Color(0xFFBBBBBB))
+                    Words(if (near != null) "Travel to $near?" else "Travel here?", Color.White, bold = true)
+                    Words(walkWords(tx, ty), Color(0xFFFFE08A))
+                    if (near != null) Words("The road may bring a random encounter.", Color(0xFFBBBBBB))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Chip("Travel", Look.Live) { actions.travelTo(w.id); askWay = null; hoverWay = null }
-                        Chip("Cancel", Look.Muted) { askWay = null }
+                        if (routeTo(tx, ty) != null) Chip("Travel", Look.Live) { actions.travelHere(tx, ty); askAt = null }
+                        Chip("Cancel", Look.Muted) { askAt = null }
                     }
                 }
             }
         }
         menu?.let { (at, where) ->
             val inside = closeUps.filter { (b, _) -> where.first in b.x..(b.x + b.w) && where.second in b.y..(b.y + b.h) }
-            ContextMenu(at, onClose = { menu = null }, lines = inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions) { zoomAt(at, it) })
+            val m = draft.marker
+            val scaleLine = (if (m == null) emptyList() else listOf(MenuLine("One day on foot from the party to here") {
+                // The effort of the way there (its length weighted by the ground) is one day.
+                val d = routeTo(where.first, where.second)?.effort ?: run {
+                    val dx = where.first - m.x
+                    val dy = (where.second - m.y) * aspect
+                    kotlin.math.sqrt(dx * dx + dy * dy)
+                }
+                if (d > 0f) actions.update { it.copy(dayOnFoot = d) }
+            })) + MenuLine(if (showSheet) "Hide the map sheet" else "Show the map sheet (grid, water, roads, ground)") { showSheet = !showSheet }
+            // An addition near the click: approve it for the Table, or take it back off.
+            val near = additions.filter { a -> (pixel(a.x, a.y) - at).getDistance() <= 14.dp.value * 2f }
+            val addLines = near.map { a ->
+                if (a.id in draft.approved) MenuLine("Take back off the Table: ${a.what}") { actions.update { it.copy(approved = it.approved - a.id) } }
+                else MenuLine("Approve for the Table: ${a.what}" + (if (a.tier == 2) " (needed by the story)" else " (filler)")) { actions.update { it.copy(approved = it.approved + a.id) } }
+            }
+            ContextMenu(at, onClose = { menu = null }, lines = addLines + scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions) { zoomAt(at, it) })
         }
     }
 }
@@ -659,3 +729,39 @@ private fun HoldButton(text: String, onHold: (Boolean) -> Unit) {
 @Composable
 private fun Words(text: String, color: Color, modifier: Modifier = Modifier, bold: Boolean = false) =
     BasicText(text, modifier = modifier, style = Look.style(color, 13.sp, if (bold) FontWeight.SemiBold else FontWeight.Normal))
+
+/** One map-sheet feature in the default look: blue water, green woods, brown relief, black and red roads. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFeature(f: org.tellersforge.screen.ai.MapFeature, pixel: (Float, Float) -> Offset) {
+    val pts = f.points.map { pixel(it.x, it.y) }
+    fun path(close: Boolean) = androidx.compose.ui.graphics.Path().apply {
+        moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) }; if (close) close()
+    }
+    when (f.type.shape) {
+        Feature.Shape.AREA -> {
+            val ink = when (f.type) {
+                Feature.LAKE -> Color(0xFF2F7FD0); Feature.WOOD -> Color(0xFF3E9A47); Feature.SCRUB -> Color(0xFF8DB85A)
+                Feature.MARSH -> Color(0xFF3AA6A0); Feature.RUGGED -> Color(0xFF9A6B3F); Feature.MOUNTAIN -> Color(0xFF7A5230)
+                Feature.SAND -> Color(0xFFD9C27A); Feature.TOWN -> Color(0xFF555555); else -> Color.Gray
+            }
+            drawPath(path(true), ink.copy(alpha = 0.35f))
+            drawPath(path(true), ink, style = Stroke(width = 1.5f * density))
+        }
+        Feature.Shape.LINE -> {
+            val (ink, w) = when (f.type) {
+                Feature.RIVER -> Color(0xFF2F7FD0) to 3f; Feature.STREAM -> Color(0xFF2F7FD0) to 1.5f
+                Feature.MAIN_ROAD -> Color(0xFFD03A2F) to 3f; Feature.ROAD -> Color.Black to 2.5f; Feature.TRACK -> Color.Black to 1.5f
+                Feature.PATH -> Color.Black to 1f; Feature.CLIFF -> Color.Black to 3.5f; Feature.CONTOUR -> Color(0xFF9A6B3F) to 1f
+                else -> Color.Gray to 1.5f
+            }
+            val dash = if (f.type == Feature.TRACK || f.type == Feature.PATH) PathEffect.dashPathEffect(floatArrayOf(8f, 5f)) else null
+            if (f.type == Feature.ROAD || f.type == Feature.MAIN_ROAD) drawPath(path(false), Color.White, style = Stroke(width = (w + 2f) * density))
+            drawPath(path(false), ink, style = Stroke(width = w * density, pathEffect = dash))
+        }
+        Feature.Shape.POINT -> {
+            val c = pts[0]
+            val ink = when (f.type) { Feature.BRIDGE -> Color.Black; Feature.FORD -> Color(0xFF2F7FD0); else -> Color(0xFF7A5230) }
+            drawCircle(Color.White, 6f * density, c)
+            drawCircle(ink, 4f * density, c)
+        }
+    }
+}

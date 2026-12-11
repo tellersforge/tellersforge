@@ -36,6 +36,29 @@ data class SceneCard(
 @Serializable
 data class SceneArea(val name: String, val spots: List<ScenePlace> = emptyList())
 
+/** Walking times and distances in plain words (eight hours' walking a day, about 20 miles). */
+object Walk {
+    /** Miles walked in a day on foot (8 hours at 2.5 miles an hour). */
+    const val MILES_A_DAY = 20f
+
+    /** A walk of [days] in plain words: "about 3 hours on foot", "about 1½ days on foot". */
+    fun text(days: Float): String {
+        val hours = days * 8
+        if (hours < 1f) return "under an hour on foot"
+        if (hours < 7f) return "about ${kotlin.math.round(hours).toInt()} hours on foot"
+        val halves = kotlin.math.round(days * 2).toInt().coerceAtLeast(2)
+        val whole = halves / 2
+        val n = if (halves % 2 == 0) "$whole" else "$whole½"
+        return "about $n day" + (if (halves == 2) "" else "s") + " on foot"
+    }
+
+    /** The distance of a walk of [days], in miles: "about 30 miles". */
+    fun miles(days: Float): String {
+        val m = days * MILES_A_DAY
+        return if (m < 1f) "under a mile" else "about ${kotlin.math.round(m).toInt()} mile" + if (kotlin.math.round(m).toInt() == 1) "" else "s"
+    }
+}
+
 /** The eight ways the party can set off, with their heading in degrees clockwise from north. */
 enum class Compass(val label: String, val degrees: Double) {
     N("N", 0.0), NE("NE", 45.0), E("E", 90.0), SE("SE", 135.0), S("S", 180.0), SW("SW", 225.0), W("W", 270.0), NW("NW", 315.0);
@@ -139,8 +162,16 @@ data class ContextMap(
     val missingMaps: List<String> = emptyList(),
     /** For each map (by name): how far one day on foot reaches, as a share of the map's width (## Map scale). */
     val dayOnFoot: Map<String, Float> = emptyMap(),
+    /** What is on each map (## Map sheet, and the older ## Water): water, roads, ground, heights. */
+    val sheets: List<MapSheet> = emptyList(),
+    /** Things the big AI added that the book doesn't have (## Additions to review), for the Story Guide to approve. */
+    val additions: List<Addition> = emptyList(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
+
+    /** The sheet for a map (by loose name), or an empty one. */
+    fun sheetFor(map: String): MapSheet = sheets.firstOrNull { MapNames.key(it.map) == MapNames.key(map) }
+        ?: MapSheet(map, dayOnFoot = dayOnFoot.entries.firstOrNull { MapNames.key(it.key) == MapNames.key(map) }?.value ?: 0f)
 
     /**
      * How long the walk from one scene to another takes (Danny, 2026-12-11): the road's own "On foot" if the
@@ -158,7 +189,7 @@ data class ContextMap(
             // Spots are shares of width and height; the scale is a share of the width, so this works for the map's own shape only roughly.
             val dx = q.x - p.x
             val dy = q.y - p.y
-            return walk(kotlin.math.sqrt(dx * dx + dy * dy) * 1.33f / day)
+            return Walk.text(kotlin.math.sqrt(dx * dx + dy * dy) * 1.33f / day)
         }
         return ""
     }
@@ -202,17 +233,6 @@ data class ContextMap(
             val off = kotlin.math.abs(((bearing - way.degrees + 540) % 360) - 180)
             (dx != 0f || dy != 0f) && off <= 35.0
         }.sortedBy { (_, dx, dy) -> dx * dx + dy * dy }.map { (s, dx, dy) -> s to direction(dx, dy).substringAfter(", ") }
-    }
-
-    /** A walk of [days] (eight hours' walking a day) in plain words: "about 3 hours", "about 1½ days". */
-    private fun walk(days: Float): String {
-        val hours = days * 8
-        if (hours < 1f) return "under an hour on foot"
-        if (hours < 7f) return "about ${kotlin.math.round(hours).toInt()} hours on foot"
-        val halves = kotlin.math.round(days * 2).toInt().coerceAtLeast(2)
-        val whole = halves / 2
-        val text = if (halves % 2 == 0) "$whole" else if (whole == 0) "½" else "$whole½"
-        return "about $text day" + (if (halves == 2) "" else "s") + " on foot"
     }
 
     /** "north-east, near" from a step across the map (y grows downward, north is up). */
@@ -376,7 +396,22 @@ object ContextMapMarkdown {
         val dayOnFoot = sections["map scale"].orEmpty().mapNotNull { line ->
             Regex("""\*\*(.+?):\*\*\s*([\d.]+)""").find(line)?.let { m -> m.groupValues[2].toFloatOrNull()?.let { m.groupValues[1].trim() to it / 100f } }
         }.toMap()
-        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot)
+        val sheets = MapSheet.read(sections) { name -> pack?.let { findMap(it, name)?.name } ?: name.trim().takeIf { pack == null && it.isNotEmpty() } }
+            .map { sh -> sh.copy(dayOnFoot = dayOnFoot.entries.firstOrNull { MapNames.key(it.key) == MapNames.key(sh.map) }?.value ?: 0f) }
+        // Additions to review: "### <what it is>" with Tier, Map ("<map> @ x, y"), Why and SVG id lines.
+        val additions = entries(sections["additions to review"]).mapNotNull { (what, body) ->
+            val spot = field(body, "Map")?.let { Regex("""^(.+?)\s*@\s*([\d.]+)\s*%?\s*,\s*([\d.]+)\s*%?""").find(it.trim()) } ?: return@mapNotNull null
+            val mapName = spot.groupValues[1].trim()
+            val known = pack?.let { findMap(it, mapName)?.name } ?: mapName.takeIf { pack == null } ?: return@mapNotNull null
+            val tier = field(body, "Tier")?.let { Regex("""\d""").find(it)?.value?.toIntOrNull() } ?: 3
+            Addition(
+                id = field(body, "SVG id")?.trim()?.takeIf { it.isNotEmpty() } ?: ("add-" + StoryMarkdown.slug(what)),
+                tier = tier.coerceIn(2, 3), what = what, map = known,
+                x = spot.groupValues[2].toFloat() / 100f, y = spot.groupValues[3].toFloat() / 100f,
+                why = field(body, "Why").orEmpty(),
+            )
+        }
+        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, sheets, additions)
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {
@@ -445,6 +480,14 @@ object ContextMapMarkdown {
             ?.let { throw StoryMarkdown.StoryProblem("$title: two $what have the same name ($it).") }
     }
 }
+
+/**
+ * Something the big AI added to a map that the book doesn't have (Danny, 2026-12-11): tier 2 is needed by the
+ * story (with the book page that calls for it), tier 3 is filler (a shed, a wreck) that can serve as a random
+ * encounter or discovery spot. It stays dotted and off the Table until the Story Guide approves it.
+ */
+@Serializable
+data class Addition(val id: String, val tier: Int, val what: String, val map: String, val x: Float, val y: Float, val why: String = "")
 
 /** Map names compared loosely: file names can't hold every mark a map's name has. */
 object MapNames {

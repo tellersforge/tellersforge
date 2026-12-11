@@ -34,7 +34,7 @@ import org.tellersforge.screen.screens.skinPanelPadding
 /** What the "Send to AI" wizard collects, and what it hands back to the host to do. */
 class WizardActions(
     /** Gathers the files, copies the packet and opens the folder; returns what to tell the Story Guide. */
-    val prepare: (books: List<File>, maps: List<File>, sheets: List<File>, askFirst: Boolean) -> String,
+    val prepare: (books: List<File>, maps: List<File>, sheets: List<File>, askFirst: Boolean, brief: WorldBrief?) -> String,
     /** Opens the AI's web page in the browser picked in the AI helper; returns a problem to show, or null. */
     val openAi: (String) -> String?,
     /** Makes the game from the AI's reply on the clipboard; returns what happened. */
@@ -58,8 +58,10 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
     var maps by remember { mutableStateOf(emptyList<File>()) }
     var sheets by remember { mutableStateOf(emptyList<File>()) }
     var askFirst by remember { mutableStateOf(true) }
+    val briefs = remember { runCatching { WorldBrief.builtIn() }.getOrDefault(emptyList()) }
+    var brief by remember { mutableStateOf<WorldBrief?>(briefs.firstOrNull()) }
     var message by remember { mutableStateOf<String?>(null) }
-    val steps = listOf("AI", "Book", "Maps", "Character sheets", "Questions", "Send", "Paste the reply")
+    val steps = listOf("AI", "Book", "Maps", "Character sheets", "Questions and setting", "Send", "Paste the reply")
     // The text sits on a panel (parchment, card, plate or the skin's page), never straight on the wall:
     // on a dark wall, such as wood planks, the panel's ink can't be read (Danny, 2026-12-11).
     val inset = skinPanelInset()
@@ -95,14 +97,19 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
                     SkinButton(if (askFirst) "• Yes, ask me first" else "Yes, ask me first", small = true) { askFirst = true }
                     SkinButton(if (!askFirst) "• No, go straight on" else "No, go straight on", small = true) { askFirst = false }
                 }
+                Say("Which setting is the book in? Its world brief tells the AI the era, how places are built and how towns are laid out.", Look.Text)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    briefs.forEach { b -> SkinButton(if (b == brief) "• ${b.title}" else b.title, small = true) { brief = b } }
+                    SkinButton(if (brief == null) "• None" else "None", small = true) { brief = null }
+                }
             }
             5 -> {
-                Say("Ready: ${books.size} book file(s), ${maps.size} extra map(s), ${sheets.size} character sheet(s). Questions first: ${if (askFirst) "yes" else "no"}.", Look.Text)
+                Say("Ready: ${books.size} book file(s), ${maps.size} extra map(s), ${sheets.size} character sheet(s). Questions first: ${if (askFirst) "yes" else "no"}. Setting: ${brief?.title ?: "none"}.", Look.Text)
                 Say("Send copies the packet, opens the folder with the files, and opens $ai. In $ai: start a new chat, drag every file from the folder in, paste, and send. The instructions are also in the folder as \"${BookPrep.INSTRUCTIONS_FILE}\", so if the paste comes out empty or wrong, type \"Follow ${BookPrep.INSTRUCTIONS_FILE}\" instead. Answer its questions if it asks. When it is done, download the zip it made.", Look.Text)
                 SkinButton("Send") {
                     // The AI can't make a game without the book.
                     if (books.isEmpty()) { message = "Pick the book first (step 2: Book)."; step = 1; return@SkinButton }
-                    val prepared = actions.prepare(books, maps, sheets, askFirst)
+                    val prepared = actions.prepare(books, maps, sheets, askFirst, brief)
                     val url = OnlineAi.services[ai].orEmpty()
                     message = prepared + (if (url.isNotEmpty()) actions.openAi(url)?.let { " $it" }.orEmpty() else "")
                     step = 6

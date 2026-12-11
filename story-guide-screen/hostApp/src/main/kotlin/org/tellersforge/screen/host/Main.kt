@@ -105,12 +105,13 @@ fun main(args: Array<String>) {
         var savedGame by remember { mutableStateOf(if (files.path(card) != null && !files.unsaved(card)) table.view.value else null) }
         var gameFile by remember { mutableStateOf(files.path(card)) }
         /** Gathers the book, maps and character sheets for the big AI and copies its packet. Says what happened. */
-        fun prepare(books: List<java.io.File>, maps: List<java.io.File>, sheets: List<java.io.File>, askFirst: Boolean): String = runCatching {
+        fun prepare(books: List<java.io.File>, maps: List<java.io.File>, sheets: List<java.io.File>, askFirst: Boolean, brief: WorldBrief? = null): String = runCatching {
             val existing = table.view.value.addedMaps.filter { it.isMap }.map { it.name to java.io.File(table.mapsFolder, it.key.removePrefix("game/")) }
             val g = bookPrep.gather(books + maps, existing, sheets) { f, name -> table.addMap(f, name); name }
             // Only Bestiary pages with real pictures are worth offering.
             val bestiary = wiki.creatures.filter { it.creature.picture.isNotEmpty() }.map { it.creature.id }
-            val packet = bookPrep.packet(g, bestiary, askFirst)
+            val briefFile = brief?.let { bookPrep.addWorldBrief(it) }
+            val packet = bookPrep.packet(g, bestiary, askFirst, briefFile)
             // The instructions also go in the folder as a file, so they reach the AI with the other files even
             // when the clipboard gets overwritten on the way (copying the files in Explorer does that).
             java.io.File(bookPrep.folder, BookPrep.INSTRUCTIONS_FILE).writeText(packet)
@@ -184,6 +185,18 @@ fun main(args: Array<String>) {
             }.getOrNull().orEmpty(),
         )
 
+        /** Moves files into Documents\Teller's Forge\Prep packets\<date time>; returns that folder, or null. */
+        fun List<java.io.File>.moveToPrepPackets(): java.io.File? = runCatching {
+            val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+            val to = java.io.File(files.root, "Prep packets/$stamp").also { it.mkdirs() }
+            forEach { f ->
+                val dest = java.io.File(to, f.name)
+                f.copyTo(dest, overwrite = true)
+                if (dest.length() == f.length()) f.delete()
+            }
+            to
+        }.getOrNull()
+
         /**
          * Makes the game from the AI's reply saved as Markdown files (Danny, 2026-12-11: the reply is long, so
          * the AI hands it over as a file). Several files: the one with the story goes first, then the rest
@@ -192,6 +205,8 @@ fun main(args: Array<String>) {
         fun openReplyFile(): String {
             val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open the AI's prep zip (or its reply file and maps)", java.awt.FileDialog.LOAD)
             dialog.isMultipleMode = true
+            // The AI's zip lands in the user's Downloads folder, so look there first (Danny, 2026-12-11).
+            GameFiles.downloads()?.let { dialog.directory = it.absolutePath }
             dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("md", "markdown", "txt", "svg", "zip") }
             dialog.isVisible = true
             val files = dialog.files.orEmpty().filter { it.isFile }
@@ -226,11 +241,15 @@ fun main(args: Array<String>) {
                 return useReply(org.tellersforge.screen.ai.PrepReply.withSvgFiles(org.tellersforge.screen.ai.PrepReply.DRAWN_MARK, svgs))
             }
             // The maps go into the reply that has the story (or the first one).
-            return ordered.mapIndexed { i, (f, t) ->
+            val said = ordered.mapIndexed { i, (f, t) ->
                 val text = if (i == 0) org.tellersforge.screen.ai.PrepReply.withSvgFiles(t, svgs) else t
                 (if (ordered.size > 1) "${f.name}: " else "") + useReply(text)
             }.joinToString("\n")
+            // Once used, the picked files move out of Downloads into the app's own place (Danny, 2026-12-11).
+            if (!said.contains("Couldn't use")) files.moveToPrepPackets()?.let { return "$said Moved the files to $it." }
+            return said
         }
+
 
         val mapActions = remember {
             object : MapActions {
@@ -284,6 +303,13 @@ fun main(args: Array<String>) {
                 override fun takeOffTable() { runCatching { table.takeMapOffTable() } }
                 override fun picture(id: String, key: String, file: String) = runCatching { pictures.picture(id, key, file) }.getOrNull()
                 override fun travelTo(sceneId: String) { runCatching { ai.travelTo(sceneId) } }
+                override fun placeNear(x: Float, y: Float): String? = table.view.value.mapEdit?.let { pick -> runCatching { ai.desk.map.value?.sceneNear(pick.name, x, y, 0.03f)?.name }.getOrNull() }
+                override fun travelHere(x: Float, y: Float) {
+                    // A place right there: travel to it (the road's roll, the marker on every map); else just go to the spot.
+                    val pick = table.view.value.mapEdit
+                    val near = pick?.let { runCatching { ai.desk.map.value?.sceneNear(it.name, x, y, 0.03f) }.getOrNull() }
+                    if (near != null && near.id != ai.desk.notes.value.sceneId) runCatching { ai.travelTo(near.id) } else placeParty(x, y)
+                }
             }
         }
         val actions = remember {
@@ -549,7 +575,11 @@ fun main(args: Array<String>) {
                 mapPanel = {
                     val contextMap by ai.desk.map.collectAsState()
                     val aiNotes by ai.desk.notes.collectAsState()
-                    MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId))
+                    MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId),
+                        storyScale = contextMap?.dayOnFoot?.entries?.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) }?.value ?: 0f,
+                        sheet = contextMap?.sheetFor(game.mapEdit?.name.orEmpty()),
+                        additions = contextMap?.additions.orEmpty().filter { org.tellersforge.screen.ai.MapNames.key(it.map) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) },
+                        hasBoat = game.heroes.any { h -> h.items.any { org.tellersforge.screen.ai.WalkRoute.BOATS.containsMatchIn(it.name) } })
                 },
                 partyPlace = aiScene ?: game.tableShow.place,
                 preview = run {
@@ -737,7 +767,7 @@ private fun previewPicture(pictures: Pictures, show: TableShow): ByteArray? = ru
     val key = show.picture ?: return@runCatching null
     val map = show.tableMap
     when {
-        map != null -> pictures.picture(show.mapId, key, show.pictureFile)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId) }.getOrDefault(emptyList()))) }
+        map != null -> pictures.picture(show.mapId, key, show.pictureFile, map.approved)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId) }.getOrDefault(emptyList()))) }
         show.pictureFile.isNotEmpty() -> java.io.File(show.pictureFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
         else -> pictures.bytes(key)
     }

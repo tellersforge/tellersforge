@@ -60,6 +60,21 @@ class VectorMap private constructor(private val doc: SVGDocument, w: Int, h: Int
         /** True if the SVG in [bytes] uses filters (slow to draw again at every zoom). */
         fun hasFilters(bytes: ByteArray): Boolean = bytes.decodeToString().contains("<filter")
 
+        /**
+         * The SVG without the AI's additions the Story Guide hasn't approved (Danny, 2026-12-11): each addition is
+         * one `<g class="tf-added" id="...">` group, kept off the Table until its id is in [approved].
+         */
+        fun withoutAdded(bytes: ByteArray, approved: Collection<String>): ByteArray {
+            if (!isSvg(bytes)) return bytes
+            val text = bytes.decodeToString()
+            if (!text.contains("tf-added")) return bytes
+            val group = Regex("""<g\b[^>]*\bclass\s*=\s*["'][^"']*\btf-added\b[^"']*["'][^>]*?(/>|>.*?</g\s*>)""", RegexOption.DOT_MATCHES_ALL)
+            return group.replace(text) { m ->
+                val id = Regex("""\bid\s*=\s*["']([^"']+)["']""").find(m.value.substringBefore('>'))?.groupValues?.get(1)
+                if (id != null && id in approved) m.value else ""
+            }.encodeToByteArray()
+        }
+
         /** True if [bytes] look like an SVG file. */
         fun isSvg(bytes: ByteArray): Boolean {
             val head = bytes.copyOf(minOf(bytes.size, 1024)).decodeToString().trimStart('﻿', ' ', '\n', '\r', '\t')

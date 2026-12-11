@@ -54,7 +54,7 @@ dependencies {
 // The sample games (test data) ship inside the host app.
 sourceSets.main {
     resources.srcDir("../sample-game")
-    resources.include("**/story.md", "**/context-map.md", "**/pictures/**", "web/**")
+    resources.include("**/story.md", "**/context-map.md", "**/pictures/**", "web/**", "world-briefs/**")
 }
 
 // The skins' texture painters for the browser page come straight from the skins/ folder of the
