@@ -42,7 +42,7 @@ Water decides a lot: camps sit by springs, lakes and rivers, and travellers cros
 ## Map style
 
 - Follow the campaign's own maps: the Yellerstone hero maps with places, roads and a hex grid (one hex is one day on foot, unless the book says otherwise).
-- Close-ups go down to street level for towns and camps: roofs, streets, walls, gates, yards, docks, and the ground's textures.
+- Close-ups go down to street level for towns and camps: roofs, streets, walls, gates, yards, docks, wrecks and stalls. Write them as new map sheets by type; the app paints them in the Wildlands look (rusted tin, patched sheet metal, tarps, cracked asphalt, boardwalk decks on stilts).
 
 ## Names and tone
 

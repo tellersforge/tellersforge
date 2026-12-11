@@ -152,6 +152,9 @@ fun main(args: Array<String>) {
                         bestiary = { id -> wiki.creatures.firstOrNull { it.creature.id == id }?.creature?.picture?.takeIf { it.isNotEmpty() } },
                     ) { f, title, isMap -> table.addMap(f, title, isMap = isMap) }
                     val drawn = bookPrep.addDrawnMaps(built.drawn, addDrawn)
+                    // New maps the AI described by type: the app paints them in the story's look.
+                    val style = org.tellersforge.screen.ai.MapStyle.forSkin(built.story.pack.skin.takeIf { it != SkinId.Plain } ?: game.skin)
+                    val painted = bookPrep.addPaintedMaps(built.contextMap, style, drawn.names, addDrawn)
                     val opened = store.useStory(cardState.value, made, wiki)
                     openStoryZip.set(opened)
                     table.useStory(opened.pack)
@@ -169,6 +172,8 @@ fun main(args: Array<String>) {
                         if (drawn.names.isNotEmpty()) append("Maps the AI drew: ${drawn.names.joinToString(", ")}. ")
                         if (drawn.notes > 0) append("They carry ${drawn.notes} notes for you, shown under each map in the Map panel. ")
                         if (drawn.missed.isNotEmpty()) append("Couldn't draw: ${drawn.missed.joinToString(", ")}. ")
+                        if (painted.names.isNotEmpty()) append("Maps the app painted from the AI's map sheet (${style.name} look): ${painted.names.joinToString(", ")}. ")
+                        if (painted.missed.isNotEmpty()) append("Couldn't paint: ${painted.missed.joinToString(", ")}. ")
                         if (text.contains(org.tellersforge.screen.ai.PrepReply.MORE_MAPS)) append("The AI has more maps: tell it to continue, then press Paste prep result again with its next reply. ")
                         append("The context map is in the AI helper.")
                     }

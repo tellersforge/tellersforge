@@ -15,37 +15,93 @@ import kotlin.math.sqrt
  */
 @Serializable
 enum class Feature(val shape: Shape, val words: List<String>) {
-    LAKE(Shape.AREA, listOf("lake", "pond", "sea", "water", "bay", "reservoir")),
+    LAKE(Shape.AREA, listOf("lake", "pond", "sea", "water", "bay", "reservoir", "pool", "hot spring")),
     RIVER(Shape.LINE, listOf("river", "canal")),
     STREAM(Shape.LINE, listOf("stream", "creek", "brook")),
     BRIDGE(Shape.POINT, listOf("bridge")),
     FORD(Shape.POINT, listOf("ford", "crossing")),
     MAIN_ROAD(Shape.LINE, listOf("main road", "highway", "road (main)")),
-    ROAD(Shape.LINE, listOf("road")),
+    ROAD(Shape.LINE, listOf("road", "street")),
     TRACK(Shape.LINE, listOf("track", "trail")),
-    PATH(Shape.LINE, listOf("path", "footpath")),
+    PATH(Shape.LINE, listOf("path", "footpath", "alley")),
     WOOD(Shape.AREA, listOf("wood", "woods", "forest", "jungle")),
-    SCRUB(Shape.AREA, listOf("scrub", "brush")),
+    SCRUB(Shape.AREA, listOf("scrub", "brush", "sage", "sage flats")),
     MARSH(Shape.AREA, listOf("marsh", "swamp", "bog", "wetland")),
-    RUGGED(Shape.AREA, listOf("rugged", "rough", "rocks", "badlands", "rubble", "ruins")),
+    RUGGED(Shape.AREA, listOf("rugged", "rough", "rocks", "badlands")),
     MOUNTAIN(Shape.AREA, listOf("mountain", "mountains", "peaks")),
     SAND(Shape.AREA, listOf("sand", "dunes", "desert")),
     TOWN(Shape.AREA, listOf("town", "village", "city", "built-up", "settlement")),
     CLIFF(Shape.LINE, listOf("cliff", "wall", "chasm")),
     /** Boardwalk platforms on stilts over water (Danny, 2026-12-11: Sunburn Springs is built this way): walkable. */
-    DECK(Shape.AREA, listOf("deck", "decks", "boardwalk", "stilts", "stilt town", "platform")),
+    DECK(Shape.AREA, listOf("deck", "decks", "boardwalk", "stilts", "stilt town", "platform", "planks", "pier")),
     CONTOUR(Shape.LINE, listOf("contour", "height line")),
     HEIGHT(Shape.POINT, listOf("height", "peak", "summit", "spot height")),
+
+    // Ground surfaces, for close-up and street-level maps. The app paints each in the skin's look (Danny, 2026-12-11:
+    // textures live in the app; the big AI only says what is where).
+    ASPHALT(Shape.AREA, listOf("asphalt", "tarmac", "pavement", "paved")),
+    CONCRETE(Shape.AREA, listOf("concrete", "slabs")),
+    PARKING(Shape.AREA, listOf("parking", "parking lot", "car park")),
+    GRAVEL(Shape.AREA, listOf("gravel", "gravel pad")),
+    DIRT(Shape.AREA, listOf("dirt", "packed dirt", "yard", "bare ground", "market square", "square")),
+    SALT(Shape.AREA, listOf("salt", "salt flat", "salt crust", "sinter")),
+    RUBBLE(Shape.AREA, listOf("rubble", "ruins", "debris")),
+    SCORCHED(Shape.AREA, listOf("scorched", "scorched ground", "burned ground", "ash")),
+    SNOW(Shape.AREA, listOf("snow", "ice")),
+    MUD(Shape.AREA, listOf("mud", "mud flat", "mud flats")),
+
+    // Buildings, seen from above by their roofs.
+    BUILDING(Shape.AREA, listOf("building", "house", "shed", "hut", "shack", "store", "shop", "hall")),
+    ROOF_TIN(Shape.AREA, listOf("tin roof", "tin", "corrugated tin")),
+    ROOF_RUST(Shape.AREA, listOf("rusted roof", "rust roof", "rusted tin")),
+    ROOF_TARP(Shape.AREA, listOf("tarp", "tarp roof", "tarpaulin")),
+    ROOF_SHINGLE(Shape.AREA, listOf("shingle roof", "shingles", "shingle")),
+    ROOF_FLAT(Shape.AREA, listOf("flat roof", "tar roof", "flat tar roof")),
+    ROOF_PATCHED(Shape.AREA, listOf("patched roof", "sheet metal", "scrap roof", "patchwork roof")),
+    COLLAPSED(Shape.AREA, listOf("collapsed building", "collapsed")),
+    BURNED(Shape.AREA, listOf("burned building", "burned-out building", "burned-out", "burned shell")),
+
+    // Things, one per point.
+    CAR(Shape.POINT, listOf("car", "car wreck", "wreck", "cars")),
+    TRUCK(Shape.POINT, listOf("truck", "truck wreck", "trucks")),
+    BUS(Shape.POINT, listOf("bus", "bus wreck", "rusted bus")),
+    CONTAINER(Shape.POINT, listOf("container", "shipping container", "containers")),
+    TENT(Shape.POINT, listOf("tent", "tents")),
+    LEAN_TO(Shape.POINT, listOf("lean-to", "leanto", "lean-tos")),
+    STALL(Shape.POINT, listOf("stall", "market stall", "stalls", "vendor")),
+    WATER_TOWER(Shape.POINT, listOf("water tower")),
+    TANK(Shape.POINT, listOf("tank", "storage tank", "tanks")),
+    CRATER(Shape.POINT, listOf("crater", "craters")),
+    MUD_POT(Shape.POINT, listOf("mud pot", "mudpot", "mud pots")),
+    GEYSER(Shape.POINT, listOf("geyser", "geysers", "steam vent")),
+    TREE(Shape.POINT, listOf("tree", "trees", "pine")),
+    DEAD_TREE(Shape.POINT, listOf("dead tree", "dead trees", "dead pine", "snag")),
+    TOXIC(Shape.POINT, listOf("toxic", "toxic puddle", "glowing puddle")),
+    OIL(Shape.POINT, listOf("oil", "oil slick")),
+
+    // Lines.
+    FENCE(Shape.LINE, listOf("fence", "chain-link", "chain link", "chain-link fence")),
+    BARBED_WIRE(Shape.LINE, listOf("barbed wire", "wire")),
+    SANDBAGS(Shape.LINE, listOf("sandbags", "sandbag wall")),
+    TYRES(Shape.LINE, listOf("tyres", "tires", "tyre wall", "tire wall")),
+    RAIL(Shape.LINE, listOf("rail", "railway", "railroad", "rail track", "rails")),
+    POWER_LINE(Shape.LINE, listOf("power line", "power lines", "power poles")),
     ;
 
     enum class Shape { POINT, LINE, AREA }
 
     val isWater get() = this == LAKE || this == RIVER || this == STREAM
+    val isBuilding get() = this in BUILDINGS
+
+    /** The label to write in a map sheet line ("Car wreck", "Tin roof"): the first word of [words], capitalised. */
+    val label get() = words.first().replaceFirstChar { it.uppercase() }
 
     companion object {
+        val BUILDINGS by lazy { setOf(BUILDING, ROOF_TIN, ROOF_RUST, ROOF_TARP, ROOF_SHINGLE, ROOF_FLAT, ROOF_PATCHED, COLLAPSED, BURNED) }
+
         /** The feature a prep line's label names ("Lake", "Main road", "Contour 500", "Wood (Pine Hollow)"). */
         fun of(label: String): Feature? {
-            val l = label.lowercase().replace(Regex("""\(.*?\)"""), "").replace(Regex("""[\d.]+\s*(ft|feet|m)?"""), "").trim()
+            val l = label.lowercase().replace(Regex("""\[.*?]"""), "").replace(Regex("""\(.*?\)"""), "").replace(Regex("""[\d.]+\s*(ft|feet|m)?"""), "").trim()
             if (l.isEmpty()) return null
             if (l.startsWith("road") && label.contains("main", true)) return MAIN_ROAD
             return entries.firstOrNull { f -> f.words.any { it == l } }
@@ -61,6 +117,8 @@ data class MapFeature(
     val points: List<ScenePlace>,
     val name: String = "",
     val height: Float? = null,
+    /** Set on a tier 2 or 3 addition ("add-<id>"): the app keeps it off the Table until the Story Guide approves it. */
+    val addId: String = "",
 )
 
 /** Everything on one map. [dayOnFoot]: how far one day on foot reaches, as a share of the map's width. */
@@ -69,7 +127,12 @@ data class MapSheet(
     val map: String,
     val features: List<MapFeature> = emptyList(),
     val dayOnFoot: Float = 0f,
+    /** A new map for the app to paint (heading "### <name> (new, 600 x 400 ft)"): its size in feet. 0 = a picture map. */
+    val widthFt: Float = 0f,
+    val heightFt: Float = 0f,
 ) {
+    val toPaint get() = widthFt > 0f && heightFt > 0f
+
     val water get() = features.filter { it.type.isWater }
 
     /**
@@ -122,8 +185,11 @@ data class MapSheet(
          */
         fun read(sections: Map<String, List<String>>, known: (String) -> String?): List<MapSheet> {
             val out = linkedMapOf<String, MutableList<MapFeature>>()
-            sections["map sheet"].orEmpty().let { entriesOf(it) }.forEach { (mapName, body) ->
+            val sizes = mutableMapOf<String, Pair<Float, Float>>()
+            sections["map sheet"].orEmpty().let { entriesOf(it) }.forEach { (heading, body) ->
+                val (mapName, size) = heading(heading)
                 val map = known(mapName) ?: return@forEach
+                size?.let { sizes[map] = it }
                 body.forEach { line -> feature(line, map)?.let { out.getOrPut(map) { mutableListOf() } += it } }
             }
             // ## Water: "### <name>", "- **Lake:** <map> @ x, y; ...", "- **River:** ...", "- **Crossing:** ...".
@@ -140,20 +206,44 @@ data class MapSheet(
                     else if (pts.isNotEmpty()) out.getOrPut(map) { mutableListOf() } += MapFeature(type, pts, name)
                 }
             }
-            return out.map { (map, f) -> MapSheet(map, f) }
+            return out.map { (map, f) -> MapSheet(map, f, widthFt = sizes[map]?.first ?: 0f, heightFt = sizes[map]?.second ?: 0f) }
+        }
+
+        /** A context map's "## " sections by lower-case name, each with its lines. */
+        fun sections(markdown: String): Map<String, List<String>> {
+            val out = linkedMapOf<String, MutableList<String>>()
+            var cur: MutableList<String>? = null
+            markdown.replace("\r\n", "\n").lines().forEach { l ->
+                if (l.startsWith("## ")) cur = out.getOrPut(l.removePrefix("## ").trim().lowercase()) { mutableListOf() } else cur?.add(l)
+            }
+            return out
+        }
+
+        /** The new maps the app must paint: "### <name> (new, <w> x <h> ft)" headings in "## Map sheet", whatever the game holds. */
+        fun toPaint(sections: Map<String, List<String>>): List<MapSheet> = read(sections) { it.trim().ifEmpty { null } }.filter { it.toPaint }
+
+        /** "Sunburn Springs (new, 600 x 400 ft)" → name and size in feet; metres and yards are turned into feet. */
+        fun heading(text: String): Pair<String, Pair<Float, Float>?> {
+            val m = Regex("""\(\s*new\b[^)]*?([\d.]+)\s*[x×]\s*([\d.]+)\s*(ft|feet|foot|m|metres|meters|yd|yards)?[^)]*\)\s*$""", RegexOption.IGNORE_CASE).find(text)
+                ?: return text.replace(Regex("""\(\s*new\b[^)]*\)\s*$""", RegexOption.IGNORE_CASE), "").trim() to null
+            val k = when (m.groupValues[3].lowercase()) { "m", "metres", "meters" -> 3.28f; "yd", "yards" -> 3f; else -> 1f }
+            val w = m.groupValues[1].toFloatOrNull() ?: return text to null
+            val h = m.groupValues[2].toFloatOrNull() ?: return text to null
+            return text.substring(0, m.range.first).trim() to (w * k to h * k)
         }
 
         private fun feature(line: String, map: String): MapFeature? {
             val (label, rest) = labelled(line) ?: return null
             val type = Feature.of(label) ?: return null
+            val addId = Regex("""\[\s*(add-[\w-]+)\s*]""").find(label)?.groupValues?.get(1).orEmpty()
             val name = Regex("""\((.+?)\)""").find(label)?.groupValues?.get(1)?.trim().orEmpty()
                 .takeUnless { it.equals("main", true) }.orEmpty()
-            val height = Regex("""(-?[\d.]+)""").find(label.replace(Regex("""\(.*?\)"""), ""))?.groupValues?.get(1)?.toFloatOrNull()
+            val height = Regex("""(-?[\d.]+)""").find(label.replace(Regex("""\(.*?\)|\[.*?]"""), ""))?.groupValues?.get(1)?.toFloatOrNull()
             val pts = points(rest.substringAfter('@'), map)
             if (pts.isEmpty()) return null
             val need = when (type.shape) { Feature.Shape.POINT -> 1; Feature.Shape.LINE -> 2; Feature.Shape.AREA -> 3 }
             if (pts.size < need) return null
-            return MapFeature(type, pts, name, height)
+            return MapFeature(type, pts, name, height, addId)
         }
 
         private fun labelled(line: String): Pair<String, String>? {
@@ -194,6 +284,10 @@ class TravelGrid(val sheet: MapSheet, val aspect: Float, val cols: Int = 160, va
             Feature.MAIN_ROAD to 1.5f, Feature.ROAD to 1.3f, Feature.TRACK to 1.15f, Feature.PATH to 1.05f,
             Feature.WOOD to 0.75f, Feature.SCRUB to 0.85f, Feature.MARSH to 0.5f, Feature.RUGGED to 0.5f,
             Feature.MOUNTAIN to 0.35f, Feature.SAND to 0.6f, Feature.TOWN to 1.1f,
+            Feature.ASPHALT to 1.2f, Feature.CONCRETE to 1.2f, Feature.PARKING to 1.2f, Feature.GRAVEL to 1.1f, Feature.DIRT to 1.05f,
+            Feature.RUBBLE to 0.5f, Feature.SNOW to 0.6f, Feature.MUD to 0.5f, Feature.RAIL to 1.1f,
+            // Fences and wire can be climbed or cut, slowly.
+            Feature.FENCE to 0.2f, Feature.BARBED_WIRE to 0.15f, Feature.SANDBAGS to 0.4f, Feature.TYRES to 0.4f,
         )
         /** Extra cost of climbing across one contour line, off the roads. */
         const val CLIMB = 0.6f
@@ -218,7 +312,8 @@ class TravelGrid(val sheet: MapSheet, val aspect: Float, val cols: Int = 160, va
         // Roads, paths: their speed wins over the ground around them.
         f.filter { it.type.shape == Feature.Shape.LINE && SPEED[it.type] != null }.forEach { l ->
             val s = SPEED[l.type]!!
-            line(l.points) { i -> cost[i] = min(cost[i], 1f / s) }
+            // Faster lines (roads) win over the ground; slower ones (fences, wire) hold people up.
+            line(l.points) { i -> cost[i] = if (s >= 1f) min(cost[i], 1f / s) else max(cost[i], 1f / s) }
         }
         // Cliffs can't be climbed.
         f.filter { it.type == Feature.CLIFF }.forEach { l -> line(l.points) { i -> cost[i] = BLOCKED } }
