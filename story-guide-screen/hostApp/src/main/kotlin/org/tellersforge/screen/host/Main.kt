@@ -105,12 +105,13 @@ fun main(args: Array<String>) {
         var savedGame by remember { mutableStateOf(if (files.path(card) != null && !files.unsaved(card)) table.view.value else null) }
         var gameFile by remember { mutableStateOf(files.path(card)) }
         /** Gathers the book, maps and character sheets for the big AI and copies its packet. Says what happened. */
-        fun prepare(books: List<java.io.File>, maps: List<java.io.File>, sheets: List<java.io.File>, askFirst: Boolean): String = runCatching {
+        fun prepare(books: List<java.io.File>, maps: List<java.io.File>, sheets: List<java.io.File>, askFirst: Boolean, brief: WorldBrief? = null): String = runCatching {
             val existing = table.view.value.addedMaps.filter { it.isMap }.map { it.name to java.io.File(table.mapsFolder, it.key.removePrefix("game/")) }
             val g = bookPrep.gather(books + maps, existing, sheets) { f, name -> table.addMap(f, name); name }
             // Only Bestiary pages with real pictures are worth offering.
             val bestiary = wiki.creatures.filter { it.creature.picture.isNotEmpty() }.map { it.creature.id }
-            val packet = bookPrep.packet(g, bestiary, askFirst)
+            val briefFile = brief?.let { bookPrep.addWorldBrief(it) }
+            val packet = bookPrep.packet(g, bestiary, askFirst, briefFile)
             // The instructions also go in the folder as a file, so they reach the AI with the other files even
             // when the clipboard gets overwritten on the way (copying the files in Explorer does that).
             java.io.File(bookPrep.folder, BookPrep.INSTRUCTIONS_FILE).writeText(packet)
@@ -559,6 +560,7 @@ fun main(args: Array<String>) {
                     MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId),
                         storyScale = contextMap?.dayOnFoot?.entries?.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) }?.value ?: 0f,
                         sheet = contextMap?.sheetFor(game.mapEdit?.name.orEmpty()),
+                        additions = contextMap?.additions.orEmpty().filter { org.tellersforge.screen.ai.MapNames.key(it.map) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) },
                         hasBoat = game.heroes.any { h -> h.items.any { org.tellersforge.screen.ai.WalkRoute.BOATS.containsMatchIn(it.name) } })
                 },
                 partyPlace = aiScene ?: game.tableShow.place,
@@ -747,7 +749,7 @@ private fun previewPicture(pictures: Pictures, show: TableShow): ByteArray? = ru
     val key = show.picture ?: return@runCatching null
     val map = show.tableMap
     when {
-        map != null -> pictures.picture(show.mapId, key, show.pictureFile)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId) }.getOrDefault(emptyList()))) }
+        map != null -> pictures.picture(show.mapId, key, show.pictureFile, map.approved)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId) }.getOrDefault(emptyList()))) }
         show.pictureFile.isNotEmpty() -> java.io.File(show.pictureFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
         else -> pictures.bytes(key)
     }

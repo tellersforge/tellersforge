@@ -87,9 +87,17 @@ class BookPrep(
         return Gathered(bookFiles, maps.keys.toList(), skipped, sheetNames, links)
     }
 
-    /** The packet for the big AI, naming the gathered books, maps and sheets. */
-    fun packet(g: Gathered, bestiary: List<String> = emptyList(), askFirst: Boolean = false): String =
-        Prompts.bookPrep(g.maps, g.books, SkinId.entries.map { it.label }, g.sheets, g.links, bestiary, askFirst)
+    /** The packet for the big AI, naming the gathered books, maps and sheets (and the world brief, if one went in). */
+    fun packet(g: Gathered, bestiary: List<String> = emptyList(), askFirst: Boolean = false, worldBrief: String? = null): String =
+        Prompts.bookPrep(g.maps, g.books, SkinId.entries.map { it.label }, g.sheets, g.links, bestiary, askFirst, worldBrief)
+
+    /** Puts a setting's world brief in the prep folder for the AI to read. Returns its file name. */
+    fun addWorldBrief(brief: WorldBrief): String {
+        folder.listFiles().orEmpty().filter { it.name.startsWith(WorldBrief.FILE_START) }.forEach { it.delete() }
+        val name = WorldBrief.FILE_START + brief.title + ".md"
+        File(folder, safe(name)).writeText(brief.text)
+        return safe(name)
+    }
 
     /**
      * Turns the AI's pasted [reply] into a story zip at [target] (story.md and
@@ -242,5 +250,26 @@ class BookPrep(
         fun mapName(f: File) = f.nameWithoutExtension.replace('_', ' ').replace('-', ' ').replace(Regex("\\s+"), " ").trim()
 
         private fun safe(name: String) = name.replace(Regex("[^A-Za-z0-9 ._'-]"), "").trim().ifEmpty { "map" }
+    }
+}
+
+/** A setting's world brief (Danny, 2026-12-11): era, technology, how places are built and laid out, map style. */
+data class WorldBrief(val title: String, val text: String) {
+    companion object {
+        const val FILE_START = "01 World brief - "
+
+        /** The world briefs that come with the app. */
+        fun builtIn(): List<WorldBrief> {
+            val index = WorldBrief::class.java.getResourceAsStream("/world-briefs/index.txt")?.bufferedReader()?.readLines().orEmpty()
+            return index.map { it.trim() }.filter { it.endsWith(".md") }.mapNotNull { name ->
+                WorldBrief::class.java.getResourceAsStream("/world-briefs/$name")?.bufferedReader()?.readText()?.let(::of)
+            }
+        }
+
+        /** A brief from its Markdown: the title is its first heading, without "World brief:". */
+        fun of(text: String): WorldBrief {
+            val head = text.lineSequence().firstOrNull { it.startsWith("# ") }?.removePrefix("# ")?.trim().orEmpty()
+            return WorldBrief(head.substringAfter("World brief:").trim().ifEmpty { "Setting" }, text)
+        }
     }
 }

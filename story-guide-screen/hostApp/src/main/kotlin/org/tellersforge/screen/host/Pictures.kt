@@ -45,7 +45,7 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
             synchronized(this) {
                 painted?.takeIf { it.first == key }?.second ?: run {
                     val map = show.tableMap ?: return@run null
-                    val picture = picture(show.mapId, show.picture.orEmpty(), show.pictureFile) ?: return@run null
+                    val picture = picture(show.mapId, show.picture.orEmpty(), show.pictureFile, map.approved) ?: return@run null
                     MapPainter.jpeg(MapPainter.table(picture, map, closeUps = runCatching { closeUps(show.mapId) }.getOrDefault(emptyList()))).also { painted = key to it }
                 }
             }
@@ -64,16 +64,18 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
      * or a [file] the Story Guide picked on the computer. Null if it can't be read.
      */
     @Synchronized
-    fun picture(id: String, key: String, file: String = ""): BufferedImage? {
-        decoded[id]?.let { return it }
+    fun picture(id: String, key: String, file: String = "", approved: List<String>? = null): BufferedImage? {
+        // For the Table ([approved] given): the AI's unapproved additions are left out of a drawn map.
+        val cacheId = if (approved == null) id else "$id#table:" + approved.sorted().joinToString(",")
+        decoded[cacheId]?.let { return it }
         val bytes = when {
             file.isNotEmpty() -> File(file).takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
             key.startsWith("wiki/") || key.startsWith("story/") || key.startsWith("game/") -> raw(key)
             else -> null
         } ?: return null
-        return MapPainter.decode(bytes)?.also {
-            decoded[id] = it
-            while (decoded.size > 3) decoded.remove(decoded.keys.first())
+        return MapPainter.decode(if (approved == null) bytes else VectorMap.withoutAdded(bytes, approved))?.also {
+            decoded[cacheId] = it
+            while (decoded.size > 4) decoded.remove(decoded.keys.first())
         }
     }
 

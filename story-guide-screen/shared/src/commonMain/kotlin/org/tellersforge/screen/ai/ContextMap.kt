@@ -164,6 +164,8 @@ data class ContextMap(
     val dayOnFoot: Map<String, Float> = emptyMap(),
     /** What is on each map (## Map sheet, and the older ## Water): water, roads, ground, heights. */
     val sheets: List<MapSheet> = emptyList(),
+    /** Things the big AI added that the book doesn't have (## Additions to review), for the Story Guide to approve. */
+    val additions: List<Addition> = emptyList(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
 
@@ -396,7 +398,20 @@ object ContextMapMarkdown {
         }.toMap()
         val sheets = MapSheet.read(sections) { name -> pack?.let { findMap(it, name)?.name } ?: name.trim().takeIf { pack == null && it.isNotEmpty() } }
             .map { sh -> sh.copy(dayOnFoot = dayOnFoot.entries.firstOrNull { MapNames.key(it.key) == MapNames.key(sh.map) }?.value ?: 0f) }
-        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, sheets)
+        // Additions to review: "### <what it is>" with Tier, Map ("<map> @ x, y"), Why and SVG id lines.
+        val additions = entries(sections["additions to review"]).mapNotNull { (what, body) ->
+            val spot = field(body, "Map")?.let { Regex("""^(.+?)\s*@\s*([\d.]+)\s*%?\s*,\s*([\d.]+)\s*%?""").find(it.trim()) } ?: return@mapNotNull null
+            val mapName = spot.groupValues[1].trim()
+            val known = pack?.let { findMap(it, mapName)?.name } ?: mapName.takeIf { pack == null } ?: return@mapNotNull null
+            val tier = field(body, "Tier")?.let { Regex("""\d""").find(it)?.value?.toIntOrNull() } ?: 3
+            Addition(
+                id = field(body, "SVG id")?.trim()?.takeIf { it.isNotEmpty() } ?: ("add-" + StoryMarkdown.slug(what)),
+                tier = tier.coerceIn(2, 3), what = what, map = known,
+                x = spot.groupValues[2].toFloat() / 100f, y = spot.groupValues[3].toFloat() / 100f,
+                why = field(body, "Why").orEmpty(),
+            )
+        }
+        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, sheets, additions)
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {
@@ -465,6 +480,14 @@ object ContextMapMarkdown {
             ?.let { throw StoryMarkdown.StoryProblem("$title: two $what have the same name ($it).") }
     }
 }
+
+/**
+ * Something the big AI added to a map that the book doesn't have (Danny, 2026-12-11): tier 2 is needed by the
+ * story (with the book page that calls for it), tier 3 is filler (a shed, a wreck) that can serve as a random
+ * encounter or discovery spot. It stays dotted and off the Table until the Story Guide approves it.
+ */
+@Serializable
+data class Addition(val id: String, val tier: Int, val what: String, val map: String, val x: Float, val y: Float, val why: String = "")
 
 /** Map names compared loosely: file names can't hold every mark a map's name has. */
 object MapNames {

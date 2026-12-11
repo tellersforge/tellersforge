@@ -121,7 +121,7 @@ private data class MenuLine(val text: String, val heading: Boolean = false, val 
  * hidden from the players. Picking a map puts it on the Table.
  */
 @Composable
-fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList(), storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
+fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList(), storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false, additions: List<org.tellersforge.screen.ai.Addition> = emptyList()) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
     val pick = game.mapEdit
     val draft = pick?.let { game.maps[it.id] ?: MapState() }
     val maps = pictures.filter { it.isMap }
@@ -144,7 +144,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
             MapChooser(pick, maps, actions)
         }
     } else {
-        MapView(game, source, draft, brush, size, holding, actions, closeUps, places, storyScale, sheet, hasBoat)
+        MapView(game, source, draft, brush, size, holding, actions, closeUps, places, storyScale, sheet, hasBoat, additions)
         // A few small controls lie on the map's corners, like a web map's.
         Row(Modifier.align(Alignment.TopStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             MapChooser(pick, maps, actions)
@@ -174,7 +174,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
 
 /** The map, with zoom and drag like a web map, the party marker and heroes apart from the party on it. */
 @Composable
-private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>>, places: List<Pair<String, MapSpot>>, storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false) {
+private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>>, places: List<Pair<String, MapSpot>>, storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false, additions: List<org.tellersforge.screen.ai.Addition> = emptyList()) {
     val pick = game.mapEdit ?: return
     // The view: zoom (1 = the whole map fits) and how far it is moved, in pixels.
     var zoom by remember(pick.id) { mutableStateOf(1f) }
@@ -385,6 +385,14 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 }
                 sheet?.features?.forEach { f -> drawFeature(f, ::pixel) }
             }
+            // The AI's additions (Danny, 2026-12-11): dotted rings until approved, then solid. Only approved ones reach the Table.
+            if (upAlpha < 1f) additions.forEach { a ->
+                val c = pixel(a.x, a.y)
+                val ok = a.id in draft.approved
+                val ink = if (a.tier == 2) Color(0xFFFFB347) else Color(0xFFB0B0B0)
+                drawCircle(Color.Black.copy(alpha = 0.5f), 9.dp.toPx(), c, style = Stroke(width = 4.dp.toPx()))
+                drawCircle(ink, 9.dp.toPx(), c, style = Stroke(width = 2.dp.toPx(), pathEffect = if (ok) null else PathEffect.dashPathEffect(floatArrayOf(5f, 4f))))
+            }
             // The story's places, as the big AI marked them (the Story Guide's view only, never the Table).
             if (upAlpha < 1f) places.forEach { (_, p) ->
                 val c = pixel(p.x, p.y)
@@ -524,7 +532,13 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 }
                 if (d > 0f) actions.update { it.copy(dayOnFoot = d) }
             })) + MenuLine(if (showSheet) "Hide the map sheet" else "Show the map sheet (grid, water, roads, ground)") { showSheet = !showSheet }
-            ContextMenu(at, onClose = { menu = null }, lines = scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions) { zoomAt(at, it) })
+            // An addition near the click: approve it for the Table, or take it back off.
+            val near = additions.filter { a -> (pixel(a.x, a.y) - at).getDistance() <= 14.dp.value * 2f }
+            val addLines = near.map { a ->
+                if (a.id in draft.approved) MenuLine("Take back off the Table: ${a.what}") { actions.update { it.copy(approved = it.approved - a.id) } }
+                else MenuLine("Approve for the Table: ${a.what}" + (if (a.tier == 2) " (needed by the story)" else " (filler)")) { actions.update { it.copy(approved = it.approved + a.id) } }
+            }
+            ContextMenu(at, onClose = { menu = null }, lines = addLines + scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions) { zoomAt(at, it) })
         }
     }
 }

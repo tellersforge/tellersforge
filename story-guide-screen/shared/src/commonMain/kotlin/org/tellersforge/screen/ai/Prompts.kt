@@ -161,6 +161,8 @@ Never invent names: call every hero, person and place exactly what the notes cal
         bestiary: List<String> = emptyList(),
         /** True: the AI may ask the Story Guide questions before it writes the parts. */
         askFirst: Boolean = false,
+        /** The setting's world brief file, attached beside the book (era, tech, how places are built and laid out). */
+        worldBrief: String? = null,
     ): String = buildString {
         append("I'm preparing a Teller's Forge tabletop session. I've attached the adventure book")
         if (bookFiles.isNotEmpty()) append(" (").append(bookFiles.joinToString(", ")).append(")")
@@ -170,6 +172,10 @@ Never invent names: call every hero, person and place exactly what the notes cal
         if (links.isNotEmpty()) {
             append("Part of the book is online; open and read these too: ").append(links.joinToString(", ")).append(". ")
             append("If you can't open a link, tell me, and I'll attach it as a PDF. ")
+        }
+        if (worldBrief != null) {
+            append("I've also attached the setting's world brief (").append(worldBrief).append("): its era, technology, how places are built and how they are laid out. ")
+            append("Read it first and follow it in every map you draw and every place you describe. The book wins where the two differ. ")
         }
         append("Please read all of it and set the game up for my Story Guide screen app. ")
         append("A small local AI will run live play from what you write, so keep every entry short and factual: plain sentences, no prose.\n\n")
@@ -253,6 +259,8 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append("rough hand-drawn edges and paper grain, feColorMatrix for tints, gradients and opacity masks for washes. Leave out lighting filters ")
         append("(feDiffuseLighting, feSpecularLighting) and keep each filter to the area it is needed, so the map stays quick to draw when zoomed. ")
         append("Put that style list as a Note on the first drawn map, with any touch you couldn't match. ")
+        append(LAYOUT_RULES)
+        append(LICENCE_RULES)
         append("Label places with the book's names only. A viewBox; no embedded pictures, scripts, links or outside fonts ")
         append("(use font-family serif or sans-serif); keep the ground light enough that the party marker shows. Keep each map under about 80 KB.\n")
         append("In the zip, each map is its own .svg file named after the map, and prep.md's drawn maps part lists each map with its notes only, no SVG. ")
@@ -267,6 +275,34 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append("\nIn all parts: use only names the book uses, for people, places, creatures and things, spelled exactly as the book spells them. ")
         append("Never invent a name; describe instead (\"a stranger\", \"the cook\"). New names need the Story Guide's approval.\n")
     }
+
+    /** How places are laid out (Danny, 2026-12-11), for any genre: a settlement mirrors what it grew around. */
+    val LAYOUT_RULES = """
+Lay places out the way real places grow (Danny's rule, any genre). A settlement takes the shape of what it grew around, busiest nearest it:
+- a single point (a spring, a crater, a well, a shrine, a wreck): rings radiating out around it, densest at the middle;
+- a crossroads: clustered at the junction, thinning out along each road;
+- a highway or river: a long strip on both banks or sides, bunched up against it;
+- a castle, fort or keep: packed close under its walls, a market at its gate;
+- a harbour or ford: around the landing, streets running down to the water.
+Streets follow the ground (contours, shores, old roads); older parts sit nearest the centre. Never box a place into a plain rectangle unless the book draws it so.
+Close-ups go down to street level when the place is a town or camp: roofs, streets, yards, walls, fences, docks, and the ground's own textures (a hot spring's colour rings, mud, scrub, rubble).
+
+""".trimStart()
+
+    /** What the big AI may add that the book doesn't have (Danny, 2026-12-11): three tiers, never new names. */
+    val LICENCE_RULES = """
+What you may draw (three tiers):
+1. From the book: draw it as the book has it.
+2. Needed by the story but missing from the book's maps (a place the text mentions, a building a scene happens in): you may add it. Cite the book page that calls for it.
+3. Filler that makes a place believable (sheds, wrecks, fences, stalls, caches): you may add it. It can double as a random encounter or a discovery spot.
+Never name an addition; describe it ("a tin shed"). Draw each tier 2 and tier 3 addition as its own SVG group, <g class="tf-added" id="add-<short id>">, with no group inside it, drawn with dotted outlines. The app keeps it off the players' Table until the Story Guide approves it. List every addition in the context map under "## Additions to review":
+### <what it is, described>
+- **Tier:** 2 or 3
+- **Map:** <map name> @ <x %>, <y %>
+- **Why:** <the book page that calls for it, or what the filler could be used for>
+- **SVG id:** add-<short id>
+
+""".trimStart()
 
     val STORY_FORMAT = """
 # <story name>
