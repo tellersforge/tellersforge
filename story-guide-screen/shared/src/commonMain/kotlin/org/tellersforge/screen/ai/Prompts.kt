@@ -162,6 +162,8 @@ Never invent names: call every hero, person and place exactly what the notes cal
             append("Before you write anything else: if something you need is unclear or missing (where the game starts, which heroes play, ")
             append("house rules, what to leave out), ask me up to 5 short questions and wait for my answers. If all is clear, go straight on.\n\n")
         }
+        append("Hand the reply back as one downloadable Markdown file (.md) if you can make files, with nothing else in the chat ")
+        append("but a line saying it is ready; if you can't make files, write it in the chat. A continuation goes in a new file of its own.\n\n")
         append("Reply with these parts and nothing else, each starting with its marker line:\n\n")
         append(PrepReply.STORY_MARK).append('\n')
         append("(the story file)\n")

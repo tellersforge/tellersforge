@@ -138,6 +138,9 @@ object PrepReply {
             }
         }.filter { it.page >= 1 || it.bestiary.isNotEmpty() }.distinctBy { it.name.lowercase() + "/" + it.kind }
     }
+    /** Whether [line] is the story part's marker line (the reply file that starts the game). */
+    fun isStoryMark(line: String) = isMark(line, STORY_MARK)
+
     /** "=== STORY FILE ===", also with Markdown bold or heading marks around it. */
     private fun isMark(line: String, mark: String) =
         line.trim().trim('*', '#', ' ', '`').equals(mark, ignoreCase = true) ||

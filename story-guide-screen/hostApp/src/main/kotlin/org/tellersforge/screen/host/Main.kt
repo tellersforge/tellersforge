@@ -120,16 +120,37 @@ fun main(args: Array<String>) {
                 if (g.books.isEmpty() && g.links.isEmpty()) append("No book picked (PDF or Word): the AI needs one. ")
                 append("Drag all ${bookPrep.folder.listFiles().orEmpty().count { it.isFile && !it.name.startsWith(".") }} files in the folder that opened into a new chat with a big online AI (such as Claude Opus), then send. The instructions are on the clipboard and also in the file \"${BookPrep.INSTRUCTIONS_FILE}\": paste them, or just type \"Follow ${BookPrep.INSTRUCTIONS_FILE}\". ")
                 if (g.links.isNotEmpty()) append("The Google Docs go as links in the packet; if the AI can't open them, download them as PDF and add those. ")
-                append("Then copy its whole reply and paste it (Games > New game > Import game packet > Paste the AI's reply).")
+                append("It hands its reply back as a Markdown file: download it and open it (Games > New game > Import game packet > Open the AI's reply file…). If it writes the reply in the chat instead, copy all of it and use Paste the AI's reply.")
                 if (g.skipped.isNotEmpty()) append(" Skipped: ${g.skipped.joinToString(", ")}.")
             }
         }.getOrElse { "Couldn't gather the files: ${it.message}" }
 
         /** Makes the game from the big AI's reply on the clipboard. Says what happened. */
-        fun pasteReply(): String {
-            val text = runCatching {
+        fun pasteReply(): String = useReply(
+            runCatching {
                 Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
-            }.getOrNull().orEmpty()
+            }.getOrNull().orEmpty(),
+        )
+
+        /**
+         * Makes the game from the AI's reply saved as Markdown files (Danny, 2026-12-11: the reply is long, so
+         * the AI hands it over as a file). Several files: the one with the story goes first, then the rest
+         * (the AI going on with more drawn maps), each read on its own.
+         */
+        fun openReplyFile(): String {
+            val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open the AI's reply file (Markdown)", java.awt.FileDialog.LOAD)
+            dialog.isMultipleMode = true
+            dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("md", "markdown", "txt") }
+            dialog.isVisible = true
+            val files = dialog.files.orEmpty().filter { it.isFile }
+            if (files.isEmpty()) return "No reply file picked."
+            val texts = files.sortedBy { it.name.lowercase() }.map { it to runCatching { it.readText() }.getOrElse { _ -> "" } }
+            val ordered = texts.sortedByDescending { (_, t) -> t.lines().any { org.tellersforge.screen.ai.PrepReply.isStoryMark(it) } }
+            return ordered.joinToString("\n") { (f, t) -> (if (files.size > 1) "${f.name}: " else "") + useReply(t) }
+        }
+
+        /** Makes the game from the big AI's reply text. Says what happened. */
+        fun useReply(text: String): String {
             return try {
                 val parts = org.tellersforge.screen.ai.PrepReply.split(text)
                 val addDrawn = { f: java.io.File, title: String, notes: List<String> -> table.addMap(f, title, notes) }
@@ -273,6 +294,7 @@ fun main(args: Array<String>) {
                     storyMessage = prepare(picked, emptyList(), emptyList(), false)
                 }
                 override fun pastePrepResult() { storyMessage = pasteReply() }
+                override fun openPrepFile() { storyMessage = openReplyFile() }
                 override fun acceptHero(startingId: Long) {
                     runCatching {
                         val (hero, seatId) = table.acceptStartingHero(startingId)
@@ -389,6 +411,7 @@ fun main(args: Array<String>) {
                     newEmptyGame = { actions.newGame() },
                     openWizard = { wizardOpen = true },
                     pastePrepResult = { actions.pastePrepResult() },
+                    openPrepFile = { actions.openPrepFile() },
                     openStoryZip = { actions.openStory() },
                     openGameFile = {
                         val dialog = java.awt.FileDialog(window, "Open a game file", java.awt.FileDialog.LOAD)
@@ -518,7 +541,7 @@ fun main(args: Array<String>) {
                 state = rememberWindowState(width = 900.dp, height = 760.dp),
             ) {
                 SkinProvider(game.skin ?: currentStory?.skin ?: SkinId.Plain) {
-                    PrepWizard(WizardActions(::prepare, { url -> OnlineAi.open(url, ai.settings.value.browser) }, { pasteReply().also { storyMessage = it } }))
+                    PrepWizard(WizardActions(::prepare, { url -> OnlineAi.open(url, ai.settings.value.browser) }, { pasteReply().also { storyMessage = it } }, { openReplyFile().also { storyMessage = it } }))
                 }
             }
         }
