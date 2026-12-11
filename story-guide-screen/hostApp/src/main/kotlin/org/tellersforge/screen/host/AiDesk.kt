@@ -120,7 +120,8 @@ class AiDesk(
     }
 
     private fun count(m: ContextMap) =
-        "${m.scenes.size} scenes, ${m.drawers.size} drawers, ${m.routes.size} roads, ${m.cards.size} encounter cards"
+        "${m.scenes.size} scenes, ${m.drawers.size} drawers, ${m.routes.size} roads, ${m.cards.size} encounter cards" +
+            (if (m.problems.isNotEmpty()) " (left out ${m.problems.size} road(s) it couldn't read: ${m.problems.first()})" else "")
 
     // Where the party is.
 

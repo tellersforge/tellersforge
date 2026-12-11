@@ -45,7 +45,7 @@ data class MapState(
         return listOf(left, top, size, size)
     }
 
-    /** Zooms the Table in (factor above 1) or out, staying between the whole map and 8 times. */
+    /** Zooms the Table in (factor above 1) or out, staying between the whole map and [MAX_ZOOM] times. */
     fun zoomedBy(factor: Float) = copy(zoom = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM))
 
     /** Points the Table's view at a spot, kept inside the map. */
@@ -80,7 +80,8 @@ data class MapState(
 
     companion object {
         const val MIN_ZOOM = 1f
-        const val MAX_ZOOM = 8f
+        // Far enough for a town close-up a few % of a region map to fill the Table (laptop test, 2026-12-11).
+        const val MAX_ZOOM = 64f
         /** The most numbers one stroke keeps (x and y each count). */
         const val MAX_POINTS = 4000
         /** How much of the map around the party's spot opens up when they arrive (a fraction of the map's width). */

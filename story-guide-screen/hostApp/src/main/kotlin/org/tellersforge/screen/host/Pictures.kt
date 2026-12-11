@@ -14,7 +14,8 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
     var gameMaps: () -> File? = { null }
 
     /** Close-up maps laid into a map (by the map's id), with their pictures: the Table shows them when zoomed in on them. */
-    var closeUps: (String) -> List<Pair<BufferedImage, org.tellersforge.screen.ai.MapInset>> = { emptyList() }
+    /** The close-ups on the map with this id that the Table's view [MapState] can show now (only those are read). */
+    var closeUps: (String, org.tellersforge.screen.game.MapState) -> List<Pair<BufferedImage, org.tellersforge.screen.ai.MapInset>> = { _, _ -> emptyList() }
 
     /** What is on the Table screen, for a picture the Story Guide picked from the computer ("shown/…"). */
     var shown: () -> TableShow = { TableShow() }
@@ -46,7 +47,7 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
                 painted?.takeIf { it.first == key }?.second ?: run {
                     val map = show.tableMap ?: return@run null
                     val picture = picture(show.mapId, show.picture.orEmpty(), show.pictureFile, map.approved) ?: return@run null
-                    MapPainter.jpeg(MapPainter.table(picture, map, closeUps = runCatching { closeUps(show.mapId) }.getOrDefault(emptyList()))).also { painted = key to it }
+                    MapPainter.jpeg(MapPainter.table(picture, map, closeUps = runCatching { closeUps(show.mapId, map) }.getOrDefault(emptyList()))).also { painted = key to it }
                 }
             }
         }
@@ -63,19 +64,22 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
      * A map's picture, read and ready to paint: a story or wiki picture by its [key],
      * or a [file] the Story Guide picked on the computer. Null if it can't be read.
      */
-    @Synchronized
+    // Not locked while decoding (only the cache is): the background close-up check held the lock for minutes
+    // and the window waited on it (laptop test, 2026-12-11).
     fun picture(id: String, key: String, file: String = "", approved: List<String>? = null): BufferedImage? {
         // For the Table ([approved] given): the AI's unapproved additions are left out of a drawn map.
         val cacheId = if (approved == null) id else "$id#table:" + approved.sorted().joinToString(",")
-        decoded[cacheId]?.let { return it }
+        synchronized(decoded) { decoded[cacheId]?.let { return it } }
         val bytes = when {
             file.isNotEmpty() -> File(file).takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
             key.startsWith("wiki/") || key.startsWith("story/") || key.startsWith("game/") -> raw(key)
             else -> null
         } ?: return null
         return MapPainter.decode(if (approved == null) bytes else VectorMap.withoutAdded(bytes, approved))?.also {
-            decoded[cacheId] = it
-            while (decoded.size > 4) decoded.remove(decoded.keys.first())
+            synchronized(decoded) {
+                decoded[cacheId] = it
+                while (decoded.size > 4) decoded.remove(decoded.keys.first())
+            }
         }
     }
 

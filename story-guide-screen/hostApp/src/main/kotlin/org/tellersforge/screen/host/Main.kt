@@ -2,6 +2,7 @@ package org.tellersforge.screen.host
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,7 +77,12 @@ fun main(args: Array<String>) {
     table.followScene { ai.desk.map.value?.scene(ai.desk.notes.value.sceneId)?.name }
     table.followPlaces { name -> ai.desk.placeSpots(name) }
     // Close-up maps from the AI's context map, laid into the bigger maps (on the Table and in the Map panel).
-    pictures.closeUps = { mapId -> closeUpsOf(table, ai.desk.map.value, mapId, pictures, wait = true).mapNotNull { (inset, pick) -> pictures.picture(pick.id, pick.key)?.let { it to inset } } }
+    // Only the close-ups the Table's view is inside are read: reading all of them held the window back for minutes.
+    pictures.closeUps = { mapId, state ->
+        val view = state.view().toFloatArray()
+        closeUpsOf(table, ai.desk.map.value, mapId, pictures).filter { (inset, _) -> MapPainter.coverage(view, inset) >= MapPainter.FADE_FROM }
+            .mapNotNull { (inset, pick) -> pictures.picture(pick.id, pick.key)?.let { it to inset } }
+    }
     val status = startHosting(card, server, announcer)
     val files = GameFiles(store)
     runCatching { files.saves.mkdirs(); files.moveOldBackups() }
@@ -128,7 +134,7 @@ fun main(args: Array<String>) {
         }.getOrElse { "Couldn't gather the files: ${it.message}" }
 
         /** Makes the game from the big AI's reply text. Says what happened. */
-        fun useReply(text: String): String {
+        fun useReply(text: String, replyMadeAt: Long? = null): String {
             return try {
                 val parts = org.tellersforge.screen.ai.PrepReply.split(text)
                 val addDrawn = { f: java.io.File, title: String, notes: List<String> -> table.addMap(f, title, notes) }
@@ -150,6 +156,7 @@ fun main(args: Array<String>) {
                     val fromBook = bookPrep.addBookPictures(
                         built.pictures,
                         bestiary = { id -> wiki.creatures.firstOrNull { it.creature.id == id }?.creature?.picture?.takeIf { it.isNotEmpty() } },
+                        replyMadeAt = replyMadeAt,
                     ) { f, title, isMap -> table.addMap(f, title, isMap = isMap) }
                     val drawn = bookPrep.addDrawnMaps(built.drawn, addDrawn)
                     // New maps the AI described by type: the app paints them in the story's look.
@@ -248,7 +255,7 @@ fun main(args: Array<String>) {
             // The maps go into the reply that has the story (or the first one).
             val said = ordered.mapIndexed { i, (f, t) ->
                 val text = if (i == 0) org.tellersforge.screen.ai.PrepReply.withSvgFiles(t, svgs) else t
-                (if (ordered.size > 1) "${f.name}: " else "") + useReply(text)
+                (if (ordered.size > 1) "${f.name}: " else "") + useReply(text, files.maxOf { it.lastModified() })
             }.joinToString("\n")
             // Once used, the picked files move out of Downloads into the app's own place (Danny, 2026-12-11).
             if (!said.contains("Couldn't use")) files.moveToPrepPackets()?.let { return "$said Moved the files to $it." }
@@ -580,11 +587,19 @@ fun main(args: Array<String>) {
                 mapPanel = {
                     val contextMap by ai.desk.map.collectAsState()
                     val aiNotes by ai.desk.notes.collectAsState()
+                    val storyMaps = currentStory?.pictures.orEmpty().filter { it.isMap }
+                    val main = remember(contextMap, storyMaps) { mainMapOf(contextMap, storyMaps) }
+                    // With no map open (a new or imported game), the main map opens by itself, on the Table too (fog applies): no picking needed.
+                    LaunchedEffect(main?.key, game.mapEdit == null) {
+                        if (main != null && (game.mapEdit == null || storyMaps.none { it.key == game.mapEdit?.id })) mapActions.show(MapPick(main.key, main.name))
+                    }
                     MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId),
                         storyScale = contextMap?.dayOnFoot?.entries?.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) }?.value ?: 0f,
                         sheet = contextMap?.sheetFor(game.mapEdit?.name.orEmpty()),
                         additions = contextMap?.additions.orEmpty().filter { org.tellersforge.screen.ai.MapNames.key(it.map) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) },
-                        hasBoat = game.heroes.any { h -> h.items.any { org.tellersforge.screen.ai.WalkRoute.BOATS.containsMatchIn(it.name) } })
+                        hasBoat = game.heroes.any { h -> h.items.any { org.tellersforge.screen.ai.WalkRoute.BOATS.containsMatchIn(it.name) } },
+                        mainMap = main?.key,
+                        mainCloseUps = main?.let { m -> contextMap?.insetsOn(m.name).orEmpty().map { it.map.lowercase() }.toSet() }.orEmpty())
                 },
                 partyPlace = aiScene ?: game.tableShow.place,
                 preview = run {
@@ -592,7 +607,10 @@ fun main(args: Array<String>) {
                     val view = remember(game, tableDraft, currentCard.name, pickedHero) { table.tablePreview(currentCard.name) }
                     val show = (tableDraft ?: game.tableShow).withOverlaySlot()
                     fun decode(b: ByteArray?) = b?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(it).toComposeImageBitmap() }.getOrNull() }
-                    val bitmap = remember(show.picture, show.pictureFile, show.tableMap) { decode(previewPicture(pictures, show)) }
+                    // Painted in the background, so a big map never holds the window back.
+                    val bitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, show.picture, show.pictureFile, show.tableMap) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { decode(previewPicture(pictures, show)) }
+                    }
                     val overlay = remember(show.overlay, show.overlayFile) { decode(previewOverlay(pictures, show)) }
                     val keys = view.battles.flatMap { b -> b.fighters.mapNotNull { it.picture } }.distinct()
                     val faces = remember(keys) { keys.mapNotNull { k -> decode(runCatching { pictures.bytes(k) }.getOrNull())?.let { k to it } }.toMap() }
@@ -720,6 +738,19 @@ private fun askMapPages(count: Int): List<Int>? {
 }
 
 /**
+ * The game's main map: the one most close-ups are laid into (the region map prep built), else the one most
+ * scenes have a spot on, else the first map. Its clean redraw ("<name> (drawn)") wins when there is one: it carries the
+ * same close-ups and spots, and reads better than a scan of a mostly white page (Danny, 2026-12-11: the map looked blank).
+ */
+internal fun mainMapOf(contextMap: org.tellersforge.screen.ai.ContextMap?, maps: List<org.tellersforge.screen.game.StoryPicture>): org.tellersforge.screen.game.StoryPicture? {
+    if (maps.isEmpty()) return null
+    fun count(name: String) = (contextMap?.insets.orEmpty().count { it.on.equals(name, true) } * 100) +
+        contextMap?.scenes.orEmpty().count { s -> s.spots.any { it.map.equals(name, true) } }
+    val best = maps.maxByOrNull { count(it.name) }?.takeIf { count(it.name) > 0 } ?: return maps.first()
+    return maps.firstOrNull { it.name.equals("${best.name} ${org.tellersforge.screen.ai.DRAWN_SUFFIX}", true) } ?: best
+}
+
+/**
  * The close-up maps laid into the map [mapId], each with the pick that opens it. A close-up that is only
  * the same map blown up is left out (Danny, 2026-12-11): the check runs once per close-up, in the
  * background unless [wait]; until it is done the close-up counts.
@@ -778,7 +809,7 @@ private fun previewPicture(pictures: Pictures, show: TableShow): ByteArray? = ru
     val key = show.picture ?: return@runCatching null
     val map = show.tableMap
     when {
-        map != null -> pictures.picture(show.mapId, key, show.pictureFile, map.approved)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId) }.getOrDefault(emptyList()))) }
+        map != null -> pictures.picture(show.mapId, key, show.pictureFile, map.approved)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId, map) }.getOrDefault(emptyList()))) }
         show.pictureFile.isNotEmpty() -> java.io.File(show.pictureFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
         else -> pictures.bytes(key)
     }

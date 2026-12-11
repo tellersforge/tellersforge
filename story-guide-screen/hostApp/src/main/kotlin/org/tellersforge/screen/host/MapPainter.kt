@@ -42,7 +42,7 @@ object MapPainter {
         val srcH = h * map.height
         // A drawn (vector) map is drawn afresh at full size however far it is zoomed; a picture is never blown up.
         val fit = maxSide / maxOf(srcW, srcH).toDouble()
-        // One layer at a time (Danny, 2026-12-11): once the view is mostly inside a close-up's box, the close-up
+        // One layer at a time (Danny, 2026-12-11): once a close-up's box fills most of the view, the close-up
         // takes over and the bigger map isn't drawn. Paint at full size then, so its detail reaches the Table.
         val shownUp = closeUpFor(floatArrayOf(l, t, w, h), closeUps.map { it.second })?.takeIf { coverage(floatArrayOf(l, t, w, h), it) >= SWITCH_AT }
         val closeUp = closeUps.firstOrNull { it.second == shownUp }
@@ -112,9 +112,9 @@ object MapPainter {
 
     /**
      * How much of the [view] (left, top, width, height, fractions of the map) lies inside [box], from 0 to 1,
-     * where 1 is as much as it can at the Table's closest zoom.
+     * where 1 is as much as it can at the closest zoom [maxZoom] (the Table's, unless the Story Guide's view says).
      */
-    fun coverage(view: FloatArray, box: MapInset): Float {
+    fun coverage(view: FloatArray, box: MapInset, maxZoom: Float = MapState.MAX_ZOOM): Float {
         val (l, t, w, h) = view.toList()
         if (w <= 0f || h <= 0f) return 0f
         val iw = minOf(l + w, box.x + box.w) - maxOf(l, box.x)
@@ -122,7 +122,7 @@ object MapPainter {
         if (iw <= 0f || ih <= 0f) return 0f
         // A box smaller than the closest view the Table zooms to can never fill the view: count it as full
         // when it fills as much of that closest view as it can.
-        val most = minOf(1f, box.w * MapState.MAX_ZOOM) * minOf(1f, box.h * MapState.MAX_ZOOM)
+        val most = minOf(1f, box.w * maxZoom) * minOf(1f, box.h * maxZoom)
         return minOf(1f, (iw * ih) / (w * h) / most)
     }
 
@@ -130,8 +130,8 @@ object MapPainter {
      * The one close-up to show for this [view], if any (one layer at a time, Danny 2026-12-11): the box
      * that holds most of the view, from [FADE_FROM] on; when two hold the same, the smaller (more detailed).
      */
-    fun closeUpFor(view: FloatArray, insets: List<MapInset>): MapInset? =
-        insets.map { it to coverage(view, it) }.filter { it.second >= FADE_FROM }
+    fun closeUpFor(view: FloatArray, insets: List<MapInset>, maxZoom: Float = MapState.MAX_ZOOM): MapInset? =
+        insets.map { it to coverage(view, it, maxZoom) }.filter { it.second >= FADE_FROM }
             .sortedWith(compareByDescending<Pair<MapInset, Float>> { (it.second * 100).toInt() }.thenBy { it.first.w * it.first.h })
             .firstOrNull()?.first
 

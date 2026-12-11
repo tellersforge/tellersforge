@@ -82,6 +82,9 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OnlineAi.services.keys.forEach { name -> SkinButton(if (name == ai) "• $name" else name, small = true) { ai = name } }
                 }
+                // A way straight to the import (Danny, 2026-12-11: with a zip already made, there was no way past the steps).
+                Say("Already have the AI's prep zip? Skip straight to opening it.", Look.Text)
+                SkinButton("I already have the zip ›", small = true) { message = null; step = 6 }
             }
             1 -> FileStep(
                 "The adventure book: PDF, Word, ODT, RTF, text, Markdown or EPUB, or a Google Docs shortcut (.gdoc; the AI then has to open its link). Pick one or more.",
@@ -117,6 +120,9 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
                 }
             }
             5 -> {
+                // The book by name and size, so a wrong pick shows (2026-12-11: a battery-box PDF went instead of the adventure).
+                val bookNames = remember(books) { books.joinToString("; ") { f -> f.name + (if (f.extension.equals("pdf", true)) runCatching { " (${MapIntake.pageCount(f)} pages)" }.getOrDefault("") else "") } }
+                Say("Book: ${bookNames.ifEmpty { "none picked" }}", Look.Live, bold = true)
                 Say("Ready: ${books.size} book file(s), ${maps.size} extra map(s), ${sheets.size} character sheet(s). Questions first: ${if (askFirst) "yes" else "no"}. Setting: ${brief?.title ?: "none"}. Real place: ${if (isReal) realName.ifBlank { "yes" } else "no"}.", Look.Text)
                 Say("Send copies the packet, opens the folder with the files, and opens $ai. In $ai: start a new chat, drag every file from the folder in, paste, and send. The instructions are also in the folder as \"${BookPrep.INSTRUCTIONS_FILE}\", so if the paste comes out empty or wrong, type \"Follow ${BookPrep.INSTRUCTIONS_FILE}\" instead. Answer its questions if it asks. When it is done, download the zip it made.", Look.Text)
                 SkinButton("Send") {

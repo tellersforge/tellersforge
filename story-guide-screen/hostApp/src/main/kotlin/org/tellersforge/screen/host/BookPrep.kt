@@ -207,6 +207,11 @@ class BookPrep(
     fun addBookPictures(
         pictures: List<PrepReply.BookPicture>,
         bestiary: (String) -> String? = { null },
+        /**
+         * When the reply came as a file (the AI's zip): its time. A book picked in the wizard after that wasn't the one
+         * the AI read (Danny, 2026-12-11: a PDF picked later gave the game a "cover" from the wrong file), so it isn't used.
+         */
+        replyMadeAt: Long? = null,
         addMap: (File, String, Boolean) -> String,
     ): BookPictures {
         val handed = folder.listFiles().orEmpty().filter { it.extension.lowercase() in PICTURE_TYPES }.map { it.nameWithoutExtension }
@@ -220,9 +225,12 @@ class BookPrep(
         }
         val fromBook = wanted.filter { it.bestiary.isEmpty() }
         if (fromBook.isEmpty()) return BookPictures(emptyList(), emptyList(), missed, creatures)
-        val books = File(folder, BOOKS_FILE).takeIf { it.isFile }?.readLines().orEmpty().map { File(folder, it) }
+        val record = File(folder, BOOKS_FILE)
+        // Sent with this prep: picked (and recorded) before the AI's reply was made.
+        fun sentBefore(f: File) = replyMadeAt == null || f.lastModified() <= replyMadeAt
+        val books = record.takeIf { it.isFile && sentBefore(it) }?.readLines().orEmpty().map { File(folder, it) }
         val book = books.firstOrNull { it.isFile && MapIntake.isPdf(it) }
-            ?: folder.listFiles().orEmpty().filter { it.isFile && MapIntake.isPdf(it) }.maxByOrNull { it.length() }
+            ?: (if (replyMadeAt == null) folder.listFiles().orEmpty().filter { it.isFile && MapIntake.isPdf(it) }.maxByOrNull { it.length() } else null)
             ?: return BookPictures(emptyList(), emptyList(), missed + "the book's maps and pictures: no PDF of the book in ${folder.name}", creatures)
         val work = java.nio.file.Files.createTempDirectory("tf-book-pages").toFile()
         try {
