@@ -186,6 +186,18 @@ class MapTrackingTest {
     }
 
     @Test
+    fun aPlaceOnSeveralMapsMovesTheMarkerOnEachAndKeepsTheTablesMap() {
+        val town = story.pack.pictures.first { it.name == "Test town map" }
+        assertTrue(desk.importMap("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** Test region map @ 10, 20; Test town map @ 50, 60\n"), desk.message.value)
+        table.showMap(MapPick(town.key, town.name))
+        desk.setScene("camp")
+        val save = table.view.value
+        assertEquals(town.key, save.tableShow.mapId, "the Table keeps the map it shows, since the place is on it")
+        assertEquals(MapSpot(0.5f, 0.6f), save.tableShow.tableMap?.marker)
+        assertEquals(MapSpot(0.1f, 0.2f), save.maps[region.key]?.marker, "and the other map's marker moved too")
+    }
+
+    @Test
     fun withLiveOnTheTableFollowsTheParty() {
         table.editMap(MapPick(region.key, region.name))
         table.showMapOnTable()

@@ -144,8 +144,8 @@ class AiDesk(
 
     /** Puts the party marker on the scene's spot on the story map, if the context map gives it one. */
     private fun markParty(sceneId: String?) {
-        val spot = mapState.value?.scene(sceneId)?.spots?.firstOrNull() ?: return
-        runCatching { table.moveParty(spot.map, spot.x, spot.y) }
+        val spots = mapState.value?.scene(sceneId)?.spots?.takeIf { it.isNotEmpty() } ?: return
+        runCatching { table.moveParty(spots.map { Triple(it.map, it.x, it.y) }) }
     }
 
     /**

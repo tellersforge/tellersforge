@@ -273,6 +273,25 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     }
 
     /**
+     * The party moved to a place marked on several maps (the book's map, its redraw, a page close-up...):
+     * the marker moves on every one of them, so it is right whichever map is on the Table or open in the
+     * map view (Danny's live test, 2026-12-11: it moved only on the first map listed). The Table keeps its
+     * map when the place is on it; otherwise the map open in the map view goes up, else the first one.
+     */
+    @Synchronized
+    fun moveParty(spots: List<Triple<String, Float, Float>>) = changed {
+        val found = spots.mapNotNull { (name, x, y) -> pack?.pictures?.firstOrNull { it.name.equals(name, true) }?.let { Triple(it, x, y) } }
+        if (found.isEmpty()) return@changed
+        found.forEach { (picture, x, y) -> game.updateMap(picture.key) { m -> m.copy(marker = MapSpot(x, y)).let { if (it.fog) it.uncoverAround(x, y) else it } } }
+        val onTable = found.firstOrNull { it.first.key == game.tableShow.mapId }
+        if (onTable != null) { game.uncoverOnTable(onTable.second, onTable.third); return@changed }
+        val (picture, _, _) = found.firstOrNull { it.first.key == game.mapEdit?.id } ?: found.first()
+        val pick = MapPick(picture.key, picture.name)
+        if (game.mapEdit == null || found.none { it.first.key == game.mapEdit?.id }) game.mapEdit = pick
+        game.putMapOnTable(pick); keepDraftPicture()
+    }
+
+    /**
      * Puts a map on the Table as a map (never as a picture over it), and opens it in the
      * map view. Choosing a map anywhere means "show this map" (Danny, 2026-12-11).
      */
