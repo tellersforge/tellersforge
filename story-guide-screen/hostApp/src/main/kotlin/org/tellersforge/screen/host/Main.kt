@@ -76,7 +76,7 @@ fun main(args: Array<String>) {
     table.followScene { ai.desk.map.value?.scene(ai.desk.notes.value.sceneId)?.name }
     table.followPlaces { name -> ai.desk.placeSpot(name) }
     // Close-up maps from the AI's context map, laid into the bigger maps (on the Table and in the Map panel).
-    pictures.closeUps = { mapId -> closeUpsOf(table, ai.desk.map.value, mapId).mapNotNull { (inset, pick) -> pictures.picture(pick.id, pick.key)?.let { it to inset } } }
+    pictures.closeUps = { mapId -> closeUpsOf(table, ai.desk.map.value, mapId, pictures, wait = true).mapNotNull { (inset, pick) -> pictures.picture(pick.id, pick.key)?.let { it to inset } } }
     val status = startHosting(card, server, announcer)
     val files = GameFiles(store)
     Runtime.getRuntime().addShutdownHook(Thread { ai.listener.stop(); announcer.stop(); server.stop() })
@@ -537,7 +537,7 @@ fun main(args: Array<String>) {
                 pointNote = pointNote,
                 mapPanel = {
                     val contextMap by ai.desk.map.collectAsState()
-                    MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id) }.orEmpty())
+                    MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name))
                 },
                 partyPlace = aiScene ?: game.tableShow.place,
                 preview = run {
@@ -664,11 +664,48 @@ private fun askMapPages(count: Int): List<Int>? {
     return MapIntake.parsePages(answer, count).takeIf { it.isNotEmpty() }
 }
 
-/** The close-up maps laid into the map [mapId], each with the pick that opens it. */
-private fun closeUpsOf(table: HostTable, contextMap: org.tellersforge.screen.ai.ContextMap?, mapId: String): List<Pair<org.tellersforge.screen.ai.MapInset, MapPick>> {
+/**
+ * The close-up maps laid into the map [mapId], each with the pick that opens it. A close-up that is only
+ * the same map blown up is left out (Danny, 2026-12-11): the check runs once per close-up, in the
+ * background unless [wait]; until it is done the close-up counts.
+ */
+private fun closeUpsOf(table: HostTable, contextMap: org.tellersforge.screen.ai.ContextMap?, mapId: String, pictures: Pictures? = null, wait: Boolean = false): List<Pair<org.tellersforge.screen.ai.MapInset, MapPick>> {
     val maps = table.story.value?.pictures.orEmpty()
     val name = maps.firstOrNull { it.key == mapId }?.name ?: return emptyList()
     return contextMap?.insetsOn(name).orEmpty().mapNotNull { inset -> maps.firstOrNull { it.name.equals(inset.map, true) }?.let { inset to MapPick(it.key, it.name) } }
+        .filter { (inset, pick) -> pictures == null || addsDetail(pictures, mapId, inset, pick, wait) }
+}
+
+/** The context map's places marked on the map called [mapName], by name. */
+private fun placesOn(contextMap: org.tellersforge.screen.ai.ContextMap?, mapName: String?): List<Pair<String, org.tellersforge.screen.game.MapSpot>> {
+    val key = org.tellersforge.screen.ai.MapNames.key(mapName ?: return emptyList())
+    return contextMap?.scenes.orEmpty().mapNotNull { sc ->
+        sc.spots.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.map) == key }?.let { sc.name to org.tellersforge.screen.game.MapSpot(it.x, it.y) }
+    }
+}
+
+/** Close-ups already checked: big map key + close-up key + box → whether it adds detail. */
+private val detailChecked = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+private val detailChecking = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+/** Read where the close-ups are listed, so the Map panel shows the checked list once a check is done. */
+private val detailVersion = androidx.compose.runtime.mutableStateOf(0)
+private val detailWorker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "close-up check").apply { isDaemon = true } }
+
+private fun addsDetail(pictures: Pictures, mapId: String, inset: org.tellersforge.screen.ai.MapInset, pick: MapPick, wait: Boolean): Boolean {
+    val key = "$mapId|${pick.key}|${inset.x},${inset.y},${inset.w},${inset.h}"
+    detailVersion.value
+    detailChecked[key]?.let { return it }
+    val check = {
+        val big = pictures.picture(mapId, mapId)
+        val small = pictures.picture(pick.id, pick.key)
+        val adds = if (big == null || small == null) true else runCatching { MapPainter.addsDetail(big, small, inset) }.getOrDefault(true)
+        detailChecked[key] = adds
+        if (!adds) detailVersion.value += 1
+        adds
+    }
+    if (wait) return check()
+    if (detailChecking.add(key)) detailWorker.execute { runCatching { check() } }
+    return true
 }
 
 /** The map the Table would show for [show], painted as the Table gets it. */

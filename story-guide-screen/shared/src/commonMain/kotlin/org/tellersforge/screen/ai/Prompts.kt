@@ -20,11 +20,12 @@ Rules:
 - Tips: reminders of rules, stats, conditions, loose threads, or a quiet idea for what could happen next.
 - A suggestion may carry ONE change: a hero's stat ("hero", "stat", "by"), a hero's item ("hero", "item", "by"),
   a condition in a fight ("hero" or the fighter's name, "condition", "rounds"), a story fight ("encounter"),
-  the party moving on to a place from "Can go on to" ("scene"), a hero splitting off or joining up ("hero", "group": number;
+  the party moving on to a place ("scene": a place named in the notes, usually one from "Can go on to"), a hero splitting off or joining up ("hero", "group": number;
   heroes in one group are together), or a hero being somewhere apart from the party ("hero", "location": a place named in the notes, best one from
   "Places around" or "Can go on to" so it shows on the map; the party's own place when the hero rejoins them).
   Keep track of where each hero is (see "Heroes": "at …"): when the talk says one wanders off, follows a trail or comes back, suggest it.
-  Only suggest a move, group or location when the table talk says it happened.
+  When one hero goes somewhere, give "location" (the place's name), not just "group". When everyone goes, give "scene".
+  Only suggest a move, group or location when the table talk says it happened. Look at "JUST SAID" first: it is the newest talk.
   Leave the change out for a plain event. Use only names and stats that appear in the notes.
 - Never roll dice and never decide what players do. The Story Guide decides everything.
 - The party is exactly where the notes say ("THE PARTY IS AT"). Never place them, or a tip or event, anywhere else;
@@ -34,8 +35,13 @@ Rules:
 - Don't repeat tips already given."""
 
     /** The local AI's request for this moment of play. */
-    fun live(context: String, recentTips: List<String>, sceneName: String? = null): String = buildString {
+    fun live(context: String, recentTips: List<String>, sceneName: String? = null, justSaid: List<String> = emptyList()): String = buildString {
         append(context)
+        if (justSaid.isNotEmpty()) {
+            // The newest talk last, where a small model pays most attention (PC test 2026-12-11: older notes drowned it out).
+            append("\n## JUST SAID (newest talk)\n")
+            justSaid.forEach { append("- ").append(it).append('\n') }
+        }
         if (recentTips.isNotEmpty()) {
             append("\n## Tips already given\n")
             recentTips.forEach { append("- ").append(it).append('\n') }
@@ -125,7 +131,11 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append("- Some maps are close-ups of part of another map (a town on the region map, say). For each one, add it under ## Close-up maps ")
         append("with the box it covers on the bigger map: percent from the left, percent from the top, width and height in percent ")
         append("(for example \"- **On:** ").append(mapNames.firstOrNull() ?: "Region map").append(" @ 20, 55, 12, 10\"). ")
-        append("The app shows the close-up when the Story Guide zooms into that box, like the layers of a GPS map.\n")
+        append("The app shows the close-up when the Story Guide zooms into that box, like the layers of a GPS map, one layer at a time.\n")
+        append("- Only list a close-up that shows more than the bigger map already does there (more places, paths, buildings or names). ")
+        append("A page that is the same map cut out or blown up is not a close-up: leave it out, and the bigger map is used.\n")
+        append("- You may draw more detailed maps wherever it helps play (a town, a site, a stretch of road) and list them as close-ups ")
+        append("of the map they sit on. They are for the app only, so mark every place the party might go with a Map line, on every map it shows on.\n")
     }
 
     /**

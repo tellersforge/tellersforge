@@ -55,6 +55,9 @@ data class AiView(
  * The local AI's slow work runs one job at a time on its own thread, so the
  * screen never freezes.
  */
+/** Changes alone (no table talk) make the local AI look again at most this often. */
+private const val CHANGE_THINK_MILLIS = 45_000L
+
 class AiHelper(
     store: GameStore,
     card: GameCard,
@@ -93,7 +96,22 @@ class AiHelper(
         },
     )
 
+    /** Watches the game for changes the local AI should know about (by hand, players, the map). */
+    private val watcher = Executors.newSingleThreadScheduledExecutor { Thread(it, "tf-ai-watch").apply { isDaemon = true } }
+    @Volatile private var lastChangeThink = 0L
+
     init {
+        // Every few seconds: log what changed; with tips on, the AI also looks again (at most every 45 s for changes alone).
+        watcher.scheduleWithFixedDelay({
+            runCatching {
+                val lines = desk.noteChanges()
+                val now = System.currentTimeMillis()
+                if (lines.isNotEmpty() && settingsState.value.autoTips && desk.model != null && now - lastChangeThink > CHANGE_THINK_MILLIS) {
+                    lastChangeThink = now
+                    queueThink()
+                }
+            }
+        }, 5, 5, java.util.concurrent.TimeUnit.SECONDS)
         useSettings(settingsState.value)
         // Start Ollama with the app (if it is installed and not running yet), so the first tip doesn't wait for it.
         queue { OllamaStarter.ensure(settingsState.value.ollamaUrl) }

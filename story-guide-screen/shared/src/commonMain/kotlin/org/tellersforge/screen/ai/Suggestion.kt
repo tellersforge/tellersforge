@@ -109,9 +109,15 @@ object AiReplyReader {
         val encounter = s["encounter"].str()
         val scene = s["scene"].str()?.trim()?.let { n -> scenes.entries.firstOrNull { it.key.equals(n, true) || it.value.equals(n, true) }?.key }
         val group = s["group"].int()
-        val location = s["location"].str()?.trim()?.take(80)
+        // A place the AI wrote loosely is put right to the scene's own name, so it shows on the map; a hero
+        // moving to a place named only in the text (the model reached for a group) gets that place (PC test 2026-12-11).
+        val named = s["location"].str()?.trim()?.take(80)
+        val textPlace = s["text"].str()?.let { t -> if (MoveSpotter.moving(t)) MoveSpotter.sceneIn(t, scenes.values) else null }
+        val location = named?.let { n -> MoveSpotter.sceneIn(n, scenes.values) ?: n } ?: textPlace?.takeIf { hero != null && !it.equals(hero.location, true) }
         return when {
             scene != null -> Effect(EffectKind.MOVE, name = scene)
+            hero != null && !location.isNullOrEmpty() && !location.equals(hero.location, true) && named == null && textPlace != null ->
+                Effect(EffectKind.PLACE, target = hero.id, name = location)
             hero != null && group != null && group in 1..org.tellersforge.screen.game.Game.MAX_GROUPS && group != hero.group ->
                 Effect(EffectKind.GROUP, target = hero.id, by = group)
             hero != null && !location.isNullOrEmpty() && !location.equals(hero.location, true) -> Effect(EffectKind.PLACE, target = hero.id, name = location)

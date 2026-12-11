@@ -58,6 +58,7 @@ import org.tellersforge.screen.game.GameSave
 import org.tellersforge.screen.game.Hero
 import org.tellersforge.screen.game.MapPick
 import org.tellersforge.screen.game.MapState
+import org.tellersforge.screen.game.MapSpot
 import org.tellersforge.screen.game.StoryPicture
 import org.tellersforge.screen.screens.DOT_COLOURS
 import org.tellersforge.screen.screens.Look
@@ -110,7 +111,7 @@ private data class MenuLine(val text: String, val heading: Boolean = false, val 
  * hidden from the players. Picking a map puts it on the Table.
  */
 @Composable
-fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList()) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
+fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList()) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
     val pick = game.mapEdit
     val draft = pick?.let { game.maps[it.id] ?: MapState() }
     val maps = pictures.filter { it.isMap }
@@ -133,7 +134,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
             MapChooser(pick, maps, actions)
         }
     } else {
-        MapView(game, source, draft, brush, size, holding, actions, closeUps)
+        MapView(game, source, draft, brush, size, holding, actions, closeUps, places)
         // A few small controls lie on the map's corners, like a web map's.
         Row(Modifier.align(Alignment.TopStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             MapChooser(pick, maps, actions)
@@ -163,7 +164,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
 
 /** The map, with zoom and drag like a web map, the party marker and heroes apart from the party on it. */
 @Composable
-private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>>) {
+private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>>, places: List<Pair<String, MapSpot>>) {
     val pick = game.mapEdit ?: return
     // The view: zoom (1 = the whole map fits) and how far it is moved, in pixels.
     var zoom by remember(pick.id) { mutableStateOf(1f) }
@@ -196,6 +197,16 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
         return if (x in 0f..1f && y in 0f..1f) x to y else null
     }
     fun pixel(x: Float, y: Float): Offset { val tl = topLeft(); return Offset(tl.x + x * bitmap.width * scale(), tl.y + y * bitmap.height * scale()) }
+    /** What the panel shows now: left, top, width, height, as fractions of the map. */
+    fun viewNow(): FloatArray {
+        if (box.width == 0) return floatArrayOf(0f, 0f, 1f, 1f)
+        val tl = topLeft()
+        val w = bitmap.width * scale()
+        val h = bitmap.height * scale()
+        val l = (-tl.x / w).coerceIn(0f, 1f)
+        val t = (-tl.y / h).coerceIn(0f, 1f)
+        return floatArrayOf(l, t, ((box.width - tl.x) / w).coerceIn(0f, 1f) - l, ((box.height - tl.y) / h).coerceIn(0f, 1f) - t)
+    }
     fun zoomAt(at: Offset, by: Float) {
         val before = topLeft()
         val fx = (at.x - before.x) / (bitmap.width * scale())
@@ -289,17 +300,26 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
         Canvas(Modifier.fillMaxSize()) {
             val tl = topLeft()
             val s = scale()
-            drawImage(bitmap, dstOffset = IntOffset(tl.x.toInt(), tl.y.toInt()), dstSize = IntSize((bitmap.width * s).toInt(), (bitmap.height * s).toInt()))
+            // One layer at a time (Danny, 2026-12-11): the close-up that holds most of the view fades in as
+            // the bigger map fades out, and takes over alone (not while showing the fog, which it would hide).
+            val view = viewNow()
+            val up = if (seeFog) null else MapPainter.closeUpFor(view, closeUpPictures.filter { it.third != null }.map { it.first })
+            val upAlpha = up?.let { ((MapPainter.coverage(view, it) - MapPainter.FADE_FROM) / (MapPainter.SWITCH_AT - MapPainter.FADE_FROM)).coerceIn(0f, 1f) } ?: 0f
+            if (upAlpha < 1f) drawImage(bitmap, dstOffset = IntOffset(tl.x.toInt(), tl.y.toInt()), dstSize = IntSize((bitmap.width * s).toInt(), (bitmap.height * s).toInt()), alpha = 1f - upAlpha)
             closeUpPictures.forEach { (box, _, picture) ->
                 val a = pixel(box.x, box.y)
                 val b = pixel(box.x + box.w, box.y + box.h)
-                val share = (b.x - a.x) / this.size.width
-                // Fades in between 30% and 50% of the view's width (not while showing the fog, which it would hide).
-                val alpha = ((share - 0.3f) / 0.2f).coerceIn(0f, 1f)
-                if (picture != null && alpha > 0f && !seeFog) {
-                    drawImage(picture, dstOffset = IntOffset(a.x.toInt(), a.y.toInt()), dstSize = IntSize((b.x - a.x).toInt().coerceAtLeast(1), (b.y - a.y).toInt().coerceAtLeast(1)), alpha = alpha)
+                if (box == up && picture != null && upAlpha > 0f) {
+                    drawImage(picture, dstOffset = IntOffset(a.x.toInt(), a.y.toInt()), dstSize = IntSize((b.x - a.x).toInt().coerceAtLeast(1), (b.y - a.y).toInt().coerceAtLeast(1)), alpha = upAlpha)
                 }
-                drawRect(Color(0xFF4EE0D2), topLeft = a, size = androidx.compose.ui.geometry.Size(b.x - a.x, b.y - a.y), style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f))))
+                // The boxes mark where close-ups are; the one shown alone needs none.
+                if (box != up || upAlpha < 1f) drawRect(Color(0xFF4EE0D2), topLeft = a, size = androidx.compose.ui.geometry.Size(b.x - a.x, b.y - a.y), style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f))))
+            }
+            // The story's places, as the big AI marked them (the Story Guide's view only, never the Table).
+            if (upAlpha < 1f) places.forEach { (_, p) ->
+                val c = pixel(p.x, p.y)
+                drawCircle(Color.Black.copy(alpha = 0.7f), 5.dp.toPx(), c)
+                drawCircle(Color(0xFFE8E2D0), 3.5f.dp.toPx(), c)
             }
             val r = 9.dp.toPx()
             // Heroes apart from the party, each in their own colour (the same as on the Table).
@@ -326,6 +346,15 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 Modifier.padding(start = with(d) { a.x.toDp() }, top = with(d) { a.y.toDp() })
                     .background(Color(0xCC0E3B38), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
             ) { Words("Close-up: " + p.name, Color.White) }
+        }
+        // The places' names, once zoomed in enough to have room for them.
+        if (zoom >= 2f) places.forEach { (name, p) ->
+            val at = pixel(p.x, p.y)
+            val d = LocalDensity.current
+            if (at.x >= 0 && at.y >= 0 && at.x < box.width && at.y < box.height) Box(
+                Modifier.padding(start = with(d) { (at.x + 8).toDp() }, top = with(d) { (at.y - 8).toDp() }.coerceAtLeast(0.dp))
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
+            ) { Words(name, Color(0xFFE8E2D0)) }
         }
         // The names of the heroes apart from the party, beside their dots.
         apart.forEach { (_, h) ->
