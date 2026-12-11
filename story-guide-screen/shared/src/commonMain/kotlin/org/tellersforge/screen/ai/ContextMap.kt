@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import org.tellersforge.screen.game.Bestiary
 import org.tellersforge.screen.game.StoryMarkdown
 import org.tellersforge.screen.game.StoryPack
+import org.tellersforge.screen.game.StoryPicture
 
 /**
  * One place in the story, as the local AI keeps it in mind while the party is there
@@ -115,6 +116,8 @@ data class ContextMap(
     val cards: List<EncounterCard> = emptyList(),
     /** Close-up maps laid into bigger ones. */
     val insets: List<MapInset> = emptyList(),
+    /** Maps the Map lines name that the story doesn't have (their spots are passed over), to tell the Story Guide. */
+    val missingMaps: List<String> = emptyList(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
 
@@ -202,6 +205,7 @@ data class ContextMap(
 object ContextMapMarkdown {
     fun read(markdown: String, pack: StoryPack? = null): ContextMap {
         val lines = markdown.replace("\r\n", "\n").lines()
+        val missing = mutableListOf<String>()
         val title = lines.firstOrNull { it.startsWith("# ") }?.removePrefix("# ")?.trim()
             ?: throw StoryMarkdown.StoryProblem("The context map needs a title line starting with \"# \".")
         val sections = split(lines, "## ").associate { (k, v) -> k.lowercase() to v }
@@ -215,7 +219,7 @@ object ContextMapMarkdown {
                 encounters = list(field(body, "Encounters")).map { e -> encounterId(title, "scene $name", e, pack) },
                 leadsTo = list(field(body, "Leads to")),
                 notes = field(body, "Notes").orEmpty(),
-                spots = spots(title, name, field(body, "Map"), pack),
+                spots = spots(title, name, field(body, "Map"), pack, missing),
             )
         }
         val sceneIds = scenes.map { it.id }.toSet()
@@ -281,7 +285,7 @@ object ContextMapMarkdown {
             val m = Regex("""^(.+?)\s*@\s*([\d.]+)\s*%?\s*,\s*([\d.]+)\s*%?\s*,\s*([\d.]+)\s*%?\s*,\s*([\d.]+)\s*%?$""").find(on)
                 ?: throw StoryMarkdown.StoryProblem("$title, close-up map $name: the On line should look like \"Region map @ 20, 55, 12, 10\" (left, top, width, height, in percent).")
             val (parent, xs, ys, ws, hs) = m.destructured
-            val known = { n: String -> pack?.pictures?.firstOrNull { it.name.equals(n.trim(), true) }?.name ?: n.trim().takeIf { pack == null } }
+            val known = { n: String -> pack?.let { findMap(it, n)?.name } ?: n.trim().takeIf { pack == null } }
             val inset = known(name) ?: return@mapNotNull null
             val big = known(parent) ?: return@mapNotNull null
             val nums = listOf(xs, ys, ws, hs).map { (it.toFloatOrNull() ?: return@mapNotNull null) / 100f }
@@ -291,7 +295,7 @@ object ContextMapMarkdown {
         dupes(scenes.map { it.id }, "scenes", title)
         dupes(drawers.map { it.id }, "drawers", title)
         dupes(cards.map { it.id }, "encounter cards", title)
-        return ContextMap(title, scenes, drawers, routes, cards, insets)
+        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() })
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {
@@ -303,7 +307,7 @@ object ContextMapMarkdown {
     }
 
     /** "Test region map @ 28, 68; Test town map @ 50, 40" (percent from the left, percent from the top). */
-    private fun spots(title: String, scene: String, text: String?, pack: StoryPack?): List<ScenePlace> =
+    private fun spots(title: String, scene: String, text: String?, pack: StoryPack?, missing: MutableList<String>): List<ScenePlace> =
         text.orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }.mapNotNull { part ->
             val m = Regex("""^(.+?)\s*@\s*(\d+(?:\.\d+)?)\s*%?\s*,\s*(\d+(?:\.\d+)?)\s*%?$""").find(part)
                 ?: throw StoryMarkdown.StoryProblem("$title, scene $scene: the Map line should look like \"Region map @ 28, 68\" (percent from the left, percent from the top).")
@@ -311,14 +315,23 @@ object ContextMapMarkdown {
             val x = xs.toFloat()
             val y = ys.toFloat()
             if (x > 100f || y > 100f) throw StoryMarkdown.StoryProblem("$title, scene $scene: map spots go from 0 to 100.")
-            val known = pack?.pictures?.firstOrNull { it.name.equals(mapName.trim(), true) }
-            // A map the AI drew but that hasn't been pasted yet (it went on in a later reply): its spots count once it is.
-            if (pack != null && known == null && mapName.trim().endsWith("(drawn)", ignoreCase = true)) return@mapNotNull null
+            val known = pack?.let { findMap(it, mapName) }
+            // A map the story doesn't have (yet): an AI-drawn one that went on in a later reply, or one named
+            // a little differently. Its spot is passed over, so the rest of the map still works.
             if (pack != null && known == null) {
-                throw StoryMarkdown.StoryProblem("$title, scene $scene: the story has no map called \"${mapName.trim()}\" under ## Pictures.")
+                if (!mapName.trim().endsWith("(drawn)", ignoreCase = true)) missing += mapName.trim()
+                return@mapNotNull null
             }
             ScenePlace(known?.name ?: mapName.trim(), x / 100f, y / 100f)
         }
+
+    /**
+     * The story's map called [name]: the same name, or failing that the same once case, commas,
+     * apostrophes and other marks are left out ("Roose Motor Lodge" finds "'Roose' Motor Lodge").
+     */
+    fun findMap(pack: StoryPack, name: String): StoryPicture? =
+        pack.pictures.firstOrNull { it.name.equals(name.trim(), true) }
+            ?: MapNames.key(name).let { k -> pack.pictures.firstOrNull { MapNames.key(it.name) == k } }
 
     private fun isField(line: String) = Regex("""^\s*-?\s*\*\*[^*]+:\*\*""").containsMatchIn(line)
 
@@ -345,4 +358,11 @@ object ContextMapMarkdown {
         ids.groupBy { it }.filter { it.value.size > 1 }.keys.firstOrNull()
             ?.let { throw StoryMarkdown.StoryProblem("$title: two $what have the same name ($it).") }
     }
+}
+
+/** Map names compared loosely: file names can't hold every mark a map's name has. */
+object MapNames {
+    /** [name] in lower case, with only letters, digits, brackets and single spaces (dashes count as spaces). */
+    fun key(name: String): String =
+        name.lowercase().replace(Regex("""[-_]"""), " ").replace(Regex("""[^\p{L}\p{N}() ]"""), "").replace(Regex("""\s+"""), " ").trim()
 }

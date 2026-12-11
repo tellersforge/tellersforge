@@ -77,7 +77,7 @@ fun FrameWindowScope.HostMenuBar(m: MenuModel) = MenuBar {
                 Item("Send to AI wizard…", onClick = m.openWizard)
             }
             Menu("Import game packet") {
-                Item("Open the AI's reply file…", onClick = m.openPrepFile)
+                Item("Open the AI's prep zip…", onClick = m.openPrepFile)
                 Item("Paste the AI's reply", onClick = m.pastePrepResult)
                 Item("Open a story zip…", onClick = m.openStoryZip)
             }

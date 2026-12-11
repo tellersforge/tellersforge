@@ -46,9 +46,9 @@ object PrepReply {
     class ReplyProblem(message: String) : IllegalArgumentException(message)
 
     fun split(reply: String): Parts {
-        val text = reply.replace("\r\n", "\n").trim()
+        val text = reply.replace("\r\n", "\n").removePrefix("\uFEFF").trim()
         if (text.isEmpty()) throw ReplyProblem("Nothing to paste: copy the AI's whole reply first.")
-        var lines = text.lines()
+        var lines = text.lines().let { if (it.none { l -> l.startsWith("#") }) restoreMarkdown(it) else it }
         // The book's pictures and the drawn maps come last, each in its own part; take them out first.
         fun takePart(mark: String): List<String>? {
             val at = lines.indexOfFirst { isMark(it, mark) }
@@ -84,6 +84,104 @@ object PrepReply {
     }
 
     private val MARKS = listOf(STORY_MARK, MAP_MARK, PICTURES_MARK, DRAWN_MARK)
+
+    /**
+     * Puts drawn maps handed over as SVG files ([svgs]: file name without ".svg", and its text) into the
+     * reply [text], under its "$DRAWN_MARK" part: each goes with the entry of the same map (keeping the
+     * entry's notes), named as the reply names it, since a file name can't hold every mark a map name has
+     * ("page 2 (drawn).svg" for "…, page 2 (drawn)"). Maps the reply doesn't list are added under their
+     * file name, or the name the context map uses for them.
+     */
+    fun withSvgFiles(text: String, svgs: List<Pair<String, String>>): String {
+        if (svgs.isEmpty()) return text
+        var lines = text.replace("\r\n", "\n").removePrefix("\uFEFF").lines()
+        if (lines.none { it.startsWith("#") }) lines = restoreMarkdown(lines)
+        val at = lines.indexOfFirst { isMark(it, DRAWN_MARK) }
+        val end = if (at < 0) lines.size else lines.withIndex().firstOrNull { (i, l) -> i > at && MARKS.any { isMark(l, it) } }?.index ?: lines.size
+        val before = if (at < 0) lines else lines.subList(0, at)
+        val after = if (at < 0) emptyList() else lines.subList(end, lines.size)
+        // The drawn part's entries: name, then its lines (notes, and an SVG if it has one).
+        val entries = mutableListOf<Pair<String, MutableList<String>>>()
+        if (at >= 0) lines.subList(at + 1, end).forEach { l ->
+            if (l.startsWith("### ")) entries += l.removePrefix("### ").trim() to mutableListOf() else entries.lastOrNull()?.second?.add(l)
+        }
+        // Every map name the reply uses, so a file finds the name the context map knows it by.
+        val spot = Regex("""^\s*-\s*\*\*(?:Map|On):\*\*\s*(.+)$""", RegexOption.IGNORE_CASE)
+        val known = (lines.filter { it.startsWith("### ") }.map { it.removePrefix("### ").trim() } +
+            lines.mapNotNull { spot.find(it)?.groupValues?.get(1) }.flatMap { it.split(';') }.map { it.substringBefore('@').trim() })
+            .filter { it.isNotEmpty() }
+        svgs.forEach { (file, svg) ->
+            val key = MapNames.key(file)
+            val entry = entries.firstOrNull { MapNames.key(it.first) == key }
+            val body = listOf("```svg", svg.trim(), "```")
+            if (entry != null) {
+                // The file's SVG replaces any the reply had (cut off, or left out to keep the reply short).
+                val kept = entry.second.filterNot { it.trim().startsWith("<") || it.trim().startsWith("```") || it.trim().equals("svg", true) }
+                entry.second.clear(); entry.second += kept.dropLastWhile { it.isBlank() } + body
+            } else {
+                entries += (known.firstOrNull { MapNames.key(it) == key } ?: file) to body.toMutableList()
+            }
+        }
+        val drawn = listOf(DRAWN_MARK) + entries.flatMap { (name, body) -> listOf("", "### $name") + body }
+        return (before + drawn + listOf("") + after).joinToString("\n")
+    }
+
+    /** Section titles the story file and the context map use ("## Heroes" and so on). */
+    private val SECTIONS = setOf(
+        "heroes", "creatures", "encounters", "pictures", "scenes", "drawers", "routes", "roads",
+        "encounter cards", "cards", "close-up maps",
+    )
+
+    /**
+     * A reply copied from the chat as shown, not as written (Danny's prep run, 2026-12-11): the Markdown
+     * marks are gone, so "## Heroes" reads "Heroes" and "- **Life:** 16" reads "* Life: 16". This puts
+     * them back: the first line after a marker line is the part's title, known section names are
+     * sections, and any other plain line followed by a list line (or a drawn map's SVG) is an entry.
+     * Code blocks are left as they are.
+     */
+    fun restoreMarkdown(lines: List<String>): List<String> {
+        val out = ArrayList<String>(lines.size)
+        var inCode = false
+        var titleNext = false
+        fun nextNonBlank(i: Int) = (i + 1 until lines.size).map { lines[it].trim() }.firstOrNull { it.isNotEmpty() && !it.startsWith("![") }.orEmpty()
+        fun isListLine(t: String) = t.startsWith("* ") || t.startsWith("- ") || t.startsWith("• ")
+        val keyed = Regex("""^([A-Za-z][A-Za-z '-]{0,30}):\s*(.*)$""")
+        val stat = Regex("""^([A-Za-z][A-Za-z &'-]{0,30}?)\s+([-+]?\d.*)$""")
+        lines.forEachIndexed { i, raw ->
+            val t = raw.trim()
+            if (t.startsWith("```")) { inCode = !inCode; out += raw; return@forEachIndexed }
+            if (inCode || t.isEmpty() || t.startsWith("<") || t.startsWith("![") || t.startsWith("#")) { out += raw; return@forEachIndexed }
+            if (MARKS.any { isMark(t, it) }) {
+                // Only the story file and the context map open with a title line.
+                titleNext = isMark(t, STORY_MARK) || isMark(t, MAP_MARK)
+                out += raw
+                return@forEachIndexed
+            }
+            if (isListLine(t)) {
+                val nested = raw.takeWhile { it == ' ' || it == '\t' }.length >= 2
+                val body = t.substring(2).trim()
+                val k = keyed.find(body)
+                val line = when {
+                    nested -> body
+                    k != null -> "**${k.groupValues[1]}:** ${k.groupValues[2]}".trimEnd()
+                    body.split(" · ").all { stat.matches(it.trim()) } ->
+                        body.split(" · ").joinToString(" · ") { part -> stat.find(part.trim())!!.let { "**${it.groupValues[1]}** ${it.groupValues[2]}" } }
+                    else -> body
+                }
+                out += (if (nested) "  - " else "- ") + line
+                return@forEachIndexed
+            }
+            val next = nextNonBlank(i)
+            out += when {
+                titleNext -> { titleNext = false; "# $t" }
+                t.lowercase() in SECTIONS -> "## $t"
+                t.equals("svg", ignoreCase = true) -> ""
+                isListLine(next) || next.startsWith("```") || next.startsWith("<svg") || next.equals("svg", true) -> "### $t"
+                else -> raw
+            }
+        }
+        return out
+    }
 
     /**
      * Drawn maps, each under its "### <name>" line: "- Note:" lines, then the SVG
