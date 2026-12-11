@@ -1,5 +1,9 @@
 package org.tellersforge.screen.host
 
+import org.tellersforge.screen.ai.MapNames
+import org.tellersforge.screen.ai.MapStyle
+import org.tellersforge.screen.ai.MapSheet
+import org.tellersforge.screen.ai.MapPainter
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -96,8 +100,6 @@ class BookPrep(
         folder.listFiles().orEmpty().filter { it.name.startsWith(WorldBrief.FILE_START) }.forEach { it.delete() }
         val name = WorldBrief.FILE_START + brief.title + ".md"
         File(folder, safe(name)).writeText(brief.text)
-        // Its map textures go beside it, for the AI to copy into the maps it draws.
-        brief.textures?.let { File(folder, safe(WorldBrief.FILE_START + brief.title + " - map textures.svg")).writeText(it) }
         return safe(name)
     }
 
@@ -132,6 +134,30 @@ class BookPrep(
         val pictures: List<PrepReply.BookPicture>,
         val drawn: List<PrepReply.DrawnMap> = emptyList(),
     )
+
+    /**
+     * Paints the new maps the AI described by type ("### <name> (new, 600 x 400 ft)" in its "## Map sheet") in the
+     * skin's look and adds them like drawn maps (Danny, 2026-12-11: the textures live in the app; the AI only says what
+     * is where). One the AI also drew itself is left alone. Says which were painted.
+     */
+    fun addPaintedMaps(contextMap: String, style: MapStyle, skip: Collection<String>, addMap: (File, String, List<String>) -> String): DrawnAdded {
+        val sheets = MapSheet.toPaint(MapSheet.sections(contextMap)).filter { sh -> skip.none { MapNames.key(it) == MapNames.key(sh.map) } }
+        if (sheets.isEmpty()) return DrawnAdded(emptyList(), 0, emptyList())
+        val work = java.nio.file.Files.createTempDirectory("tf-painted-maps").toFile()
+        try {
+            val names = mutableListOf<String>()
+            val missed = mutableListOf<String>()
+            sheets.forEachIndexed { i, sh ->
+                val file = File(work, "painted-$i.svg")
+                runCatching { file.writeText(MapPainter.paint(sh, style)); addMap(file, sh.map, emptyList()) }
+                    .onSuccess { names += sh.map }
+                    .onFailure { missed += sh.map }
+            }
+            return DrawnAdded(names, 0, missed)
+        } finally {
+            work.deleteRecursively()
+        }
+    }
 
     /** The drawn maps added, how many notes they carry, and the ones that couldn't be drawn. */
     data class DrawnAdded(val names: List<String>, val notes: Int, val missed: List<String>)
@@ -256,7 +282,7 @@ class BookPrep(
 }
 
 /** A setting's world brief (Danny, 2026-12-11): era, technology, how places are built and laid out, map style. */
-data class WorldBrief(val title: String, val text: String, val textures: String? = null) {
+data class WorldBrief(val title: String, val text: String) {
     companion object {
         const val FILE_START = "01 World brief - "
 
@@ -264,8 +290,7 @@ data class WorldBrief(val title: String, val text: String, val textures: String?
         fun builtIn(): List<WorldBrief> {
             val index = WorldBrief::class.java.getResourceAsStream("/world-briefs/index.txt")?.bufferedReader()?.readLines().orEmpty()
             return index.map { it.trim() }.filter { it.endsWith(".md") }.mapNotNull { name ->
-                val textures = WorldBrief::class.java.getResourceAsStream("/world-briefs/" + name.removeSuffix(".md") + "-textures.svg")?.bufferedReader()?.readText()
-                WorldBrief::class.java.getResourceAsStream("/world-briefs/$name")?.bufferedReader()?.readText()?.let(::of)?.copy(textures = textures)
+                WorldBrief::class.java.getResourceAsStream("/world-briefs/$name")?.bufferedReader()?.readText()?.let(::of)
             }
         }
 

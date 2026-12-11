@@ -51,7 +51,8 @@ class PrepAdditionsTest {
         val briefs = WorldBrief.builtIn()
         val wild = briefs.firstOrNull { it.title == "Wildlands of Old America" }
         assertTrue(wild != null, briefs.map { it.title }.toString())
-        assertTrue(wild.textures?.contains("tf-stiltdeck") == true && wild.textures?.contains("tf-car") == true)
+        // Textures live in the app (Danny, 2026-12-11): no texture file goes to the big AI any more.
+        assertTrue(WorldBrief::class.java.getResource("/world-briefs/wildlands-of-old-america-textures.svg") == null)
     }
 
     @Test
@@ -71,5 +72,14 @@ class PrepAdditionsTest {
         assertTrue("don't have to follow the provided maps strictly" in real)
         val unnamed = Prompts.bookPrep(listOf("Map"), listOf("book.pdf"), listOf("Plain"), realPlace = "")
         assertTrue("adapt a real place." in unnamed)
+    }
+
+    @Test
+    fun thePacketAsksForNewMapsByTypeNotDrawings() {
+        val p = Prompts.bookPrep(listOf("Map"), listOf("book.pdf"), listOf("Plain"), worldBrief = "01 World brief - Wildlands of Old America.md")
+        assertTrue("(new, <width> x <height> ft)" in p)
+        assertTrue("Rusted roof" in p && "Parking" in p && "Bus" in p && "Fence" in p)
+        assertTrue("[add-<short id>]" in p)
+        assertTrue("tf-car" !in p && "map textures" !in p)
     }
 }

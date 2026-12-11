@@ -178,8 +178,6 @@ Never invent names: call every hero, person and place exactly what the notes cal
         if (worldBrief != null) {
             append("I've also attached the setting's world brief (").append(worldBrief).append("): its era, technology, how places are built and how they are laid out. ")
             append("Read it first and follow it in every map you draw and every place you describe. The book wins where the two differ. ")
-            append("If a \"map textures\" .svg came with it, copy the objects you need from it into each map you draw (<use href=\"#tf-...\">) and follow its area recipes, so every map shares one look. ")
-            append("Never fill an area with a repeating tile: scatter its pieces at random positions, sizes and turns across the whole area. Avoid circles and ovals; use irregular polygons. ")
         }
         if (realPlace != null) append(realPlaceRule(realPlace))
         append("Please read all of it and set the game up for my Story Guide screen app. ")
@@ -245,8 +243,10 @@ Never invent names: call every hero, person and place exactly what the notes cal
         }
         append("Write the marker line with nothing under it if there is nothing to list.\n")
         append("\nPart 4, drawn maps: draw the game's maps yourself as SVG vector pictures, which stay sharp however far the app zooms in. Draw:\n")
-        append("- a clean redraw of every map I attached and every map in the book, named \"<that map's name> (drawn)\";\n")
-        append("- a map of each place the party visits that has no map yet (a building, camp, cave, town), named after the place.\n")
+        append("- a clean redraw of every map I attached and every map in the book, named \"<that map's name> (drawn)\".\n")
+        append("Places the party visits that have no map yet (a building, camp, cave, town, street-level close-up) are NOT drawn: describe each one ")
+        append("by type in the context map's \"## Map sheet\" as a new map (\"### <place> (new, <width> x <height> ft)\"), and the app paints it ")
+        append("with its own textures in the game's look. Say what is where, never how it looks: no colours, textures or drawings for those.\n")
         append("A redraw must line up with its original exactly, so the app can swap one for the other and every spot stays put: ")
         append("give it viewBox=\"0 0 W H\" where W and H are the original picture's width and height in pixels, and put every coastline, ")
         append("shore, river, road, hex and label at the same pixel position as on the original. Trace, don't sketch from memory: if you can run code, ")
@@ -290,7 +290,7 @@ Lay places out the way real places grow (Danny's rule, any genre). A settlement 
 - a castle, fort or keep: packed close under its walls, a market at its gate;
 - a harbour or ford: around the landing, streets running down to the water.
 Streets follow the ground (contours, shores, old roads); older parts sit nearest the centre. Never box a place into a plain rectangle unless the book draws it so.
-Close-ups go down to street level when the place is a town or camp: roofs, streets, yards, walls, fences, docks, and the ground's own textures (a hot spring's colour rings, mud, scrub, rubble).
+Close-ups go down to street level when the place is a town or camp: roofs, streets, yards, walls, fences, docks, wrecks, stalls and the ground's kind (mud, scrub, rubble, asphalt), each written by type in a new map sheet so the app can paint it.
 
 """.trimStart()
 
@@ -300,7 +300,7 @@ What you may draw (three tiers):
 1. From the book: draw it as the book has it.
 2. Needed by the story but missing from the book's maps (a place the text mentions, a building a scene happens in): you may add it. Cite the book page that calls for it.
 3. Filler that makes a place believable (sheds, wrecks, fences, stalls, caches): you may add it. It can double as a random encounter or a discovery spot.
-Never name an addition; describe it ("a tin shed"). Draw each tier 2 and tier 3 addition as its own SVG group, <g class="tf-added" id="add-<short id>">, with no group inside it, drawn with dotted outlines. The app keeps it off the players' Table until the Story Guide approves it. List every addition in the context map under "## Additions to review":
+Never name an addition; describe it ("a tin shed"). On a drawn map, draw each tier 2 and tier 3 addition as its own SVG group, <g class="tf-added" id="add-<short id>">, with no group inside it, drawn with dotted outlines; on a new map sheet, put [add-<short id>] after its label. The app keeps it off the players' Table until the Story Guide approves it. List every addition in the context map under "## Additions to review":
 ### <what it is, described>
 - **Tier:** 2 or 3
 - **Map:** <map name> @ <x %>, <y %>
@@ -381,6 +381,13 @@ Never name an addition; describe it ("a tin shed"). Draw each tier 2 and tier 3 
 - **Cliff:** <x>, <y>; ...   (a line that can't be climbed)
 - **Contour <height>:** <x>, <y>; ...   (a height line, if the map shows relief)
 - **Height <height>:** <x>, <y>   (a peak or spot height)
+
+A new map for the app to paint (a place with no map: a camp, a town's streets, a building) gets its size in its heading, then the same kind of lines, with these types too (write the type as its label; a name in brackets if the book names it):
+### <place> (new, <width> x <height> ft)
+- Areas (outline, 4 or more points): ${MapStyle.typeList(Feature.Shape.AREA)}
+- Lines (points along it): ${MapStyle.typeList(Feature.Shape.LINE)}
+- Things (one point each; list several on one line, separated by ";"): ${MapStyle.typeList(Feature.Shape.POINT)}
+Each building is its own area, by its roof (Tin roof, Rusted roof, Tarp, Shingle roof, Flat roof, Patched roof, Collapsed building, Burned-out building; Building if unknown). Lay the ground first (Dirt, Asphalt, Parking lot, Rubble...), then buildings, then things. Mark a tier 2 or 3 addition by putting [add-<short id>] after its label, such as "- **Car wreck [add-car3]:** 40, 50", and list it under "## Additions to review". List each new map under "## Close-up maps" too if it is a close-up of a bigger map.
 
 ## Map scale
 

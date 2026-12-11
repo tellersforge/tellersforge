@@ -1,6 +1,7 @@
 package org.tellersforge.screen.host
 
 import com.github.weisj.jsvg.SVGDocument
+import com.github.weisj.jsvg.parser.DocumentLimits
 import com.github.weisj.jsvg.parser.LoaderContext
 import com.github.weisj.jsvg.parser.SVGLoader
 import com.github.weisj.jsvg.view.ViewBox
@@ -81,10 +82,19 @@ class VectorMap private constructor(private val doc: SVGDocument, w: Int, h: Int
             return head.startsWith("<svg") || (head.startsWith("<?xml") || head.startsWith("<!")) && "<svg" in head
         }
 
+        /**
+         * The SVG reader's settings. Its usual limit of 2000 drawn shapes is far too low for a painted street-level
+         * map, which scatters thousands of small pieces (no repeating tiles), so the app allows many more.
+         */
+        private val LOADER: LoaderContext = LoaderContext.builder()
+            .documentLimits(DocumentLimits(DocumentLimits.DEFAULT_MAX_NESTING_DEPTH, DocumentLimits.DEFAULT_MAX_USE_NESTING_DEPTH, MAX_SHAPES))
+            .build()
+        const val MAX_SHAPES = 400_000
+
         /** Reads an SVG map, or null if [bytes] aren't one that can be drawn. */
         fun read(bytes: ByteArray, baseSide: Int = BASE_SIDE): VectorMap? {
             if (!isSvg(bytes)) return null
-            val doc = runCatching { SVGLoader().load(ByteArrayInputStream(bytes), null, LoaderContext.createDefault()) }.getOrNull() ?: return null
+            val doc = runCatching { SVGLoader().load(ByteArrayInputStream(bytes), null, LOADER) }.getOrNull() ?: return null
             val size = doc.size()
             if (!(size.width > 0f && size.height > 0f)) return null
             val k = baseSide / maxOf(size.width, size.height)
