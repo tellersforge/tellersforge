@@ -1,6 +1,7 @@
 package org.tellersforge.screen.host
 
 import androidx.compose.foundation.Canvas
+import org.tellersforge.screen.ai.Feature
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -190,6 +191,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
     // clicked spot asking "Travel here?" (Danny, 2026-12-11).
     var hoverAt by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     var askAt by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    var showSheet by remember { mutableStateOf(false) }
     // The place pin under the mouse: its name always shows, in front of the others.
     var hoverPlace by remember { mutableStateOf<String?>(null) }
 
@@ -373,6 +375,16 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 // The boxes mark where close-ups are; the one shown alone needs none.
                 if (box != up || upAlpha < 1f) drawRect(Color(0xFF4EE0D2), topLeft = a, size = androidx.compose.ui.geometry.Size(b.x - a.x, b.y - a.y), style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f))))
             }
+            // The map sheet over the map, to check what prep traced: the grid, then each feature by its type.
+            if (showSheet && upAlpha < 1f) {
+                val gridInk = Color.White.copy(alpha = 0.35f)
+                for (i in 0..10) {
+                    drawLine(gridInk, pixel(i / 10f, 0f), pixel(i / 10f, 1f), strokeWidth = 1f)
+                    val yy = i / 10f / aspect
+                    if (yy <= 1f) drawLine(gridInk, pixel(0f, yy), pixel(1f, yy), strokeWidth = 1f)
+                }
+                sheet?.features?.forEach { f -> drawFeature(f, ::pixel) }
+            }
             // The story's places, as the big AI marked them (the Story Guide's view only, never the Table).
             if (upAlpha < 1f) places.forEach { (_, p) ->
                 val c = pixel(p.x, p.y)
@@ -503,12 +515,15 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
         menu?.let { (at, where) ->
             val inside = closeUps.filter { (b, _) -> where.first in b.x..(b.x + b.w) && where.second in b.y..(b.y + b.h) }
             val m = draft.marker
-            val scaleLine = if (m == null) emptyList() else listOf(MenuLine("One day on foot from the party to here") {
-                val dx = where.first - m.x
-                val dy = (where.second - m.y) * bitmap.height / bitmap.width.toFloat()
-                val d = kotlin.math.sqrt(dx * dx + dy * dy) * 1.33f
+            val scaleLine = (if (m == null) emptyList() else listOf(MenuLine("One day on foot from the party to here") {
+                // The effort of the way there (its length weighted by the ground) is one day.
+                val d = routeTo(where.first, where.second)?.effort ?: run {
+                    val dx = where.first - m.x
+                    val dy = (where.second - m.y) * aspect
+                    kotlin.math.sqrt(dx * dx + dy * dy)
+                }
                 if (d > 0f) actions.update { it.copy(dayOnFoot = d) }
-            })
+            })) + MenuLine(if (showSheet) "Hide the map sheet" else "Show the map sheet (grid, water, roads, ground)") { showSheet = !showSheet }
             ContextMenu(at, onClose = { menu = null }, lines = scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions) { zoomAt(at, it) })
         }
     }
@@ -700,3 +715,39 @@ private fun HoldButton(text: String, onHold: (Boolean) -> Unit) {
 @Composable
 private fun Words(text: String, color: Color, modifier: Modifier = Modifier, bold: Boolean = false) =
     BasicText(text, modifier = modifier, style = Look.style(color, 13.sp, if (bold) FontWeight.SemiBold else FontWeight.Normal))
+
+/** One map-sheet feature in the default look: blue water, green woods, brown relief, black and red roads. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFeature(f: org.tellersforge.screen.ai.MapFeature, pixel: (Float, Float) -> Offset) {
+    val pts = f.points.map { pixel(it.x, it.y) }
+    fun path(close: Boolean) = androidx.compose.ui.graphics.Path().apply {
+        moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) }; if (close) close()
+    }
+    when (f.type.shape) {
+        Feature.Shape.AREA -> {
+            val ink = when (f.type) {
+                Feature.LAKE -> Color(0xFF2F7FD0); Feature.WOOD -> Color(0xFF3E9A47); Feature.SCRUB -> Color(0xFF8DB85A)
+                Feature.MARSH -> Color(0xFF3AA6A0); Feature.RUGGED -> Color(0xFF9A6B3F); Feature.MOUNTAIN -> Color(0xFF7A5230)
+                Feature.SAND -> Color(0xFFD9C27A); Feature.TOWN -> Color(0xFF555555); else -> Color.Gray
+            }
+            drawPath(path(true), ink.copy(alpha = 0.35f))
+            drawPath(path(true), ink, style = Stroke(width = 1.5f * density))
+        }
+        Feature.Shape.LINE -> {
+            val (ink, w) = when (f.type) {
+                Feature.RIVER -> Color(0xFF2F7FD0) to 3f; Feature.STREAM -> Color(0xFF2F7FD0) to 1.5f
+                Feature.MAIN_ROAD -> Color(0xFFD03A2F) to 3f; Feature.ROAD -> Color.Black to 2.5f; Feature.TRACK -> Color.Black to 1.5f
+                Feature.PATH -> Color.Black to 1f; Feature.CLIFF -> Color.Black to 3.5f; Feature.CONTOUR -> Color(0xFF9A6B3F) to 1f
+                else -> Color.Gray to 1.5f
+            }
+            val dash = if (f.type == Feature.TRACK || f.type == Feature.PATH) PathEffect.dashPathEffect(floatArrayOf(8f, 5f)) else null
+            if (f.type == Feature.ROAD || f.type == Feature.MAIN_ROAD) drawPath(path(false), Color.White, style = Stroke(width = (w + 2f) * density))
+            drawPath(path(false), ink, style = Stroke(width = w * density, pathEffect = dash))
+        }
+        Feature.Shape.POINT -> {
+            val c = pts[0]
+            val ink = when (f.type) { Feature.BRIDGE -> Color.Black; Feature.FORD -> Color(0xFF2F7FD0); else -> Color(0xFF7A5230) }
+            drawCircle(Color.White, 6f * density, c)
+            drawCircle(ink, 4f * density, c)
+        }
+    }
+}

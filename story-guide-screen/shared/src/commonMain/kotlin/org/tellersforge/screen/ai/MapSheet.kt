@@ -70,6 +70,48 @@ data class MapSheet(
 ) {
     val water get() = features.filter { it.type.isWater }
 
+    /**
+     * Plain words for the local AI about a spot: the ground it is on and what lies close by
+     * ("On: wood (Pine Hollow). Close by: Big Lake (lake), a main road, a bridge.").
+     */
+    fun describe(x: Float, y: Float, near: Float = 0.06f): String {
+        fun label(f: MapFeature) = f.type.name.lowercase().replace('_', ' ').let { t -> if (f.name.isNotBlank()) "${f.name} ($t)" else "a $t" }
+        val on = features.filter { it.type.shape == Feature.Shape.AREA && inside(x, y, it.points) }
+        val close = features.filter { it !in on && it.type != Feature.CONTOUR && distance(x, y, it) <= near }
+        val climbs = features.count { it.type == Feature.CONTOUR && distance(x, y, it) <= near }
+        return buildList {
+            add("On: " + (on.joinToString(", ") { label(it) }.ifEmpty { "open ground" }) + ".")
+            if (close.isNotEmpty()) add("Close by: " + close.distinctBy { label(it) }.joinToString(", ") { label(it) } + ".")
+            if (climbs >= 2) add("Steep ground around.")
+        }.joinToString(" ")
+    }
+
+    private fun distance(x: Float, y: Float, f: MapFeature): Float {
+        val p = f.points
+        if (p.size == 1) return hypot(x - p[0].x, y - p[0].y)
+        if (f.type.shape == Feature.Shape.AREA && inside(x, y, p)) return 0f
+        val segs = if (f.type.shape == Feature.Shape.AREA) p.zip(p.drop(1) + p.first()) else p.zipWithNext()
+        return segs.minOf { (a, b) ->
+            val dx = b.x - a.x; val dy = b.y - a.y
+            val l = dx * dx + dy * dy
+            val t = if (l == 0f) 0f else (((x - a.x) * dx + (y - a.y) * dy) / l).coerceIn(0f, 1f)
+            hypot(x - (a.x + dx * t), y - (a.y + dy * t))
+        }
+    }
+
+    private fun hypot(a: Float, b: Float) = sqrt(a * a + b * b)
+
+    private fun inside(x: Float, y: Float, poly: List<ScenePlace>): Boolean {
+        var c = false
+        var j = poly.size - 1
+        for (i in poly.indices) {
+            val a = poly[i]; val b = poly[j]
+            if ((a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c
+            j = i
+        }
+        return c
+    }
+
     companion object {
         /**
          * Reads "## Map sheet": "### <map name>", then one line per feature, in percent:

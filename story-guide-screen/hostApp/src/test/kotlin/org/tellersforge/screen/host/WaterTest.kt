@@ -106,4 +106,14 @@ class WaterTest {
         assertEquals("Pine Hollow", sheet.features[4].name)
         assertEquals(0.1f, sheet.dayOnFoot)
     }
+
+    @Test
+    fun theLocalAiHearsWhatGroundThePartyIsOn() {
+        val wood = MapFeature(Feature.WOOD, listOf(p(0f, 0f), p(0.3f, 0f), p(0.3f, 0.3f), p(0f, 0.3f)), "Pine Hollow")
+        val road = MapFeature(Feature.MAIN_ROAD, listOf(p(0.32f, 0f), p(0.32f, 1f)))
+        val words = MapSheet("m", listOf(wood, road, pond)).describe(0.28f, 0.2f)
+        assertTrue(words.contains("Pine Hollow (wood)"), words)
+        assertTrue(words.contains("main road"), words)
+        assertTrue(!words.contains("lake"), words)
+    }
 }

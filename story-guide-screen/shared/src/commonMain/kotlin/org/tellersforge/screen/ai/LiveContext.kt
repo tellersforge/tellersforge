@@ -105,6 +105,8 @@ object LiveContext {
                 // Location tracking: where the party is on the story's map, and which places lie around it.
                 scene.spots.firstOrNull()?.let { p ->
                     appendLine("On the map (${p.map}): ${(p.x * 100).toInt()}% from the left, ${(p.y * 100).toInt()}% from the top.")
+                    // The ground there, from the map sheet: lakes and rivers can't be walked across.
+                    map.sheetFor(p.map).takeIf { it.features.isNotEmpty() }?.let { sh -> appendLine("Ground: " + sh.describe(p.x, p.y)) }
                     val around = map.around(scene.id).take(6)
                     if (around.isNotEmpty()) appendLine("Places around (direction, distance): " + around.joinToString("; ") { (s, way) -> "${s.name}: $way" })
                 }
