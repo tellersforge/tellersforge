@@ -327,7 +327,7 @@ private fun spotMenu(game: GameSave, draft: MapState, heroes: List<Hero>, at: Pa
             add(MenuLine("Move a hero here, apart from the party:", heading = true))
             heroes.forEach { h -> add(MenuLine("   " + h.name) { actions.placeHero(h.id, x, y) }) }
         }
-        heroes.filter { it.location.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { away ->
+        heroes.filter { it.location.isNotBlank() && it.spot != null }.takeIf { it.isNotEmpty() }?.let { away ->
             add(MenuLine("Back with the party:", heading = true))
             away.forEach { h -> add(MenuLine("   " + h.name) { actions.heroBack(h.id) }) }
         }
@@ -335,17 +335,12 @@ private fun spotMenu(game: GameSave, draft: MapState, heroes: List<Hero>, at: Pa
         add(MenuLine("   Uncover around here") { actions.update { it.uncoverAround(x, y, 0.06f) } })
         add(MenuLine("   Cover around here") { actions.update { it.withStroke(FogStroke(true, 0.06f, listOf(x, y))) } })
         add(MenuLine("   Undo the last fog change") { actions.update { it.undo() } })
-        add(MenuLine("Zoom", heading = true))
-        add(MenuLine("   Zoom in here") { zoom(1.6f) })
-        add(MenuLine("   Zoom out") { zoom(1 / 1.6f) })
         add(MenuLine("The Table", heading = true))
         if (!onTable) add(MenuLine("   Put this map on the Table") { actions.sendToTable() })
         else if (!game.mapLive) add(MenuLine("   Update the Table (send the fog as it is now)") { actions.sendToTable() })
         add(MenuLine("   Center the Table here") { actions.update { it.centeredOn(x, y) } })
-        add(MenuLine("   Table: zoom in") { actions.update { it.centeredOn(x, y).zoomedBy(1.5f) } })
-        add(MenuLine("   Table: whole map") { actions.update { it.copy(zoom = 1f) } })
+        add(MenuLine("   Table: zoom in here") { actions.update { it.centeredOn(x, y).zoomedBy(1.5f) } })
         if (show.tableMap != null) add(MenuLine("   Take the map off the Table") { actions.takeOffTable() })
-        if (draft.marker != null) add(MenuLine("Remove the party marker") { actions.update { it.copy(marker = null) } })
     }
 }
 
