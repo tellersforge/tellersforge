@@ -50,6 +50,24 @@ class MapTrackingTest {
     }
 
     @Test
+    fun closeUpMapsLayIntoTheBiggerMapAndShowOnAZoomedTable() {
+        val md = "# Context map: X\n\n## Scenes\n\n### Camp\n\n## Close-up maps\n\n### Test town map\n- **On:** Test region map @ 20, 50, 10, 8\n\n### Moon map\n- **On:** Test region map @ 1, 1, 5, 5\n"
+        val map = ContextMapMarkdown.read(md, story.pack)
+        val inset = map.insetsOn("test region map").single()
+        assertEquals("Test town map", inset.map)
+        assertEquals(0.2f, inset.x, 0.001f)
+        assertEquals(0.08f, inset.h, 0.001f)
+        assertFailsWith<StoryMarkdown.StoryProblem> { ContextMapMarkdown.read("# Context map: X\n\n## Close-up maps\n\n### Test town map\n- **On:** Test region map\n", story.pack) }
+        // On the Table: zoomed out the close-up stays away; zoomed in on its box, it is drawn there.
+        val big = java.awt.image.BufferedImage(1000, 1000, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        val town = java.awt.image.BufferedImage(100, 80, java.awt.image.BufferedImage.TYPE_INT_RGB).apply { createGraphics().apply { color = java.awt.Color.RED; fillRect(0, 0, 100, 80) } }
+        val far = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false), 1000, listOf(town to inset))
+        assertEquals(0, far.getRGB(250, 540) and 0xFFFFFF)
+        val near = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 8f, centerX = 0.25f, centerY = 0.54f), 1000, listOf(town to inset))
+        assertEquals(0xFF0000, near.getRGB(near.width / 2, near.height / 2) and 0xFFFFFF)
+    }
+
+    @Test
     fun showingAHeroOnTheMapTakesOneClick() {
         val hero = table.view.value.heroes.first().id
         assertNull(table.view.value.tableShow.tableMap)

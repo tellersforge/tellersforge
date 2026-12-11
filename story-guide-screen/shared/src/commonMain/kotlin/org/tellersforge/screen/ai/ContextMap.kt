@@ -34,6 +34,15 @@ data class SceneCard(
 data class ScenePlace(val map: String, val x: Float, val y: Float)
 
 /**
+ * A close-up map that shows part of a bigger one in more detail (Danny, 2026-12-11: like
+ * TAK's map layers). [map] is the close-up, [on] the bigger map, and [x], [y], [w], [h]
+ * the box it covers on the bigger map, as fractions. Zooming into that box on the bigger
+ * map shows the close-up there.
+ */
+@Serializable
+data class MapInset(val map: String, val on: String, val x: Float, val y: Float, val w: Float, val h: Float)
+
+/**
  * Material kept out of the AI's view until the table talk calls for it (layer 4),
  * such as a town the party hasn't visited yet or a secret.
  */
@@ -104,8 +113,13 @@ data class ContextMap(
     val drawers: List<Drawer> = emptyList(),
     val routes: List<Route> = emptyList(),
     val cards: List<EncounterCard> = emptyList(),
+    /** Close-up maps laid into bigger ones. */
+    val insets: List<MapInset> = emptyList(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
+
+    /** The close-ups laid into the map called [mapName]. */
+    fun insetsOn(mapName: String): List<MapInset> = insets.filter { it.on.equals(mapName, true) }
 
     /** The scene's spot on the named map, if it has one. */
     fun spot(sceneId: String?, mapName: String): ScenePlace? = scene(sceneId)?.spots?.firstOrNull { it.map.equals(mapName, true) }
@@ -260,10 +274,24 @@ object ContextMapMarkdown {
                 },
             )
         }
+        // Close-up maps: "### <close-up map>" with "- **On:** <bigger map> @ left, top, width, height" (percent).
+        // A map the story doesn't have (yet) is passed over, so the rest of the paste still works.
+        val insets = entries(sections["close-up maps"]).mapNotNull { (name, body) ->
+            val on = field(body, "On") ?: return@mapNotNull null
+            val m = Regex("""^(.+?)\s*@\s*([\d.]+)\s*%?\s*,\s*([\d.]+)\s*%?\s*,\s*([\d.]+)\s*%?\s*,\s*([\d.]+)\s*%?$""").find(on)
+                ?: throw StoryMarkdown.StoryProblem("$title, close-up map $name: the On line should look like \"Region map @ 20, 55, 12, 10\" (left, top, width, height, in percent).")
+            val (parent, xs, ys, ws, hs) = m.destructured
+            val known = { n: String -> pack?.pictures?.firstOrNull { it.name.equals(n.trim(), true) }?.name ?: n.trim().takeIf { pack == null } }
+            val inset = known(name) ?: return@mapNotNull null
+            val big = known(parent) ?: return@mapNotNull null
+            val nums = listOf(xs, ys, ws, hs).map { (it.toFloatOrNull() ?: return@mapNotNull null) / 100f }
+            if (nums.any { it < 0f || it > 1f } || nums[2] <= 0f || nums[3] <= 0f) return@mapNotNull null
+            MapInset(inset, big, nums[0], nums[1], nums[2], nums[3])
+        }
         dupes(scenes.map { it.id }, "scenes", title)
         dupes(drawers.map { it.id }, "drawers", title)
         dupes(cards.map { it.id }, "encounter cards", title)
-        return ContextMap(title, scenes, drawers, routes, cards)
+        return ContextMap(title, scenes, drawers, routes, cards, insets)
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {

@@ -13,6 +13,9 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
     /** The folder of maps the Story Guide added to this game ("game/…" keys). */
     var gameMaps: () -> File? = { null }
 
+    /** Close-up maps laid into a map (by the map's id), with their pictures: the Table shows them when zoomed in on them. */
+    var closeUps: (String) -> List<Pair<BufferedImage, org.tellersforge.screen.ai.MapInset>> = { emptyList() }
+
     /** What is on the Table screen, for a picture the Story Guide picked from the computer ("shown/…"). */
     var shown: () -> TableShow = { TableShow() }
 
@@ -43,7 +46,7 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
                 painted?.takeIf { it.first == key }?.second ?: run {
                     val map = show.tableMap ?: return@run null
                     val picture = picture(show.mapId, show.picture.orEmpty(), show.pictureFile) ?: return@run null
-                    MapPainter.jpeg(MapPainter.table(picture, map)).also { painted = key to it }
+                    MapPainter.jpeg(MapPainter.table(picture, map, closeUps = runCatching { closeUps(show.mapId) }.getOrDefault(emptyList()))).also { painted = key to it }
                 }
             }
         }

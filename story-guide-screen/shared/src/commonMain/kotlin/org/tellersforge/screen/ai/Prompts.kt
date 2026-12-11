@@ -122,6 +122,10 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append(" (for example \"").append(mapNames.firstOrNull() ?: "Region map").append(" @ 28, 68\"). A place on two maps gets both, joined by \";\". ")
         append("Places on a map that $source doesn't name can become scenes too, if the party could go there. ")
         append("The app uses these spots to move the party marker and to tell the small AI which places are near.\n")
+        append("- Some maps are close-ups of part of another map (a town on the region map, say). For each one, add it under ## Close-up maps ")
+        append("with the box it covers on the bigger map: percent from the left, percent from the top, width and height in percent ")
+        append("(for example \"- **On:** ").append(mapNames.firstOrNull() ?: "Region map").append(" @ 20, 55, 12, 10\"). ")
+        append("The app shows the close-up when the Story Guide zooms into that box, like the layers of a GPS map.\n")
     }
 
     /**
@@ -291,5 +295,10 @@ Never invent names: call every hero, person and place exactly what the notes cal
 ### <Card name>
 - **Encounter:** <a story encounter>   (or instead: - **Creatures:** <story creatures, such as Roach ×3>)
 - **Text:** <what happens, one sentence>
+
+## Close-up maps
+
+### <close-up map name>
+- **On:** <bigger map name> @ <left %>, <top %>, <width %>, <height %>   (leave the section out if no map is a close-up of another)
 """.trimStart()
 }

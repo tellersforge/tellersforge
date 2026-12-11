@@ -1,5 +1,7 @@
 package org.tellersforge.screen.host
 
+import org.tellersforge.screen.ai.MapInset
+
 import java.awt.AlphaComposite
 import java.awt.BasicStroke
 import java.awt.Color
@@ -32,7 +34,7 @@ object MapPainter {
             ?: runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull() ?: runCatching { decodeOther(bytes) }.getOrNull()
 
     /** The Table's painting: its zoomed-in part of the map, hidden parts black, and the party marker. No bigger than [maxSide] a side. */
-    fun table(map: BufferedImage, state: MapState, maxSide: Int = 1920): BufferedImage {
+    fun table(map: BufferedImage, state: MapState, maxSide: Int = 1920, closeUps: List<Pair<BufferedImage, MapInset>> = emptyList()): BufferedImage {
         val (l, t, w, h) = state.view()
         val left = l * map.width
         val top = t * map.height
@@ -56,6 +58,11 @@ object MapPainter {
             map.draw(g)
         } else {
             g.drawImage(map, 0, 0, null)
+        }
+        // Close-up maps (Danny, 2026-12-11): where the Table is zoomed in far enough on one, its detailed map is drawn in its box.
+        closeUps.forEach { (picture, box) ->
+            if (box.w * map.width * scale < out.width * CLOSE_UP_SHARE) return@forEach
+            g.drawImage(picture, (box.x * map.width).toInt(), (box.y * map.height).toInt(), (box.w * map.width).toInt(), (box.h * map.height).toInt(), null)
         }
         if (state.fog) {
             val fog = fogLayer(map.width, map.height, state.strokes, out.width, out.height, scale, left.toDouble(), top.toDouble(), FOG)
@@ -93,6 +100,9 @@ object MapPainter {
         g.dispose()
         return out
     }
+
+    /** A close-up map shows once its box is at least this share of the view's width. */
+    const val CLOSE_UP_SHARE = 0.3
 
     /** A JPEG of [picture], for sending to the Table. */
     fun jpeg(picture: BufferedImage, quality: Float = 0.86f): ByteArray {
