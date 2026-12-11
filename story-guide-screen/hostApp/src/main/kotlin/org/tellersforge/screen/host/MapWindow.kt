@@ -312,7 +312,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                         if (e.type == PointerEventType.Scroll) {
                             val c = e.changes.firstOrNull() ?: continue
                             val dy = c.scrollDelta.y
-                            if (dy != 0f) zoomAt(c.position, if (dy < 0) 1.2f else 1 / 1.2f)
+                            if (dy != 0f) zoomAt(c.position, if (dy < 0) 1.3f else 1 / 1.3f)
                             c.consume()
                         }
                     }

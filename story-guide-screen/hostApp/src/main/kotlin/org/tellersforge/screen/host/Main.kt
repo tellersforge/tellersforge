@@ -77,7 +77,12 @@ fun main(args: Array<String>) {
     table.followScene { ai.desk.map.value?.scene(ai.desk.notes.value.sceneId)?.name }
     table.followPlaces { name -> ai.desk.placeSpots(name) }
     // Close-up maps from the AI's context map, laid into the bigger maps (on the Table and in the Map panel).
-    pictures.closeUps = { mapId -> closeUpsOf(table, ai.desk.map.value, mapId, pictures, wait = true).mapNotNull { (inset, pick) -> pictures.picture(pick.id, pick.key)?.let { it to inset } } }
+    // Only the close-ups the Table's view is inside are read: reading all of them held the window back for minutes.
+    pictures.closeUps = { mapId, state ->
+        val view = state.view().toFloatArray()
+        closeUpsOf(table, ai.desk.map.value, mapId, pictures).filter { (inset, _) -> MapPainter.coverage(view, inset) >= MapPainter.FADE_FROM }
+            .mapNotNull { (inset, pick) -> pictures.picture(pick.id, pick.key)?.let { it to inset } }
+    }
     val status = startHosting(card, server, announcer)
     val files = GameFiles(store)
     runCatching { files.saves.mkdirs(); files.moveOldBackups() }
@@ -602,7 +607,10 @@ fun main(args: Array<String>) {
                     val view = remember(game, tableDraft, currentCard.name, pickedHero) { table.tablePreview(currentCard.name) }
                     val show = (tableDraft ?: game.tableShow).withOverlaySlot()
                     fun decode(b: ByteArray?) = b?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(it).toComposeImageBitmap() }.getOrNull() }
-                    val bitmap = remember(show.picture, show.pictureFile, show.tableMap) { decode(previewPicture(pictures, show)) }
+                    // Painted in the background, so a big map never holds the window back.
+                    val bitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, show.picture, show.pictureFile, show.tableMap) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { decode(previewPicture(pictures, show)) }
+                    }
                     val overlay = remember(show.overlay, show.overlayFile) { decode(previewOverlay(pictures, show)) }
                     val keys = view.battles.flatMap { b -> b.fighters.mapNotNull { it.picture } }.distinct()
                     val faces = remember(keys) { keys.mapNotNull { k -> decode(runCatching { pictures.bytes(k) }.getOrNull())?.let { k to it } }.toMap() }
@@ -801,7 +809,7 @@ private fun previewPicture(pictures: Pictures, show: TableShow): ByteArray? = ru
     val key = show.picture ?: return@runCatching null
     val map = show.tableMap
     when {
-        map != null -> pictures.picture(show.mapId, key, show.pictureFile, map.approved)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId) }.getOrDefault(emptyList()))) }
+        map != null -> pictures.picture(show.mapId, key, show.pictureFile, map.approved)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId, map) }.getOrDefault(emptyList()))) }
         show.pictureFile.isNotEmpty() -> java.io.File(show.pictureFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
         else -> pictures.bytes(key)
     }
