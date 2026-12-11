@@ -121,11 +121,12 @@ private data class MenuLine(val text: String, val heading: Boolean = false, val 
  * hidden from the players. Picking a map puts it on the Table.
  */
 @Composable
-fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList(), storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false, additions: List<org.tellersforge.screen.ai.Addition> = emptyList(), mainMap: String? = null) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
+fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList(), storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false, additions: List<org.tellersforge.screen.ai.Addition> = emptyList(), mainMap: String? = null, mainCloseUps: Set<String> = emptySet()) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
     val pick = game.mapEdit
     val draft = pick?.let { game.maps[it.id] ?: MapState() }
     // The game's main map (the one prep built, with the close-ups laid in) heads the list (Danny, 2026-12-11).
-    val maps = pictures.filter { it.isMap }.sortedByDescending { it.key == mainMap }
+    // Then its close-ups, then the rest.
+    val maps = pictures.filter { it.isMap }.sortedBy { when { it.key == mainMap -> 0; it.name.lowercase() in mainCloseUps -> 1; else -> 2 } }
     val source = pick?.let { p -> remember(p) { actions.picture(p.id, p.key, p.file) } }
     var settings by remember { mutableStateOf(false) }
     var brush by remember { mutableStateOf(Brush.Off) }

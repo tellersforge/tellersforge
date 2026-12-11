@@ -150,6 +150,9 @@ data class EncounterCard(
  * encounter cards for them. The local AI runs live play from it in layers.
  */
 @Serializable
+/** How the big AI names a clean redraw of a map: "<map name> (drawn)". */
+const val DRAWN_SUFFIX = "(drawn)"
+
 data class ContextMap(
     val title: String,
     val scenes: List<SceneCard> = emptyList(),
@@ -197,7 +200,11 @@ data class ContextMap(
     }
 
     /** The close-ups laid into the map called [mapName]. */
-    fun insetsOn(mapName: String): List<MapInset> = insets.filter { it.on.equals(mapName, true) }
+    fun insetsOn(mapName: String): List<MapInset> {
+        // A redraw ("<map> (drawn)") lines up with its original pixel for pixel, so it carries the original's close-ups too.
+        val original = mapName.trim().removeSuffix(DRAWN_SUFFIX).trim()
+        return insets.filter { it.on.equals(mapName, true) || it.on.equals(original, true) }.distinctBy { it.map.lowercase() }
+    }
 
     /** The scene's spot on the named map, if it has one. */
     fun spot(sceneId: String?, mapName: String): ScenePlace? = scene(sceneId)?.spots?.firstOrNull { it.map.equals(mapName, true) }
