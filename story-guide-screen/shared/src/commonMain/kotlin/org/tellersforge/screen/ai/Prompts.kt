@@ -163,6 +163,8 @@ Never invent names: call every hero, person and place exactly what the notes cal
         askFirst: Boolean = false,
         /** The setting's world brief file, attached beside the book (era, tech, how places are built and laid out). */
         worldBrief: String? = null,
+        /** Not null: the book's maps adapt a real place (the text names it, or is blank), so real-world features may be used. */
+        realPlace: String? = null,
     ): String = buildString {
         append("I'm preparing a Teller's Forge tabletop session. I've attached the adventure book")
         if (bookFiles.isNotEmpty()) append(" (").append(bookFiles.joinToString(", ")).append(")")
@@ -179,6 +181,7 @@ Never invent names: call every hero, person and place exactly what the notes cal
             append("If a \"map textures\" .svg came with it, copy the objects you need from it into each map you draw (<use href=\"#tf-...\">) and follow its area recipes, so every map shares one look. ")
             append("Never fill an area with a repeating tile: scatter its pieces at random positions, sizes and turns across the whole area. Avoid circles and ovals; use irregular polygons. ")
         }
+        if (realPlace != null) append(realPlaceRule(realPlace))
         append("Please read all of it and set the game up for my Story Guide screen app. ")
         append("A small local AI will run live play from what you write, so keep every entry short and factual: plain sentences, no prose.\n\n")
         if (askFirst) {
@@ -394,4 +397,16 @@ Never name an addition; describe it ("a tin shed"). Draw each tier 2 and tier 3 
 ### <close-up map name>
 - **On:** <bigger map name> @ <left %>, <top %>, <width %>, <height %>   (leave the section out if no map is a close-up of another)
 """.trimStart()
+
+    /** What the big AI may do when the book's maps adapt a real place. Kept here so the app always sends it. */
+    fun realPlaceRule(place: String): String = buildString {
+        append("The book's maps adapt a real place")
+        if (place.isNotBlank()) append(" (").append(place.trim()).append(")")
+        append(". You may use that place's real-world features: its rivers, lakes, coastlines, hills, roads and highways, bridges, rail lines, ")
+        append("town layouts and landmarks, as they really lie. You don't have to follow the provided maps strictly: where they are vague, ")
+        append("simplified or wrong about the real ground, draw the real ground, then reshape it to fit the setting's era and the story ")
+        append("(ruined, overgrown, flooded, renamed only where the book renames it). The book wins on story facts: who lives where, what happens ")
+        append("and every name. Never add a real business, brand or person. In the map sheet, real features count as tier 1 when the book shows them ")
+        append("and tier 3 (filler) when only the real world has them; list tier 3 ones under \"## Additions to review\" as usual. ")
+    }
 }

@@ -88,8 +88,8 @@ class BookPrep(
     }
 
     /** The packet for the big AI, naming the gathered books, maps and sheets (and the world brief, if one went in). */
-    fun packet(g: Gathered, bestiary: List<String> = emptyList(), askFirst: Boolean = false, worldBrief: String? = null): String =
-        Prompts.bookPrep(g.maps, g.books, SkinId.entries.map { it.label }, g.sheets, g.links, bestiary, askFirst, worldBrief)
+    fun packet(g: Gathered, bestiary: List<String> = emptyList(), askFirst: Boolean = false, worldBrief: String? = null, realPlace: String? = null): String =
+        Prompts.bookPrep(g.maps, g.books, SkinId.entries.map { it.label }, g.sheets, g.links, bestiary, askFirst, worldBrief, realPlace)
 
     /** Puts a setting's world brief in the prep folder for the AI to read. Returns its file name. */
     fun addWorldBrief(brief: WorldBrief): String {
