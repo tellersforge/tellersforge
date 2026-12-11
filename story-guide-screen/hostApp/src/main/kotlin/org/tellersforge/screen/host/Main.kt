@@ -627,7 +627,7 @@ fun main(args: Array<String>) {
                 state = rememberWindowState(width = 900.dp, height = 760.dp),
             ) {
                 SkinProvider(game.skin ?: currentStory?.skin ?: SkinId.Plain) {
-                    PrepWizard(WizardActions(::prepare, { url -> OnlineAi.open(url, ai.settings.value.browser) }, { pasteReply().also { storyMessage = it } }, { openReplyFile().also { storyMessage = it } }))
+                    PrepWizard(WizardActions(::prepare, { url -> OnlineAi.open(url, ai.settings.value.browser) }, { pasteReply().also { storyMessage = it } }, { openReplyFile().also { storyMessage = it } }, finish = { wizardOpen = false }))
                 }
             }
         }

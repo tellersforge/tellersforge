@@ -41,6 +41,8 @@ class WizardActions(
     val pasteReply: () -> String,
     /** Makes the game from the AI's reply saved as Markdown files; returns what happened. */
     val openReply: () -> String,
+    /** Closes the wizard and goes to the new game. */
+    val finish: () -> Unit = {},
 )
 
 /**
@@ -134,7 +136,13 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
                 }
             }
         }
-        message?.let { Say(it, Look.Text, bold = true) }
+        val made = message?.contains(MADE) == true
+        if (made) {
+            // A clear finish (Danny, 2026-12-11: after the import nothing said it was done, so it looked like nothing happened).
+            Say("Your game is ready.", Look.Live, size = 22, bold = true)
+            SkinButton("Start the game") { actions.finish() }
+            message?.let { Say(it, Look.Muted) }
+        } else message?.let { Say(it, Look.Text, bold = true) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (step > 0) SkinButton("‹ Back", small = true) { step -= 1 }
             if (step < 5) SkinButton("Next ›", small = true) {
@@ -168,3 +176,6 @@ private fun FileStep(text: String, files: List<File>, types: Set<String>, title:
 @Composable
 private fun Say(text: String, color: Color, size: Int = 15, bold: Boolean = false) =
     BasicText(text, style = Look.style(color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.SemiBold else null))
+
+/** How the host's import message starts when the game was made. */
+private const val MADE = "Made the story"
