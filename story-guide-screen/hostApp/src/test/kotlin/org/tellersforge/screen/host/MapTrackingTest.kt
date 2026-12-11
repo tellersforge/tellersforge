@@ -115,7 +115,7 @@ class MapTrackingTest {
 
     @Test
     fun aHeroApartFromThePartyGetsTheirOwnDot() {
-        table.followPlaces { desk.placeSpot(it) }
+        table.followPlaces { desk.placeSpots(it) }
         table.followScene { desk.map.value?.scene(desk.notes.value.sceneId)?.name }
         desk.setScene("sunburn-springs")
         val hero = table.view.value.heroes.first()
@@ -195,6 +195,14 @@ class MapTrackingTest {
         assertEquals(town.key, save.tableShow.mapId, "the Table keeps the map it shows, since the place is on it")
         assertEquals(MapSpot(0.5f, 0.6f), save.tableShow.tableMap?.marker)
         assertEquals(MapSpot(0.1f, 0.2f), save.maps[region.key]?.marker, "and the other map's marker moved too")
+        // An accepted hero move to a place on both maps: the dot shows on the map the Table has up.
+        assertTrue(desk.importMap("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** Test region map @ 10, 20; Test town map @ 50, 60\n\n### Ford\n- **Map:** Test region map @ 80, 80; Test town map @ 20, 30\n"), desk.message.value)
+        table.followPlaces { desk.placeSpots(it) }
+        val hero = table.view.value.heroes.first()
+        table.setHeroLocation(hero.id, "Ford")
+        val moved = table.view.value.heroes.first()
+        assertEquals(town.key, moved.spotMap)
+        assertEquals(MapSpot(0.2f, 0.3f), moved.spot)
     }
 
     @Test

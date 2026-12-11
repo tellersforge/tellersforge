@@ -390,10 +390,10 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     fun followScene(name: () -> String?) { game.sceneName = name }
 
     /** Finds a place by name on the story's maps (the AI's context map knows where its scenes are): map name and spot. */
-    private var placeSpot: (String) -> Pair<String, MapSpot>? = { null }
+    private var placeSpots: (String) -> List<Pair<String, MapSpot>> = { emptyList() }
 
     /** Where places are on the maps comes from the AI helper's context map. */
-    fun followPlaces(find: (String) -> Pair<String, MapSpot>?) { placeSpot = find }
+    fun followPlaces(find: (String) -> List<Pair<String, MapSpot>>) { placeSpots = find }
 
     /**
      * Where a hero is; blank (or the party's place) is with the party again. A place the
@@ -402,10 +402,15 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
      */
     @Synchronized
     fun setHeroLocation(heroId: String, location: String) = changed {
-        val found = location.trim().takeIf { it.isNotEmpty() }?.let { runCatching { placeSpot(it) }.getOrNull() }
-        val mapId = found?.let { (name, _) -> pack?.pictures?.firstOrNull { it.name.equals(name, true) }?.key }
-        game.setHeroLocation(heroId, location, found?.second?.takeIf { mapId != null }, mapId.orEmpty())
-        mapId?.let { id -> found.second.let { uncoverForHero(id, it) } }
+        // A place marked on several maps: the hero's dot goes on the map the Table shows, if the place is on it,
+        // else the one open in the map view, else a book map before the AI's redraws (Danny, 2026-12-11: accepted
+        // moves didn't show, since the dot went on another map than the one on screen).
+        val spots = location.trim().takeIf { it.isNotEmpty() }?.let { runCatching { placeSpots(it) }.getOrNull() }.orEmpty()
+            .mapNotNull { (name, spot) -> pack?.pictures?.firstOrNull { it.name.equals(name, true) }?.let { Triple(it.key, it.name, spot) } }
+        val pick = spots.firstOrNull { it.first == game.tableShow.mapId } ?: spots.firstOrNull { it.first == game.mapEdit?.id }
+            ?: spots.firstOrNull { !it.second.trimEnd().endsWith("(drawn)", true) } ?: spots.firstOrNull()
+        game.setHeroLocation(heroId, location, pick?.third, pick?.first.orEmpty())
+        pick?.let { (id, _, spot) -> uncoverForHero(id, spot) }
     }
 
     /**

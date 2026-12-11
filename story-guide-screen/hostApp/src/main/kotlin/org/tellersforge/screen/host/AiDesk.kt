@@ -133,6 +133,10 @@ class AiDesk(
         return p.map to MapSpot(p.x, p.y)
     }
 
+    /** Every spot a place (a scene, by name) has on the story's maps: map name and spot. */
+    fun placeSpots(name: String): List<Pair<String, MapSpot>> =
+        mapState.value?.scenes?.firstOrNull { it.name.equals(name.trim(), true) }?.spots.orEmpty().map { it.map to MapSpot(it.x, it.y) }
+
     /** The scene near a spot on a map, by name, without moving the party there. */
     fun placeAt(mapName: String, x: Float, y: Float): String? = mapState.value?.sceneNear(mapName, x, y)?.name
 

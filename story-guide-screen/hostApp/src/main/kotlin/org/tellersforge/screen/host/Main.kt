@@ -74,7 +74,7 @@ fun main(args: Array<String>) {
     val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() }, pictureBytes = { pictures.bytes(it) })
     // Heroes' places and the Table's place follow the AI helper's scene (where it has the party).
     table.followScene { ai.desk.map.value?.scene(ai.desk.notes.value.sceneId)?.name }
-    table.followPlaces { name -> ai.desk.placeSpot(name) }
+    table.followPlaces { name -> ai.desk.placeSpots(name) }
     // Close-up maps from the AI's context map, laid into the bigger maps (on the Table and in the Map panel).
     pictures.closeUps = { mapId -> closeUpsOf(table, ai.desk.map.value, mapId, pictures, wait = true).mapNotNull { (inset, pick) -> pictures.picture(pick.id, pick.key)?.let { it to inset } } }
     val status = startHosting(card, server, announcer)
