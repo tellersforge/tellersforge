@@ -185,6 +185,18 @@ fun main(args: Array<String>) {
             }.getOrNull().orEmpty(),
         )
 
+        /** Moves files into Documents\Teller's Forge\Prep packets\<date time>; returns that folder, or null. */
+        fun List<java.io.File>.moveToPrepPackets(): java.io.File? = runCatching {
+            val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+            val to = java.io.File(files.root, "Prep packets/$stamp").also { it.mkdirs() }
+            forEach { f ->
+                val dest = java.io.File(to, f.name)
+                f.copyTo(dest, overwrite = true)
+                if (dest.length() == f.length()) f.delete()
+            }
+            to
+        }.getOrNull()
+
         /**
          * Makes the game from the AI's reply saved as Markdown files (Danny, 2026-12-11: the reply is long, so
          * the AI hands it over as a file). Several files: the one with the story goes first, then the rest
@@ -193,6 +205,8 @@ fun main(args: Array<String>) {
         fun openReplyFile(): String {
             val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open the AI's prep zip (or its reply file and maps)", java.awt.FileDialog.LOAD)
             dialog.isMultipleMode = true
+            // The AI's zip lands in the user's Downloads folder, so look there first (Danny, 2026-12-11).
+            GameFiles.downloads()?.let { dialog.directory = it.absolutePath }
             dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("md", "markdown", "txt", "svg", "zip") }
             dialog.isVisible = true
             val files = dialog.files.orEmpty().filter { it.isFile }
@@ -227,11 +241,15 @@ fun main(args: Array<String>) {
                 return useReply(org.tellersforge.screen.ai.PrepReply.withSvgFiles(org.tellersforge.screen.ai.PrepReply.DRAWN_MARK, svgs))
             }
             // The maps go into the reply that has the story (or the first one).
-            return ordered.mapIndexed { i, (f, t) ->
+            val said = ordered.mapIndexed { i, (f, t) ->
                 val text = if (i == 0) org.tellersforge.screen.ai.PrepReply.withSvgFiles(t, svgs) else t
                 (if (ordered.size > 1) "${f.name}: " else "") + useReply(text)
             }.joinToString("\n")
+            // Once used, the picked files move out of Downloads into the app's own place (Danny, 2026-12-11).
+            if (!said.contains("Couldn't use")) files.moveToPrepPackets()?.let { return "$said Moved the files to $it." }
+            return said
         }
+
 
         val mapActions = remember {
             object : MapActions {

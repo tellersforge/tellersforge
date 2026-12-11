@@ -154,6 +154,20 @@ class GameFiles(private val store: GameStore, val root: File = standardRoot()) {
             return File(docs ?: File(home, "Documents").takeIf { it.isDirectory } ?: home, "Teller's Forge")
         }
 
+        /** The user's Downloads folder, where a browser saves the AI's zip, or null if there is none. */
+        fun downloads(): File? {
+            val home = File(System.getProperty("user.home"))
+            // Windows can move Downloads (e.g. to another drive): the shell's own setting says where.
+            val moved = if (System.getProperty("os.name").orEmpty().startsWith("Windows")) runCatching {
+                val p = ProcessBuilder("reg", "query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders", "/v", "{374DE290-123F-4565-9164-39C4925E467B}")
+                    .redirectErrorStream(true).start()
+                val out = p.inputStream.bufferedReader().readText().also { p.waitFor() }
+                Regex("""REG_EXPAND_SZ\s+(.+)""").find(out)?.groupValues?.get(1)?.trim()
+                    ?.replace("%USERPROFILE%", home.path, ignoreCase = true)?.let(::File)
+            }.getOrNull() else null
+            return listOfNotNull(moved, File(home, "Downloads")).firstOrNull { it.isDirectory }
+        }
+
         const val EXT = ".tfgame"
         /** In the game's folder: where its game file is. */
         const val PATH_FILE = "game-file.txt"
