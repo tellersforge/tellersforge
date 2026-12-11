@@ -232,6 +232,9 @@ class MapTrackingTest {
         // Moving along the shore, already at the lake: still a card.
         desk.hear("We walk down to the west shore of the lake.")
         assertEquals("West shore", desk.notes.value.cards.last().effect.area)
+        // Dropping the party marker on the west shore by hand tells the AI so.
+        assertEquals("Lake (West shore)", desk.partyPlaced("Test region map", 0.356f, 0.403f))
+        assertEquals("West shore", desk.notes.value.area)
     }
 
     @Test

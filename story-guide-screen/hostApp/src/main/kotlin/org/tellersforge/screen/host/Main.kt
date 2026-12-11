@@ -283,6 +283,7 @@ fun main(args: Array<String>) {
                 override fun sendToTable() { runCatching { table.showMapOnTable() } }
                 override fun takeOffTable() { runCatching { table.takeMapOffTable() } }
                 override fun picture(id: String, key: String, file: String) = runCatching { pictures.picture(id, key, file) }.getOrNull()
+                override fun travelTo(sceneId: String) { runCatching { ai.travelTo(sceneId) } }
             }
         }
         val actions = remember {
@@ -547,7 +548,8 @@ fun main(args: Array<String>) {
                 pointNote = pointNote,
                 mapPanel = {
                     val contextMap by ai.desk.map.collectAsState()
-                    MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name))
+                    val aiNotes by ai.desk.notes.collectAsState()
+                    MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId))
                 },
                 partyPlace = aiScene ?: game.tableShow.place,
                 preview = run {
@@ -693,6 +695,16 @@ private fun placesOn(contextMap: org.tellersforge.screen.ai.ContextMap?, mapName
     val key = org.tellersforge.screen.ai.MapNames.key(mapName ?: return emptyList())
     return contextMap?.scenes.orEmpty().mapNotNull { sc ->
         sc.spots.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.map) == key }?.let { sc.name to org.tellersforge.screen.game.MapSpot(it.x, it.y) }
+    }
+}
+
+/** The places the party can travel to from [sceneId], with their spots on the map called [mapName] (the map's travel arrows). */
+private fun waysOn(contextMap: org.tellersforge.screen.ai.ContextMap?, mapName: String?, sceneId: String?): List<MapWay> {
+    val key = org.tellersforge.screen.ai.MapNames.key(mapName ?: return emptyList())
+    val m = contextMap ?: return emptyList()
+    if (m.scene(sceneId) == null) return emptyList()
+    return m.nextScenes(sceneId!!).mapNotNull { sc ->
+        sc.spots.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.map) == key }?.let { MapWay(sc.id, sc.name, org.tellersforge.screen.game.MapSpot(it.x, it.y)) }
     }
 }
 

@@ -165,8 +165,11 @@ class AiDesk(
      */
     fun partyPlaced(mapName: String, x: Float, y: Float): String? {
         val near = mapState.value?.sceneNear(mapName, x, y) ?: return null
-        if (near.id != notesState.value.sceneId) setScene(near.id, moveMarker = false)
-        return near.name
+        // Dropped on a named part of the place (the west shore): the AI knows that too.
+        val area = near.areas.mapNotNull { a -> a.spots.firstOrNull { it.map.equals(mapName, true) }?.let { p -> a.name to ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y)) } }
+            .filter { it.second <= 0.04f * 0.04f }.minByOrNull { it.second }?.first.orEmpty()
+        if (near.id != notesState.value.sceneId || area != notesState.value.area) setScene(near.id, moveMarker = false, area = area)
+        return if (area.isEmpty()) near.name else "${near.name} ($area)"
     }
 
     /**

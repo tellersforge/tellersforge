@@ -161,39 +161,11 @@ private fun Scenes(view: AiView, actions: AiActions) {
     Small("Scene: ${here?.name ?: "not set"}", Look.Text)
     if (here != null && here.where.isNotBlank()) Small(here.where, Look.Muted)
     val next = here?.let { map.nextScenes(it.id) }.orEmpty()
-    if (next.isNotEmpty()) {
+    // On a map, the roads out are arrows on the Map panel (Danny, 2026-12-11); the buttons stay for places off the map.
+    if (next.isNotEmpty() && !here?.spots.isNullOrEmpty()) Small("Where they can go next shows as arrows on the map: click one to travel.", Look.Muted)
+    if (next.isNotEmpty() && here?.spots.isNullOrEmpty()) {
         Small("Travel (rolls for a random encounter on the road):", Look.Muted)
         next.forEach { s -> SmallBtn("Travel to ${s.name}") { actions.travelTo(s.id) } }
-    }
-    // Which way they set off (Danny, 2026-12-11): an 8-way compass; picking a way lists the places that lie that way.
-    if (here != null && here.spots.isNotEmpty()) {
-        var way by remember { mutableStateOf<org.tellersforge.screen.ai.Compass?>(null) }
-        Small("Which way do they go?", Look.Muted)
-        val rows = listOf(
-            listOf(org.tellersforge.screen.ai.Compass.NW, org.tellersforge.screen.ai.Compass.N, org.tellersforge.screen.ai.Compass.NE),
-            listOf(org.tellersforge.screen.ai.Compass.W, null, org.tellersforge.screen.ai.Compass.E),
-            listOf(org.tellersforge.screen.ai.Compass.SW, org.tellersforge.screen.ai.Compass.S, org.tellersforge.screen.ai.Compass.SE),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    row.forEach { c ->
-                        Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
-                            if (c == null) Small("•", Look.Muted)
-                            else SmallBtn(if (c == way) "[${c.label}]" else c.label) { way = if (way == c) null else c }
-                        }
-                    }
-                }
-            }
-        }
-        way?.let { w ->
-            val ahead = map.toward(here.id, w, view.notes.area)
-            if (ahead.isEmpty()) Small("No known place lies ${w.words} of here on the map.", Look.Muted)
-            else {
-                Small("Places to the ${w.words}, nearest first:", Look.Muted)
-                ahead.take(6).forEach { (s, far) -> SmallBtn("Travel to ${s.name} ($far)") { actions.travelTo(s.id); way = null } }
-            }
-        }
     }
     SmallBtn("Set scene: ${here?.name ?: "none"}  ›") {
         // Cycle through every scene without a roll: none → first → … → none.
