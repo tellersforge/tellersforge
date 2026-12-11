@@ -977,9 +977,9 @@ function fillBattle(b, t) {
     el("div", { class: "msg" }, b.action || ""));
 }
 
-/** Where the party stands on the screen, as fractions of it (the map is fitted, not stretched). */
-function partyOrigin(t) {
-  const m = stage.map, p = t && t.party;
+/** A spot on what the Table sees (fractions) as fractions of the screen: the map is fitted, not stretched. */
+function onScreen(p) {
+  const m = stage.map;
   if (!p || !state.picture || !m.naturalWidth) return { x: 0.5, y: 0.5 };
   const W = stage.root.clientWidth || innerWidth, H = stage.root.clientHeight || innerHeight;
   const k = Math.min(W / m.naturalWidth, H / m.naturalHeight);
@@ -987,19 +987,35 @@ function partyOrigin(t) {
   return { x: (dx + p.x * m.naturalWidth * k) / W, y: (dy + p.y * m.naturalHeight * k) / H };
 }
 
-/** A dot for each hero around the party's spot; the one the Story Guide picked lights up with its name and the place. */
+/** Where the party stands on the screen, as fractions of it. */
+function partyOrigin(t) { return onScreen(t && t.party); }
+
+/** A dot for each hero: around the party's spot, or at their own spot when apart; the picked one lights up with its name and place. */
 function placeDots(t) {
   if (!stage) return;
   const names = (t && t.party && state.picture && t.dots) || [];
   if (!names.length) { stage.dots.replaceChildren(); return; }
+  const spots = t.dotSpots || [];
   const o = partyOrigin(t), W = stage.root.clientWidth || innerWidth, H = stage.root.clientHeight || innerHeight;
-  const cx = o.x * W, cy = o.y * H, n = Math.min(names.length, DOT_COLOURS.length), ring = n === 1 ? 0 : 9 * (1.5 + 0.22 * n);
+  const n = Math.min(names.length, DOT_COLOURS.length);
+  const together = [...Array(n).keys()].filter(i => !spots[i]);
+  const ring = together.length <= 1 ? 0 : 9 * (1.5 + 0.22 * together.length);
   const kids = [];
+  let label = null;
   for (let i = 0; i < n; i++) {
-    const a = -Math.PI / 2 + i * 2 * Math.PI / n;
-    kids.push(el("div", { class: "pdot" + (names[i] === t.pickedDot ? " picked" : ""), style: `left:${cx + ring * Math.cos(a)}px;top:${cy + ring * Math.sin(a)}px;background:${DOT_COLOURS[i]}` }));
+    let x, y;
+    const own = spots[i];
+    if (own) {
+      if (own.x < 0 || own.x > 1 || own.y < 0 || own.y > 1) continue;
+      const p = onScreen(own); x = p.x * W; y = p.y * H;
+    } else {
+      const a = -Math.PI / 2 + together.indexOf(i) * 2 * Math.PI / together.length;
+      x = o.x * W + ring * Math.cos(a); y = o.y * H + ring * Math.sin(a);
+    }
+    kids.push(el("div", { class: "pdot" + (names[i] === t.pickedDot ? " picked" : ""), style: `left:${x}px;top:${y}px;background:${DOT_COLOURS[i]}` }));
+    if (names[i] === t.pickedDot) label = { x, y };
   }
-  if (t.pickedDot) kids.push(el("div", { class: "dotlabel", style: `left:${cx + ring + 24}px;top:${cy}px` }, t.pickedDot, (t.pickedPlace || t.place) ? el("div", { class: "where" }, t.pickedPlace || t.place) : null));
+  if (t.pickedDot && label) kids.push(el("div", { class: "dotlabel", style: `left:${label.x + 24}px;top:${label.y}px` }, t.pickedDot, (t.pickedPlace || t.place) ? el("div", { class: "where" }, t.pickedPlace || t.place) : null));
   stage.dots.replaceChildren(...kids);
 }
 

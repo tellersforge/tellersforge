@@ -484,12 +484,14 @@ private fun HeroCard(hero: Hero, actions: HostActions, picked: Boolean = false, 
             // Where the hero is: filled in from the party's place unless typed over (Danny, 2026-12-10).
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Small("Location" + if (hero.location.isBlank()) " (auto)" else "", Look.Muted)
-                var typed by remember(hero.id, partyPlace) { mutableStateOf(hero.location.ifBlank { partyPlace }) }
+                var typed by remember(hero.id, partyPlace, hero.location.isBlank()) { mutableStateOf(hero.location.ifBlank { partyPlace }) }
                 TextBox(typed, 170) {
                     typed = it
                     // Typing the party's place, or nothing, goes back to following the party.
                     actions.setHeroLocation(hero.id, if (it.trim() == partyPlace.trim()) "" else it)
                 }
+                // Apart from the party (their own dot on the map): one click brings them back.
+                if (hero.location.isNotBlank()) SmallButton("Back with the party") { actions.setHeroLocation(hero.id, "") }
             }
             // The proximity group: 1 unless the party splits up; a fight moves it too.
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

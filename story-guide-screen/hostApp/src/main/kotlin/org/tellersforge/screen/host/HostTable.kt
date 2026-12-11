@@ -368,9 +368,45 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     /** Where the party is comes from the AI helper's scene, when it has one. */
     fun followScene(name: () -> String?) { game.sceneName = name }
 
-    /** Where a hero is; blank follows the party's place. */
+    /** Finds a place by name on the story's maps (the AI's context map knows where its scenes are): map name and spot. */
+    private var placeSpot: (String) -> Pair<String, MapSpot>? = { null }
+
+    /** Where places are on the maps comes from the AI helper's context map. */
+    fun followPlaces(find: (String) -> Pair<String, MapSpot>?) { placeSpot = find }
+
+    /**
+     * Where a hero is; blank (or the party's place) is with the party again. A place the
+     * context map puts on a map gives the hero their own dot there (typed by the Story
+     * Guide or from an AI card alike).
+     */
     @Synchronized
-    fun setHeroLocation(heroId: String, location: String) = changed { game.setHeroLocation(heroId, location) }
+    fun setHeroLocation(heroId: String, location: String) = changed {
+        val found = location.trim().takeIf { it.isNotEmpty() }?.let { runCatching { placeSpot(it) }.getOrNull() }
+        val mapId = found?.let { (name, _) -> pack?.pictures?.firstOrNull { it.name.equals(name, true) }?.key }
+        game.setHeroLocation(heroId, location, found?.second?.takeIf { mapId != null }, mapId.orEmpty())
+        mapId?.let { id -> found.second.let { uncoverForHero(id, it) } }
+    }
+
+    /**
+     * The Story Guide puts a hero somewhere on the map in the Map panel ("Move a hero").
+     * [place] is the scene there, if any; else the hero keeps their place's name, or is
+     * simply away from the party. The fog opens around them, as for the party.
+     */
+    @Synchronized
+    fun placeHero(heroId: String, x: Float, y: Float, place: String?) = changed {
+        val pick = game.mapEdit ?: return@changed
+        val hero = game.hero(heroId) ?: return@changed
+        val name = place ?: hero.location.ifBlank { "Away from the party" }
+        game.setHeroLocation(heroId, name, MapSpot(x, y), pick.id)
+        uncoverForHero(pick.id, MapSpot(x, y))
+    }
+
+    /** A hero apart from the party opens the fog around them on that map (and on the Table, if it is up there). */
+    private fun uncoverForHero(mapId: String, at: MapSpot) {
+        if (game.maps[mapId]?.fog == false) return
+        game.updateMap(mapId) { it.uncoverAround(at.x, at.y) }
+        if (game.tableShow.mapId == mapId) game.uncoverOnTable(at.x, at.y)
+    }
 
     /** Moves a hero to another proximity group (and their fighter, in a fight). */
     @Synchronized

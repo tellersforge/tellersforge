@@ -74,6 +74,7 @@ fun main(args: Array<String>) {
     val ai = AiHelper(store, card, table, { cardState.value.name }, { openStoryZip.get() }, pictureBytes = { pictures.bytes(it) })
     // Heroes' places and the Table's place follow the AI helper's scene (where it has the party).
     table.followScene { ai.desk.map.value?.scene(ai.desk.notes.value.sceneId)?.name }
+    table.followPlaces { name -> ai.desk.placeSpot(name) }
     val status = startHosting(card, server, announcer)
     val files = GameFiles(store)
     Runtime.getRuntime().addShutdownHook(Thread { ai.listener.stop(); announcer.stop(); server.stop() })
@@ -212,6 +213,11 @@ fun main(args: Array<String>) {
                     if (table.tableShow().tableMap == null) runCatching { table.showMapOnTable() }
                     table.view.value.mapEdit?.let { pick -> runCatching { ai.desk.partyPlaced(pick.name, x, y) } }
                 }
+                override fun placeHero(heroId: String, x: Float, y: Float) {
+                    val place = table.view.value.mapEdit?.let { pick -> runCatching { ai.desk.placeAt(pick.name, x, y) }.getOrNull() }
+                    runCatching { table.placeHero(heroId, x, y, place) }
+                }
+                override fun heroBack(heroId: String) { runCatching { table.setHeroLocation(heroId, "") } }
                 override fun setLive(live: Boolean) { runCatching { table.setMapLive(live) } }
                 override fun sendToTable() { runCatching { table.showMapOnTable() } }
                 override fun takeOffTable() { runCatching { table.takeMapOffTable() } }

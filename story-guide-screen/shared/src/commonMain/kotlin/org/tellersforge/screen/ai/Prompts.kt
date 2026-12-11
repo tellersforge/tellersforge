@@ -21,7 +21,9 @@ Rules:
 - A suggestion may carry ONE change: a hero's stat ("hero", "stat", "by"), a hero's item ("hero", "item", "by"),
   a condition in a fight ("hero" or the fighter's name, "condition", "rounds"), a story fight ("encounter"),
   the party moving on to a place from "Can go on to" ("scene"), a hero splitting off or joining up ("hero", "group": number;
-  heroes in one group are together), or a hero being somewhere apart from the party ("hero", "location": a place named in the notes).
+  heroes in one group are together), or a hero being somewhere apart from the party ("hero", "location": a place named in the notes, best one from
+  "Places around" or "Can go on to" so it shows on the map; the party's own place when the hero rejoins them).
+  Keep track of where each hero is (see "Heroes": "at …"): when the talk says one wanders off, follows a trail or comes back, suggest it.
   Only suggest a move, group or location when the table talk says it happened.
   Leave the change out for a plain event. Use only names and stats that appear in the notes.
 - Never roll dice and never decide what players do. The Story Guide decides everything.
