@@ -111,12 +111,13 @@ data class Chance(val inN: Int, val outOf: Int) {
     override fun toString() = if (outOf == 100) "$inN%" else "$inN in $outOf"
 
     companion object {
+        /** Also reads what the big AI adds around it: "8 in 12 per day", "about 30% each day", "1 in 6 (at night)". */
         fun parse(text: String): Chance? {
             val t = text.trim().lowercase()
-            Regex("""^(\d+)\s*%$""").find(t)?.let { return runCatching { Chance(it.groupValues[1].toInt(), 100) }.getOrNull() }
-            Regex("""^(\d+)\s*(in|/|out of)\s*(\d+)$""").find(t)?.let {
+            Regex("""(\d+)\s*(in|/|out of)\s*(\d+)""").find(t)?.let {
                 return runCatching { Chance(it.groupValues[1].toInt(), it.groupValues[3].toInt()) }.getOrNull()
             }
+            Regex("""(\d+)\s*%""").find(t)?.let { return runCatching { Chance(it.groupValues[1].toInt(), 100) }.getOrNull() }
             return null
         }
     }
@@ -171,6 +172,8 @@ data class ContextMap(
     val additions: List<Addition> = emptyList(),
     /** The book's quests with their critical plot points (## Quests), for the quest notes. */
     val quests: List<Quest> = emptyList(),
+    /** Roads left out because they couldn't be read, in plain words for the Story Guide. */
+    val problems: List<String> = emptyList(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
 
@@ -365,7 +368,10 @@ object ContextMapMarkdown {
         }
         val cardIds = cards.map { it.id }.toSet()
 
-        val routes = entries(sections["routes"]).map { (name, body) ->
+        // One road the AI wrote oddly is left out (and named), so the rest of the map still loads (2026-12-11: one
+        // chance written "8 in 12 per day" kept the whole map, and its close-ups, from loading).
+        val routeProblems = mutableListOf<String>()
+        val routes = entries(sections["routes"]).mapNotNull { (name, body) -> try {
             val parts = name.split(Regex("""\s+to\s+""", RegexOption.IGNORE_CASE))
             if (parts.size != 2) throw StoryMarkdown.StoryProblem("$title, route \"$name\": write it as \"### Place to Place\".")
             val chanceText = field(body, "Chance")
@@ -383,7 +389,7 @@ object ContextMapMarkdown {
                     }
                 },
             )
-        }
+        } catch (e: StoryMarkdown.StoryProblem) { routeProblems += (e.message ?: name); null } }
         // Close-up maps: "### <close-up map>" with "- **On:** <bigger map> @ left, top, width, height" (percent).
         // A map the story doesn't have (yet) is passed over, so the rest of the paste still works.
         val insets = entries(sections["close-up maps"]).mapNotNull { (name, body) ->
@@ -432,7 +438,7 @@ object ContextMapMarkdown {
                 places = list(field(body, "Plays at")),
             )
         }
-        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, sheets, additions, quests)
+        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, sheets, additions, quests, routeProblems)
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {

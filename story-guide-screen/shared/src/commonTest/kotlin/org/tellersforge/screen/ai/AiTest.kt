@@ -108,8 +108,13 @@ class AiTest {
             ContextMapMarkdown.read(mapText.replace("Mill Rat ×2\n- **Text:** Rats", "Wolf ×2\n- **Text:** Rats"), story)
         }
         assertTrue("no creature called \"Wolf\"" in badCreature.message!!)
-        val badChance = assertFailsWith<StoryMarkdown.StoryProblem> { ContextMapMarkdown.read(mapText.replace("3 in 6", "often"), story) }
-        assertTrue("2 in 6 or 30%" in badChance.message!!)
+        // A road that can't be read is left out and named; the rest of the map still loads.
+        val badChance = ContextMapMarkdown.read(mapText.replace("3 in 6", "often"), story)
+        assertTrue(badChance.routes.isEmpty() && badChance.scenes.isNotEmpty())
+        assertTrue("2 in 6 or 30%" in badChance.problems.single())
+        // What the big AI writes around a chance is fine.
+        assertEquals(Chance(8, 12), Chance.parse("8 in 12 per day"))
+        assertEquals(Chance(30, 100), Chance.parse("about 30% each day"))
         assertFailsWith<StoryMarkdown.StoryProblem> { ContextMapMarkdown.read("no title here", story) }
     }
 
