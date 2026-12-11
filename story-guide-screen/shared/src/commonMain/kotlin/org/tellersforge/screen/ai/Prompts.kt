@@ -176,7 +176,8 @@ Never invent names: call every hero, person and place exactly what the notes cal
         if (worldBrief != null) {
             append("I've also attached the setting's world brief (").append(worldBrief).append("): its era, technology, how places are built and how they are laid out. ")
             append("Read it first and follow it in every map you draw and every place you describe. The book wins where the two differ. ")
-            append("If a \"map textures\" .svg came with it, copy the <defs> you need from it into each map you draw and use its patterns (fill=\"url(#tf-...)\") and objects (<use href=\"#tf-...\">), so every map shares one look. ")
+            append("If a \"map textures\" .svg came with it, copy the objects you need from it into each map you draw (<use href=\"#tf-...\">) and follow its area recipes, so every map shares one look. ")
+            append("Never fill an area with a repeating tile: scatter its pieces at random positions, sizes and turns across the whole area. Avoid circles and ovals; use irregular polygons. ")
         }
         append("Please read all of it and set the game up for my Story Guide screen app. ")
         append("A small local AI will run live play from what you write, so keep every entry short and factual: plain sentences, no prose.\n\n")
