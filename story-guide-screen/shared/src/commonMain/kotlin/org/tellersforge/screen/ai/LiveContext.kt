@@ -109,6 +109,14 @@ object LiveContext {
                 h.name + listOfNotNull("group ${h.group}".takeIf { save.heroes.any { it.group != 1 } }, h.location.takeIf { it.isNotBlank() }?.let { "at $it" })
                     .joinToString(", ").let { if (it.isEmpty()) "" else " ($it)" }
             }.ifEmpty { "none yet" })
+            // What the players see on the Table (Danny, 2026-12-11: the local AI keeps up with the map too).
+            save.tableShow.let { t ->
+                val shows = listOfNotNull(
+                    t.pictureName.takeIf { t.tableMap != null && it.isNotBlank() }?.let { "the map $it" + if (save.mapLive) "" else " (paused)" },
+                    t.overlayName.takeIf { it.isNotBlank() }?.let { "the picture $it" },
+                )
+                if (shows.isNotEmpty()) appendLine("The Table shows: " + shows.joinToString(", ") + ".")
+            }
             if (combat != null) {
                 appendLine("In a fight, round ${combat.round}. Turn order (Courage, highest first):")
                 combat.fighters.forEachIndexed { i, f ->

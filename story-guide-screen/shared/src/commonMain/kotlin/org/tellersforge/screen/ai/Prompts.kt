@@ -125,7 +125,11 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append("- Some maps are close-ups of part of another map (a town on the region map, say). For each one, add it under ## Close-up maps ")
         append("with the box it covers on the bigger map: percent from the left, percent from the top, width and height in percent ")
         append("(for example \"- **On:** ").append(mapNames.firstOrNull() ?: "Region map").append(" @ 20, 55, 12, 10\"). ")
-        append("The app shows the close-up when the Story Guide zooms into that box, like the layers of a GPS map.\n")
+        append("The app shows the close-up when the Story Guide zooms into that box, like the layers of a GPS map, one layer at a time.\n")
+        append("- Only list a close-up that shows more than the bigger map already does there (more places, paths, buildings or names). ")
+        append("A page that is the same map cut out or blown up is not a close-up: leave it out, and the bigger map is used.\n")
+        append("- You may draw more detailed maps wherever it helps play (a town, a site, a stretch of road) and list them as close-ups ")
+        append("of the map they sit on. They are for the app only, so mark every place the party might go with a Map line, on every map it shows on.\n")
     }
 
     /**

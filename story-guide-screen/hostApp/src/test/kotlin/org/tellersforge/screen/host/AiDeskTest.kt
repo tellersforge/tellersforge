@@ -366,4 +366,24 @@ class AiDeskTest {
         assertEquals("ChatGPT", OnlineAi.next("Claude"))
         assertEquals("Claude", OnlineAi.next("Copy only"))
     }
+
+    @Test
+    fun theLocalAiHearsOfChangesMadeByHand() {
+        val s = setup()
+        val desk = s.desk()
+        desk.noteChanges() // where the AI starts
+        val hero = s.table.view.value.heroes.first()
+        s.table.storyGuideChange(hero.id, org.tellersforge.screen.game.Change.AdjustStat("Life", -3))
+        s.table.setHeroGroup(hero.id, 2)
+        val lines = desk.noteChanges()
+        assertTrue(lines.any { "${hero.name}'s Life" in it }, lines.toString())
+        assertTrue(lines.any { "${hero.name} is now in group 2" in it }, lines.toString())
+        // Into the log the AI reads, and only once.
+        assertTrue(desk.context().contains("is now in group 2"))
+        assertTrue(desk.noteChanges().isEmpty())
+        // Thinking looks at the latest changes first.
+        s.table.setHeroLocation(hero.id, "Mile 9")
+        desk.think()
+        assertContains(s.model.asked.last(), "${hero.name} is now at Mile 9")
+    }
 }

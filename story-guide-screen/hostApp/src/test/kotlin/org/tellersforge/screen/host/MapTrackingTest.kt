@@ -68,10 +68,34 @@ class MapTrackingTest {
         val town = java.awt.image.BufferedImage(100, 80, java.awt.image.BufferedImage.TYPE_INT_RGB).apply { createGraphics().apply { color = java.awt.Color.RED; fillRect(0, 0, 100, 80) } }
         val far = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false), 1000, listOf(town to inset))
         assertEquals(0, far.getRGB(250, 540) and 0xFFFFFF)
-        val near = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 8f, centerX = 0.25f, centerY = 0.54f), 1000, listOf(town to inset))
+        val near = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 8f, centerX = inset.x + inset.w / 2, centerY = inset.y + inset.h / 2), 1000, listOf(town to inset))
         assertEquals(0xFF0000, near.getRGB(near.width / 2, near.height / 2) and 0xFFFFFF)
+        // One layer at a time: around the close-up the bigger map isn't drawn (here: black, not the bigger map's grey).
+        big.createGraphics().apply { color = java.awt.Color.GRAY; fillRect(0, 0, 1000, 1000) }
+        val alone = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 8f, centerX = inset.x + inset.w / 2, centerY = inset.y + inset.h / 2), 1000, listOf(town to inset))
+        assertEquals(0, alone.getRGB(2, 2) and 0xFFFFFF)
+        // Halfway in, still only the bigger map.
+        val half = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 3f, centerX = inset.x + inset.w / 2, centerY = inset.y + inset.h / 2), 1000, listOf(town to inset))
+        assertEquals(0x808080, half.getRGB(half.width / 2, half.height / 2) and 0xFFFFFF)
         // Zoomed in on a close-up, the Table picture stays full size, so the close-up's detail reaches it.
         assertEquals(1000, maxOf(near.width, near.height))
+    }
+
+    @Test
+    fun aCloseUpThatIsTheSameMapBlownUpAddsNoDetail() {
+        // A bigger map with fine lines; the "close-up" is just its box blown up, the real one has more lines.
+        val big = java.awt.image.BufferedImage(800, 800, java.awt.image.BufferedImage.TYPE_INT_RGB).apply {
+            createGraphics().apply { color = java.awt.Color.WHITE; fillRect(0, 0, 800, 800); color = java.awt.Color.BLACK; for (i in 0 until 800 step 40) { drawLine(i, 0, i, 800); drawLine(0, i, 800, i) } }
+        }
+        val box = org.tellersforge.screen.ai.MapInset("Town", "Region", 0.25f, 0.25f, 0.25f, 0.25f)
+        val blownUp = java.awt.image.BufferedImage(600, 600, java.awt.image.BufferedImage.TYPE_INT_RGB).apply {
+            createGraphics().apply { setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR); drawImage(big.getSubimage(200, 200, 200, 200), 0, 0, 600, 600, null) }
+        }
+        val detailed = java.awt.image.BufferedImage(600, 600, java.awt.image.BufferedImage.TYPE_INT_RGB).apply {
+            createGraphics().apply { color = java.awt.Color.WHITE; fillRect(0, 0, 600, 600); color = java.awt.Color.BLACK; for (i in 0 until 600 step 12) { drawLine(i, 0, i, 600); drawLine(0, i, 600, i) }; drawString("Main street", 50, 50) }
+        }
+        assertTrue(!MapPainter.addsDetail(big, blownUp, box), "the same map blown up adds nothing")
+        assertTrue(MapPainter.addsDetail(big, detailed, box), "a map with more on it does")
     }
 
     @Test

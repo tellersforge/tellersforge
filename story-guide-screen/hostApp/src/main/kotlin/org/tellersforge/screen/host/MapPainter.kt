@@ -42,9 +42,11 @@ object MapPainter {
         val srcH = h * map.height
         // A drawn (vector) map is drawn afresh at full size however far it is zoomed; a picture is never blown up.
         val fit = maxSide / maxOf(srcW, srcH).toDouble()
-        // A close-up showing in the view is drawn from its own, sharper picture: paint at full size then, so its detail reaches the Table.
-        val closeUpShowing = closeUps.any { (_, box) -> box.w * map.width >= srcW * CLOSE_UP_SHARE }
-        val scale = if (map is VectorMap || closeUpShowing) fit else minOf(1.0, fit)
+        // One layer at a time (Danny, 2026-12-11): once the view is mostly inside a close-up's box, the close-up
+        // takes over and the bigger map isn't drawn. Paint at full size then, so its detail reaches the Table.
+        val shownUp = closeUpFor(floatArrayOf(l, t, w, h), closeUps.map { it.second })?.takeIf { coverage(floatArrayOf(l, t, w, h), it) >= SWITCH_AT }
+        val closeUp = closeUps.firstOrNull { it.second == shownUp }
+        val scale = if (map is VectorMap || closeUp != null) fit else minOf(1.0, fit)
         val out = BufferedImage(maxOf(1, (srcW * scale).toInt()), maxOf(1, (srcH * scale).toInt()), BufferedImage.TYPE_INT_RGB)
         val g = out.createGraphics()
         smooth(g)
@@ -54,17 +56,17 @@ object MapPainter {
         }
         g.scale(scale, scale)
         g.translate(-left.toDouble(), -top.toDouble())
-        if (map is VectorMap) {
+        if (closeUp != null) {
+            // Only the close-up: around its box the view is dark.
+            if (!state.fog) { g.color = Color.BLACK; g.fillRect(left.toInt() - 1, top.toInt() - 1, srcW.toInt() + 2, srcH.toInt() + 2) }
+            val (picture, box) = closeUp
+            drawInBox(g, picture, box.x * map.width.toDouble(), box.y * map.height.toDouble(), box.w * map.width.toDouble(), box.h * map.height.toDouble())
+        } else if (map is VectorMap) {
             g.color = Color.WHITE
             g.fillRect(0, 0, map.width, map.height)
             map.draw(g)
         } else {
             g.drawImage(map, 0, 0, null)
-        }
-        // Close-up maps (Danny, 2026-12-11): where the Table is zoomed in far enough on one, its detailed map is drawn in its box.
-        closeUps.forEach { (picture, box) ->
-            if (box.w * map.width * scale < out.width * CLOSE_UP_SHARE) return@forEach
-            g.drawImage(picture, (box.x * map.width).toInt(), (box.y * map.height).toInt(), (box.w * map.width).toInt(), (box.h * map.height).toInt(), null)
         }
         if (state.fog) {
             val fog = fogLayer(map.width, map.height, state.strokes, out.width, out.height, scale, left.toDouble(), top.toDouble(), FOG)
@@ -103,8 +105,81 @@ object MapPainter {
         return out
     }
 
-    /** A close-up map shows once its box is at least this share of the view's width. */
-    const val CLOSE_UP_SHARE = 0.3
+    /** A close-up starts to fade in once this share of the view lies inside its box... */
+    const val FADE_FROM = 0.5f
+    /** ...and has taken over, alone, from this share on. */
+    const val SWITCH_AT = 0.75f
+
+    /**
+     * How much of the [view] (left, top, width, height, fractions of the map) lies inside [box], from 0 to 1,
+     * where 1 is as much as it can at the Table's closest zoom.
+     */
+    fun coverage(view: FloatArray, box: MapInset): Float {
+        val (l, t, w, h) = view.toList()
+        if (w <= 0f || h <= 0f) return 0f
+        val iw = minOf(l + w, box.x + box.w) - maxOf(l, box.x)
+        val ih = minOf(t + h, box.y + box.h) - maxOf(t, box.y)
+        if (iw <= 0f || ih <= 0f) return 0f
+        // A box smaller than the closest view the Table zooms to can never fill the view: count it as full
+        // when it fills as much of that closest view as it can.
+        val most = minOf(1f, box.w * MapState.MAX_ZOOM) * minOf(1f, box.h * MapState.MAX_ZOOM)
+        return minOf(1f, (iw * ih) / (w * h) / most)
+    }
+
+    /**
+     * The one close-up to show for this [view], if any (one layer at a time, Danny 2026-12-11): the box
+     * that holds most of the view, from [FADE_FROM] on; when two hold the same, the smaller (more detailed).
+     */
+    fun closeUpFor(view: FloatArray, insets: List<MapInset>): MapInset? =
+        insets.map { it to coverage(view, it) }.filter { it.second >= FADE_FROM }
+            .sortedWith(compareByDescending<Pair<MapInset, Float>> { (it.second * 100).toInt() }.thenBy { it.first.w * it.first.h })
+            .firstOrNull()?.first
+
+    /** Draws [picture] (a drawn map afresh, a picture scaled) into the box at x, y, w, h. */
+    private fun drawInBox(g: Graphics2D, picture: BufferedImage, x: Double, y: Double, w: Double, h: Double) {
+        val placed = g.transform
+        g.translate(x, y)
+        g.scale(w / picture.width, h / picture.height)
+        if (picture is VectorMap) { g.color = Color.WHITE; g.fillRect(0, 0, picture.width, picture.height); picture.draw(g) } else g.drawImage(picture, 0, 0, null)
+        g.transform = placed
+    }
+
+    /**
+     * Whether the close-up [closeUp] shows more than the bigger [map] already does in its [box] (Danny,
+     * 2026-12-11: a close-up that is the same map blown up adds nothing, so only the bigger map is used).
+     * Both are drawn at the close-up's own size and their fine detail (the change from pixel to pixel)
+     * compared: the close-up must have clearly more.
+     */
+    fun addsDetail(map: BufferedImage, closeUp: BufferedImage, box: MapInset): Boolean {
+        val w = minOf(DETAIL_SIDE, maxOf(64, closeUp.width))
+        val h = maxOf(16, (w * (box.h * map.height) / (box.w * map.width)).toInt())
+        fun paint(draw: (Graphics2D) -> Unit): BufferedImage = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB).also { img ->
+            val g = img.createGraphics(); smooth(g); g.color = Color.WHITE; g.fillRect(0, 0, w, h); draw(g); g.dispose()
+        }
+        // The bigger map scaled so its box fills the picture.
+        val sx = w / (box.w * map.width.toDouble())
+        val sy = h / (box.h * map.height.toDouble())
+        val big = paint { g -> drawInBox(g, map, -box.x * map.width * sx, -box.y * map.height * sy, map.width * sx, map.height * sy) }
+        val small = paint { g -> drawInBox(g, closeUp, 0.0, 0.0, w.toDouble(), h.toDouble()) }
+        return detail(small) > detail(big) * DETAIL_GAIN + 0.5
+    }
+
+    private const val DETAIL_SIDE = 640
+    /** How much more fine detail a close-up needs to count as adding any. */
+    private const val DETAIL_GAIN = 1.25
+
+    /** The mean change in brightness between neighbouring pixels: high for sharp lines and small text, low for blur. */
+    fun detail(img: BufferedImage): Double {
+        var sum = 0.0
+        var n = 0
+        fun lum(x: Int, y: Int): Int { val c = img.getRGB(x, y); return ((c shr 16 and 255) * 3 + (c shr 8 and 255) * 6 + (c and 255)) / 10 }
+        for (y in 0 until img.height - 1) for (x in 0 until img.width - 1) {
+            val v = lum(x, y)
+            sum += kotlin.math.abs(v - lum(x + 1, y)) + kotlin.math.abs(v - lum(x, y + 1))
+            n++
+        }
+        return if (n == 0) 0.0 else sum / n
+    }
 
     /** A JPEG of [picture], for sending to the Table. */
     fun jpeg(picture: BufferedImage, quality: Float = 0.86f): ByteArray {

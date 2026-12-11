@@ -15,6 +15,7 @@ import org.tellersforge.screen.ai.ContextMapMarkdown
 import org.tellersforge.screen.ai.Effect
 import org.tellersforge.screen.ai.EffectKind
 import org.tellersforge.screen.ai.LiveContext
+import org.tellersforge.screen.ai.LiveDiff
 import org.tellersforge.screen.ai.NameGuard
 import org.tellersforge.screen.ai.Prompts
 import org.tellersforge.screen.ai.SameIdea
@@ -229,6 +230,8 @@ class AiDesk(
      */
     fun think(): Int {
         val ai = model ?: run { messageState.value = "No local AI set up. Check AI settings."; return 0 }
+        // Whatever changed in the app since the AI last looked goes in first, so it works from the game as it is.
+        noteChanges()
         val (context, recent, sceneName) = synchronized(this) {
             Triple(context(), notesState.value.tips.map { it.text }, mapState.value?.scene(notesState.value.sceneId)?.name)
         }
@@ -265,6 +268,26 @@ class AiDesk(
             if (added == 0 && reply.tips.isEmpty() && reply.suggestions.isEmpty()) messageState.value = "The local AI had nothing to add."
             added
         }
+    }
+
+    /** The game as the AI last saw it, to tell it what changed since (Danny, 2026-12-11: keep the local AI in step). */
+    private var lastGlance: LiveDiff.Glance? = null
+
+    private fun glanceNow() = LiveDiff.glance(table.view.value, mapState.value?.scene(notesState.value.sceneId)?.name)
+
+    /**
+     * Puts what changed in the app since the AI last looked (by hand, a player's approved request, the map)
+     * into the session log the AI reads. Cheap: the app calls it every few seconds. Returns the new lines.
+     */
+    @Synchronized
+    fun noteChanges(): List<String> {
+        val now = glanceNow()
+        val was = lastGlance
+        lastGlance = now
+        if (was == null) return emptyList()
+        val lines = LiveDiff.changes(was, now)
+        if (lines.isNotEmpty()) update { n -> n.copy(log = (n.log + lines).takeLast(AiNotes.MAX_LOG)) }
+        return lines
     }
 
     /** Every name the game knows, so the name check never mistakes a real one for an invented one. */
@@ -310,8 +333,11 @@ class AiDesk(
     @Synchronized
     fun accept(cardId: Long, edited: Suggestion? = null): String? {
         val card = edited ?: notesState.value.cards.firstOrNull { it.id == cardId } ?: return "That card is gone."
+        noteChanges()
         val problem = runCatching { apply(card.effect) }.exceptionOrNull()?.let { "Couldn't do it: ${it.message}" }
         if (problem != null) { messageState.value = problem; return problem }
+        // The card itself goes in the log below; its effect isn't logged again as a change.
+        lastGlance = glanceNow()
         update { n -> n.copy(cards = n.cards.filterNot { it.id == cardId }, log = (n.log + card.text).takeLast(AiNotes.MAX_LOG)) }
         return null
     }
