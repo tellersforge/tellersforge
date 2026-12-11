@@ -3,6 +3,7 @@ package org.tellersforge.screen.host
 import java.io.File
 import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.tellersforge.screen.game.MapSpot
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
@@ -121,6 +122,16 @@ class AiDesk(
         if (moved && sceneId != null) runCatching { table.sceneChanged() }
         if (moveMarker) markParty(sceneId)
     }
+
+    /** Where a place (a scene, by name) is on the story's maps: the map's name and the spot, or null. */
+    fun placeSpot(name: String): Pair<String, MapSpot>? {
+        val scene = mapState.value?.scenes?.firstOrNull { it.name.equals(name.trim(), true) } ?: return null
+        val p = scene.spots.firstOrNull() ?: return null
+        return p.map to MapSpot(p.x, p.y)
+    }
+
+    /** The scene near a spot on a map, by name, without moving the party there. */
+    fun placeAt(mapName: String, x: Float, y: Float): String? = mapState.value?.sceneNear(mapName, x, y)?.name
 
     /** Puts the party marker at the current scene's spot, if it has one. True when the Table's map then has the party on it. */
     fun markScene(): Boolean {

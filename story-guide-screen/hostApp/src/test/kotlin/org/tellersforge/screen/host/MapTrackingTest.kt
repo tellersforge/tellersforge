@@ -65,6 +65,35 @@ class MapTrackingTest {
     }
 
     @Test
+    fun aHeroApartFromThePartyGetsTheirOwnDot() {
+        table.followPlaces { desk.placeSpot(it) }
+        table.followScene { desk.map.value?.scene(desk.notes.value.sceneId)?.name }
+        desk.setScene("sunburn-springs")
+        val hero = table.view.value.heroes.first()
+        // The AI (or the Story Guide) says the hero is at another place on the map: their dot goes there.
+        table.setHeroLocation(hero.id, "Geyser Basins")
+        val moved = table.view.value.heroes.first()
+        assertEquals(MapSpot(0.5f, 0.58f), moved.spot)
+        assertEquals(region.key, moved.spotMap)
+        val view = table.tablePreview("G")
+        assertEquals(MapSpot(0.5f, 0.58f), view.dotSpots.first())
+        assertNull(view.dotSpots.last(), "the others stay with the party")
+        // The fog opens around the hero too.
+        assertTrue(table.view.value.tableShow.tableMap!!.strokes.any { it.points == listOf(0.5f, 0.58f) })
+        // Naming the party's place again brings them back.
+        table.setHeroLocation(hero.id, "Sunburn Springs")
+        assertEquals("", table.view.value.heroes.first().location)
+        assertNull(table.view.value.heroes.first().spot)
+        // A place the map doesn't know: no dot of their own.
+        table.setHeroLocation(hero.id, "somewhere dark")
+        assertNull(table.view.value.heroes.first().spot)
+        // Moved by hand on the map.
+        table.placeHero(hero.id, 0.2f, 0.3f, null)
+        assertEquals(MapSpot(0.2f, 0.3f), table.view.value.heroes.first().spot)
+        assertEquals("somewhere dark", table.view.value.heroes.first().location)
+    }
+
+    @Test
     fun showingAHeroUsesTheAiScenesSpotWhenThereIsOne() {
         val hero = table.view.value.heroes.first().id
         desk.setScene("geyser-basins", moveMarker = false)

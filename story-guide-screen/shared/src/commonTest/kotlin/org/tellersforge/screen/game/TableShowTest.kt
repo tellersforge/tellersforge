@@ -189,6 +189,19 @@ class TableShowTest {
     }
 
     @Test
+    fun aZoomedInTableFollowsThePartyOffTheEdge() {
+        val game = Game().apply {
+            maps["m"] = MapState(fog = false, marker = MapSpot(0.5f, 0.5f), zoom = 4f)
+            putMapOnTable(MapPick("m", "Map"))
+        }
+        game.updateMap("m") { it.copy(marker = MapSpot(0.9f, 0.1f)) }
+        val t = game.tableShow.tableMap!!
+        assertEquals(0.9f, t.centerX, 0.001f)
+        assertEquals(0.1f, t.centerY, 0.001f)
+        assertTrue(game.tableView("G").party != null)
+    }
+
+    @Test
     fun aMapGoingUpClearsThePictureOverItAndANewSceneClearsATypedPlace() {
         val game = Game().apply {
             addHero(hero())

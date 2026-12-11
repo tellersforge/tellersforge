@@ -168,6 +168,11 @@ data class TableView(
     val battles: List<TableBattle> = emptyList(),
     /** The heroes, one dot each around [party] on the map. */
     val dots: List<String> = emptyList(),
+    /**
+     * Where each dot stands, in the order of [dots]: null stays with the party (around [party]);
+     * a spot (fractions of what the Table sees, maybe off it) is a hero apart from the party.
+     */
+    val dotSpots: List<MapSpot?> = emptyList(),
     /** The hero the Story Guide picked: their dot lights up with their name and [pickedPlace]. */
     val pickedDot: String? = null,
     /** Where the picked hero is (what the Story Guide typed, else the party's place). */
@@ -261,13 +266,19 @@ class Game(save: GameSave = GameSave()) {
 
     /** Changes any map by its [MapPick.id]. With [mapLive] on and that map on the Table, the Table gets it at once. */
     fun updateMap(id: String, change: (MapState) -> MapState) {
-        val map = change(maps[id] ?: MapState())
+        val before = maps[id] ?: MapState()
+        val changed = change(before)
+        // A party that moved off what the zoomed-in Table sees brings the view along.
+        val map = if (changed.marker != before.marker) changed.keepingPartyInView() else changed
         maps[id] = map
         val onTable = tableShow.tableMap?.takeIf { tableShow.mapId == id }
         if (onTable != null) {
             if (mapLive) tableShow = tableShow.copy(tableMap = map, mapVersion = tableShow.mapVersion + 1)
             // Where the party stands always reaches the Table at once: it only moves the dots, it uncovers nothing.
-            else if (onTable.marker != map.marker) tableShow = tableShow.copy(tableMap = onTable.copy(marker = map.marker))
+            else if (onTable.marker != map.marker) {
+                val moved = onTable.copy(marker = map.marker).keepingPartyInView()
+                tableShow = tableShow.copy(tableMap = moved, mapVersion = if (moved.centerX != onTable.centerX || moved.centerY != onTable.centerY) tableShow.mapVersion + 1 else tableShow.mapVersion)
+            }
         }
     }
 
@@ -455,8 +466,11 @@ class Game(save: GameSave = GameSave()) {
     }
 
     /** The Story Guide types where a hero is (blank: follow the party's place again). */
-    fun setHeroLocation(heroId: String, location: String) {
-        heroesById[heroId] = heroOrFail(heroId).copy(location = location.trim().take(80))
+    fun setHeroLocation(heroId: String, location: String, spot: MapSpot? = null, mapId: String = "") {
+        // Where the party is means with the party again: the dot goes back beside the others.
+        val place = location.trim().take(80).let { if (it.equals(partyPlace(), true)) "" else it }
+        val at = spot?.takeIf { place.isNotEmpty() }
+        heroesById[heroId] = heroOrFail(heroId).copy(location = place, spot = at, spotMap = if (at == null) "" else mapId)
     }
 
     /** The Story Guide moves a hero to another proximity group; in a fight, their fighter moves with them. */
@@ -536,7 +550,15 @@ class Game(save: GameSave = GameSave()) {
             overlayPicture = shown.overlay,
             overlayName = if (shown.overlay != null) ShownNames.forPlayers(shown.overlayName) else "",
             party = shown.tableMap?.let { partySpot(it) },
-        ).let { v -> if (v.party == null) v else v.copy(dots = heroes.map { it.name }, pickedDot = pickedHero?.let(heroesById::get)?.name, pickedPlace = pickedHero?.let(heroesById::get)?.let(::placeOf).orEmpty()) }
+        ).let { v ->
+            if (v.party == null) v
+            else v.copy(
+                dots = heroes.map { it.name },
+                dotSpots = heroes.map { h -> h.spot?.takeIf { h.spotMap == shown.mapId && h.location.isNotBlank() }?.let { s -> shown.tableMap?.let { inView(it, s) } } },
+                pickedDot = pickedHero?.let(heroesById::get)?.name,
+                pickedPlace = pickedHero?.let(heroesById::get)?.let(::placeOf).orEmpty(),
+            )
+        }
         val c = combat ?: return view
         val inAction = setOfNotNull(c.attack?.attackerId, c.attack?.targetId)
         val fighters = c.fighters.mapIndexed { i, f ->
@@ -552,6 +574,12 @@ class Game(save: GameSave = GameSave()) {
         }
         return view.copy(round = c.round, fighters = fighters, battles = battles(c, fighters))
             .let { v -> spotlight(c)?.let { v.copy(spotlightName = ShownNames.forPlayers(it.name), spotlightPicture = pictureOf(it)) } ?: v }
+    }
+
+    /** A spot on the map as fractions of the part the Table sees (outside 0..1 when off it). */
+    private fun inView(map: MapState, s: MapSpot): MapSpot {
+        val (l, t, w, h) = map.view()
+        return MapSpot((s.x - l) / w, (s.y - t) / h)
     }
 
     /** The party marker on the part of the map the Table sees, as fractions of that part; null when off it. */

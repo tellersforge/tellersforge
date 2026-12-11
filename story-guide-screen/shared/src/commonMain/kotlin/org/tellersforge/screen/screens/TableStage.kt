@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import org.tellersforge.screen.game.Side
 import org.tellersforge.screen.game.TableBattle
 import org.tellersforge.screen.game.TableFighter
+import org.tellersforge.screen.game.MapSpot
 import org.tellersforge.screen.game.TableView
 
 /**
@@ -93,7 +94,15 @@ fun TableStage(
     }
 
     // 2. The heroes as dots where the party is; the one the Story Guide points out lights up with its name.
-    if (map != null && view.party != null && view.dots.isNotEmpty()) PartyDots(view, origin, w, h)
+    // A spot on the map (fractions of what the Table sees) as fractions of the screen: the map is fitted, not stretched.
+    val onScreen: (MapSpot) -> Offset = { p ->
+        if (map == null || map.width == 0 || map.height == 0) Offset(p.x, p.y)
+        else {
+            val k = minOf(w.value / map.width, h.value / map.height)
+            Offset(((w.value - map.width * k) / 2 + p.x * map.width * k) / w.value, ((h.value - map.height * k) / 2 + p.y * map.height * k) / h.value)
+        }
+    }
+    if (map != null && view.party != null && view.dots.isNotEmpty()) PartyDots(view, origin, w, h, onScreen)
 
     // 3. The words: in a corner over the map, or large in the middle when there is no map.
     val nothing = map == null && overlay == null && view.battles.isEmpty()
@@ -171,17 +180,27 @@ fun TableStage(
 
 /** A dot for each hero around the party's spot, the picked one bright with its name and the place. */
 @Composable
-private fun PartyDots(view: TableView, origin: Offset, w: Dp, h: Dp) {
+private fun PartyDots(view: TableView, origin: Offset, w: Dp, h: Dp, onScreen: (MapSpot) -> Offset) {
     val pulse by rememberInfiniteTransition().animateFloat(1f, 1.6f, infiniteRepeatable(tween(900), RepeatMode.Reverse))
     val n = view.dots.size.coerceIn(1, DOT_COLOURS.size)
     val r = 9.dp
-    val ring = if (n == 1) 0.dp else r * (1.5f + 0.22f * n)
+    // Heroes with the party stand in a ring around its spot; a hero apart from the party stands at their own spot.
+    val together = (0 until n).filter { view.dotSpots.getOrNull(it) == null }
+    val ring = if (together.size <= 1) 0.dp else r * (1.5f + 0.22f * together.size)
+    // Each dot's centre, as fractions of the screen (null: off the part of the map the Table sees).
+    val centres: List<Offset?> = (0 until n).map { i ->
+        val own = view.dotSpots.getOrNull(i)
+        if (own != null) onScreen(own).takeIf { own.x in 0f..1f && own.y in 0f..1f }
+        else {
+            val k = together.indexOf(i)
+            val a = -kotlin.math.PI / 2 + k * 2 * kotlin.math.PI / together.size.coerceAtLeast(1)
+            Offset(origin.x + (ring.value * kotlin.math.cos(a).toFloat()) / w.value, origin.y + (ring.value * kotlin.math.sin(a).toFloat()) / h.value)
+        }
+    }
     Canvas(Modifier.fillMaxSize()) {
-        val cx = origin.x * size.width
-        val cy = origin.y * size.height
         repeat(n) { i ->
-            val a = -kotlin.math.PI / 2 + i * 2 * kotlin.math.PI / n
-            val c = Offset(cx + ring.toPx() * kotlin.math.cos(a).toFloat(), cy + ring.toPx() * kotlin.math.sin(a).toFloat())
+            val f = centres[i] ?: return@repeat
+            val c = Offset(f.x * size.width, f.y * size.height)
             val picked = view.dots.getOrNull(i) == view.pickedDot
             val rr = r.toPx() * if (picked) 1.35f else 1f
             if (picked) drawCircle(DOT_COLOURS[i].copy(alpha = 0.35f), rr * pulse * 1.6f, c)
@@ -191,9 +210,10 @@ private fun PartyDots(view: TableView, origin: Offset, w: Dp, h: Dp) {
         }
     }
     val picked = view.pickedDot ?: return
-    // The name and the place, beside the dots.
+    val at = centres.getOrNull(view.dots.indexOf(picked)) ?: return
+    // The name and the place, beside the hero's dot.
     Column(
-        Modifier.offset(x = w * origin.x + ring + r * 2.5f, y = h * origin.y - 26.dp)
+        Modifier.offset(x = w * at.x + r * 2.5f, y = h * at.y - 26.dp)
             .clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Say(picked, Color.White, 22, bold = true, start = true)
@@ -272,7 +292,8 @@ private class Holder<T> { var value: T? = null }
 private fun <T> mutableHolder() = Holder<T>()
 
 /** Bright, easy to tell apart on a map, none of them the fog's grey. */
-private val DOT_COLOURS = listOf(
+/** The heroes' dot colours, in the order of the heroes (the host's map uses the same ones). */
+val DOT_COLOURS = listOf(
     Color(0xFFF2C14E), Color(0xFF4EA8F2), Color(0xFFF25C54), Color(0xFF6CD47A), Color(0xFFC77DF2),
     Color(0xFFF29A4E), Color(0xFF4EE0D2), Color(0xFFF27BC1), Color(0xFFE8E8E8), Color(0xFFA3D44E),
 )
