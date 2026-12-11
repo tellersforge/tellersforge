@@ -51,7 +51,7 @@ class PrepAdditionsTest {
         val briefs = WorldBrief.builtIn()
         val wild = briefs.firstOrNull { it.title == "Wildlands of Old America" }
         assertTrue(wild != null, briefs.map { it.title }.toString())
-        assertTrue(wild.textures?.contains("tf-stiltdeck") == true)
+        assertTrue(wild.textures?.contains("tf-stiltdeck") == true && wild.textures?.contains("tf-car") == true)
     }
 
     @Test
