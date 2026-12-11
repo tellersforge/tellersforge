@@ -67,15 +67,17 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
     fun picture(id: String, key: String, file: String = "", approved: List<String>? = null): BufferedImage? {
         // For the Table ([approved] given): the AI's unapproved additions are left out of a drawn map.
         val cacheId = if (approved == null) id else "$id#table:" + approved.sorted().joinToString(",")
-        decoded[cacheId]?.let { return it }
+        synchronized(decoded) { decoded[cacheId]?.let { return it } }
         val bytes = when {
             file.isNotEmpty() -> File(file).takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes()
             key.startsWith("wiki/") || key.startsWith("story/") || key.startsWith("game/") -> raw(key)
             else -> null
         } ?: return null
         return MapPainter.decode(if (approved == null) bytes else VectorMap.withoutAdded(bytes, approved))?.also {
-            decoded[cacheId] = it
-            while (decoded.size > 4) decoded.remove(decoded.keys.first())
+            synchronized(decoded) {
+                decoded[cacheId] = it
+                while (decoded.size > 4) decoded.remove(decoded.keys.first())
+            }
         }
     }
 
