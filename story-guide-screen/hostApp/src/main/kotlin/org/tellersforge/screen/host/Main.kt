@@ -120,7 +120,7 @@ fun main(args: Array<String>) {
                 if (g.books.isEmpty() && g.links.isEmpty()) append("No book picked (PDF or Word): the AI needs one. ")
                 append("Drag all ${bookPrep.folder.listFiles().orEmpty().count { it.isFile && !it.name.startsWith(".") }} files in the folder that opened into a new chat with a big online AI (such as Claude Opus), then send. The instructions are on the clipboard and also in the file \"${BookPrep.INSTRUCTIONS_FILE}\": paste them, or just type \"Follow ${BookPrep.INSTRUCTIONS_FILE}\". ")
                 if (g.links.isNotEmpty()) append("The Google Docs go as links in the packet; if the AI can't open them, download them as PDF and add those. ")
-                append("It hands its reply back as a Markdown file: download it and open it (Games > New game > Import game packet > Open the AI's reply file…). If it writes the reply in the chat instead, copy all of it and use Paste the AI's reply.")
+                append("It hands its reply back as a Markdown file and its drawn maps as a zip: download both and open them together (Games > New game > Import game packet > Open the AI's reply file…). If it writes the reply in the chat instead, copy all of it and use Paste the AI's reply.")
                 if (g.skipped.isNotEmpty()) append(" Skipped: ${g.skipped.joinToString(", ")}.")
             }
         }.getOrElse { "Couldn't gather the files: ${it.message}" }
@@ -189,15 +189,38 @@ fun main(args: Array<String>) {
          * (the AI going on with more drawn maps), each read on its own.
          */
         fun openReplyFile(): String {
-            val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open the AI's reply file (Markdown)", java.awt.FileDialog.LOAD)
+            val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open the AI's reply (Markdown, and a zip or SVG files of drawn maps)", java.awt.FileDialog.LOAD)
             dialog.isMultipleMode = true
-            dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("md", "markdown", "txt") }
+            dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("md", "markdown", "txt", "svg", "zip") }
             dialog.isVisible = true
             val files = dialog.files.orEmpty().filter { it.isFile }
             if (files.isEmpty()) return "No reply file picked."
-            val texts = files.sortedBy { it.name.lowercase() }.map { it to runCatching { it.readText().removePrefix("\uFEFF") }.getOrElse { _ -> "" } }
+            fun read(f: java.io.File) = runCatching { f.readText().removePrefix("\uFEFF") }.getOrElse { _ -> "" }
+            // Drawn maps handed over as SVG files, loose or in a zip (Danny's prep run, 2026-12-11).
+            val svgs = mutableListOf<Pair<String, String>>()
+            files.filter { it.extension.equals("svg", true) }.forEach { svgs += it.nameWithoutExtension to read(it) }
+            files.filter { it.extension.equals("zip", true) }.forEach { z ->
+                runCatching {
+                    java.util.zip.ZipFile(z).use { zip ->
+                        zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".svg", true) && it.size < 20_000_000 }.forEach { e ->
+                            svgs += e.name.substringAfterLast('/').removeSuffix(".svg").removeSuffix(".SVG") to
+                                zip.getInputStream(e).use { it.readBytes().decodeToString() }.removePrefix("\uFEFF")
+                        }
+                    }
+                }
+            }
+            val texts = files.filter { it.extension.lowercase() in setOf("md", "markdown", "txt") }.sortedBy { it.name.lowercase() }.map { it to read(it) }
             val ordered = texts.sortedByDescending { (_, t) -> t.lines().any { org.tellersforge.screen.ai.PrepReply.isStoryMark(it) } }
-            return ordered.joinToString("\n") { (f, t) -> (if (files.size > 1) "${f.name}: " else "") + useReply(t) }
+            if (ordered.isEmpty()) {
+                // Only maps: they go with the game's prep reply as more drawn maps.
+                if (svgs.isEmpty()) return "No reply or map files in what was picked."
+                return useReply(org.tellersforge.screen.ai.PrepReply.withSvgFiles(org.tellersforge.screen.ai.PrepReply.DRAWN_MARK, svgs))
+            }
+            // The maps go into the reply that has the story (or the first one).
+            return ordered.mapIndexed { i, (f, t) ->
+                val text = if (i == 0) org.tellersforge.screen.ai.PrepReply.withSvgFiles(t, svgs) else t
+                (if (ordered.size > 1) "${f.name}: " else "") + useReply(text)
+            }.joinToString("\n")
         }
 
         val mapActions = remember {

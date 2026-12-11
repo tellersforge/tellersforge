@@ -96,7 +96,8 @@ class AiDesk(
             mapFile.parentFile?.mkdirs()
             mapFile.writeText(text + "\n")
             mapState.value = map
-            messageState.value = "Context map pasted: ${count(map)}."
+            messageState.value = "Context map pasted: ${count(map)}." +
+                (if (map.missingMaps.isNotEmpty()) " Spots on maps this game doesn't have were left out: ${map.missingMaps.joinToString(", ")}. Add those maps and paste the context map again to place them." else "")
             if (notesState.value.sceneId != null && map.scene(notesState.value.sceneId) == null) update { it.copy(sceneId = null) }
             // A fresh game starts where the prep put the adventure's start (its first scene): the party,
             // the marker and the Table's map go there by themselves.

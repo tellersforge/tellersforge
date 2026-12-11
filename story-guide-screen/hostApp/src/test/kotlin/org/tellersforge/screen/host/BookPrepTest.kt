@@ -233,6 +233,40 @@ class BookPrepTest {
         dir.deleteRecursively()
     }
 
+    /** The reply as the chat shows it, copied without its Markdown marks (Danny's prep run, 2026-12-11). */
+    private fun shownCopy(md: String) = md.lines().joinToString("\n") { l ->
+        when {
+            l.startsWith("#") -> l.trimStart('#', ' ')
+            l.trimStart().startsWith("- ") -> l.replace("- ", "* ").replace("**", "")
+            else -> l.replace("**", "")
+        }
+    }
+
+    @Test fun readsAReplyCopiedWithoutItsMarkdownMarks() {
+        val text = "${PrepReply.STORY_MARK}\n${shownCopy(story)}\n\n${PrepReply.MAP_MARK}\n${shownCopy(map)}\n"
+        assertTrue(text.lines().none { it.startsWith("#") || "**" in it })
+        val copied = PrepReply.split(text)
+        val written = PrepReply.split(reply())
+        assertEquals(written.contextMap.lines().filter { it.isNotBlank() }, copied.contextMap.lines().filter { it.isNotBlank() })
+        val dir = Files.createTempDirectory("tf-shown").toFile()
+        val built = BookPrep(File(dir, "Prep files")).build(copied, File(dir, "s.zip"), null)
+        assertEquals(BookPrep(File(dir, "Prep files")).build(written, File(dir, "w.zip"), null).story.pack, built.story.pack)
+        dir.deleteRecursively()
+    }
+
+    @Test fun takesDrawnMapsFromSvgFilesWithLooseNames() {
+        val text = reply() + "\n${PrepReply.DRAWN_MARK}\n### Valley map (drawn)\n- Note: Check the river.\n"
+        // File names can't hold every mark: "Valley map (drawn).svg" and a map only the context map names.
+        val merged = PrepReply.withSvgFiles(text, listOf("valley map (drawn)" to svg, "Valley-map" to svg))
+        val parts = PrepReply.split(merged)
+        assertEquals(listOf("Valley map (drawn)", "Valley map"), parts.drawn.map { it.name })
+        assertEquals(listOf("Check the river."), parts.drawn.first().notes)
+        // Maps alone (the AI going on): only drawn maps.
+        val more = PrepReply.split(PrepReply.withSvgFiles(PrepReply.DRAWN_MARK, listOf("Cellar" to svg)))
+        assertTrue(more.mapsOnly)
+        assertEquals("Cellar", more.drawn.single().name)
+    }
+
     @Test fun refusesAStoryFileWithoutALicence() {
         val dir = Files.createTempDirectory("bookprep").toFile()
         val bad = reply().replace("- **Licence:** The Story Guide's own copy, for private play\n", "")

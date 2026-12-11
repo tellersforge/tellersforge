@@ -98,7 +98,7 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
             }
             5 -> {
                 Say("Ready: ${books.size} book file(s), ${maps.size} extra map(s), ${sheets.size} character sheet(s). Questions first: ${if (askFirst) "yes" else "no"}.", Look.Text)
-                Say("Send copies the packet, opens the folder with the files, and opens $ai. In $ai: start a new chat, drag every file from the folder in, paste, and send. The instructions are also in the folder as \"${BookPrep.INSTRUCTIONS_FILE}\", so if the paste comes out empty or wrong, type \"Follow ${BookPrep.INSTRUCTIONS_FILE}\" instead. Answer its questions if it asks. When it is done, download the reply file it made.", Look.Text)
+                Say("Send copies the packet, opens the folder with the files, and opens $ai. In $ai: start a new chat, drag every file from the folder in, paste, and send. The instructions are also in the folder as \"${BookPrep.INSTRUCTIONS_FILE}\", so if the paste comes out empty or wrong, type \"Follow ${BookPrep.INSTRUCTIONS_FILE}\" instead. Answer its questions if it asks. When it is done, download the reply file and the zip of maps it made.", Look.Text)
                 SkinButton("Send") {
                     // The AI can't make a game without the book.
                     if (books.isEmpty()) { message = "Pick the book first (step 2: Book)."; step = 1; return@SkinButton }
@@ -109,7 +109,7 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
                 }
             }
             else -> {
-                Say("The AI hands its reply back as a Markdown file: download it, then press Open the reply file. If it wrote the reply in the chat instead, copy all of it and press Paste the reply. If it stopped with \"${org.tellersforge.screen.ai.PrepReply.MORE_MAPS}\", tell it to continue and open (or paste) that part too.", Look.Text)
+                Say("The AI hands its reply back as a Markdown file, and its drawn maps as a zip: download both, press Open the reply file and pick them together. If it wrote the reply in the chat instead, copy all of it and press Paste the reply. If it stopped with \"${org.tellersforge.screen.ai.PrepReply.MORE_MAPS}\", tell it to continue and open (or paste) that part too.", Look.Text)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SkinButton("Open the reply file…") { message = actions.openReply() }
                     SkinButton("Paste the reply") { message = actions.pasteReply() }

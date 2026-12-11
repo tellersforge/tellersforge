@@ -38,8 +38,13 @@ class MapTrackingTest {
     @Test
     fun aBadMapLineIsSaidInPlainWords() {
         val md = "# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** Moon map @ 10, 10\n"
-        val problem = assertFailsWith<StoryMarkdown.StoryProblem> { ContextMapMarkdown.read(md, story.pack) }
-        assertContains(problem.message!!, "no map called \"Moon map\"")
+        // A map the story doesn't have: its spot is passed over and the map named, so the rest still works.
+        val moon = ContextMapMarkdown.read(md, story.pack)
+        assertTrue(moon.scenes.single().spots.isEmpty())
+        assertEquals(listOf("Moon map"), moon.missingMaps)
+        // Names that differ only in marks still match (file names can't hold commas or apostrophes).
+        val loose = ContextMapMarkdown.read("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** test-region map @ 10, 20\n", story.pack)
+        assertEquals("Test region map", loose.scenes.single().spots.single().map)
         assertFailsWith<StoryMarkdown.StoryProblem> { ContextMapMarkdown.read("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** somewhere\n", story.pack) }
         // Two maps for one place, joined by ";", with or without % signs.
         val two = ContextMapMarkdown.read("# Context map: X\n\n## Scenes\n\n### Camp\n- **Map:** test region map @ 10%, 20%; Test town map @ 50, 50\n", story.pack)
