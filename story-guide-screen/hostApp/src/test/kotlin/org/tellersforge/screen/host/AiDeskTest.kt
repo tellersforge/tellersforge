@@ -228,6 +228,10 @@ class AiDeskTest {
         assertEquals(44 + 32000, wav.size)
         assertEquals(0.0, Listener.loudness(ByteArray(100)))
         assertTrue(Listener.loudness(ByteArray(100) { if (it % 2 == 1) 0x10 else 0 }) > Listener.QUIET)
+        // Soft speech in a quiet room counts; the same level in a noisy room doesn't.
+        assertTrue(Listener.loudEnough(120.0, 20.0))
+        assertFalse(Listener.loudEnough(120.0, 60.0))
+        assertFalse(Listener.loudEnough(40.0, 5.0))
         assertEquals("", WhisperClient.clean(" [BLANK_AUDIO] "))
         assertEquals("", WhisperClient.clean("Thank you."))
         assertEquals("I open the door.", WhisperClient.clean("(door creaks) I open the door."))

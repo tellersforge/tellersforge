@@ -79,6 +79,7 @@ class Listener(
         val piece = ByteArray(RATE * 2 * pieceSeconds)
         val step = RATE // half a second of 16-bit samples
         val me = Thread.currentThread()
+        var floor = -1.0
         while (thread === me) {
             var filled = 0
             var loudest = 0.0
@@ -87,12 +88,14 @@ class Listener(
                 if (n <= 0) break
                 val l = loudness(piece.copyOfRange(filled, filled + n))
                 loudest = maxOf(loudest, l)
+                // The room's own hum: follows quiet moments at once, louder ones only slowly.
+                floor = if (floor < 0 || l < floor) l else floor + (l - floor) * 0.02
                 levelState.value = (l / LOUD).toFloat().coerceIn(0f, 1f)
                 filled += n
             }
             if (filled == 0 || thread !== me) break
             val pcm = piece.copyOf(filled)
-            if (loudest < QUIET) { pieceState.value = "Too quiet to send to Whisper."; continue }
+            if (!loudEnough(loudest, floor)) { pieceState.value = "Too quiet to send to Whisper."; continue }
             try {
                 val words = WhisperClient.clean(whisper().transcribe(wav(pcm), hints()))
                 if (thread === me) state.value = Listening.On
@@ -110,8 +113,14 @@ class Listener(
         /** Whisper wants 16,000 samples a second, mono. */
         const val RATE = 16000
 
-        /** A piece whose loudest half second is below this (out of 32,767) counts as silence. */
-        const val QUIET = 200.0
+        /** A piece whose loudest half second stays below this (out of 32,767) is always silence. */
+        const val QUIET = 60.0
+
+        /**
+         * Whether a piece is worth sending: its loudest half second is well above the room's hum [floor]
+         * (a quiet laptop mic measured about 20, so the old fixed 200 dropped soft speech).
+         */
+        fun loudEnough(loudest: Double, floor: Double) = loudest >= maxOf(QUIET, 3 * floor.coerceAtLeast(0.0))
 
         /** Loudness shown as a full meter. */
         const val LOUD = 3000.0
