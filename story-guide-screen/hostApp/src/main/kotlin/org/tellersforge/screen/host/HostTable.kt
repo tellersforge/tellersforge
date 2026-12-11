@@ -397,7 +397,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         val pick = game.mapEdit ?: return@changed
         val hero = game.hero(heroId) ?: return@changed
         val name = place ?: hero.location.ifBlank { "Away from the party" }
-        game.setHeroLocation(heroId, name, MapSpot(x, y), pick.id)
+        game.setHeroLocation(heroId, name, MapSpot(x, y), pick.id, apart = true)
         uncoverForHero(pick.id, MapSpot(x, y))
     }
 

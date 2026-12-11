@@ -46,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.LayoutDirection
 import java.awt.image.BufferedImage
 import org.tellersforge.screen.game.FogStroke
 import org.tellersforge.screen.game.GameSave
@@ -94,7 +97,7 @@ private sealed interface Dragging {
 }
 
 /** One line of a menu: an action, or a heading (no action). */
-private data class MenuLine(val text: String, val heading: Boolean = false, val act: (() -> Unit)? = null)
+private data class MenuLine(val text: String, val heading: Boolean = false, val sub: List<MenuLine> = emptyList(), val act: (() -> Unit)? = null)
 
 /**
  * The Map panel is the map (Danny, 2026-12-11): it fills the panel, and works like a web
@@ -323,13 +326,10 @@ private fun spotMenu(game: GameSave, draft: MapState, heroes: List<Hero>, at: Pa
     val onTable = pick != null && show.tableMap != null && show.mapId == pick.id
     return buildList {
         add(MenuLine("Put the party here") { actions.placeParty(x, y) })
-        if (heroes.isNotEmpty()) {
-            add(MenuLine("Move a hero here, apart from the party:", heading = true))
-            heroes.forEach { h -> add(MenuLine("   " + h.name) { actions.placeHero(h.id, x, y) }) }
-        }
+        // The heroes fold into sub-lists, so the menu stays short (click to open one).
+        if (heroes.isNotEmpty()) add(MenuLine("Move a hero here", sub = heroes.map { h -> MenuLine(h.name) { actions.placeHero(h.id, x, y) } }))
         heroes.filter { it.location.isNotBlank() && it.spot != null }.takeIf { it.isNotEmpty() }?.let { away ->
-            add(MenuLine("Back with the party:", heading = true))
-            away.forEach { h -> add(MenuLine("   " + h.name) { actions.heroBack(h.id) }) }
+            add(MenuLine("Back with the party", sub = away.map { h -> MenuLine(h.name) { actions.heroBack(h.id) } }))
         }
         add(MenuLine("Fog", heading = true))
         add(MenuLine("   Uncover around here") { actions.update { it.uncoverAround(x, y, 0.06f) } })
@@ -373,6 +373,7 @@ private fun SettingsPopup(
         Option("Table: zoom out", false) { actions.update { it.zoomedBy(1 / 1.5f) } }
         Option("Table: whole map", draft.zoom <= 1f) { actions.update { it.copy(zoom = 1f) } }
         if (draft.marker != null) Option("Table: center on the party", false) { actions.update { m -> m.marker?.let { m.centeredOn(it.x, it.y) } ?: m } }
+        if (draft.marker != null) Option("Remove the party marker", false) { actions.update { it.copy(marker = null) } }
         Words("Maps", Look.Muted)
         Option("Add a map to this game…", false) { actions.addMap() }
         Option("Open a map file once…", false) { actions.pickFile() }
@@ -387,30 +388,48 @@ private fun MapChooser(pick: MapPick?, maps: List<StoryPicture>, actions: MapAct
         listOf("Add a map to this game…" to { actions.addMap() }, "Open a map file once…" to { actions.pickFile() }),
 )
 
-/** A right-click menu at [at] (pixels in the map). */
+/** A right-click menu at [at] (pixels in the map): it opens at the pointer, and moves up or left when it would run off the window. */
 @Composable
-private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit) = Popup(
-    alignment = Alignment.TopStart,
-    offset = IntOffset(at.x.toInt(), at.y.toInt()),
-    onDismissRequest = onClose,
-    properties = PopupProperties(focusable = true),
-) {
-    Column(
-        Modifier.widthIn(min = 220.dp, max = 360.dp).heightIn(max = 520.dp)
-            .border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp))
-            .verticalScroll(rememberScrollState()).padding(4.dp),
-    ) {
-        lines.forEach { line ->
-            val act = line.act
-            if (line.heading || act == null) Words(line.text, Look.Muted, Modifier.padding(start = 10.dp, top = 6.dp, end = 10.dp))
-            else BasicText(
-                line.text,
-                Modifier.fillMaxWidth().clickable { onClose(); act() }.padding(horizontal = 10.dp, vertical = 5.dp),
-                style = Look.style(Look.Text, 13.sp),
-            )
+private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit) {
+    val place = remember(at) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+                val x = (anchorBounds.left + at.x.toInt()).coerceAtMost(windowSize.width - popupContentSize.width).coerceAtLeast(0)
+                val y = (anchorBounds.top + at.y.toInt()).coerceAtMost(windowSize.height - popupContentSize.height).coerceAtLeast(0)
+                return IntOffset(x, y)
+            }
+        }
+    }
+    var open by remember { mutableStateOf<String?>(null) }
+    Popup(popupPositionProvider = place, onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
+        Column(
+            Modifier.widthIn(min = 220.dp, max = 360.dp).heightIn(max = 700.dp)
+                .border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp))
+                .verticalScroll(rememberScrollState()).padding(4.dp),
+        ) {
+            lines.forEach { line ->
+                val act = line.act
+                when {
+                    line.sub.isNotEmpty() -> {
+                        val shown = open == line.text
+                        MenuItem((if (shown) "▾ " else "▸ ") + line.text) { open = if (shown) null else line.text }
+                        if (shown) line.sub.forEach { s -> s.act?.let { a -> MenuItem("      " + s.text) { onClose(); a() } } }
+                    }
+                    line.heading || act == null -> Words(line.text, Look.Muted, Modifier.padding(start = 10.dp, top = 6.dp, end = 10.dp))
+                    else -> MenuItem(line.text) { onClose(); act() }
+                }
+            }
         }
     }
 }
+
+/** One clickable line of a menu. */
+@Composable
+private fun MenuItem(text: String, onClick: () -> Unit) = BasicText(
+    text,
+    Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 10.dp, vertical = 5.dp),
+    style = Look.style(Look.Text, 13.sp),
+)
 
 /** A small drop-down: a box with [label] and an arrow that opens [items] under it. */
 @Composable
