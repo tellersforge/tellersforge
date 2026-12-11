@@ -42,7 +42,7 @@ object MapPainter {
         val srcH = h * map.height
         // A drawn (vector) map is drawn afresh at full size however far it is zoomed; a picture is never blown up.
         val fit = maxSide / maxOf(srcW, srcH).toDouble()
-        // One layer at a time (Danny, 2026-12-11): once the view is mostly inside a close-up's box, the close-up
+        // One layer at a time (Danny, 2026-12-11): once a close-up's box fills most of the view, the close-up
         // takes over and the bigger map isn't drawn. Paint at full size then, so its detail reaches the Table.
         val shownUp = closeUpFor(floatArrayOf(l, t, w, h), closeUps.map { it.second })?.takeIf { coverage(floatArrayOf(l, t, w, h), it) >= SWITCH_AT }
         val closeUp = closeUps.firstOrNull { it.second == shownUp }

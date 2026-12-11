@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import org.tellersforge.screen.ai.ContextMapMarkdown
 
 import org.tellersforge.screen.game.MapPick
+import org.tellersforge.screen.game.MapState
 import org.tellersforge.screen.game.MapSpot
 import org.tellersforge.screen.game.StoryMarkdown
 
@@ -66,6 +67,16 @@ class MapTrackingTest {
     }
 
     @Test
+    fun aSmallCloseUpInViewDoesntTakeOverBeforeItFillsTheView() {
+        // Laptop test, 2026-12-11: zoomed 8x near a town, a smaller close-up beside it took over and the rest went black.
+        val town = org.tellersforge.screen.ai.MapInset("Town", "Big", 0.366f, 0.48f, 0.03f, 0.019f)
+        val shop = org.tellersforge.screen.ai.MapInset("Shop", "Big", 0.31f, 0.45f, 0.008f, 0.006f)
+        fun view(zoom: Float) = MapState(zoom = zoom, centerX = 0.381f, centerY = 0.4895f).view().toFloatArray()
+        assertNull(MapPainter.closeUpFor(view(8f), listOf(town, shop)))
+        assertEquals(town, MapPainter.closeUpFor(view(40f), listOf(town, shop)))
+    }
+
+    @Test
     fun closeUpMapsLayIntoTheBiggerMapAndShowOnAZoomedTable() {
         val md = "# Context map: X\n\n## Scenes\n\n### Camp\n\n## Close-up maps\n\n### Test town map\n- **On:** Test region map @ 20, 50, 10, 8\n\n### Moon map\n- **On:** Test region map @ 1, 1, 5, 5\n"
         val map = ContextMapMarkdown.read(md, story.pack)
@@ -79,11 +90,11 @@ class MapTrackingTest {
         val town = java.awt.image.BufferedImage(100, 80, java.awt.image.BufferedImage.TYPE_INT_RGB).apply { createGraphics().apply { color = java.awt.Color.RED; fillRect(0, 0, 100, 80) } }
         val far = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false), 1000, listOf(town to inset))
         assertEquals(0, far.getRGB(250, 540) and 0xFFFFFF)
-        val near = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 8f, centerX = inset.x + inset.w / 2, centerY = inset.y + inset.h / 2), 1000, listOf(town to inset))
+        val near = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 12f, centerX = inset.x + inset.w / 2, centerY = inset.y + inset.h / 2), 1000, listOf(town to inset))
         assertEquals(0xFF0000, near.getRGB(near.width / 2, near.height / 2) and 0xFFFFFF)
         // One layer at a time: around the close-up the bigger map isn't drawn (here: black, not the bigger map's grey).
         big.createGraphics().apply { color = java.awt.Color.GRAY; fillRect(0, 0, 1000, 1000) }
-        val alone = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 8f, centerX = inset.x + inset.w / 2, centerY = inset.y + inset.h / 2), 1000, listOf(town to inset))
+        val alone = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 12f, centerX = inset.x + inset.w / 2, centerY = inset.y + inset.h / 2), 1000, listOf(town to inset))
         assertEquals(0, alone.getRGB(2, 2) and 0xFFFFFF)
         // Halfway in, still only the bigger map.
         val half = MapPainter.table(big, org.tellersforge.screen.game.MapState(fog = false, zoom = 3f, centerX = inset.x + inset.w / 2, centerY = inset.y + inset.h / 2), 1000, listOf(town to inset))
