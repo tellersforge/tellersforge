@@ -82,6 +82,9 @@ fun PrepWizard(actions: WizardActions) = SkinWall(Modifier.fillMaxSize()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OnlineAi.services.keys.forEach { name -> SkinButton(if (name == ai) "• $name" else name, small = true) { ai = name } }
                 }
+                // A way straight to the import (Danny, 2026-12-11: with a zip already made, there was no way past the steps).
+                Say("Already have the AI's prep zip? Skip straight to opening it.", Look.Text)
+                SkinButton("I already have the zip ›", small = true) { message = null; step = 6 }
             }
             1 -> FileStep(
                 "The adventure book: PDF, Word, ODT, RTF, text, Markdown or EPUB, or a Google Docs shortcut (.gdoc; the AI then has to open its link). Pick one or more.",
