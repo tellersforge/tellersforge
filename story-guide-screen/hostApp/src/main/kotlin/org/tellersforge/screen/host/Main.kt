@@ -558,7 +558,7 @@ fun main(args: Array<String>) {
                     val aiNotes by ai.desk.notes.collectAsState()
                     MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId),
                         storyScale = contextMap?.dayOnFoot?.entries?.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) }?.value ?: 0f,
-                        water = contextMap?.water.orEmpty().filter { org.tellersforge.screen.ai.MapNames.key(it.map) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) },
+                        sheet = contextMap?.sheetFor(game.mapEdit?.name.orEmpty()),
                         hasBoat = game.heroes.any { h -> h.items.any { org.tellersforge.screen.ai.WalkRoute.BOATS.containsMatchIn(it.name) } })
                 },
                 partyPlace = aiScene ?: game.tableShow.place,

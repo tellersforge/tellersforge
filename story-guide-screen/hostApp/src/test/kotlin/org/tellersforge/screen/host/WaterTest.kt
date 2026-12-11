@@ -6,53 +6,66 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.tellersforge.screen.ai.ContextMapMarkdown
+import org.tellersforge.screen.ai.Feature
+import org.tellersforge.screen.ai.GridRef
+import org.tellersforge.screen.ai.MapFeature
+import org.tellersforge.screen.ai.MapSheet
 import org.tellersforge.screen.ai.ScenePlace
+import org.tellersforge.screen.ai.TravelGrid
 import org.tellersforge.screen.ai.WalkRoute
-import org.tellersforge.screen.ai.WaterBody
 
-/** Lakes and rivers can't be walked across (Danny, 2026-12-11): the route goes around them or over a crossing. */
+/** The map engine (Danny, 2026-12-11): ground decides travel; lakes and rivers can't be walked across. */
 class WaterTest {
     private fun p(x: Float, y: Float) = ScenePlace("m", x, y)
-    private val pond = WaterBody("Pond", "m", lake = listOf(p(0.4f, 0.4f), p(0.6f, 0.4f), p(0.6f, 0.6f), p(0.4f, 0.6f)))
+    private val pond = MapFeature(Feature.LAKE, listOf(p(0.4f, 0.4f), p(0.6f, 0.4f), p(0.6f, 0.6f), p(0.4f, 0.6f)))
+    private fun grid(vararg f: MapFeature, boat: Boolean = false) = TravelGrid(MapSheet("m", f.toList()), 1f, boat = boat)
 
     @Test
-    fun aClearWayIsAStraightLine() {
-        val r = assertNotNull(WalkRoute.route(WalkRoute.Pt(0.1f, 0.1f), WalkRoute.Pt(0.3f, 0.1f), listOf(pond), 1f))
-        assertEquals(2, r.size)
+    fun openGroundIsAStraightLine() {
+        val w = assertNotNull(grid(pond).way(0.1f, 0.1f, 0.3f, 0.1f))
+        assertEquals(2, w.points.size)
+        assertEquals(0.2f, w.length, 0.01f)
     }
 
     @Test
-    fun aLakeIsWalkedAround() {
-        val a = WalkRoute.Pt(0.3f, 0.5f)
-        val b = WalkRoute.Pt(0.7f, 0.5f)
-        val r = assertNotNull(WalkRoute.route(a, b, listOf(pond), 1f))
-        assertTrue(r.size > 2)
-        assertTrue(WalkRoute.length(r, 1f) > 0.4f)
+    fun aLakeIsWalkedAroundOrCrossedByBoat() {
+        val walk = assertNotNull(grid(pond).way(0.3f, 0.5f, 0.7f, 0.5f))
+        assertTrue(walk.points.size > 2)
+        assertTrue(walk.length > 0.45f)
+        val boat = assertNotNull(grid(pond, boat = true).way(0.3f, 0.5f, 0.7f, 0.5f))
+        assertTrue(boat.length < 0.42f)
     }
 
     @Test
     fun aRiverIsCrossedAtItsBridgeAndOtherwiseNot() {
-        // A river from top to bottom edge: no way around its ends.
-        val river = WaterBody("River", "m", river = listOf(p(0.5f, -0.1f), p(0.5f, 1.1f)))
-        val a = WalkRoute.Pt(0.3f, 0.3f)
-        val b = WalkRoute.Pt(0.7f, 0.3f)
-        // It runs off the map at both ends, so with no crossing there's no way over on foot.
-        assertNull(WalkRoute.route(a, b, listOf(river), 1f))
-        val bridged = river.copy(crossings = listOf(p(0.5f, 0.8f)))
-        val r = assertNotNull(WalkRoute.route(a, b, listOf(bridged), 1f))
-        assertTrue(r.any { kotlin.math.abs(it.x - 0.5f) < 0.001f && kotlin.math.abs(it.y - 0.8f) < 0.001f })
+        val river = MapFeature(Feature.RIVER, listOf(p(0.5f, 0f), p(0.5f, 1f)))
+        assertNull(grid(river).way(0.3f, 0.3f, 0.7f, 0.3f))
+        val bridge = MapFeature(Feature.BRIDGE, listOf(p(0.5f, 0.8f)))
+        val w = assertNotNull(grid(river, bridge).way(0.3f, 0.3f, 0.7f, 0.3f))
+        assertTrue(w.points.any { it.y > 0.7f })
     }
 
     @Test
-    fun aRiverEndingOnTheMapIsWalkedAround() {
-        val river = WaterBody("Creek", "m", river = listOf(p(0.5f, 0.2f), p(0.5f, 1.1f)))
-        val r = assertNotNull(WalkRoute.route(WalkRoute.Pt(0.3f, 0.5f), WalkRoute.Pt(0.7f, 0.5f), listOf(river), 1f))
-        assertTrue(r.any { it.y < 0.2f })
+    fun roadsAreQuickerAndRoughGroundSlower() {
+        val open = assertNotNull(grid().way(0.1f, 0.5f, 0.9f, 0.5f))
+        val road = assertNotNull(grid(MapFeature(Feature.MAIN_ROAD, listOf(p(0f, 0.5f), p(1f, 0.5f)))).way(0.1f, 0.5f, 0.9f, 0.5f))
+        val marsh = assertNotNull(grid(MapFeature(Feature.MARSH, listOf(p(0f, 0.3f), p(1f, 0.3f), p(1f, 0.7f), p(0f, 0.7f)))).way(0.1f, 0.5f, 0.9f, 0.5f))
+        assertTrue(road.effort < open.effort * 0.8f)
+        assertTrue(marsh.effort > open.effort * 1.5f)
     }
 
     @Test
     fun aSpotInTheLakeCantBeReachedOnFoot() {
-        assertNull(WalkRoute.route(WalkRoute.Pt(0.1f, 0.1f), WalkRoute.Pt(0.5f, 0.5f), listOf(pond), 1f))
+        assertNull(grid(pond).way(0.1f, 0.1f, 0.5f, 0.5f))
+    }
+
+    @Test
+    fun gridReferencesGoBothWays() {
+        assertEquals("C4 55", GridRef.of(0.255f, 0.355f, 1f))
+        val (x, y) = assertNotNull(GridRef.spot("C4", 1f))
+        assertEquals(0.25f, x, 0.001f)
+        assertEquals(0.35f, y, 0.001f)
+        assertNull(GridRef.spot("hello", 1f))
     }
 
     @Test
@@ -62,23 +75,35 @@ class WaterTest {
     }
 
     @Test
-    fun theContextMapReadsWater() {
+    fun theContextMapReadsTheMapSheetAndOldWaterLines() {
         val md = """
             # Context map: X
 
-            ## Water
+            ## Map sheet
 
-            ### Big Lake
-            - **Lake:** Region map @ 40, 40; 60, 40; 60, 60; 40, 60
+            ### Region map
+            - **Lake (Big Lake):** 40, 40; 60, 40; 60, 60; 40, 60
+            - **Main road:** 0, 10; 100, 10
+            - **Bridge:** 10, 50
+            - **Contour 500:** 20, 20; 30, 30
+            - **Wood (Pine Hollow):** 70, 70; 80, 70; 80, 80
+
+            ## Water
 
             ### Long River
             - **River:** Region map @ 10, 0; 10, 100
             - **Crossing:** Region map @ 10, 50
+
+            ## Map scale
+
+            - **Region map:** 10
         """.trimIndent()
-        val water = ContextMapMarkdown.read(md).water
-        assertEquals(2, water.size)
-        assertEquals(4, water.first { it.name == "Big Lake" }.lake.size)
-        val river = water.first { it.name == "Long River" }
-        assertEquals(0.5f, river.crossings.single().y)
+        val sheet = ContextMapMarkdown.read(md).sheetFor("region map")
+        val types = sheet.features.map { it.type }
+        assertEquals(listOf(Feature.LAKE, Feature.MAIN_ROAD, Feature.BRIDGE, Feature.CONTOUR, Feature.WOOD, Feature.RIVER, Feature.FORD), types)
+        assertEquals("Big Lake", sheet.features[0].name)
+        assertEquals(500f, sheet.features[3].height)
+        assertEquals("Pine Hollow", sheet.features[4].name)
+        assertEquals(0.1f, sheet.dayOnFoot)
     }
 }

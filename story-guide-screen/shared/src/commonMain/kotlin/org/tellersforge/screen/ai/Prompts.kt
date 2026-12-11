@@ -326,12 +326,19 @@ Never invent names: call every hero, person and place exactly what the notes cal
 - **Cards:** <encounter cards, comma separated>
 - **On foot:** <how long the walk takes, such as "about 1 day" or "about 3 hours", from the book's scale and the terrain>
 
-## Water
+## Map sheet
 
-### <lake or river name>
-- **Lake:** <map name> @ <x %>, <y %>; <x %>, <y %>; ...   (the lake's outline, 8 to 30 points around its shore; one line per map)
-- **River:** <map name> @ <x %>, <y %>; ...   (points along the river from end to end; one line per map)
-- **Crossing:** <map name> @ <x %>, <y %>; ...   (bridges and fords where the river can be crossed on foot)
+(What is on each map, by type, so the app can work out travel: one "###" per map, then one line per feature, in percent of the map from the left and from the top. Trace them from the map's own pixels. Water matters most: every lake, river and stream, and every bridge and ford. Then roads, woods, marsh, rough ground, mountains, towns, cliffs, and height lines if the map shows relief.)
+
+### <map name>
+- **Lake (<name>):** <x>, <y>; <x>, <y>; ...   (outline, 8 to 30 points around the shore; also Sea, Pond)
+- **River (<name>):** <x>, <y>; ...   (points along it from end to end; also Stream, Creek)
+- **Bridge:** <x>, <y>   (one line per bridge; also Ford)
+- **Main road:** <x>, <y>; ...   (also Road, Track, Path)
+- **Wood (<name>):** <x>, <y>; ...   (outline; also Marsh, Rugged, Mountains, Sand, Scrub, Town)
+- **Cliff:** <x>, <y>; ...   (a line that can't be climbed)
+- **Contour <height>:** <x>, <y>; ...   (a height line, if the map shows relief)
+- **Height <height>:** <x>, <y>   (a peak or spot height)
 
 ## Map scale
 

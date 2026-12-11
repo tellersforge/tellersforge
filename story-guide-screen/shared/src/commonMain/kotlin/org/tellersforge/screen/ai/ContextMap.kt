@@ -162,10 +162,14 @@ data class ContextMap(
     val missingMaps: List<String> = emptyList(),
     /** For each map (by name): how far one day on foot reaches, as a share of the map's width (## Map scale). */
     val dayOnFoot: Map<String, Float> = emptyMap(),
-    /** Lakes and rivers that can't be crossed on foot, with their bridges and fords (## Water). */
-    val water: List<WaterBody> = emptyList(),
+    /** What is on each map (## Map sheet, and the older ## Water): water, roads, ground, heights. */
+    val sheets: List<MapSheet> = emptyList(),
 ) {
     fun scene(id: String?): SceneCard? = scenes.firstOrNull { it.id == id }
+
+    /** The sheet for a map (by loose name), or an empty one. */
+    fun sheetFor(map: String): MapSheet = sheets.firstOrNull { MapNames.key(it.map) == MapNames.key(map) }
+        ?: MapSheet(map, dayOnFoot = dayOnFoot.entries.firstOrNull { MapNames.key(it.key) == MapNames.key(map) }?.value ?: 0f)
 
     /**
      * How long the walk from one scene to another takes (Danny, 2026-12-11): the road's own "On foot" if the
@@ -390,26 +394,9 @@ object ContextMapMarkdown {
         val dayOnFoot = sections["map scale"].orEmpty().mapNotNull { line ->
             Regex("""\*\*(.+?):\*\*\s*([\d.]+)""").find(line)?.let { m -> m.groupValues[2].toFloatOrNull()?.let { m.groupValues[1].trim() to it / 100f } }
         }.toMap()
-        // Water: "### <name>" with "- **Lake:** <map> @ x, y; x, y; ...", "- **River:** ..." and "- **Crossing:** <map> @ x, y; ..."
-        // (one line per map), in percent. A map the story doesn't have is passed over.
-        fun points(line: String): Pair<String, List<ScenePlace>>? {
-            val mapName = line.substringBefore('@').trim().takeIf { line.contains('@') && it.isNotEmpty() } ?: return null
-            val known = pack?.let { findMap(it, mapName)?.name } ?: mapName.takeIf { pack == null } ?: return null
-            val pts = line.substringAfter('@').split(';').mapNotNull { p ->
-                val xy = p.split(',').map { it.trim().removeSuffix("%").toFloatOrNull() }
-                if (xy.size == 2 && xy[0] != null && xy[1] != null) ScenePlace(known, xy[0]!! / 100f, xy[1]!! / 100f) else null
-            }
-            return known to pts
-        }
-        val water = entries(sections["water"]).flatMap { (name, body) ->
-            val lakes = fields(body, "Lake").mapNotNull(::points).map { (m, p) -> WaterBody(name, m, lake = p) }
-            val crossings = fields(body, "Crossing").mapNotNull(::points)
-            val rivers = fields(body, "River").mapNotNull(::points).map { (m, p) ->
-                WaterBody(name, m, river = p, crossings = crossings.filter { it.first == m }.flatMap { it.second })
-            }
-            lakes + rivers
-        }
-        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, water)
+        val sheets = MapSheet.read(sections) { name -> pack?.let { findMap(it, name)?.name } ?: name.trim().takeIf { pack == null && it.isNotEmpty() } }
+            .map { sh -> sh.copy(dayOnFoot = dayOnFoot.entries.firstOrNull { MapNames.key(it.key) == MapNames.key(sh.map) }?.value ?: 0f) }
+        return ContextMap(title, scenes, drawers, routes, cards, insets, missing.distinctBy { it.lowercase() }, dayOnFoot, sheets)
     }
 
     private fun encounterId(title: String, where: String, name: String, pack: StoryPack?): String {

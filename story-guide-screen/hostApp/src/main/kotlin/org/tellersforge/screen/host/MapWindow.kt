@@ -120,7 +120,7 @@ private data class MenuLine(val text: String, val heading: Boolean = false, val 
  * hidden from the players. Picking a map puts it on the Table.
  */
 @Composable
-fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList(), storyScale: Float = 0f, water: List<org.tellersforge.screen.ai.WaterBody> = emptyList(), hasBoat: Boolean = false) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
+fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>> = emptyList(), places: List<Pair<String, MapSpot>> = emptyList(), ways: List<MapWay> = emptyList(), storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false) = Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
     val pick = game.mapEdit
     val draft = pick?.let { game.maps[it.id] ?: MapState() }
     val maps = pictures.filter { it.isMap }
@@ -143,7 +143,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
             MapChooser(pick, maps, actions)
         }
     } else {
-        MapView(game, source, draft, brush, size, holding, actions, closeUps, places, storyScale, water, hasBoat)
+        MapView(game, source, draft, brush, size, holding, actions, closeUps, places, storyScale, sheet, hasBoat)
         // A few small controls lie on the map's corners, like a web map's.
         Row(Modifier.align(Alignment.TopStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             MapChooser(pick, maps, actions)
@@ -173,7 +173,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
 
 /** The map, with zoom and drag like a web map, the party marker and heroes apart from the party on it. */
 @Composable
-private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>>, places: List<Pair<String, MapSpot>>, storyScale: Float = 0f, water: List<org.tellersforge.screen.ai.WaterBody> = emptyList(), hasBoat: Boolean = false) {
+private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brush: Brush, size: Float, holding: Boolean, actions: MapActions, closeUps: List<Pair<MapInset, MapPick>>, places: List<Pair<String, MapSpot>>, storyScale: Float = 0f, sheet: org.tellersforge.screen.ai.MapSheet? = null, hasBoat: Boolean = false) {
     val pick = game.mapEdit ?: return
     // The view: zoom (1 = the whole map fits) and how far it is moved, in pixels.
     var zoom by remember(pick.id) { mutableStateOf(1f) }
@@ -242,23 +242,36 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
     // One day on foot as a share of the map's width: the Story Guide's own scale, else the prep's.
     val day = if (draft.dayOnFoot > 0f) draft.dayOnFoot else storyScale
     val aspect = bitmap.height / bitmap.width.toFloat()
-    // The way on foot from the party to a spot: around lakes and rivers (Danny, 2026-12-11: no walking on water),
-    // straight across them with a boat. Null when water cuts the spot off.
-    fun routeTo(x: Float, y: Float): List<org.tellersforge.screen.ai.WalkRoute.Pt>? {
+    // The way from the party to a spot over the map sheet (Danny, 2026-12-11): roads are quicker, woods, marsh,
+    // rough ground and climbs slower; lakes and rivers block walking except at bridges and fords, and a boat
+    // can also go on water. Null when the spot can't be reached.
+    val grid = remember(sheet, aspect, hasBoat) { org.tellersforge.screen.ai.TravelGrid(sheet ?: org.tellersforge.screen.ai.MapSheet(""), aspect, boat = hasBoat) }
+    val ways = remember(grid, draft.marker) { HashMap<Pair<Int, Int>, org.tellersforge.screen.ai.TravelGrid.Way?>() }
+    fun routeTo(x: Float, y: Float): org.tellersforge.screen.ai.TravelGrid.Way? {
         val m = draft.marker ?: return null
-        val from = org.tellersforge.screen.ai.WalkRoute.Pt(m.x, m.y)
-        val to = org.tellersforge.screen.ai.WalkRoute.Pt(x, y)
-        return if (hasBoat || water.isEmpty()) listOf(from, to) else org.tellersforge.screen.ai.WalkRoute.route(from, to, water, aspect)
+        val cell = grid.cellOf(x, y)
+        val found = ways.getOrPut(cell) { grid.way(m.x, m.y, x, y) } ?: return null
+        // The cached way ends at the cell's spot; end it at the mouse itself.
+        val pts = found.points.toMutableList().also { it[it.size - 1] = org.tellersforge.screen.ai.WalkRoute.Pt(x, y) }
+        return found.copy(points = pts)
     }
-    // The walk along that way, in days (a third more for bends), or null without a scale.
-    fun daysTo(route: List<org.tellersforge.screen.ai.WalkRoute.Pt>): Float? =
-        if (day <= 0f) null else org.tellersforge.screen.ai.WalkRoute.length(route, aspect) * 1.33f / day
     fun walkWords(x: Float, y: Float): String {
         if (draft.marker == null) return ""
-        val route = routeTo(x, y) ?: return "Water in the way: they can't get there on foot"
-        val around = if (route.size > 2) " (around the water)" else ""
-        return daysTo(route)?.let { "${org.tellersforge.screen.ai.Walk.miles(it)} · ${org.tellersforge.screen.ai.Walk.text(it)}$around" }
-            ?: "No scale yet: right-click a spot one day's walk from the party and pick \"One day on foot from the party to here\""
+        val way = routeTo(x, y) ?: return if (grid.costAt(x, y).isInfinite()) "On the water: they can't walk there" else "Water in the way: they can't get there on foot"
+        val slow = way.effort / way.length.coerceAtLeast(0.0001f)
+        val ground = when {
+            hasBoat && sheet?.water?.isNotEmpty() == true -> ""
+            slow < 0.85f -> " (by road)"
+            slow > 1.3f -> " (rough going)"
+            way.points.size > 2 && sheet?.water?.isNotEmpty() == true -> " (around the water)"
+            else -> ""
+        }
+        val where = " · " + org.tellersforge.screen.ai.GridRef.of(x, y, aspect)
+        if (day <= 0f) return "No scale yet: right-click a spot one day's walk from the party and pick \"One day on foot from the party to here\"$where"
+        val days = way.days(day)
+        // Miles are measured along the way; time follows the ground.
+        val miles = org.tellersforge.screen.ai.Walk.miles(way.length / day)
+        return "$miles · ${org.tellersforge.screen.ai.Walk.text(days)}$ground$where"
     }
 
     Box(
@@ -371,7 +384,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             val target = askAt ?: hoverAt.takeIf { dragging == null && stroke.isEmpty() }
             draft.marker?.let { m -> target?.let { (tx, ty) ->
                 val route = routeTo(tx, ty)
-                val pts = (route ?: listOf(org.tellersforge.screen.ai.WalkRoute.Pt(m.x, m.y), org.tellersforge.screen.ai.WalkRoute.Pt(tx, ty))).map { pixel(it.x, it.y) }
+                val pts = (route?.points ?: listOf(org.tellersforge.screen.ai.WalkRoute.Pt(m.x, m.y), org.tellersforge.screen.ai.WalkRoute.Pt(tx, ty))).map { pixel(it.x, it.y) }
                 val a = pts.first()
                 val b = pts.last()
                 if ((b - a).getDistance() >= r * 3) {
