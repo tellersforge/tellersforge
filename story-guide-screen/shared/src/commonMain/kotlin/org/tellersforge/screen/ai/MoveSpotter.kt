@@ -41,8 +41,12 @@ object MoveSpotter {
             if (best.size == 1 && (most >= 2 || sceneNames.count { n -> words.getValue(n).any { w -> heard.any { near(it, w) } } } == 1)) return best.single()
             if (best.size > 1 || most < 2) return null
         }
-        // Else one word that only one place's name has ("the lake").
-        return heard.firstNotNullOfOrNull { h -> words.filterValues { ws -> ws.any { near(h, it) } }.keys.singleOrNull() }
+        // Else one word that only one place's name has ("the lake"); when a few places share it ("Yellowstone" for
+        // Yellerstone Lake and Sutton Yellerstone Ranch), the one whose name is shortest, if only one is.
+        return heard.firstNotNullOfOrNull { h ->
+            val fits = words.filterValues { ws -> ws.any { near(h, it) } }
+            fits.keys.singleOrNull() ?: fits.minOfOrNull { it.value.size }?.let { least -> fits.filterValues { it.size == least }.keys.singleOrNull() }
+        }
     }
 
     /** How many letters must change to turn [a] into [b]. */
@@ -59,6 +63,14 @@ object MoveSpotter {
 
     /** Words too common to stand for one place. */
     private val COMMON = setOf("with", "from", "into", "over", "under", "near", "road", "side", "part", "page", "drawn", "complete", "there", "here", "where", "place", "area", "others", "group", "party", "whole")
+
+    /** Why [talk] gave no move, in plain words, for the heard log. */
+    fun why(talk: String, scenes: Map<String, String>, partySceneId: String?): String {
+        if (!moving(talk)) return "no move (no going word)"
+        val place = sceneIn(talk, scenes.values) ?: return "no move (no place of the story named)"
+        val id = scenes.entries.firstOrNull { it.value == place }?.key
+        return if (id != null && id == partySceneId) "no move (the party is already at $place)" else "no move ($place named, but not who goes)"
+    }
 
     /** A move heard in one line of talk: its card text and effect. */
     data class Move(val text: String, val effect: Effect)

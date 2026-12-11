@@ -35,6 +35,10 @@ import org.tellersforge.screen.game.Change
  * Nothing here reaches any client: the AI helper is for the Story Guide only.
  * The local AI is slow, so [think] and [summariseIfDue] are called off the screen's thread.
  */
+/** The file beside a game's AI notes that keeps what was heard, and how many lines it keeps. */
+const val HEARD_LOG = "heard.log"
+const val HEARD_KEPT = 200
+
 class AiDesk(
     private val notesFile: File,
     /** The context map pasted in for this game (`context-map.md` in the game's folder). It wins over the story's own. */
@@ -195,14 +199,29 @@ class AiDesk(
         val t = text.trim()
         if (t.isEmpty()) return
         update { it.copy(talk = it.talk + TalkLine(clock(), t)) }
-        spotMoves(t)
+        val move = spotMoves(t)
+        keepHeard(t, move)
+    }
+
+    /**
+     * What was heard, kept in "heard.log" beside the notes (the last [HEARD_KEPT] lines), with the move it gave
+     * or why it gave none, so a missed move can be traced to what Whisper actually wrote (Danny, 2026-12-11).
+     */
+    private fun keepHeard(text: String, move: String) {
+        runCatching {
+            val log = File(notesFile.parentFile ?: return, HEARD_LOG)
+            val stamp = java.time.LocalTime.now().withNano(0)
+            val lines = (if (log.isFile) log.readLines() else emptyList()) + "$stamp  $text  =>  $move"
+            log.writeText(lines.takeLast(HEARD_KEPT).joinToString("\n", postfix = "\n"))
+        }
     }
 
     /** Moves said aloud become cards at once, without waiting for the local AI (it kept missing them). */
-    private fun spotMoves(talk: String) {
-        val m = mapState.value ?: return
+    private fun spotMoves(talk: String): String {
+        val m = mapState.value ?: return "no context map, so no places to move to"
         val scenes = m.scenes.associate { it.id to it.name }
         val heroes = table.view.value.heroes
+        val said = mutableListOf<String>()
         // Whisper cuts the talk into pieces, so a move can start in one piece and end in the next:
         // a line that says nothing alone is tried again with the piece before it.
         val before = notesState.value.talk.dropLast(1).lastOrNull()?.text?.split(Regex("""(?<=[.!?])\s+"""))?.lastOrNull()
@@ -211,11 +230,14 @@ class AiDesk(
             val move = MoveSpotter.spot(line, scenes, heroes, notesState.value.sceneId)
                 ?: before?.takeIf { i == 0 && MoveSpotter.spot(it, scenes, heroes, notesState.value.sceneId) == null }?.let { MoveSpotter.spot("$it $line", scenes, heroes, notesState.value.sceneId) }
                 ?: return@forEachIndexed
+            val already = notesState.value.cards.any { it.effect == move.effect }
             update { n ->
                 if (n.cards.any { it.effect == move.effect }) n
                 else n.copy(cards = n.cards + Suggestion(n.nextId, move.text, move.effect), nextId = n.nextId + 1)
             }
+            said += if (already) "${move.text} (card already waiting)" else move.text
         }
+        return said.joinToString("; ").ifEmpty { MoveSpotter.why(talk, scenes, notesState.value.sceneId) }
     }
 
     /**
