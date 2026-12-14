@@ -94,6 +94,8 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
     companion object {
         /** The biggest picture file the Story Guide can put on the Table (50 MB). */
         const val MAX_SHOWN = 50L * 1024 * 1024
+        /** The biggest file "Add pictures" takes (a PDF of scene sketches can be large). */
+        const val MAX_PICTURE_PDF = 300L * 1024 * 1024
 
         /** The key for a picture file picked from the computer: a counter keeps the Table from showing an old copy. */
         fun shownKey(file: File, number: Long): String =

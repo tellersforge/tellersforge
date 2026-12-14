@@ -315,6 +315,19 @@ fun main(args: Array<String>) {
                 override fun takeOffTable() { runCatching { table.takeMapOffTable() } }
                 override fun picture(id: String, key: String, file: String) = runCatching { pictures.picture(id, key, file) }.getOrNull()
                 override fun travelTo(sceneId: String) { runCatching { ai.travelTo(sceneId) } }
+                override fun picturesNear(x: Float, y: Float): List<org.tellersforge.screen.game.StoryPicture> = runCatching {
+                    val pick = table.view.value.mapEdit ?: return@runCatching emptyList()
+                    val shown = table.story.value?.pictures.orEmpty().filter { !it.isMap }
+                    if (shown.isEmpty()) return@runCatching emptyList()
+                    val labels = mapLabels.getOrPut(pick.id) {
+                        val bytes = if (pick.file.isNotEmpty()) java.io.File(pick.file).takeIf { it.isFile }?.readBytes() else pictures.bytes(pick.key)
+                        bytes?.takeIf { VectorMap.isSvg(it) }?.let { PictureRefs.labels(it.decodeToString()) }.orEmpty()
+                    }
+                    PictureRefs.near(labels, x, y, shown)
+                }.getOrDefault(emptyList())
+                override fun showOverTable(picture: org.tellersforge.screen.game.StoryPicture) {
+                    runCatching { table.proposeTableShow(table.tableShowOrDraft().copy(overlay = picture.key, overlayName = picture.name, overlayFile = "")) }
+                }
                 override fun placeNear(x: Float, y: Float): String? = table.view.value.mapEdit?.let { pick -> runCatching { ai.desk.map.value?.sceneNear(pick.name, x, y, 0.03f)?.name }.getOrNull() }
                 override fun travelHere(x: Float, y: Float) {
                     // A place right there: travel to it (the road's roll, the marker on every map); else just go to the spot.
@@ -405,6 +418,46 @@ fun main(args: Array<String>) {
                     if (pick.gameId == cardState.value.gameId) return
                     store.setCurrent(pick)
                     if (!restartApp()) storyMessage = "Close and start the app again to open $name."
+                }
+                override fun previewOf(key: String): androidx.compose.ui.graphics.ImageBitmap? =
+                    pictures.picture(key, key)?.let { MapPainter.guide(it, MapState(fog = false), false, 720, withMarker = false).toComposeImageBitmap() }
+                override fun addTablePictures() {
+                    val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Add pictures to this game", java.awt.FileDialog.LOAD)
+                    dialog.isMultipleMode = true
+                    dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif", "pdf") }
+                    dialog.isVisible = true
+                    val files = dialog.files.orEmpty().filter { it.isFile && it.length() < Pictures.MAX_PICTURE_PDF }
+                    if (files.isEmpty()) return
+                    // A PDF of pictures (one per page): each page is named with a word and its number, as the book calls them.
+                    val word = if (files.any { MapIntake.isPdf(it) }) (javax.swing.JOptionPane.showInputDialog(
+                        null,
+                        "Each page of the PDF becomes a picture, named with a word and its page number.\nThe word (for example img, so the pages are img 1, img 2, ...):",
+                        "Add pictures", javax.swing.JOptionPane.QUESTION_MESSAGE, null, null, "img",
+                    ) as? String ?: return).trim().ifEmpty { "img" } else ""
+                    // Drawing a big PDF's pages takes a while: done in the background, then said in one message.
+                    Thread({
+                        val added = mutableListOf<String>()
+                        val failed = mutableListOf<String>()
+                        files.forEach { f ->
+                            runCatching {
+                                if (MapIntake.isPdf(f)) {
+                                    val work = java.nio.file.Files.createTempDirectory("tf-pictures").toFile()
+                                    try {
+                                        val pages = MapIntake.renderPages(f, (1..minOf(MapIntake.pageCount(f), 300)).toList(), work)
+                                        pages.toSortedMap().forEach { (n, page) -> table.addMap(page, "$word $n", isMap = false); added += "$word $n" }
+                                    } finally { work.deleteRecursively() }
+                                } else {
+                                    val name = MapIntake.title(f)
+                                    table.addMap(f, name, isMap = false); added += name
+                                }
+                            }.onFailure { failed += "${f.name} (${it.message})" }
+                        }
+                        val text = buildString {
+                            if (added.isNotEmpty()) append("Added ${added.size} picture" + (if (added.size == 1) "" else "s") + ": " + (if (added.size > 3) "${added.first()} to ${added.last()}" else added.joinToString(", ")) + ". They're under \"Picture over the map\" in the Table screen panel.")
+                            if (failed.isNotEmpty()) append((if (isNotEmpty()) "\n" else "") + "Couldn't add: " + failed.joinToString("; "))
+                        }
+                        javax.swing.SwingUtilities.invokeLater { javax.swing.JOptionPane.showMessageDialog(null, text, "Add pictures", javax.swing.JOptionPane.INFORMATION_MESSAGE) }
+                    }, "add pictures").apply { isDaemon = true }.start()
                 }
                 override fun pickTablePicture() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a picture to show over the Table's map", java.awt.FileDialog.LOAD)
@@ -779,6 +832,9 @@ private fun waysOn(contextMap: org.tellersforge.screen.ai.ContextMap?, mapName: 
         sc.spots.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.map) == key }?.let { MapWay(sc.id, sc.name, org.tellersforge.screen.game.MapSpot(it.x, it.y), m.footTime(sceneId, sc.id)) }
     }
 }
+
+/** Each map's text labels, read once (for the pictures they name). */
+private val mapLabels = java.util.concurrent.ConcurrentHashMap<String, List<PictureRefs.Label>>()
 
 /** Close-ups already checked: big map key + close-up key + box → whether it adds detail. */
 private val detailChecked = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
