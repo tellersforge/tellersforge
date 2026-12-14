@@ -97,4 +97,14 @@ class MapTableTest {
         val m = MapState().withStroke(uncover(0.1f, 0.1f)).withStroke(uncover(0.2f, 0.2f)).undo()
         assertEquals(listOf(0.1f, 0.1f), m.strokes.single().points)
     }
+
+    @Test
+    fun theTableCanShowWhatTheStoryGuideSees() {
+        val v = MapState().showing(0.30f, 0.40f, 0.10f, 0.05f).view()
+        assertEquals(10f, MapState().showing(0.30f, 0.40f, 0.10f, 0.05f).zoom, 0.01f)
+        assertEquals(0.30f, v[0], 0.001f)
+        assertEquals(0.375f, v[1], 0.001f)
+        assertEquals(MapState.MAX_ZOOM, MapState().showing(0.5f, 0.5f, 0.001f, 0.001f).zoom)
+        assertEquals(1f, MapState().showing(0f, 0f, 1f, 1f).zoom)
+    }
 }
