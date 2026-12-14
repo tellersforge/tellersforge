@@ -28,6 +28,9 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
         if (VectorMap.isSvg(b)) VectorMap.read(b)?.let { MapPainter.jpeg(it, 0.9f) } else b
     }
 
+    /** A story, wiki or game picture's own file, as it is (a drawn map's SVG, not a JPEG): for reading its labels here. */
+    fun source(key: String): ByteArray? = if (key.startsWith("wiki/") || key.startsWith("story/") || key.startsWith("game/")) raw(key) else null
+
     private fun raw(key: String): ByteArray? = when {
         key.startsWith("wiki/") -> wiki.folder?.let { inside(it, key.removePrefix("wiki/")) }?.readBytes()
         key.startsWith("story/") -> story()?.file(key.removePrefix("story/"))

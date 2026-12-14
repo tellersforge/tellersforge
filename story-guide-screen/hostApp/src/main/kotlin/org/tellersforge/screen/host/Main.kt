@@ -320,7 +320,7 @@ fun main(args: Array<String>) {
                     val shown = table.story.value?.pictures.orEmpty().filter { !it.isMap }
                     if (shown.isEmpty()) return@runCatching emptyList()
                     val labels = mapLabels.getOrPut(pick.id) {
-                        val bytes = if (pick.file.isNotEmpty()) java.io.File(pick.file).takeIf { it.isFile }?.readBytes() else pictures.bytes(pick.key)
+                        val bytes = if (pick.file.isNotEmpty()) java.io.File(pick.file).takeIf { it.isFile }?.readBytes() else pictures.source(pick.key)
                         bytes?.takeIf { VectorMap.isSvg(it) }?.let { PictureRefs.labels(it.decodeToString()) }.orEmpty()
                     }
                     PictureRefs.near(labels, x, y, shown)
