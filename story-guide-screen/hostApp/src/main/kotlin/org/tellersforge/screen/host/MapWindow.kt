@@ -558,13 +558,13 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 if (a.id in draft.approved) MenuLine("Take back off the Table: ${a.what}") { actions.update { it.copy(approved = it.approved - a.id) } }
                 else MenuLine("Approve for the Table: ${a.what}" + (if (a.tier == 2) " (needed by the story)" else " (filler)")) { actions.update { it.copy(approved = it.approved + a.id) } }
             }
-            ContextMenu(at, onClose = { menu = null }, lines = addLines + scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions) { zoomAt(at, it) })
+            ContextMenu(at, onClose = { menu = null }, lines = addLines + scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions, ::viewNow) { zoomAt(at, it) })
         }
     }
 }
 
 /** The right-click menu for one spot on the map. */
-private fun spotMenu(game: GameSave, draft: MapState, heroes: List<Hero>, at: Pair<Float, Float>, brush: Brush, actions: MapActions, zoom: (Float) -> Unit): List<MenuLine> {
+private fun spotMenu(game: GameSave, draft: MapState, heroes: List<Hero>, at: Pair<Float, Float>, brush: Brush, actions: MapActions, seen: () -> FloatArray, zoom: (Float) -> Unit): List<MenuLine> {
     val (x, y) = at
     val pick = game.mapEdit
     val show = game.tableShow
@@ -581,6 +581,12 @@ private fun spotMenu(game: GameSave, draft: MapState, heroes: List<Hero>, at: Pa
         add(MenuLine("   Cover around here") { actions.update { it.withStroke(FogStroke(true, 0.06f, listOf(x, y))) } })
         add(MenuLine("   Undo the last fog change") { actions.update { it.undo() } })
         add(MenuLine("The Table", heading = true))
+        // One click (Danny, 2026-12-14): the Table shows the part of the map the Story Guide sees here, at once.
+        add(MenuLine("   Show the Table what I see now") {
+            val v = seen()
+            actions.update { it.showing(v[0], v[1], v[2], v[3]) }
+            actions.sendToTable()
+        })
         if (!onTable) add(MenuLine("   Put this map on the Table") { actions.sendToTable() })
         else if (!game.mapLive) add(MenuLine("   Update the Table (send the fog as it is now)") { actions.sendToTable() })
         add(MenuLine("   Center the Table here") { actions.update { it.centeredOn(x, y) } })

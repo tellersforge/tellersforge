@@ -48,6 +48,12 @@ data class MapState(
     /** Zooms the Table in (factor above 1) or out, staying between the whole map and [MAX_ZOOM] times. */
     fun zoomedBy(factor: Float) = copy(zoom = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM))
 
+    /** Points the Table at the part of the map at [left], [top], [width] x [height] (fractions), all of it in view. */
+    fun showing(left: Float, top: Float, width: Float, height: Float): MapState {
+        val side = maxOf(width, height).coerceIn(1f / MAX_ZOOM, 1f)
+        return copy(zoom = (1f / side).coerceIn(MIN_ZOOM, MAX_ZOOM), centerX = (left + width / 2).coerceIn(0f, 1f), centerY = (top + height / 2).coerceIn(0f, 1f))
+    }
+
     /** Points the Table's view at a spot, kept inside the map. */
     fun centeredOn(x: Float, y: Float) = copy(centerX = x.coerceIn(0f, 1f), centerY = y.coerceIn(0f, 1f))
 
