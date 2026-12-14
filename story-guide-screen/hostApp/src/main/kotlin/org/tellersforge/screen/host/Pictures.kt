@@ -28,6 +28,9 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
         if (VectorMap.isSvg(b)) VectorMap.read(b)?.let { MapPainter.jpeg(it, 0.9f) } else b
     }
 
+    /** A story, wiki or game picture's own file, as it is (a drawn map's SVG, not a JPEG): for reading its labels here. */
+    fun source(key: String): ByteArray? = if (key.startsWith("wiki/") || key.startsWith("story/") || key.startsWith("game/")) raw(key) else null
+
     private fun raw(key: String): ByteArray? = when {
         key.startsWith("wiki/") -> wiki.folder?.let { inside(it, key.removePrefix("wiki/")) }?.readBytes()
         key.startsWith("story/") -> story()?.file(key.removePrefix("story/"))
@@ -94,6 +97,8 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
     companion object {
         /** The biggest picture file the Story Guide can put on the Table (50 MB). */
         const val MAX_SHOWN = 50L * 1024 * 1024
+        /** The biggest file "Add pictures" takes (a PDF of scene sketches can be large). */
+        const val MAX_PICTURE_PDF = 300L * 1024 * 1024
 
         /** The key for a picture file picked from the computer: a counter keeps the Table from showing an old copy. */
         fun shownKey(file: File, number: Long): String =

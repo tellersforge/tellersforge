@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -113,6 +114,10 @@ interface HostActions {
     fun showOnTable(show: TableShow)
     /** Lets the Story Guide pick a map or scenery picture file from the computer for the Table screen. */
     fun pickTablePicture()
+    /** Adds pictures to this game for the Table: picture files, or every page of a PDF (named "img 1", "img 2"... or as asked). */
+    fun addTablePictures() {}
+    /** A small copy of a game picture, to preview it before it goes to the Table. */
+    fun previewOf(key: String): androidx.compose.ui.graphics.ImageBitmap? = null
     /** Shows the Map panel (fog of war, party marker, the Table's zoom). */
     fun openMapEditor()
     /** Puts a map on the Table as a map, and opens it in the Map panel. */
@@ -429,14 +434,38 @@ private fun TablePanel(onTable: TableShow, hasTable: Boolean, pictures: List<Sto
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // Maps are only ever maps (Danny, 2026-12-11): they are not offered as pictures over the map.
         pictures.filter { !it.isMap }.forEach { p ->
-            SmallButton((if (show.overlay == p.key) "▶ " else "") + p.name) {
-                actions.showOnTable(show.copy(overlay = p.key, overlayName = p.name, overlayFile = ""))
+            // Hovering shows the picture first (Danny, 2026-12-14); a click sends it.
+            PicturePeek(p.key, actions) {
+                SmallButton((if (show.overlay == p.key) "▶ " else "") + p.name) {
+                    actions.showOnTable(show.copy(overlay = p.key, overlayName = p.name, overlayFile = ""))
+                }
             }
         }
         SmallButton("Pick a picture file…") { actions.pickTablePicture() }
+        SmallButton("Add pictures to this game (files or a PDF)…") { actions.addTablePictures() }
         if (show.overlay != null) SmallButton("Fade the picture out") { actions.showOnTable(show.copy(overlay = null, overlayName = "", overlayFile = "")) }
     }
     Small("In a fight, a battle window for each battle group rises from the party's dots on the map.", Look.Muted)
+}
+
+/** [content] with a preview of the game picture [key] that shows while the mouse is over it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PicturePeek(key: String, actions: HostActions, content: @Composable () -> Unit) {
+    androidx.compose.foundation.TooltipArea(
+        tooltip = {
+            val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, key) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { actions.previewOf(key) }.getOrNull() }
+            }
+            Box(Modifier.background(Color.Black).padding(4.dp)) {
+                val p = picture
+                if (p == null) Small("Loading the picture…", Look.Muted)
+                else androidx.compose.foundation.Image(p, contentDescription = null, modifier = Modifier.sizeIn(maxWidth = 360.dp, maxHeight = 280.dp))
+            }
+        },
+        delayMillis = 300,
+        content = content,
+    )
 }
 
 /** Player changes waiting for Approve or Decline. Nothing sticks until the Story Guide answers. */
