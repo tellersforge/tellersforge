@@ -319,11 +319,23 @@ fun main(args: Array<String>) {
                     val pick = table.view.value.mapEdit ?: return@runCatching emptyList()
                     val shown = table.story.value?.pictures.orEmpty().filter { !it.isMap }
                     if (shown.isEmpty()) return@runCatching emptyList()
-                    val labels = mapLabels.getOrPut(pick.id) {
-                        val bytes = if (pick.file.isNotEmpty()) java.io.File(pick.file).takeIf { it.isFile }?.readBytes() else pictures.source(pick.key)
+                    fun labelsOf(id: String, key: String, file: String) = mapLabels.getOrPut(id) {
+                        val bytes = if (file.isNotEmpty()) java.io.File(file).takeIf { it.isFile }?.readBytes() else pictures.source(key)
                         bytes?.takeIf { VectorMap.isSvg(it) }?.let { PictureRefs.labels(it.decodeToString()) }.orEmpty()
                     }
-                    PictureRefs.near(labels, x, y, shown)
+                    PictureRefs.near(labelsOf(pick.id, pick.key, pick.file), x, y, shown).ifEmpty {
+                        // A close-up has no notes of its own: the bigger map's labels over its box count (Danny, 2026-12-14).
+                        val maps = table.story.value?.pictures.orEmpty()
+                        ai.desk.map.value?.insets.orEmpty().filter { org.tellersforge.screen.ai.MapNames.key(it.map) == org.tellersforge.screen.ai.MapNames.key(pick.name) }.flatMap { inset ->
+                            val big = maps.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.name) == org.tellersforge.screen.ai.MapNames.key(inset.on) }
+                                ?: maps.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.name) == org.tellersforge.screen.ai.MapNames.key(inset.on + " " + org.tellersforge.screen.ai.DRAWN_SUFFIX) }
+                                ?: return@flatMap emptyList()
+                            val padX = inset.w * 0.3f
+                            val padY = inset.h * 0.3f
+                            labelsOf(big.key, big.key, "").filter { l -> l.x in (inset.x - padX)..(inset.x + inset.w + padX) && l.y in (inset.y - padY)..(inset.y + inset.h + padY) }
+                                .flatMap { PictureRefs.refsIn(it.text, shown) }
+                        }.distinct()
+                    }
                 }.getOrDefault(emptyList())
                 override fun showOverTable(picture: org.tellersforge.screen.game.StoryPicture) {
                     runCatching { table.proposeTableShow(table.tableShowOrDraft().copy(overlay = picture.key, overlayName = picture.name, overlayFile = "")) }

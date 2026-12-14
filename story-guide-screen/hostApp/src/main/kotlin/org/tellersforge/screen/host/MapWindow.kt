@@ -172,7 +172,7 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
         }
         // Help along the bottom, small.
         Box(Modifier.align(Alignment.BottomStart).padding(8.dp).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 3.dp)) {
-            Words("Wheel: zoom · drag: move the map · right-click: menu · drag the party or a hero to move them · teal boxes: close-up maps, zoom in to see them", Color(0xFFDDDDDD))
+            Words("Click the party or a hero to select · right-click the map to move them there · click the map to let go · right-click a dot for its options, the map for the map's · drag: move the map · wheel: zoom", Color(0xFFDDDDDD))
         }
         if (settings) SettingsPopup(game, draft, brush, { brush = it }, size, { size = it }, actions) { settings = false }
     }
@@ -196,7 +196,13 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
     // Where the mouse is on the map (an arrow runs there from the party, with how far and how long), and a
     // clicked spot asking "Travel here?" (Danny, 2026-12-11).
     var hoverAt by remember { mutableStateOf<Pair<Float, Float>?>(null) }
-    var askAt by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    // RTS-style controls (Danny, 2026-12-14): click a dot to select it, right-click the map to move it there,
+    // click elsewhere to let go, right-click a dot for its options, right-click the map for the map's options.
+    var selected by remember(pick.id) { mutableStateOf<Dragging?>(null) }
+    var dotMenu by remember { mutableStateOf<Pair<Offset, Dragging>?>(null) }
+    // A short note on the map, gone after a few seconds (say, "they can't walk there").
+    var notice by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(notice) { if (notice != null) { kotlinx.coroutines.delay(3500); notice = null } }
     var showSheet by remember { mutableStateOf(false) }
     // The place pin under the mouse: its name always shows, in front of the others.
     var hoverPlace by remember { mutableStateOf<String?>(null) }
@@ -328,6 +334,8 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                     var press = awaitPointerEvent()
                     while (press.type != PointerEventType.Press) press = awaitPointerEvent()
                     val down = press.changes.firstOrNull() ?: return@awaitEachGesture
+                    // A press a button on the map already took (say, a note's) isn't a click on the map.
+                    if (down.isConsumed) return@awaitEachGesture
                     val right = press.buttons.isSecondaryPressed
                     down.consume()
                     val start = down.position
@@ -358,8 +366,25 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                         last = c.position
                     }
                     when {
-                        right && !moved -> menu = start to (spot(start) ?: return@awaitEachGesture)
-                        !right && what == null && !painting && !moved && draft.marker != null -> askAt = spot(start)
+                        right && !moved -> {
+                            val at = spot(start) ?: return@awaitEachGesture
+                            val onDot = hit(start)
+                            val chosen = selected
+                            when {
+                                onDot != null -> dotMenu = start to onDot
+                                chosen == Dragging.Party -> {
+                                    // The party goes there (with the road's roll to a place); not where it can't walk.
+                                    val (x, y) = at
+                                    if (draft.marker == null || routeTo(x, y) != null || actions.placeNear(x, y) != null) actions.travelHere(x, y)
+                                    else notice = walkWords(x, y)
+                                }
+                                chosen is Dragging.OneHero -> actions.placeHero(chosen.id, at.first, at.second)
+                                else -> menu = start to at
+                            }
+                        }
+                        // A click on a dot picks it; a click on the map lets go.
+                        !right && what != null && !moved -> { selected = what; dragging = null; dragAt = null }
+                        !right && what == null && !painting && !moved -> selected = null
                         what != null -> {
                             dragAt?.let { (x, y) ->
                                 when (what) {
@@ -423,7 +448,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             }
             val r = 9.dp.toPx()
             // An arrow from the party to the mouse (or to the spot asking "Travel here?"), going around water.
-            val target = askAt ?: hoverAt.takeIf { dragging == null && stroke.isEmpty() }
+            val target = hoverAt.takeIf { selected == Dragging.Party && dragging == null && stroke.isEmpty() }
             draft.marker?.let { m -> target?.let { (tx, ty) ->
                 val route = routeTo(tx, ty)
                 val pts = (route?.points ?: listOf(org.tellersforge.screen.ai.WalkRoute.Pt(m.x, m.y), org.tellersforge.screen.ai.WalkRoute.Pt(tx, ty))).map { pixel(it.x, it.y) }
@@ -473,6 +498,15 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 drawCircle(Color.Black.copy(alpha = 0.8f), r * 0.6f, c)
                 drawCircle(Color(0xFFF2C14E), r * 0.5f, c)
             }
+            // The selected dot: a white ring around it.
+            when (val sel = selected) {
+                Dragging.Party -> draft.marker?.let { pixel(it.x, it.y) }
+                is Dragging.OneHero -> apart.firstOrNull { it.value.id == sel.id }?.value?.spot?.let { pixel(it.x, it.y) }
+                null -> null
+            }?.let { c ->
+                drawCircle(Color.Black.copy(alpha = 0.8f), r * 2.1f, c, style = Stroke(width = 5.dp.toPx()))
+                drawCircle(Color.White, r * 2.1f, c, style = Stroke(width = 2.5f.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 5f))))
+            }
         }
         // Each close-up's name at its box's corner.
         closeUpPictures.forEach { (box, p, _) ->
@@ -513,7 +547,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             ) { Words(h.name, Color.White) }
         }
         // Beside the arrow: how far, and how long on foot.
-        (askAt ?: hoverAt.takeIf { dragging == null && stroke.isEmpty() && menu == null })?.let { (tx, ty) ->
+        hoverAt.takeIf { selected == Dragging.Party && dragging == null && stroke.isEmpty() && menu == null }?.let { (tx, ty) ->
             val m = draft.marker
             val at = pixel(tx, ty)
             val d = LocalDensity.current
@@ -526,23 +560,26 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 Words((if (near != null) "$near · " else "") + walkWords(tx, ty), Color(0xFFFFE08A), bold = near != null)
             }
         }
-        // A click on the map: "Travel here?"
-        askAt?.let { (tx, ty) ->
-            val near = actions.placeNear(tx, ty)
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(
-                    Modifier.background(Color(0xEE1A1A1A), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFF2C14E), RoundedCornerShape(6.dp)).padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Words(if (near != null) "Travel to $near?" else "Travel here?", Color.White, bold = true)
-                    Words(walkWords(tx, ty), Color(0xFFFFE08A))
-                    if (near != null) Words("The road may bring a random encounter.", Color(0xFFBBBBBB))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (routeTo(tx, ty) != null) Chip("Travel", Look.Live) { actions.travelHere(tx, ty); askAt = null }
-                        Chip("Cancel", Look.Muted) { askAt = null }
-                    }
+        notice?.let { n ->
+            Box(Modifier.fillMaxSize().padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.background(Color(0xEE1A1A1A), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFF2C14E), RoundedCornerShape(6.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Words(n, Color(0xFFFFE08A))
                 }
             }
+        }
+        dotMenu?.let { (at, dot) ->
+            val hero = (dot as? Dragging.OneHero)?.let { d -> heroes.firstOrNull { it.id == d.id } }
+            val lines = buildList {
+                add(MenuLine(hero?.name ?: "The party", heading = true))
+                if (selected == dot) add(MenuLine("Let go (deselect)") { selected = null })
+                else add(MenuLine("Select (then right-click the map to move)") { selected = dot })
+                if (hero != null) add(MenuLine("Back with the party") { actions.heroBack(hero.id); if (selected == dot) selected = null })
+                else draft.marker?.let { m ->
+                    add(MenuLine("Uncover around the party") { actions.update { it.uncoverAround(m.x, m.y, 0.06f) } })
+                    add(MenuLine("Center the Table on the party") { actions.update { it.centeredOn(m.x, m.y) } })
+                }
+            }
+            ContextMenu(at, onClose = { dotMenu = null }, lines = lines)
         }
         menu?.let { (at, where) ->
             val inside = closeUps.filter { (b, _) -> where.first in b.x..(b.x + b.w) && where.second in b.y..(b.y + b.h) }
