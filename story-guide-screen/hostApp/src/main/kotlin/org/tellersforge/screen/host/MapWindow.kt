@@ -5,6 +5,8 @@ import org.tellersforge.screen.ai.Feature
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -760,9 +762,11 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
                 when {
                     line.sub.isNotEmpty() -> Box {
                         val shown = open == line.text
+                        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val over by src.collectIsHoveredAsState()
+                        androidx.compose.runtime.LaunchedEffect(over) { if (over) open = line.text }
                         Row(
-                            Modifier.fillMaxWidth().background(if (shown) Look.Field else Color.Transparent)
-                                .pointerInput(line.text) { awaitPointerEventScope { while (true) { if (awaitPointerEvent().type == PointerEventType.Enter) open = line.text } } }
+                            Modifier.fillMaxWidth().background(if (shown) Look.Field else Color.Transparent).hoverable(src)
                                 .clickable { open = if (shown) null else line.text }.padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -772,8 +776,11 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
                         if (shown) SideMenu(line.sub, peek) { onClose() }
                     }
                     line.heading || act == null -> Words(line.text, Look.Muted, Modifier.padding(start = 10.dp, top = 6.dp, end = 10.dp))
-                    else -> Box(Modifier.pointerInput(line.text) { awaitPointerEventScope { while (true) { if (awaitPointerEvent().type == PointerEventType.Enter) open = null } } }) {
-                        MenuItem(line.text) { onClose(); act() }
+                    else -> {
+                        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val over by src.collectIsHoveredAsState()
+                        androidx.compose.runtime.LaunchedEffect(over) { if (over) open = null }
+                        Box(Modifier.hoverable(src)) { MenuItem(line.text) { onClose(); act() } }
                     }
                 }
             }
@@ -803,8 +810,11 @@ private fun SideMenu(lines: List<MenuLine>, peek: (String) -> androidx.compose.u
             Column(Modifier.widthIn(min = 200.dp, max = 320.dp).heightIn(max = 600.dp).verticalScroll(rememberScrollState())) {
                 lines.forEach { s ->
                     val a = s.act ?: return@forEach
-                    Box(Modifier.background(if (hovered == s.previewKey && s.previewKey != null) Look.Field else Color.Transparent)
-                        .pointerInput(s.text) { awaitPointerEventScope { while (true) { if (awaitPointerEvent().type == PointerEventType.Enter) hovered = s.previewKey } } }) {
+                    // Hover is read from the line itself (pointer Enter didn't reach it inside the menu: laptop test, 2026-12-15).
+                    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val over by src.collectIsHoveredAsState()
+                    androidx.compose.runtime.LaunchedEffect(over) { if (over) hovered = s.previewKey }
+                    Box(Modifier.background(if (over) Look.Field else Color.Transparent).hoverable(src)) {
                         MenuItem(s.text) { onDone(); a() }
                     }
                 }
