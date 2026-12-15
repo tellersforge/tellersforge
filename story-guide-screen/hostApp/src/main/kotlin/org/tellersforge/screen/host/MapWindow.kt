@@ -5,6 +5,8 @@ import org.tellersforge.screen.ai.Feature
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -94,9 +97,13 @@ interface MapActions {
     /** The story's place near this spot on the map open here, if any. */
     fun placeNear(x: Float, y: Float): String? = null
     /** The game's pictures the map's labels near this spot name ("img 17"), nearest first. */
-    fun picturesNear(x: Float, y: Float): List<org.tellersforge.screen.game.StoryPicture> = emptyList()
+    fun picturesNear(x: Float, y: Float, reach: Float = 0.05f): List<org.tellersforge.screen.game.StoryPicture> = emptyList()
     /** Fades a game picture in over the Table's map. */
     fun showOverTable(picture: org.tellersforge.screen.game.StoryPicture) {}
+    /** The map as vectors that stay sharp at any zoom, or null if it isn't a drawn map. */
+    fun sharp(pick: MapPick): VectorMap? = null
+    /** A small copy of a game picture, for a preview. */
+    fun preview(key: String): androidx.compose.ui.graphics.ImageBitmap? = null
 }
 
 /** A place the party can travel to from where it is, with its spot on the map shown: drawn as an arrow (Danny, 2026-12-11). */
@@ -115,7 +122,8 @@ private sealed interface Dragging {
 }
 
 /** One line of a menu: an action, or a heading (no action). */
-private data class MenuLine(val text: String, val heading: Boolean = false, val sub: List<MenuLine> = emptyList(), val act: (() -> Unit)? = null)
+/** One line of a right-click menu. [sub] lines fly out to the side on hover; [preview] shows that picture while the mouse is on the line. */
+private data class MenuLine(val text: String, val heading: Boolean = false, val sub: List<MenuLine> = emptyList(), val previewKey: String? = null, val act: (() -> Unit)? = null)
 
 /**
  * The Map panel is the map (Danny, 2026-12-11): it fills the panel, and works like a web
@@ -216,7 +224,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
     val loadedUps = remember(pick.id) { mutableStateMapOf<String, androidx.compose.ui.graphics.ImageBitmap>() }
     val closeUpPictures = closeUps.map { (inset, p) -> Triple(inset, p, loadedUps[p.key]) }
     // The view zooms in far enough for the smallest close-up to fill it (a town is a few % of a region map).
-    val maxZoom = remember(closeUps) { closeUps.minOfOrNull { (b, _) -> minOf(b.w, b.h) }?.let { (1.4f / it).coerceIn(12f, 120f) } ?: 12f }
+    val maxZoom = remember(closeUps) { closeUps.minOfOrNull { (b, _) -> minOf(b.w, b.h) }?.let { (1.4f / it).coerceIn(12f, MapState.MAX_ZOOM) } ?: 12f }
     val heroes = game.heroes
     val apart = heroes.withIndex().filter { (_, h) -> h.spot != null && h.spotMap == pick.id && h.location.isNotBlank() }
 
@@ -261,6 +269,31 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             }
             if (picture != null) loadedUps[p.key] = picture
         }
+    }
+    // The view drawn afresh from the map's vectors when zoomed in (2026-12-15), in the background after the view settles.
+    var detail by remember(pick.id) { mutableStateOf<Pair<FloatArray, androidx.compose.ui.graphics.ImageBitmap>?>(null) }
+    val viewKey = if (box.width == 0 || zoom < 2f) null else viewNow().toList()
+    androidx.compose.runtime.LaunchedEffect(viewKey, pick.id, box) {
+        val v = viewKey?.toFloatArray() ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(150)
+        val outW = (v[2] * bitmap.width * scale()).toInt()
+        val outH = (v[3] * bitmap.height * scale()).toInt()
+        if (outW < 2 || outH < 2 || outW > 6000 || outH > 6000) return@LaunchedEffect
+        val img = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching {
+                val vec = actions.sharp(pick) ?: return@runCatching null
+                val out = BufferedImage(outW, outH, BufferedImage.TYPE_INT_RGB)
+                val g = out.createGraphics()
+                g.color = java.awt.Color.WHITE
+                g.fillRect(0, 0, outW, outH)
+                g.scale(outW / (v[2] * vec.width).toDouble(), outH / (v[3] * vec.height).toDouble())
+                g.translate(-v[0] * vec.width.toDouble(), -v[1] * vec.height.toDouble())
+                vec.draw(g)
+                g.dispose()
+                out.toComposeImageBitmap()
+            }.getOrNull()
+        }
+        if (img != null) detail = v to img
     }
     // What a press at [at] lands on: the party marker or a hero apart from the party.
     fun hit(at: Offset): Dragging? {
@@ -412,7 +445,24 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             // The bigger map only fades once the close-up's picture is there to take over (never a black panel).
             val up = if (seeFog) null else MapPainter.closeUpFor(view, closeUpPictures.filter { it.third != null }.map { it.first }, maxZoom)
             val upAlpha = up?.let { ((MapPainter.coverage(view, it, maxZoom) - MapPainter.FADE_FROM) / (MapPainter.SWITCH_AT - MapPainter.FADE_FROM)).coerceIn(0f, 1f) } ?: 0f
-            if (upAlpha < 1f) drawImage(bitmap, dstOffset = IntOffset(tl.x.toInt(), tl.y.toInt()), dstSize = IntSize((bitmap.width * s).toInt(), (bitmap.height * s).toInt()), alpha = 1f - upAlpha)
+            if (upAlpha < 1f) {
+                // Only the part of the picture in view is drawn (zoomed far in, the whole would be millions of pixels wide).
+                val sx = (view[0] * bitmap.width).toInt().coerceIn(0, bitmap.width - 1)
+                val sy = (view[1] * bitmap.height).toInt().coerceIn(0, bitmap.height - 1)
+                val sw = kotlin.math.ceil(view[2] * bitmap.width + 1).toInt().coerceIn(1, bitmap.width - sx)
+                val sh = kotlin.math.ceil(view[3] * bitmap.height + 1).toInt().coerceIn(1, bitmap.height - sy)
+                val a = pixel(sx / bitmap.width.toFloat(), sy / bitmap.height.toFloat())
+                val b = pixel((sx + sw) / bitmap.width.toFloat(), (sy + sh) / bitmap.height.toFloat())
+                drawImage(bitmap, srcOffset = IntOffset(sx, sy), srcSize = IntSize(sw, sh), dstOffset = IntOffset(a.x.toInt(), a.y.toInt()), dstSize = IntSize((b.x - a.x).toInt().coerceAtLeast(1), (b.y - a.y).toInt().coerceAtLeast(1)), alpha = 1f - upAlpha)
+                // Zoomed in, a drawn map is drawn afresh for the view from its vectors, so it stays sharp.
+                detail?.let { (v, img) ->
+                    if (zoom >= 2f) {
+                        val da = pixel(v[0], v[1])
+                        val db = pixel(v[0] + v[2], v[1] + v[3])
+                        drawImage(img, dstOffset = IntOffset(da.x.toInt(), da.y.toInt()), dstSize = IntSize((db.x - da.x).toInt().coerceAtLeast(1), (db.y - da.y).toInt().coerceAtLeast(1)), alpha = 1f - upAlpha)
+                    }
+                }
+            }
             closeUpPictures.forEach { (box, _, picture) ->
                 val a = pixel(box.x, box.y)
                 val b = pixel(box.x + box.w, box.y + box.h)
@@ -600,10 +650,13 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 else MenuLine("Approve for the Table: ${a.what}" + (if (a.tier == 2) " (needed by the story)" else " (filler)")) { actions.update { it.copy(approved = it.approved + a.id) } }
             }
             // Pictures the labels here name (Danny, 2026-12-14): shown over the Table's map with one click.
-            val named = actions.picturesNear(where.first, where.second).take(14)
-            val picLines = if (named.isEmpty()) emptyList() else listOf(MenuLine("Pictures named here", heading = true)) +
-                named.map { p -> MenuLine("   Show over the Table: ${p.name}") { actions.showOverTable(p) } }
-            ContextMenu(at, onClose = { menu = null }, lines = picLines + addLines + scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions, ::viewNow) { zoomAt(at, it) })
+            // Reach: a twentieth of the map, or about 90 pixels on screen when zoomed in, whichever is more (Danny, 2026-12-15).
+            val reach = maxOf(0.05f, with(LocalDensity.current) { 90.dp.toPx() } / (bitmap.width * scale()))
+            val named = actions.picturesNear(where.first, where.second, reach).take(14)
+            // One line that flies out to the side (Danny, 2026-12-15); each picture previews while the mouse is on it.
+            val picLines = if (named.isEmpty()) emptyList() else listOf(MenuLine("Pictures here (${named.size})",
+                sub = named.map { p -> MenuLine("Show over the Table: ${p.name}", previewKey = p.key) { actions.showOverTable(p) } }))
+            ContextMenu(at, onClose = { menu = null }, peek = { actions.preview(it) }, lines = picLines + addLines + scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions, ::viewNow) { zoomAt(at, it) })
         }
     }
 }
@@ -686,7 +739,7 @@ private fun MapChooser(pick: MapPick?, maps: List<StoryPicture>, actions: MapAct
 
 /** A right-click menu at [at] (pixels in the map): it opens at the pointer, and moves up or left when it would run off the window. */
 @Composable
-private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit) {
+private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, peek: (String) -> androidx.compose.ui.graphics.ImageBitmap? = { null }) {
     val place = remember(at) {
         object : PopupPositionProvider {
             override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
@@ -696,8 +749,11 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit) 
             }
         }
     }
+    // The line whose side list is open: it opens when the mouse comes onto it (or on a click), like a desktop menu.
     var open by remember { mutableStateOf<String?>(null) }
     Popup(popupPositionProvider = place, onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
+      // The side list sits in the same pop-up, beside the menu: a second pop-up got no mouse hover (laptop test, 2026-12-15).
+      Row(verticalAlignment = Alignment.Top) {
         Column(
             Modifier.widthIn(min = 220.dp, max = 360.dp).heightIn(max = 700.dp)
                 .border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp))
@@ -706,13 +762,65 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit) 
             lines.forEach { line ->
                 val act = line.act
                 when {
-                    line.sub.isNotEmpty() -> {
+                    line.sub.isNotEmpty() -> Box {
                         val shown = open == line.text
-                        MenuItem((if (shown) "▾ " else "▸ ") + line.text) { open = if (shown) null else line.text }
-                        if (shown) line.sub.forEach { s -> s.act?.let { a -> MenuItem("      " + s.text) { onClose(); a() } } }
+                        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val over by src.collectIsHoveredAsState()
+                        androidx.compose.runtime.LaunchedEffect(over) { if (over) open = line.text }
+                        Row(
+                            Modifier.fillMaxWidth().background(if (shown) Look.Field else Color.Transparent).hoverable(src)
+                                .clickable { open = if (shown) null else line.text }.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BasicText(line.text, Modifier.weight(1f), style = Look.style(Look.Text, 13.sp))
+                            BasicText(if (shown) "▾" else "▸", style = Look.style(Look.Text, 13.sp))
+                        }
                     }
                     line.heading || act == null -> Words(line.text, Look.Muted, Modifier.padding(start = 10.dp, top = 6.dp, end = 10.dp))
-                    else -> MenuItem(line.text) { onClose(); act() }
+                    else -> {
+                        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val over by src.collectIsHoveredAsState()
+                        androidx.compose.runtime.LaunchedEffect(over) { if (over) open = null }
+                        Box(Modifier.hoverable(src)) { MenuItem(line.text) { onClose(); act() } }
+                    }
+                }
+                // Its list drops down under it, inside the menu (a list beside the menu got no mouse hover: laptop test, 2026-12-15).
+                if (line.sub.isNotEmpty() && open == line.text) SideMenu(line.sub, peek) { onClose() }
+            }
+        }
+      }
+    }
+}
+
+/** A menu line's list, dropped down under it, with a picture preview on hover. */
+@Composable
+private fun SideMenu(lines: List<MenuLine>, peek: (String) -> androidx.compose.ui.graphics.ImageBitmap?, onDone: () -> Unit) {
+    var hovered by remember { mutableStateOf<String?>(null) }
+    run {
+        Column(
+            Modifier.padding(start = 12.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).padding(2.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Column {
+                lines.forEach { s ->
+                    val a = s.act ?: return@forEach
+                    // Hover is read from the line itself (pointer Enter didn't reach it inside the menu: laptop test, 2026-12-15).
+                    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val over by src.collectIsHoveredAsState()
+                    androidx.compose.runtime.LaunchedEffect(over) { if (over) hovered = s.previewKey }
+                    Box(Modifier.background(if (over) Look.Field else Color.Transparent).hoverable(src)) {
+                        MenuItem(s.text) { onDone(); a() }
+                    }
+                }
+            }
+            hovered?.let { key ->
+                val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, key) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { peek(key) }.getOrNull() }
+                }
+                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp).background(Color.Black), contentAlignment = Alignment.Center) {
+                    val p = picture
+                    if (p == null) Words("Loading…", Look.Muted)
+                    else androidx.compose.foundation.Image(p, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                 }
             }
         }

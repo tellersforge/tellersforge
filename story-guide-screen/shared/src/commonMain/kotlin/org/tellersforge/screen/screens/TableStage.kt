@@ -181,7 +181,8 @@ fun TableStage(
 /** A dot for each hero around the party's spot, the picked one bright with its name and the place. */
 @Composable
 private fun PartyDots(view: TableView, origin: Offset, w: Dp, h: Dp, onScreen: (MapSpot) -> Offset) {
-    val pulse by rememberInfiniteTransition().animateFloat(1f, 1.6f, infiniteRepeatable(tween(900), RepeatMode.Reverse))
+    // Only a picked dot pulses; with none picked nothing animates, so the screen isn't redrawn all the time (2026-12-15: 60% of a core idle).
+    val pulse = if (view.pickedDot != null && view.pickedDot in view.dots) rememberInfiniteTransition().animateFloat(1f, 1.6f, infiniteRepeatable(tween(900), RepeatMode.Reverse)).value else 1f
     val n = view.dots.size.coerceIn(1, DOT_COLOURS.size)
     val r = 9.dp
     // Heroes with the party stand in a ring around its spot; a hero apart from the party stands at their own spot.
@@ -253,7 +254,7 @@ private fun BattleWindow(b: TableBattle, round: Int, named: Boolean, faces: Map<
 @Composable
 private fun EnemyCard(f: TableFighter, face: ImageBitmap?, modifier: Modifier) {
     val lit = f.isTurn || f.inAction
-    val glow by rememberInfiniteTransition().animateFloat(0.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse))
+    val glow = if (lit) rememberInfiniteTransition().animateFloat(0.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse)).value else 1f
     Column(
         modifier.widthIn(max = 260.dp)
             .border(if (lit) 3.dp else 1.dp, if (lit) Look.Accent.copy(alpha = glow) else Look.Frame, RoundedCornerShape(8.dp))

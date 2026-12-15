@@ -76,6 +76,19 @@ class VectorMap private constructor(private val doc: SVGDocument, w: Int, h: Int
             }.encodeToByteArray()
         }
 
+        /**
+         * The SVG without its filters (grain, rough edges, blurs): drawn as vectors it stays sharp and quick however
+         * far the map is zoomed, where the filtered map is a fixed-size picture that blurs (2026-12-15).
+         */
+        fun withoutFilters(bytes: ByteArray): ByteArray {
+            if (!isSvg(bytes)) return bytes
+            val text = bytes.decodeToString()
+            if (!text.contains("<filter")) return bytes
+            return text.replace(Regex("<filter\\b.*?</filter\\s*>", RegexOption.DOT_MATCHES_ALL), "")
+                .replace(Regex("\\sfilter\\s*=\\s*[\"']url\\([^)]*\\)[\"']"), "")
+                .encodeToByteArray()
+        }
+
         /** True if [bytes] look like an SVG file. */
         fun isSvg(bytes: ByteArray): Boolean {
             val head = bytes.copyOf(minOf(bytes.size, 1024)).decodeToString().trimStart('﻿', ' ', '\n', '\r', '\t')

@@ -50,7 +50,7 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
                 painted?.takeIf { it.first == key }?.second ?: run {
                     val map = show.tableMap ?: return@run null
                     val picture = picture(show.mapId, show.picture.orEmpty(), show.pictureFile, map.approved) ?: return@run null
-                    MapPainter.jpeg(MapPainter.table(picture, map, closeUps = runCatching { closeUps(show.mapId, map) }.getOrDefault(emptyList()))).also { painted = key to it }
+                    MapPainter.jpeg(MapPainter.table(picture, map, closeUps = runCatching { closeUps(show.mapId, map) }.getOrDefault(emptyList())) { sharp(show.mapId, show.picture.orEmpty(), show.pictureFile, map.approved) }).also { painted = key to it }
                 }
             }
         }
@@ -67,6 +67,27 @@ class Pictures(private val wiki: WikiLibrary, private val story: () -> StoryZip?
      * A map's picture, read and ready to paint: a story or wiki picture by its [key],
      * or a [file] the Story Guide picked on the computer. Null if it can't be read.
      */
+    /** Drawn maps without their filters, for sharp zoomed-in views: the last two read. */
+    private val sharpCache = LinkedHashMap<String, VectorMap?>()
+
+    /**
+     * A drawn map as vectors that stay sharp at any zoom (its filters left out), or null if [key] isn't a drawn map.
+     * A map without filters is the same picture [picture] gives.
+     */
+    fun sharp(id: String, key: String, file: String = "", approved: List<String>? = null): VectorMap? {
+        // For the Table ([approved] given): the AI's unapproved additions are left out, as in [picture].
+        val cacheId = if (approved == null) id else "$id#table:" + approved.sorted().joinToString(",")
+        synchronized(sharpCache) { if (sharpCache.containsKey(cacheId)) return sharpCache[cacheId] }
+        val raw = (if (file.isNotEmpty()) File(file).takeIf { it.isFile && it.length() < MAX_SHOWN }?.readBytes() else source(key)) ?: return null
+        val bytes = if (approved == null) raw else VectorMap.withoutAdded(raw, approved)
+        val map = if (!VectorMap.isSvg(bytes)) null else VectorMap.read(VectorMap.withoutFilters(bytes))
+        synchronized(sharpCache) {
+            sharpCache[cacheId] = map
+            while (sharpCache.size > 2) sharpCache.remove(sharpCache.keys.first())
+        }
+        return map
+    }
+
     // Not locked while decoding (only the cache is): the background close-up check held the lock for minutes
     // and the window waited on it (laptop test, 2026-12-11).
     fun picture(id: String, key: String, file: String = "", approved: List<String>? = null): BufferedImage? {

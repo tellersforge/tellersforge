@@ -36,13 +36,20 @@ data class MapState(
     val dayOnFoot: Float = 0f,
     /** The AI's additions to this map the Story Guide approved (their SVG ids): only these reach the Table. */
     val approved: List<String> = emptyList(),
+    /** The map's height / width (0: not known). Zoomed in, the Table then sees a wide screen-shaped part, not the map's shape. */
+    val shape: Float = 0f,
 ) {
-    /** The part of the map the Table sees: left, top, width, height, as fractions. */
+    /**
+     * The part of the map the Table sees: left, top, width, height, as fractions. The whole map at zoom 1; zoomed in,
+     * a part shaped like a wide screen (Danny's tablet, 2026-12-15: a tall map showed as a narrow column).
+     */
     fun view(): List<Float> {
         val size = 1f / zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
-        val left = (centerX - size / 2).coerceIn(0f, 1f - size)
-        val top = (centerY - size / 2).coerceIn(0f, 1f - size)
-        return listOf(left, top, size, size)
+        val w = size
+        val h = if (shape > 0f && zoom > MIN_ZOOM) (size * SCREEN / shape).coerceAtMost(1f) else size
+        val left = (centerX - w / 2).coerceIn(0f, 1f - w)
+        val top = (centerY - h / 2).coerceIn(0f, 1f - h)
+        return listOf(left, top, w, h)
     }
 
     /** Zooms the Table in (factor above 1) or out, staying between the whole map and [MAX_ZOOM] times. */
@@ -50,7 +57,7 @@ data class MapState(
 
     /** Points the Table at the part of the map at [left], [top], [width] x [height] (fractions), all of it in view. */
     fun showing(left: Float, top: Float, width: Float, height: Float): MapState {
-        val side = maxOf(width, height).coerceIn(1f / MAX_ZOOM, 1f)
+        val side = maxOf(width, if (shape > 0f) height * shape / SCREEN else height).coerceIn(1f / MAX_ZOOM, 1f)
         return copy(zoom = (1f / side).coerceIn(MIN_ZOOM, MAX_ZOOM), centerX = (left + width / 2).coerceIn(0f, 1f), centerY = (top + height / 2).coerceIn(0f, 1f))
     }
 
@@ -86,8 +93,10 @@ data class MapState(
 
     companion object {
         const val MIN_ZOOM = 1f
-        // Far enough for a town close-up a few % of a region map to fill the Table (laptop test, 2026-12-11).
-        const val MAX_ZOOM = 64f
+        /** The Table screen's height / width, for the part it sees when zoomed in. */
+        const val SCREEN = 9f / 16f
+        // Far enough for a close-up at true scale (a 400-yard site on a 200-mile region map) to fill the Table (2026-12-15).
+        const val MAX_ZOOM = 4096f
         /** The most numbers one stroke keeps (x and y each count). */
         const val MAX_POINTS = 4000
         /** How much of the map around the party's spot opens up when they arrive (a fraction of the map's width). */

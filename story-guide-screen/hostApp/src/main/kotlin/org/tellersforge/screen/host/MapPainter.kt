@@ -34,8 +34,11 @@ object MapPainter {
             ?: runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull() ?: runCatching { decodeOther(bytes) }.getOrNull()
 
     /** The Table's painting: its zoomed-in part of the map, hidden parts black, and the party marker. No bigger than [maxSide] a side. */
-    fun table(map: BufferedImage, state: MapState, maxSide: Int = 1920, closeUps: List<Pair<BufferedImage, MapInset>> = emptyList()): BufferedImage {
+    fun table(picture: BufferedImage, state: MapState, maxSide: Int = 1920, closeUps: List<Pair<BufferedImage, MapInset>> = emptyList(), sharp: (() -> BufferedImage?)? = null): BufferedImage {
         val (l, t, w, h) = state.view()
+        // Zoomed in past a fixed-size picture's detail, a drawn map is drawn afresh from its vectors (without its
+        // filters), so it stays sharp (2026-12-15).
+        val map = if (picture !is VectorMap && sharp != null && maxSide / (maxOf(w * picture.width, h * picture.height)) > 1.5f) sharp() ?: picture else picture
         val left = l * map.width
         val top = t * map.height
         val srcW = w * map.width

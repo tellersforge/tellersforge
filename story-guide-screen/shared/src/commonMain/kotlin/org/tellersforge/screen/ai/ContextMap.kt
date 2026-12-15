@@ -83,7 +83,11 @@ data class ScenePlace(val map: String, val x: Float, val y: Float)
  * map shows the close-up there.
  */
 @Serializable
-data class MapInset(val map: String, val on: String, val x: Float, val y: Float, val w: Float, val h: Float)
+data class MapInset(
+    val map: String, val on: String, val x: Float, val y: Float, val w: Float, val h: Float,
+    /** How wide the ground the close-up shows is, in miles, from its Size line (0 when not given). */
+    val widthMiles: Float = 0f,
+)
 
 /**
  * Material kept out of the AI's view until the table talk calls for it (layer 4),
@@ -403,7 +407,12 @@ object ContextMapMarkdown {
             val big = (pack?.let { findMapOrRedraw(it, parent)?.name } ?: parent.trim().takeIf { pack == null }) ?: return@mapNotNull null
             val nums = listOf(xs, ys, ws, hs).map { (it.toFloatOrNull() ?: return@mapNotNull null) / 100f }
             if (nums.any { it < 0f || it > 1f } || nums[2] <= 0f || nums[3] <= 0f) return@mapNotNull null
-            MapInset(inset, big, nums[0], nums[1], nums[2], nums[3])
+            // "- **Size:** 400 x 300 yards": the ground it shows, so the app can lay it in at true scale (Danny, 2026-12-15).
+            val size = field(body, "Size")?.let { Regex("(?i)([\\d.]+)\\s*(?:x|×|by)\\s*[\\d.]+\\s*(miles?|mi|yards?|yds?|feet|foot|ft|km|metres?|meters?|m)\\b").find(it) }
+            val miles = size?.let { m -> (m.groupValues[1].toFloatOrNull() ?: 0f) * when (m.groupValues[2].lowercase().trimEnd('s')) {
+                "mile", "mi" -> 1f; "yard", "yd" -> 1f / 1760f; "feet", "foot", "ft" -> 1f / 5280f; "km" -> 0.621371f; else -> 0.000621371f
+            } } ?: 0f
+            MapInset(inset, big, nums[0], nums[1], nums[2], nums[3], miles)
         }
         dupes(scenes.map { it.id }, "scenes", title)
         dupes(drawers.map { it.id }, "drawers", title)
