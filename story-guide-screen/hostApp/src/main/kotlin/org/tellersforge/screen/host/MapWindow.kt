@@ -752,6 +752,8 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
     // The line whose side list is open: it opens when the mouse comes onto it (or on a click), like a desktop menu.
     var open by remember { mutableStateOf<String?>(null) }
     Popup(popupPositionProvider = place, onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
+      // The side list sits in the same pop-up, beside the menu: a second pop-up got no mouse hover (laptop test, 2026-12-15).
+      Row(verticalAlignment = Alignment.Top) {
         Column(
             Modifier.widthIn(min = 220.dp, max = 360.dp).heightIn(max = 700.dp)
                 .border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp))
@@ -773,7 +775,6 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
                             BasicText(line.text, Modifier.weight(1f), style = Look.style(Look.Text, 13.sp))
                             BasicText("▸", style = Look.style(Look.Text, 13.sp))
                         }
-                        if (shown) SideMenu(line.sub, peek) { onClose() }
                     }
                     line.heading || act == null -> Words(line.text, Look.Muted, Modifier.padding(start = 10.dp, top = 6.dp, end = 10.dp))
                     else -> {
@@ -785,24 +786,16 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
                 }
             }
         }
+        lines.firstOrNull { it.sub.isNotEmpty() && it.text == open }?.let { line -> SideMenu(line.sub, peek) { onClose() } }
+      }
     }
 }
 
-/** A menu line's side list, beside it on the right (or the left when there's no room), with a picture preview on hover. */
+/** A menu line's side list, shown beside the menu, with a picture preview on hover. */
 @Composable
 private fun SideMenu(lines: List<MenuLine>, peek: (String) -> androidx.compose.ui.graphics.ImageBitmap?, onDone: () -> Unit) {
-    val beside = remember {
-        object : PopupPositionProvider {
-            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-                val right = anchorBounds.right
-                val x = if (right + popupContentSize.width <= windowSize.width) right else (anchorBounds.left - popupContentSize.width).coerceAtLeast(0)
-                val y = anchorBounds.top.coerceAtMost(windowSize.height - popupContentSize.height).coerceAtLeast(0)
-                return IntOffset(x, y)
-            }
-        }
-    }
     var hovered by remember { mutableStateOf<String?>(null) }
-    Popup(popupPositionProvider = beside, properties = PopupProperties(focusable = false)) {
+    run {
         Row(
             Modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp)).padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
