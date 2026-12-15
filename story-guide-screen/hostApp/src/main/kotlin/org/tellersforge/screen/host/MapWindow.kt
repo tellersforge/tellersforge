@@ -839,10 +839,24 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
                     // Level with its line; the preview goes under the list, or over it when there's no room below.
                     val ly = (my + openTop).coerceAtMost(h - list.height).coerceAtLeast(0)
                     list.place(sx, ly)
+                    // The preview never covers the list or the menu: under the list, else over it, else beside it
+                    // on the far side, else wherever the list and menu aren't (Danny, 2026-12-15).
                     pic?.let { p ->
                         val below = ly + list.height + gap
-                        val py = if (below + p.height <= h) below else (ly - gap - p.height).coerceAtLeast(0)
-                        p.place(sx, py)
+                        val above = ly - gap - p.height
+                        val onRight = sx > mx
+                        val outRight = sx + list.width + gap
+                        val outLeft = sx - gap - p.width
+                        val levelY = ly.coerceAtMost(h - p.height).coerceAtLeast(0)
+                        when {
+                            below + p.height <= h -> p.place(sx, below)
+                            above >= 0 -> p.place(sx, above)
+                            onRight && outRight + p.width <= w -> p.place(outRight, levelY)
+                            !onRight && outLeft >= 0 -> p.place(outLeft, levelY)
+                            minOf(mx, sx) - gap - p.width >= 0 -> p.place(minOf(mx, sx) - gap - p.width, levelY)
+                            maxOf(mx + menu.width, sx + list.width) + gap + p.width <= w -> p.place(maxOf(mx + menu.width, sx + list.width) + gap, levelY)
+                            else -> p.place(sx, (h - p.height).coerceAtLeast(0))
+                        }
                     }
                 }
             }
