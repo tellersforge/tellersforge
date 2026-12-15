@@ -337,6 +337,9 @@ fun main(args: Array<String>) {
                         }.distinct()
                     }
                 }.getOrDefault(emptyList())
+                override fun sharp(pick: MapPick): VectorMap? = runCatching { pictures.sharp(pick.id, pick.key, pick.file) }.getOrNull()
+                override fun preview(key: String): androidx.compose.ui.graphics.ImageBitmap? =
+                    pictures.picture(key, key)?.let { MapPainter.guide(it, MapState(fog = false), false, 720, withMarker = false).toComposeImageBitmap() }
                 override fun showOverTable(picture: org.tellersforge.screen.game.StoryPicture) {
                     runCatching { table.proposeTableShow(table.tableShowOrDraft().copy(overlay = picture.key, overlayName = picture.name, overlayFile = "")) }
                 }
@@ -825,7 +828,36 @@ private fun closeUpsOf(table: HostTable, contextMap: org.tellersforge.screen.ai.
     val name = maps.firstOrNull { it.key == mapId }?.name ?: return emptyList()
     return contextMap?.insetsOn(name).orEmpty().mapNotNull { inset -> maps.firstOrNull { it.name.equals(inset.map, true) }?.let { inset to MapPick(it.key, it.name) } }
         .filter { (inset, pick) -> pictures == null || addsDetail(pictures, mapId, inset, pick, wait) }
+        .map { (inset, pick) -> (if (pictures == null) inset else atTrueScale(pictures, contextMap, name, mapId, inset, pick)) to pick }
 }
+
+/** Each drawn map's size (its viewBox) and the miles its width covers by its scale bar, read once. */
+private val mapMeasure = java.util.concurrent.ConcurrentHashMap<String, Pair<Pair<Float, Float>?, Float?>>()
+
+private fun measure(pictures: Pictures, key: String): Pair<Pair<Float, Float>?, Float?> = mapMeasure.getOrPut(key) {
+    val svg = pictures.source(key)?.takeIf { VectorMap.isSvg(it) }?.decodeToString()
+    if (svg == null) null to null else MapScale.size(svg) to runCatching { MapScale.widthMiles(svg) }.getOrNull()
+}
+
+/**
+ * [inset] at the size of the ground its close-up really shows (Danny, 2026-12-15): its Size line, else its scale bar,
+ * against the bigger map's day on foot. Left as prep gave it when either scale is unknown.
+ */
+private fun atTrueScale(pictures: Pictures, contextMap: org.tellersforge.screen.ai.ContextMap?, bigName: String, bigKey: String, inset: org.tellersforge.screen.ai.MapInset, pick: MapPick): org.tellersforge.screen.ai.MapInset = runCatching {
+    val m = contextMap ?: return@runCatching inset
+    val key = org.tellersforge.screen.ai.MapNames.key(bigName)
+    val day = m.dayOnFoot.entries.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key) == key }?.value
+        ?: m.dayOnFoot.entries.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key + " " + org.tellersforge.screen.ai.DRAWN_SUFFIX) == key }?.value
+        ?: return@runCatching inset
+    if (day <= 0f) return@runCatching inset
+    val bigMiles = org.tellersforge.screen.ai.Walk.MILES_A_DAY / day
+    val (bigSize, _) = measure(pictures, bigKey)
+    val bigAspect = bigSize?.let { it.second / it.first } ?: pictures.picture(bigKey, bigKey)?.let { it.height / it.width.toFloat() } ?: return@runCatching inset
+    val (closeSize, barMiles) = measure(pictures, pick.key)
+    val closeAspect = closeSize?.let { it.second / it.first } ?: pictures.picture(pick.id, pick.key)?.let { it.height / it.width.toFloat() } ?: return@runCatching inset
+    val closeMiles = inset.widthMiles.takeIf { it > 0f } ?: barMiles ?: return@runCatching inset
+    MapScale.trueBox(inset, bigMiles, bigAspect, closeMiles, closeAspect)
+}.getOrDefault(inset)
 
 /** The context map's places marked on the map called [mapName], by name. */
 private fun placesOn(contextMap: org.tellersforge.screen.ai.ContextMap?, mapName: String?): List<Pair<String, org.tellersforge.screen.game.MapSpot>> {
@@ -877,7 +909,7 @@ private fun previewPicture(pictures: Pictures, show: TableShow): ByteArray? = ru
     val key = show.picture ?: return@runCatching null
     val map = show.tableMap
     when {
-        map != null -> pictures.picture(show.mapId, key, show.pictureFile, map.approved)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId, map) }.getOrDefault(emptyList()))) }
+        map != null -> pictures.picture(show.mapId, key, show.pictureFile, map.approved)?.let { MapPainter.jpeg(MapPainter.table(it, map, 1280, runCatching { pictures.closeUps(show.mapId, map) }.getOrDefault(emptyList())) { pictures.sharp(show.mapId, key, show.pictureFile, map.approved) }) }
         show.pictureFile.isNotEmpty() -> java.io.File(show.pictureFile).takeIf { it.isFile && it.length() < Pictures.MAX_SHOWN }?.readBytes()
         else -> pictures.bytes(key)
     }

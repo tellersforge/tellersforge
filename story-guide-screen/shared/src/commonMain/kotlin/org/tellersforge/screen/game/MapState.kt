@@ -86,8 +86,8 @@ data class MapState(
 
     companion object {
         const val MIN_ZOOM = 1f
-        // Far enough for a town close-up a few % of a region map to fill the Table (laptop test, 2026-12-11).
-        const val MAX_ZOOM = 64f
+        // Far enough for a close-up at true scale (a 400-yard site on a 200-mile region map) to fill the Table (2026-12-15).
+        const val MAX_ZOOM = 4096f
         /** The most numbers one stroke keeps (x and y each count). */
         const val MAX_POINTS = 4000
         /** How much of the map around the party's spot opens up when they arrive (a fraction of the map's width). */

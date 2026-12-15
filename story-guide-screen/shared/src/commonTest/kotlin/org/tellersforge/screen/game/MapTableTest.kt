@@ -88,7 +88,7 @@ class MapTableTest {
         assertEquals(0.25f, h)
         assertEquals(0.75f, left)
         assertEquals(0f, top)
-        assertEquals(MapState.MAX_ZOOM, MapState().zoomedBy(100f).zoom)
+        assertEquals(MapState.MAX_ZOOM, MapState().zoomedBy(100000f).zoom)
         assertEquals(MapState.MIN_ZOOM, MapState().zoomedBy(0.01f).zoom)
     }
 
@@ -104,7 +104,7 @@ class MapTableTest {
         assertEquals(10f, MapState().showing(0.30f, 0.40f, 0.10f, 0.05f).zoom, 0.01f)
         assertEquals(0.30f, v[0], 0.001f)
         assertEquals(0.375f, v[1], 0.001f)
-        assertEquals(MapState.MAX_ZOOM, MapState().showing(0.5f, 0.5f, 0.001f, 0.001f).zoom)
+        assertEquals(MapState.MAX_ZOOM, MapState().showing(0.5f, 0.5f, 0.00001f, 0.00001f).zoom)
         assertEquals(1f, MapState().showing(0f, 0f, 1f, 1f).zoom)
     }
 }

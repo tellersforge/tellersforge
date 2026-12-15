@@ -136,11 +136,14 @@ Never invent names: call every hero, person and place exactly what the notes cal
         append("- Some maps are close-ups of part of another map (a town on the region map, say). For each one, add it under ## Close-up maps ")
         append("with the box it covers on the bigger map: percent from the left, percent from the top, width and height in percent ")
         append("(for example \"- **On:** ").append(mapNames.firstOrNull() ?: "Region map").append(" @ 20, 55, 12, 10\"). ")
-        append("The app shows the close-up when the Story Guide zooms into that box, like the layers of a GPS map, one layer at a time.\n")
+        append("The app shows the close-up when the Story Guide zooms into that box, like the layers of a GPS map, one layer at a time. ")
+        append("Also give the ground the close-up shows, as \"- **Size:** 400 x 300 yards\" (width x height, in feet, yards or miles): ")
+        append("the app lays it in at true scale, so keep its box centred on the place and its size honest to the bigger map's scale.\n")
         append("- Only list a close-up that shows more than the bigger map already does there (more places, paths, buildings or names). ")
         append("A page that is the same map cut out or blown up is not a close-up: leave it out, and the bigger map is used.\n")
-        append("- You may draw more detailed maps wherever it helps play (a town, a site, a stretch of road) and list them as close-ups ")
-        append("of the map they sit on. They are for the app only, so mark every place the party might go with a Map line, on every map it shows on.\n")
+        append("- Draw a close-up map for EVERY named place on the main map that has none in the book (every town, site, camp, farm, ")
+        append("landmark and building the party can go to; Danny, 2026-12-15), and more wherever it helps play (a stretch of road, say). ")
+        append("List each as a close-up of the map it sits on. They are for the app only, so mark every place the party might go with a Map line, on every map it shows on.\n")
     }
 
     /**
@@ -413,6 +416,7 @@ Each building is its own area, by its roof (Tin roof, Rusted roof, Tarp, Shingle
 
 ### <close-up map name>
 - **On:** <bigger map name> @ <left %>, <top %>, <width %>, <height %>   (leave the section out if no map is a close-up of another)
+- **Size:** <width> x <height> <feet, yards or miles>   (the ground the close-up shows)
 """.trimStart()
 
     /** What the big AI may do when the book's maps adapt a real place. Kept here so the app always sends it. */
