@@ -182,10 +182,6 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
             HoldButton("Hold: see fog") { holding = it }
             Chip("⚙", Look.Text) { settings = !settings }
         }
-        // Help along the bottom, small.
-        Box(Modifier.align(Alignment.BottomStart).padding(8.dp).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 3.dp)) {
-            Words("Click the party or a hero to select · right-click the map to move them there · click the map to let go · right-click a dot for its options, the map for the map's · drag: move the map · wheel: zoom", Color(0xFFDDDDDD))
-        }
         if (settings) SettingsPopup(game, draft, brush, { brush = it }, size, { size = it }, actions) { settings = false }
     }
 }
@@ -614,6 +610,10 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 Words((if (near != null) "$near · " else "") + walkWords(tx, ty), Color(0xFFFFE08A), bold = near != null)
             }
         }
+        // Help along the bottom, small; drawn here so the right-click menus lie over it.
+        Box(Modifier.align(Alignment.BottomStart).padding(8.dp).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 3.dp)) {
+            Words("Click the party or a hero to select · right-click the map to move them there · click the map to let go · right-click a dot for its options, the map for the map's · drag: move the map · wheel: zoom", Color(0xFFDDDDDD))
+        }
         notice?.let { n ->
             Box(Modifier.fillMaxSize().padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.background(Color(0xEE1A1A1A), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFF2C14E), RoundedCornerShape(6.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -744,103 +744,119 @@ private fun MapChooser(pick: MapPick?, maps: List<StoryPicture>, actions: MapAct
 /** A right-click menu at [at] (pixels in the map): it opens at the pointer, and moves up or left when it would run off the window. */
 @Composable
 private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, peek: (String) -> androidx.compose.ui.graphics.ImageBitmap? = { null }) {
-    // Drawn on the map itself, not in a pop-up window (Danny, 2026-12-15): a side list goes in its own box beside the
-    // menu, left or right, and never reshapes the menu; pop-up windows got no mouse hover on the laptop.
-    var area by remember { mutableStateOf(IntSize.Zero) }
-    var menuSize by remember { mutableStateOf(IntSize.Zero) }
-    var sideSize by remember { mutableStateOf(IntSize.Zero) }
-    // The line whose side list is open (on hover or a click), and where that line sits in the menu.
+    // Drawn on the map itself, not in a pop-up window (pop-up windows got no mouse hover on the laptop).
+    // Danny, 2026-12-15: a side list opens in its own box beside the menu, left or right; it never reshapes the menu
+    // and never covers it. The menu, the side list and its picture preview are placed together in one layout pass.
     var open by remember { mutableStateOf<String?>(null) }
     var openTop by remember { mutableStateOf(0) }
-    Box(Modifier.fillMaxSize().onSizeChanged { area = it }) {
+    var hovered by remember { mutableStateOf<String?>(null) }
+    val side = lines.firstOrNull { it.sub.isNotEmpty() && it.text == open }
+    val gap = with(LocalDensity.current) { 4.dp.roundToPx() }
+    Box(Modifier.fillMaxSize()) {
         // A click anywhere else closes the menu.
         Box(Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.type == PointerEventType.Press) { e.changes.forEach { it.consume() }; onClose() } } }
         })
-        val sideOpen = lines.any { it.sub.isNotEmpty() && it.text == open }
-        // With a side list open and no room for it on either side, the menu slides over so the two sit side by side
-        // and the side list never covers the menu.
-        val fitX = at.x.toInt().coerceAtMost(area.width - menuSize.width).coerceAtLeast(0)
-        val mx = if (sideOpen && fitX + menuSize.width + sideSize.width > area.width && fitX < sideSize.width)
-            (area.width - menuSize.width - sideSize.width).coerceAtLeast(0) else fitX
-        val my = at.y.toInt().coerceAtMost(area.height - menuSize.height).coerceAtLeast(0)
-        Column(
-            Modifier.offset { IntOffset(mx, my) }.onSizeChanged { menuSize = it }
-                .widthIn(min = 220.dp, max = 360.dp).heightIn(max = 700.dp)
-                .border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp))
-                .verticalScroll(rememberScrollState()).padding(4.dp),
-        ) {
-            lines.forEach { line ->
-                val act = line.act
-                val src = remember(line.text) { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                val over by src.collectIsHoveredAsState()
-                when {
-                    line.sub.isNotEmpty() -> {
-                        val shown = open == line.text
-                        var top by remember { mutableStateOf(0) }
-                        androidx.compose.runtime.LaunchedEffect(over) { if (over) { open = line.text; openTop = top } }
-                        Row(
-                            Modifier.fillMaxWidth().onGloballyPositionedTop { top = it }.background(if (shown || over) Look.Field else Color.Transparent).hoverable(src)
-                                .clickable { open = if (shown) null else line.text; openTop = top }.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            BasicText(line.text, Modifier.weight(1f), style = Look.style(Look.Text, 13.sp))
-                            BasicText("▸", style = Look.style(Look.Text, 13.sp))
+        androidx.compose.ui.layout.Layout(
+            modifier = Modifier.fillMaxSize(),
+            content = {
+                MenuBox(Modifier.widthIn(min = 220.dp, max = 360.dp)) {
+                    lines.forEach { line ->
+                        val act = line.act
+                        val src = remember(line.text) { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val over by src.collectIsHoveredAsState()
+                        when {
+                            line.sub.isNotEmpty() -> {
+                                val shown = open == line.text
+                                var top by remember { mutableStateOf(0) }
+                                androidx.compose.runtime.LaunchedEffect(over) { if (over && open != line.text) { open = line.text; openTop = top; hovered = null } }
+                                Row(
+                                    Modifier.fillMaxWidth().onPlaced { top = it.positionInParent().y.toInt() }
+                                        .background(if (shown || over) Look.Field else Color.Transparent).hoverable(src)
+                                        .clickable { open = if (shown) null else line.text; openTop = top; hovered = null }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    BasicText(line.text, Modifier.weight(1f), style = Look.style(Look.Text, 13.sp))
+                                    BasicText("▸", style = Look.style(Look.Text, 13.sp))
+                                }
+                            }
+                            line.heading || act == null -> Words(line.text, Look.Muted, Modifier.padding(start = 10.dp, top = 6.dp, end = 10.dp))
+                            else -> {
+                                androidx.compose.runtime.LaunchedEffect(over) { if (over) { open = null; hovered = null } }
+                                Box(Modifier.background(if (over) Look.Field else Color.Transparent).hoverable(src)) { MenuItem(line.text) { onClose(); act() } }
+                            }
                         }
                     }
-                    line.heading || act == null -> Words(line.text, Look.Muted, Modifier.padding(start = 10.dp, top = 6.dp, end = 10.dp))
-                    else -> {
-                        androidx.compose.runtime.LaunchedEffect(over) { if (over) open = null }
-                        Box(Modifier.background(if (over) Look.Field else Color.Transparent).hoverable(src)) { MenuItem(line.text) { onClose(); act() } }
+                }
+                if (side != null) MenuBox(Modifier.width(320.dp)) {
+                    side.sub.forEach { s ->
+                        val act = s.act ?: return@forEach
+                        val src = remember(s.text) { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val over by src.collectIsHoveredAsState()
+                        androidx.compose.runtime.LaunchedEffect(over) { if (over) hovered = s.previewKey }
+                        Box(Modifier.background(if (over) Look.Field else Color.Transparent).hoverable(src)) { MenuItem(s.text) { onClose(); act() } }
+                    }
+                }
+                val key = hovered
+                if (side != null && key != null) {
+                    val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, key) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { peek(key) }.getOrNull() }
+                    }
+                    Box(
+                        Modifier.width(320.dp).height(220.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Color.Black, RoundedCornerShape(4.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val p = picture
+                        if (p == null) Words("Loading…", Look.Muted)
+                        else androidx.compose.foundation.Image(p, contentDescription = null, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                    }
+                }
+            },
+        ) { parts, c ->
+            val w = c.maxWidth
+            val h = c.maxHeight
+            val loose = c.copy(minWidth = 0, minHeight = 0)
+            val menu = parts[0].measure(loose)
+            val list = parts.getOrNull(1)?.measure(loose)
+            val pic = parts.getOrNull(2)?.measure(loose)
+            val sideW = maxOf(list?.width ?: 0, pic?.width ?: 0)
+            // The menu opens at the cursor, moved in only as far as it must to fit.
+            var mx = at.x.toInt().coerceAtMost(w - menu.width).coerceAtLeast(0)
+            val my = at.y.toInt().coerceAtMost(h - menu.height).coerceAtLeast(0)
+            // The side list goes right of the menu, else left; with no room on either side the menu slides over.
+            var sx = 0
+            if (list != null) {
+                when {
+                    mx + menu.width + gap + sideW <= w -> sx = mx + menu.width + gap
+                    mx - gap - sideW >= 0 -> sx = mx - gap - sideW
+                    else -> { mx = (w - menu.width - gap - sideW).coerceAtLeast(0); sx = mx + menu.width + gap }
+                }
+            }
+            layout(w, h) {
+                menu.place(mx, my)
+                if (list != null) {
+                    // Level with its line; the preview goes under the list, or over it when there's no room below.
+                    val ly = (my + openTop).coerceAtMost(h - list.height).coerceAtLeast(0)
+                    list.place(sx, ly)
+                    pic?.let { p ->
+                        val below = ly + list.height + gap
+                        val py = if (below + p.height <= h) below else (ly - gap - p.height).coerceAtLeast(0)
+                        p.place(sx, py)
                     }
                 }
             }
         }
-        // The side list, in its own box to the right of the menu (or the left when there's no room), level with its line.
-        lines.firstOrNull { it.sub.isNotEmpty() && it.text == open }?.let { line ->
-            val right = mx + menuSize.width
-            val sx = if (right + sideSize.width <= area.width || mx < sideSize.width) right else mx - sideSize.width
-            val sy = (my + openTop).coerceAtMost(area.height - sideSize.height).coerceAtLeast(0)
-            Box(Modifier.offset { IntOffset(sx, sy) }.onSizeChanged { sideSize = it }) { SideMenu(line.sub, peek) { onClose() } }
-        }
     }
 }
 
-/** Where this sits from the top of its parent, in pixels. */
-private fun Modifier.onGloballyPositionedTop(onTop: (Int) -> Unit): Modifier =
-    this.then(Modifier.onPlaced { onTop(it.positionInParent().y.toInt()) })
-
-/** A menu line's side list, in its own box beside the menu, with a picture preview on hover. */
+/** A menu's framed box: a scrolling column of lines. */
 @Composable
-private fun SideMenu(lines: List<MenuLine>, peek: (String) -> androidx.compose.ui.graphics.ImageBitmap?, onDone: () -> Unit) {
-    var hovered by remember { mutableStateOf<String?>(null) }
-    Column(
-        Modifier.width(320.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp)).padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-            lines.forEach { s ->
-                val a = s.act ?: return@forEach
-                val src = remember(s.text) { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                val over by src.collectIsHoveredAsState()
-                androidx.compose.runtime.LaunchedEffect(over) { if (over) hovered = s.previewKey }
-                Box(Modifier.background(if (over) Look.Field else Color.Transparent).hoverable(src)) {
-                    MenuItem(s.text) { onDone(); a() }
-                }
-            }
-        }
-        hovered?.let { key ->
-            val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, key) {
-                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { peek(key) }.getOrNull() }
-            }
-            Box(Modifier.fillMaxWidth().height(220.dp).background(Color.Black), contentAlignment = Alignment.Center) {
-                val p = picture
-                if (p == null) Words("Loading…", Look.Muted)
-                else androidx.compose.foundation.Image(p, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-            }
-        }
-    }
-}
+private fun MenuBox(modifier: Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) = Column(
+    modifier.heightIn(max = 600.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp))
+        .verticalScroll(rememberScrollState()).padding(4.dp),
+    content = content,
+)
 
 /** One clickable line of a menu. */
 @Composable
