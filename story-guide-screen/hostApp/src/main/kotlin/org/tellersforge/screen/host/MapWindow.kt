@@ -659,7 +659,7 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
             val named = actions.picturesNear(where.first, where.second, reach).take(14)
             // One line that flies out to the side (Danny, 2026-12-15); each picture previews while the mouse is on it.
             val picLines = if (named.isEmpty()) emptyList() else listOf(MenuLine("Pictures here (${named.size})",
-                sub = named.map { p -> MenuLine("Show over the Table: ${p.name}", previewKey = p.key) { actions.showOverTable(p) } }))
+                sub = named.map { p -> MenuLine(p.name, previewKey = p.key) { actions.showOverTable(p) } }))
             ContextMenu(at, onClose = { menu = null }, peek = { actions.preview(it) }, lines = picLines + addLines + scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions, ::viewNow) { zoomAt(at, it) })
         }
     }
