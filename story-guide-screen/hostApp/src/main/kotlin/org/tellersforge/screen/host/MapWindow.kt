@@ -94,7 +94,7 @@ interface MapActions {
     /** The story's place near this spot on the map open here, if any. */
     fun placeNear(x: Float, y: Float): String? = null
     /** The game's pictures the map's labels near this spot name ("img 17"), nearest first. */
-    fun picturesNear(x: Float, y: Float): List<org.tellersforge.screen.game.StoryPicture> = emptyList()
+    fun picturesNear(x: Float, y: Float, reach: Float = 0.05f): List<org.tellersforge.screen.game.StoryPicture> = emptyList()
     /** Fades a game picture in over the Table's map. */
     fun showOverTable(picture: org.tellersforge.screen.game.StoryPicture) {}
 }
@@ -600,7 +600,9 @@ private fun MapView(game: GameSave, source: BufferedImage, draft: MapState, brus
                 else MenuLine("Approve for the Table: ${a.what}" + (if (a.tier == 2) " (needed by the story)" else " (filler)")) { actions.update { it.copy(approved = it.approved + a.id) } }
             }
             // Pictures the labels here name (Danny, 2026-12-14): shown over the Table's map with one click.
-            val named = actions.picturesNear(where.first, where.second).take(14)
+            // Reach: a twentieth of the map, or about 90 pixels on screen when zoomed in, whichever is more (Danny, 2026-12-15).
+            val reach = maxOf(0.05f, with(LocalDensity.current) { 90.dp.toPx() } / (bitmap.width * scale()))
+            val named = actions.picturesNear(where.first, where.second, reach).take(14)
             val picLines = if (named.isEmpty()) emptyList() else listOf(MenuLine("Pictures named here", heading = true)) +
                 named.map { p -> MenuLine("   Show over the Table: ${p.name}") { actions.showOverTable(p) } }
             ContextMenu(at, onClose = { menu = null }, lines = picLines + addLines + scaleLine + inside.map { (_, p) -> MenuLine("Open the close-up map: ${p.name}") { actions.show(p) } } + spotMenu(game, draft, heroes, where, brush, actions, ::viewNow) { zoomAt(at, it) })
