@@ -804,7 +804,7 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
                         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { peek(key) }.getOrNull() }
                     }
                     Box(
-                        Modifier.width(320.dp).height(220.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Color.Black, RoundedCornerShape(4.dp)),
+                        Modifier.fillMaxSize().border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Color.Black, RoundedCornerShape(4.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         val p = picture
@@ -819,8 +819,8 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
             val loose = c.copy(minWidth = 0, minHeight = 0)
             val menu = parts[0].measure(loose)
             val list = parts.getOrNull(1)?.measure(loose)
-            val pic = parts.getOrNull(2)?.measure(loose)
-            val sideW = maxOf(list?.width ?: 0, pic?.width ?: 0)
+            val picPart = parts.getOrNull(2)
+            val sideW = list?.width ?: 0
             // The menu opens at the cursor, moved in only as far as it must to fit.
             var mx = at.x.toInt().coerceAtMost(w - menu.width).coerceAtLeast(0)
             val my = at.y.toInt().coerceAtMost(h - menu.height).coerceAtLeast(0)
@@ -836,26 +836,42 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
             layout(w, h) {
                 menu.place(mx, my)
                 if (list != null) {
-                    // Level with its line; the preview goes under the list, or over it when there's no room below.
+                    // Level with its line.
                     val ly = (my + openTop).coerceAtMost(h - list.height).coerceAtLeast(0)
                     list.place(sx, ly)
-                    // The preview never covers the list or the menu: under the list, else over it, else beside it
-                    // on the far side, else wherever the list and menu aren't (Danny, 2026-12-15).
-                    pic?.let { p ->
+                    // The preview never covers the list or the menu (Danny, 2026-12-15): it takes the biggest free
+                    // space beside them (under or over the list, or to either side) and shrinks to fit there.
+                    picPart?.let { part ->
+                        val pw = 320.dp.roundToPx()
+                        val ph = 220.dp.roundToPx()
+                        val left = minOf(mx, sx)
+                        val right = maxOf(mx + menu.width, sx + list.width)
                         val below = ly + list.height + gap
-                        val above = ly - gap - p.height
-                        val onRight = sx > mx
-                        val outRight = sx + list.width + gap
-                        val outLeft = sx - gap - p.width
-                        val levelY = ly.coerceAtMost(h - p.height).coerceAtLeast(0)
-                        when {
-                            below + p.height <= h -> p.place(sx, below)
-                            above >= 0 -> p.place(sx, above)
-                            onRight && outRight + p.width <= w -> p.place(outRight, levelY)
-                            !onRight && outLeft >= 0 -> p.place(outLeft, levelY)
-                            minOf(mx, sx) - gap - p.width >= 0 -> p.place(minOf(mx, sx) - gap - p.width, levelY)
-                            maxOf(mx + menu.width, sx + list.width) + gap + p.width <= w -> p.place(maxOf(mx + menu.width, sx + list.width) + gap, levelY)
-                            else -> p.place(sx, (h - p.height).coerceAtLeast(0))
+                        // Free spaces: x, y, width, height.
+                        val spaces = listOf(
+                            intArrayOf(sx, below, list.width, h - below),
+                            intArrayOf(sx, 0, list.width, ly - gap),
+                            intArrayOf(0, 0, left - gap, h),
+                            intArrayOf(right + gap, 0, w - right - gap, h),
+                        )
+                        // How big the picture box can be in each, keeping its shape.
+                        fun fit(f: IntArray): Pair<Int, Int> {
+                            if (f[2] <= 0 || f[3] <= 0) return 0 to 0
+                            val k = minOf(1f, f[2].toFloat() / pw, f[3].toFloat() / ph)
+                            return (pw * k).toInt() to (ph * k).toInt()
+                        }
+                        val best = spaces.maxByOrNull { fit(it).first }!!
+                        val (fw, fh) = fit(best)
+                        if (fw >= 80) {
+                            val p = part.measure(androidx.compose.ui.unit.Constraints.fixed(fw, fh))
+                            // Level with the list when beside it; at the near edge when under or over it.
+                            val py = when {
+                                best[3] == h -> ly.coerceAtMost(h - fh).coerceAtLeast(0)
+                                best[1] == 0 -> best[1] + best[3] - fh
+                                else -> best[1]
+                            }
+                            val px = if (best[0] < left && best[3] == h) best[0] + best[2] - fw else best[0]
+                            p.place(px, py)
                         }
                     }
                 }
