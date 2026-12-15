@@ -773,7 +773,7 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             BasicText(line.text, Modifier.weight(1f), style = Look.style(Look.Text, 13.sp))
-                            BasicText("▸", style = Look.style(Look.Text, 13.sp))
+                            BasicText(if (shown) "▾" else "▸", style = Look.style(Look.Text, 13.sp))
                         }
                     }
                     line.heading || act == null -> Words(line.text, Look.Muted, Modifier.padding(start = 10.dp, top = 6.dp, end = 10.dp))
@@ -784,23 +784,24 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
                         Box(Modifier.hoverable(src)) { MenuItem(line.text) { onClose(); act() } }
                     }
                 }
+                // Its list drops down under it, inside the menu (a list beside the menu got no mouse hover: laptop test, 2026-12-15).
+                if (line.sub.isNotEmpty() && open == line.text) SideMenu(line.sub, peek) { onClose() }
             }
         }
-        lines.firstOrNull { it.sub.isNotEmpty() && it.text == open }?.let { line -> SideMenu(line.sub, peek) { onClose() } }
       }
     }
 }
 
-/** A menu line's side list, shown beside the menu, with a picture preview on hover. */
+/** A menu line's list, dropped down under it, with a picture preview on hover. */
 @Composable
 private fun SideMenu(lines: List<MenuLine>, peek: (String) -> androidx.compose.ui.graphics.ImageBitmap?, onDone: () -> Unit) {
     var hovered by remember { mutableStateOf<String?>(null) }
     run {
-        Row(
-            Modifier.border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp)).padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Column(
+            Modifier.padding(start = 12.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).padding(2.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Column(Modifier.widthIn(min = 200.dp, max = 320.dp).heightIn(max = 600.dp).verticalScroll(rememberScrollState())) {
+            Column {
                 lines.forEach { s ->
                     val a = s.act ?: return@forEach
                     // Hover is read from the line itself (pointer Enter didn't reach it inside the menu: laptop test, 2026-12-15).
@@ -816,7 +817,7 @@ private fun SideMenu(lines: List<MenuLine>, peek: (String) -> androidx.compose.u
                 val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, key) {
                     value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { peek(key) }.getOrNull() }
                 }
-                Box(Modifier.size(300.dp, 240.dp).background(Color.Black), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp).background(Color.Black), contentAlignment = Alignment.Center) {
                     val p = picture
                     if (p == null) Words("Loading…", Look.Muted)
                     else androidx.compose.foundation.Image(p, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
