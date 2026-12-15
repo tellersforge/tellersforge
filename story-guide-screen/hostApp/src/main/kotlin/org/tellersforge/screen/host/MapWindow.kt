@@ -757,7 +757,12 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
         Box(Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.type == PointerEventType.Press) { e.changes.forEach { it.consume() }; onClose() } } }
         })
-        val mx = at.x.toInt().coerceAtMost(area.width - menuSize.width).coerceAtLeast(0)
+        val sideOpen = lines.any { it.sub.isNotEmpty() && it.text == open }
+        // With a side list open and no room for it on either side, the menu slides over so the two sit side by side
+        // and the side list never covers the menu.
+        val fitX = at.x.toInt().coerceAtMost(area.width - menuSize.width).coerceAtLeast(0)
+        val mx = if (sideOpen && fitX + menuSize.width + sideSize.width > area.width && fitX < sideSize.width)
+            (area.width - menuSize.width - sideSize.width).coerceAtLeast(0) else fitX
         val my = at.y.toInt().coerceAtMost(area.height - menuSize.height).coerceAtLeast(0)
         Column(
             Modifier.offset { IntOffset(mx, my) }.onSizeChanged { menuSize = it }
@@ -794,7 +799,7 @@ private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, 
         // The side list, in its own box to the right of the menu (or the left when there's no room), level with its line.
         lines.firstOrNull { it.sub.isNotEmpty() && it.text == open }?.let { line ->
             val right = mx + menuSize.width
-            val sx = if (right + sideSize.width <= area.width) right else (mx - sideSize.width).coerceAtLeast(0)
+            val sx = if (right + sideSize.width <= area.width || mx < sideSize.width) right else mx - sideSize.width
             val sy = (my + openTop).coerceAtMost(area.height - sideSize.height).coerceAtLeast(0)
             Box(Modifier.offset { IntOffset(sx, sy) }.onSizeChanged { sideSize = it }) { SideMenu(line.sub, peek) { onClose() } }
         }
