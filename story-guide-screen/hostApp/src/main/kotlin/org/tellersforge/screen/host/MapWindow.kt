@@ -43,6 +43,10 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -740,88 +744,94 @@ private fun MapChooser(pick: MapPick?, maps: List<StoryPicture>, actions: MapAct
 /** A right-click menu at [at] (pixels in the map): it opens at the pointer, and moves up or left when it would run off the window. */
 @Composable
 private fun ContextMenu(at: Offset, lines: List<MenuLine>, onClose: () -> Unit, peek: (String) -> androidx.compose.ui.graphics.ImageBitmap? = { null }) {
-    val place = remember(at) {
-        object : PopupPositionProvider {
-            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-                val x = (anchorBounds.left + at.x.toInt()).coerceAtMost(windowSize.width - popupContentSize.width).coerceAtLeast(0)
-                val y = (anchorBounds.top + at.y.toInt()).coerceAtMost(windowSize.height - popupContentSize.height).coerceAtLeast(0)
-                return IntOffset(x, y)
-            }
-        }
-    }
-    // The line whose side list is open: it opens when the mouse comes onto it (or on a click), like a desktop menu.
+    // Drawn on the map itself, not in a pop-up window (Danny, 2026-12-15): a side list goes in its own box beside the
+    // menu, left or right, and never reshapes the menu; pop-up windows got no mouse hover on the laptop.
+    var area by remember { mutableStateOf(IntSize.Zero) }
+    var menuSize by remember { mutableStateOf(IntSize.Zero) }
+    var sideSize by remember { mutableStateOf(IntSize.Zero) }
+    // The line whose side list is open (on hover or a click), and where that line sits in the menu.
     var open by remember { mutableStateOf<String?>(null) }
-    Popup(popupPositionProvider = place, onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
-      // The side list sits in the same pop-up, beside the menu: a second pop-up got no mouse hover (laptop test, 2026-12-15).
-      Row(verticalAlignment = Alignment.Top) {
+    var openTop by remember { mutableStateOf(0) }
+    Box(Modifier.fillMaxSize().onSizeChanged { area = it }) {
+        // A click anywhere else closes the menu.
+        Box(Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.type == PointerEventType.Press) { e.changes.forEach { it.consume() }; onClose() } } }
+        })
+        val mx = at.x.toInt().coerceAtMost(area.width - menuSize.width).coerceAtLeast(0)
+        val my = at.y.toInt().coerceAtMost(area.height - menuSize.height).coerceAtLeast(0)
         Column(
-            Modifier.widthIn(min = 220.dp, max = 360.dp).heightIn(max = 700.dp)
+            Modifier.offset { IntOffset(mx, my) }.onSizeChanged { menuSize = it }
+                .widthIn(min = 220.dp, max = 360.dp).heightIn(max = 700.dp)
                 .border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp))
                 .verticalScroll(rememberScrollState()).padding(4.dp),
         ) {
             lines.forEach { line ->
                 val act = line.act
+                val src = remember(line.text) { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val over by src.collectIsHoveredAsState()
                 when {
-                    line.sub.isNotEmpty() -> Box {
+                    line.sub.isNotEmpty() -> {
                         val shown = open == line.text
-                        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                        val over by src.collectIsHoveredAsState()
-                        androidx.compose.runtime.LaunchedEffect(over) { if (over) open = line.text }
+                        var top by remember { mutableStateOf(0) }
+                        androidx.compose.runtime.LaunchedEffect(over) { if (over) { open = line.text; openTop = top } }
                         Row(
-                            Modifier.fillMaxWidth().background(if (shown) Look.Field else Color.Transparent).hoverable(src)
-                                .clickable { open = if (shown) null else line.text }.padding(horizontal = 10.dp, vertical = 5.dp),
+                            Modifier.fillMaxWidth().onGloballyPositionedTop { top = it }.background(if (shown || over) Look.Field else Color.Transparent).hoverable(src)
+                                .clickable { open = if (shown) null else line.text; openTop = top }.padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             BasicText(line.text, Modifier.weight(1f), style = Look.style(Look.Text, 13.sp))
-                            BasicText(if (shown) "▾" else "▸", style = Look.style(Look.Text, 13.sp))
+                            BasicText("▸", style = Look.style(Look.Text, 13.sp))
                         }
                     }
                     line.heading || act == null -> Words(line.text, Look.Muted, Modifier.padding(start = 10.dp, top = 6.dp, end = 10.dp))
                     else -> {
-                        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                        val over by src.collectIsHoveredAsState()
                         androidx.compose.runtime.LaunchedEffect(over) { if (over) open = null }
-                        Box(Modifier.hoverable(src)) { MenuItem(line.text) { onClose(); act() } }
+                        Box(Modifier.background(if (over) Look.Field else Color.Transparent).hoverable(src)) { MenuItem(line.text) { onClose(); act() } }
                     }
                 }
-                // Its list drops down under it, inside the menu (a list beside the menu got no mouse hover: laptop test, 2026-12-15).
-                if (line.sub.isNotEmpty() && open == line.text) SideMenu(line.sub, peek) { onClose() }
             }
         }
-      }
+        // The side list, in its own box to the right of the menu (or the left when there's no room), level with its line.
+        lines.firstOrNull { it.sub.isNotEmpty() && it.text == open }?.let { line ->
+            val right = mx + menuSize.width
+            val sx = if (right + sideSize.width <= area.width) right else (mx - sideSize.width).coerceAtLeast(0)
+            val sy = (my + openTop).coerceAtMost(area.height - sideSize.height).coerceAtLeast(0)
+            Box(Modifier.offset { IntOffset(sx, sy) }.onSizeChanged { sideSize = it }) { SideMenu(line.sub, peek) { onClose() } }
+        }
     }
 }
 
-/** A menu line's list, dropped down under it, with a picture preview on hover. */
+/** Where this sits from the top of its parent, in pixels. */
+private fun Modifier.onGloballyPositionedTop(onTop: (Int) -> Unit): Modifier =
+    this.then(Modifier.onPlaced { onTop(it.positionInParent().y.toInt()) })
+
+/** A menu line's side list, in its own box beside the menu, with a picture preview on hover. */
 @Composable
 private fun SideMenu(lines: List<MenuLine>, peek: (String) -> androidx.compose.ui.graphics.ImageBitmap?, onDone: () -> Unit) {
     var hovered by remember { mutableStateOf<String?>(null) }
-    run {
-        Column(
-            Modifier.padding(start = 12.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).padding(2.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Column {
-                lines.forEach { s ->
-                    val a = s.act ?: return@forEach
-                    // Hover is read from the line itself (pointer Enter didn't reach it inside the menu: laptop test, 2026-12-15).
-                    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    val over by src.collectIsHoveredAsState()
-                    androidx.compose.runtime.LaunchedEffect(over) { if (over) hovered = s.previewKey }
-                    Box(Modifier.background(if (over) Look.Field else Color.Transparent).hoverable(src)) {
-                        MenuItem(s.text) { onDone(); a() }
-                    }
+    Column(
+        Modifier.width(320.dp).border(1.dp, Look.Frame, RoundedCornerShape(4.dp)).background(Look.Panel, RoundedCornerShape(4.dp)).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+            lines.forEach { s ->
+                val a = s.act ?: return@forEach
+                val src = remember(s.text) { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val over by src.collectIsHoveredAsState()
+                androidx.compose.runtime.LaunchedEffect(over) { if (over) hovered = s.previewKey }
+                Box(Modifier.background(if (over) Look.Field else Color.Transparent).hoverable(src)) {
+                    MenuItem(s.text) { onDone(); a() }
                 }
             }
-            hovered?.let { key ->
-                val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, key) {
-                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { peek(key) }.getOrNull() }
-                }
-                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp).background(Color.Black), contentAlignment = Alignment.Center) {
-                    val p = picture
-                    if (p == null) Words("Loading…", Look.Muted)
-                    else androidx.compose.foundation.Image(p, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                }
+        }
+        hovered?.let { key ->
+            val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, key) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { peek(key) }.getOrNull() }
+            }
+            Box(Modifier.fillMaxWidth().height(220.dp).background(Color.Black), contentAlignment = Alignment.Center) {
+                val p = picture
+                if (p == null) Words("Loading…", Look.Muted)
+                else androidx.compose.foundation.Image(p, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
             }
         }
     }
