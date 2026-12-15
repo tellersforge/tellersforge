@@ -107,4 +107,16 @@ class MapTableTest {
         assertEquals(MapState.MAX_ZOOM, MapState().showing(0.5f, 0.5f, 0.00001f, 0.00001f).zoom)
         assertEquals(1f, MapState().showing(0f, 0f, 1f, 1f).zoom)
     }
+
+    @Test
+    fun aZoomedTableSeesAWideScreenShapedPartOfATallMap() {
+        // A tall map (height 1.3 x width) zoomed 10x: a tenth of its width, and a screen-shaped height.
+        val v = MapState(zoom = 10f, centerX = 0.5f, centerY = 0.5f, shape = 1.3f).view()
+        assertEquals(0.1f, v[2], 0.0001f)
+        assertEquals(0.1f * MapState.SCREEN / 1.3f, v[3], 0.0001f)
+        // In map units it's as wide as a screen: width x 1 / (height x 1.3) = 16 / 9.
+        assertEquals(16f / 9f, v[2] / (v[3] * 1.3f), 0.001f)
+        // The whole map shows whole.
+        assertEquals(listOf(0f, 0f, 1f, 1f), MapState(shape = 1.3f).view())
+    }
 }

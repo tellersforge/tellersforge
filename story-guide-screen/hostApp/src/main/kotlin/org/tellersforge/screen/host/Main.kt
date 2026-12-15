@@ -76,6 +76,8 @@ fun main(args: Array<String>) {
     // Heroes' places and the Table's place follow the AI helper's scene (where it has the party).
     table.followScene { ai.desk.map.value?.scene(ai.desk.notes.value.sceneId)?.name }
     table.followPlaces { name -> ai.desk.placeSpots(name) }
+    // The zoomed Table sees a screen-shaped part of the map: it needs each map's shape.
+    table.mapShape = { id -> runCatching { (if (java.io.File(id).isFile) pictures.picture(id, "", id) else pictures.picture(id, id))?.let { it.height / it.width.toFloat() } }.getOrNull() ?: 0f }
     // Close-up maps from the AI's context map, laid into the bigger maps (on the Table and in the Map panel).
     // Only the close-ups the Table's view is inside are read: reading all of them held the window back for minutes.
     pictures.closeUps = { mapId, state ->

@@ -250,7 +250,11 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
 
     /** Uncovers part of the map in the editor, moves the party marker, zooms, and so on. Saved with the game. */
     @Synchronized
-    fun updateMapDraft(change: (MapState) -> MapState) = changed { game.updateMapDraft(change) }
+    fun updateMapDraft(change: (MapState) -> MapState) = changed { game.updateMapDraft { m -> change(m).withShape(game.mapEdit?.id) } }
+
+    /** A map's height / width by its id (0: not known), so the zoomed Table sees a screen-shaped part. Set by the app. */
+    var mapShape: (String) -> Float = { 0f }
+    private fun MapState.withShape(id: String?): MapState = if (id == null || shape > 0f) this else mapShape(id).takeIf { it > 0f }?.let { copy(shape = it) } ?: this
 
     /**
      * The AI helper moved the party to a scene with a spot on a story map: the party
@@ -354,6 +358,7 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
     fun showMapOnTable() = changed {
         val pick = game.mapEdit ?: return@changed
         val key = if (pick.file.isEmpty()) pick.key else Pictures.shownKey(java.io.File(pick.file), System.currentTimeMillis())
+        game.updateMapDraft { it.withShape(pick.id) }
         game.showMapOnTable(key)
         keepDraftPicture()
     }
