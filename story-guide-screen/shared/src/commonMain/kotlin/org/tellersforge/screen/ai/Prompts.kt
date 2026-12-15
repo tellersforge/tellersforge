@@ -429,5 +429,11 @@ Each building is its own area, by its roof (Tin roof, Rusted roof, Tarp, Shingle
         append("(ruined, overgrown, flooded, renamed only where the book renames it). The book wins on story facts: who lives where, what happens ")
         append("and every name. Never add a real business, brand or person. In the map sheet, real features count as tier 1 when the book shows them ")
         append("and tier 3 (filler) when only the real world has them; list tier 3 ones under \"## Additions to review\" as usual. ")
+        // Danny, 2026-12-15: the Sunburn Springs close-up put the road west of the spring, where the real one (Grand Prismatic) has it east.
+        append("Before you draw any map, look up the real location: real maps (such as OpenStreetMap or USGS topographic maps) and satellite ")
+        append("imagery of the region and of every place that has a real counterpart (a town, a hot spring, a dam, a lodge). Match the real ")
+        append("ground in each map and close-up: which side of a place each road, river, shore and slope lies on, which way they run, and how far ")
+        append("apart things are, with north up. In each close-up's notes, name the real spot it is drawn from. If you can't look the place up, ")
+        append("say so in the notes, and draw from what you know of it. ")
     }
 }
