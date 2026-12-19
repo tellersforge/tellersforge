@@ -629,6 +629,7 @@ fun main(args: Array<String>) {
                     openMapEditor = { setLayout(layout.setShown(PanelId.Map, true)) },
                     addMap = { mapActions.addMap() },
                     pickTablePicture = { actions.pickTablePicture() },
+                    addTablePictures = { actions.addTablePictures() },
                     addStoryHeroes = { actions.addStoryHeroes() },
                     nextLook = { actions.setSkin((game.skin ?: currentStory?.skin ?: SkinId.Plain).next()) },
                     previousLook = { actions.setSkin((game.skin ?: currentStory?.skin ?: SkinId.Plain).previous()) },

@@ -53,6 +53,7 @@ class MenuModel(
     val openMapEditor: () -> Unit,
     val addMap: () -> Unit,
     val pickTablePicture: () -> Unit,
+    val addTablePictures: () -> Unit = {},
     val addStoryHeroes: () -> Unit,
     val nextLook: () -> Unit,
     val previousLook: () -> Unit,
@@ -135,6 +136,7 @@ fun FrameWindowScope.HostMenuBar(m: MenuModel) = MenuBar {
             Item("Add a map to this game…", onClick = m.addMap)
         }
         Menu("Pictures") {
+            Item("Add pictures to this game (files or a PDF)…", onClick = m.addTablePictures)
             Item("Show a picture file on the Table…", onClick = m.pickTablePicture)
         }
         Menu("Look") {
