@@ -416,6 +416,7 @@ fun main(args: Array<String>) {
                 override fun addStoryHeroes() { runCatching { table.addStoryHeroes() } }
                 override fun setSkin(skin: SkinId?) { runCatching { table.setSkin(skin) } }
                 override fun showOnTable(show: TableShow) { runCatching { table.proposeTableShow(show) } }
+                override fun draftOnTable(show: TableShow) { runCatching { table.draftTableShow(show) } }
                 override fun setPreviewFirst(on: Boolean) { runCatching { table.setPreviewFirst(on) } }
                 override fun sendTableDraft() { runCatching { table.sendTableDraft() } }
                 override fun discardTableDraft() { table.discardTableDraft() }

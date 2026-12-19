@@ -208,6 +208,10 @@ class HostTable(private val file: File, pack: StoryPack? = null) {
         if (previewFirstState.value) draftState.value = show else setTableShow(show)
     }
 
+    /** Puts [show] in the preview to wait for "Send to Table", whether "Preview first" is on or not (zoom and pan on the preview). */
+    @Synchronized
+    fun draftTableShow(show: TableShow) { draftState.value = show }
+
     /** What a Table change should start from: the draft if one waits, else what the Table shows. */
     @Synchronized
     fun tableShowOrDraft(): TableShow = draftState.value ?: game.tableShow
