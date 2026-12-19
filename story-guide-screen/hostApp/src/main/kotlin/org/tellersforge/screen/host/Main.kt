@@ -271,6 +271,7 @@ fun main(args: Array<String>) {
                 override fun show(pick: MapPick) { runCatching { table.showMap(pick) } }
                 override fun pickFile() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map picture or PDF", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in MAP_FILE_TYPES }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
@@ -282,6 +283,7 @@ fun main(args: Array<String>) {
                 }
                 override fun addMap() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Add a map to this game", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in MAP_FILE_TYPES }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
@@ -371,6 +373,7 @@ fun main(args: Array<String>) {
                 override fun decline(requestId: Long) { runCatching { table.decline(requestId) } }
                 override fun openStory() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open a story zip", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.setFilenameFilter { _, name -> name.endsWith(".zip", ignoreCase = true) }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
@@ -387,6 +390,7 @@ fun main(args: Array<String>) {
                 }
                 override fun prepFromBook() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick the adventure book and its maps", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.isMultipleMode = true
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in BookPrep.BOOK_TYPES + BookPrep.PICTURE_TYPES + BookPrep.LINK_TYPES }  // a short "…map….pdf" is taken as a map
                     dialog.isVisible = true
@@ -440,6 +444,7 @@ fun main(args: Array<String>) {
                     pictures.picture(key, key)?.let { MapPainter.guide(it, MapState(fog = false), false, 720, withMarker = false).toComposeImageBitmap() }
                 override fun addTablePictures() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Add pictures to this game", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.isMultipleMode = true
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif", "pdf") }
                     dialog.isVisible = true
@@ -478,6 +483,7 @@ fun main(args: Array<String>) {
                 }
                 override fun pickTablePicture() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a picture to show over the Table's map", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
