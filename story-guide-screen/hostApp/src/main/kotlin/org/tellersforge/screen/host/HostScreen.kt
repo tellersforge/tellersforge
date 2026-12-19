@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -752,7 +753,7 @@ private fun Modifier.previewMapControls(map: org.tellersforge.screen.game.MapSta
             }
         }
         .pointerInput(mapW, mapH) {
-            androidx.compose.foundation.gestures.detectDragGestures { c, drag ->
+            detectDragGestures { c, drag ->
                 c.consume()
                 val m = latest[0]
                 val (l, t, w, h) = m.view()
