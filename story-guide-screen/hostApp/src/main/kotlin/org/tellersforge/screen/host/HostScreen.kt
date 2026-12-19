@@ -41,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -112,6 +114,8 @@ interface HostActions {
     fun setSkin(skin: SkinId?)
     /** Puts a place, a situation or a picture on the Table screen (an empty [TableShow] clears it). */
     fun showOnTable(show: TableShow)
+    /** Puts a Table change in the preview to wait for "Send to Table", even with "Preview first" off. */
+    fun draftOnTable(show: TableShow) { showOnTable(show) }
     /** Lets the Story Guide pick a map or scenery picture file from the computer for the Table screen. */
     fun pickTablePicture()
     /** Adds pictures to this game for the Table: picture files, or every page of a PDF (named "img 1", "img 2"... or as asked). */
@@ -399,7 +403,16 @@ private fun TablePanel(onTable: TableShow, hasTable: Boolean, pictures: List<Sto
     val show = (draft ?: onTable).withOverlaySlot()
     if (preview != null) {
         Small(if (draft != null) "Preview: not sent yet" else "On the Table now", if (draft != null) Look.Accent else Look.Muted)
-        TablePreview(preview.view, preview.picture, overlay = preview.overlay, faces = preview.faces)
+        // Scroll to zoom and drag to move what the Table sees (2026-12-19). It waits in the preview until "Send to Table".
+        val tableMap = show.tableMap
+        val picture = preview.picture
+        TablePreview(
+            preview.view, picture, overlay = preview.overlay, faces = preview.faces,
+            modifier = if (tableMap == null || picture == null) Modifier else Modifier.previewMapControls(tableMap, picture.width, picture.height) { m ->
+                actions.draftOnTable(show.copy(tableMap = m, mapVersion = show.mapVersion + 1))
+            },
+        )
+        if (tableMap != null && picture != null) Small("Scroll on the preview to zoom, drag to move. Send to Table applies it.", Look.Muted)
         if (draft != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button("Send to Table") { actions.sendTableDraft() }
@@ -693,3 +706,62 @@ private fun QrPicture(text: String) {
 
 /** The middle column (requests, combat, hero cards) is never squeezed below this. */
 private val MIN_MAIN = 460.dp
+
+/**
+ * Scroll to zoom and drag to move the map in the Table preview. [mapW] x [mapH] is the painted picture of what the
+ * Table sees now; it is fitted (not stretched) into the 1280 x 800 Table screen the preview shows.
+ */
+@Composable
+private fun Modifier.previewMapControls(map: org.tellersforge.screen.game.MapState, mapW: Int, mapH: Int, change: (org.tellersforge.screen.game.MapState) -> Unit): Modifier {
+    // A spot in the preview (pixels, in a box [size] big) as a fraction of the painted picture, or null off it.
+    fun onPicture(at: Offset, size: androidx.compose.ui.unit.IntSize): Offset {
+        val sw = 1280f; val sh = 800f
+        val sx = at.x / size.width * sw
+        val sy = at.y / size.height * sh
+        val k = minOf(sw / mapW, sh / mapH)
+        return Offset((sx - (sw - mapW * k) / 2) / (mapW * k), (sy - (sh - mapH * k) / 2) / (mapH * k))
+    }
+    fun pixelsToPicture(d: Offset, size: androidx.compose.ui.unit.IntSize): Offset {
+        val k = minOf(1280f / mapW, 800f / mapH)
+        return Offset(d.x / size.width * 1280f / (mapW * k), d.y / size.height * 800f / (mapH * k))
+    }
+    // The latest map, so a drag adds up its moves without waiting for the preview to catch up.
+    val latest = remember { arrayOf(map) }
+    latest[0] = map
+    return this
+        .pointerInput(mapW, mapH) {
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent()
+                    if (e.type != androidx.compose.ui.input.pointer.PointerEventType.Scroll) continue
+                    val c = e.changes.firstOrNull() ?: continue
+                    val dy = c.scrollDelta.y
+                    if (dy == 0f) continue
+                    c.consume()
+                    val m = latest[0]
+                    val (l, t, w, h) = m.view()
+                    val f = onPicture(c.position, size).let { Offset(it.x.coerceIn(0f, 1f), it.y.coerceIn(0f, 1f)) }
+                    val px = l + f.x * w
+                    val py = t + f.y * h
+                    val z = m.zoomedBy(if (dy < 0) 1.3f else 1 / 1.3f)
+                    val (_, _, w2, h2) = z.view()
+                    // The spot under the mouse stays put.
+                    val next = z.centeredOn(px - f.x * w2 + w2 / 2, py - f.y * h2 + h2 / 2)
+                    latest[0] = next
+                    change(next)
+                }
+            }
+        }
+        .pointerInput(mapW, mapH) {
+            detectDragGestures { c, drag ->
+                c.consume()
+                val m = latest[0]
+                val (l, t, w, h) = m.view()
+                val d = pixelsToPicture(drag, size)
+                // Start from where the view really sits (at an edge its center is held in).
+                val next = m.centeredOn(l + w / 2 - d.x * w, t + h / 2 - d.y * h)
+                latest[0] = next
+                change(next)
+            }
+        }
+}

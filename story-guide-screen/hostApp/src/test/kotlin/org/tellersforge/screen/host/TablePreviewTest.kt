@@ -49,6 +49,18 @@ class TablePreviewTest {
     }
 
     @Test
+    fun zoomOnThePreviewWaitsForSendEvenWithPreviewFirstOff() {
+        table.setPreviewFirst(false)
+        table.draftTableShow(TableShow(place = "Zoomed"))
+        assertEquals("", table.tableShow().place)
+        assertEquals("Zoomed", table.tableDraft.value?.place)
+        table.sendTableDraft()
+        assertEquals("Zoomed", table.tableShow().place)
+        assertNull(table.tableDraft.value)
+        dir.deleteRecursively()
+    }
+
+    @Test
     fun theSamePictureAddedAgainIsKeptOnce() {
         val pic = File(dir, "page.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         val key = table.addMap(pic, "White map, page 1")
