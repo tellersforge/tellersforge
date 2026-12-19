@@ -666,8 +666,15 @@ fun main(args: Array<String>) {
                     val storyMaps = currentStory?.pictures.orEmpty().filter { it.isMap }
                     val main = remember(contextMap, storyMaps) { mainMapOf(contextMap, storyMaps) }
                     // With no map open (a new or imported game), the main map opens by itself, on the Table too (fog applies): no picking needed.
+                    // A game saved on a book scan opens on that map's clean redraw instead, when prep drew one (2026-12-19:
+                    // the scan looked blurry next to the drawn map). Only when the game opens: picking the scan later sticks.
                     LaunchedEffect(main?.key, game.mapEdit == null) {
-                        if (main != null && (game.mapEdit == null || storyMaps.none { it.key == game.mapEdit?.id })) mapActions.show(MapPick(main.key, main.name))
+                        val open = game.mapEdit?.let { e -> storyMaps.firstOrNull { it.key == e.id } }
+                        val drawn = open?.let { drawnTwinOf(it, storyMaps) }
+                        when {
+                            main != null && open == null -> mapActions.show(MapPick(main.key, main.name))
+                            drawn != null -> mapActions.show(MapPick(drawn.key, drawn.name))
+                        }
                     }
                     MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId),
                         storyScale = contextMap?.dayOnFoot?.entries?.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) }?.value ?: 0f,
@@ -825,6 +832,10 @@ internal fun mainMapOf(contextMap: org.tellersforge.screen.ai.ContextMap?, maps:
     val best = maps.maxByOrNull { count(it.name) }?.takeIf { count(it.name) > 0 } ?: return maps.first()
     return maps.firstOrNull { it.name.equals("${best.name} ${org.tellersforge.screen.ai.DRAWN_SUFFIX}", true) } ?: best
 }
+
+/** The clean redraw of [map] ("<name> (drawn)") among [maps], or null if prep drew none or [map] is one itself. */
+internal fun drawnTwinOf(map: org.tellersforge.screen.game.StoryPicture, maps: List<org.tellersforge.screen.game.StoryPicture>): org.tellersforge.screen.game.StoryPicture? =
+    maps.firstOrNull { it.key != map.key && it.name.equals("${map.name} ${org.tellersforge.screen.ai.DRAWN_SUFFIX}", true) }
 
 /**
  * The close-up maps laid into the map [mapId], each with the pick that opens it. A close-up that is only
