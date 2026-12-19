@@ -1,5 +1,6 @@
 package org.tellersforge.screen.skin
 
+import kotlin.math.roundToInt
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -56,13 +57,16 @@ object Wild {
         val r = Rand(seed)
         val out = Raster(w, h)
         val s = scale
-        val blotch = Fbm(4, 2, 5, r)
-        val streak = Grid(jsRound(w / 6.0 / s), 3, r)
+        // Noise cells keep the size they have on a 512 x 192 dp sheet, however wide the bar: painted as one
+        // sheet across the whole header, the rust spreads at random and never repeats (2026-12-19).
+        fun cells(n: Int, over: Int, of: Double) = maxOf(1, jsRound(n * over / (of * s)))
+        val blotch = Fbm(cells(4, w, 512.0), cells(2, h, 192.0), 5, r)
+        val streak = Grid(jsRound(w / 6.0 / s), cells(3, h, 192.0), r)
         val spangle = Cells(jsRound(w / 34.0 / s), jsRound(h / 34.0 / s), 1.0, r)
         val pits = Cells(jsRound(w / 7.0 / s), jsRound(h / 7.0 / s), 1.0, r)
-        val rtone = Fbm(8, 4, 4, r)
-        val dirt = Fbm(6, 3, 3, r)
-        val dens = Fbm(10, 5, 4, r)
+        val rtone = Fbm(cells(8, w, 512.0), cells(4, h, 192.0), 4, r)
+        val dirt = Fbm(cells(6, w, 512.0), cells(3, h, 192.0), 3, r)
+        val dens = Fbm(cells(10, w, 512.0), cells(5, h, 192.0), 4, r)
         val m = hex(metal); val rl = hex(rustLight); val rd = hex(rustDark)
         val per = w / jsRound(w / (pitch * s)).toDouble()
         for (y in 0 until h) for (x in 0 until w) {

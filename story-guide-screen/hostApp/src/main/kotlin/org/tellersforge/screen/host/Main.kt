@@ -317,7 +317,8 @@ fun main(args: Array<String>) {
                 override fun setLive(live: Boolean) { runCatching { table.setMapLive(live) } }
                 override fun sendToTable() { runCatching { table.showMapOnTable() } }
                 override fun takeOffTable() { runCatching { table.takeMapOffTable() } }
-                override fun picture(id: String, key: String, file: String) = runCatching { pictures.picture(id, key, file) }.getOrNull()
+                override fun picture(id: String, key: String, file: String) = runCatching { pictures.picture(id, key, file) }
+                    .onFailure { AppLog.error("Reading map picture $key", it) }.getOrNull()
                 override fun travelTo(sceneId: String) { runCatching { ai.travelTo(sceneId) } }
                 override fun picturesNear(x: Float, y: Float, reach: Float): List<org.tellersforge.screen.game.StoryPicture> = runCatching {
                     val pick = table.view.value.mapEdit ?: return@runCatching emptyList()

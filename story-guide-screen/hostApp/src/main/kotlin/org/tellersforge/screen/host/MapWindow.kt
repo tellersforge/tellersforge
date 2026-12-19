@@ -143,7 +143,10 @@ fun MapPanel(game: GameSave, pictures: List<StoryPicture>, actions: MapActions, 
     // The game's main map (the one prep built, with the close-ups laid in) heads the list (Danny, 2026-12-11).
     // Then its close-ups, then the rest.
     val maps = pictures.filter { it.isMap }.sortedBy { when { it.key == mainMap -> 0; it.name.lowercase() in mainCloseUps -> 1; else -> 2 } }
-    val source = pick?.let { p -> remember(p) { actions.picture(p.id, p.key, p.file) } }
+    // A failed read (say, memory running short for a moment) is tried again a few times, not remembered for good (2026-12-19).
+    var readTry by remember(pick) { mutableStateOf(0) }
+    val source = pick?.let { p -> remember(p, readTry) { actions.picture(p.id, p.key, p.file) } }
+    if (pick != null && source == null && readTry < 3) androidx.compose.runtime.LaunchedEffect(pick, readTry) { kotlinx.coroutines.delay(2000); readTry++ }
     var settings by remember { mutableStateOf(false) }
     var brush by remember { mutableStateOf(Brush.Off) }
     var size by remember { mutableStateOf(BRUSHES[1].second) }
