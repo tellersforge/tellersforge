@@ -307,7 +307,8 @@ fun SkinHeader(title: String, subtitle: String, modifier: Modifier = Modifier, e
     val dpr = LocalDensity.current.density
     var sz by remember { mutableStateOf(IntSize.Zero) }
     val leather = if (skin == SkinId.TavernTable) tile("leather:$dpr") { Tavern.leather((384 * dpr).roundToInt(), SEED + 91) } else null
-    val steel = if (skin == SkinId.Wildlands) tile("steel:$dpr") { Wild.corrugated((512 * dpr).roundToInt(), (192 * dpr).roundToInt(), SEED + 91, dpr.toDouble()) } else null
+    // One sheet painted the bar's whole size, never a repeated tile (2026-12-19: the repeat showed).
+    val steel = if (skin == SkinId.Wildlands) painted("steel", sz.width, sz.height, wait = true) { a, b -> Wild.corrugated(a, b, SEED + 91, dpr.toDouble()) } else null
     val beam = if (skin == SkinId.DeepHauler) painted("beam", sz.width, sz.height, wait = true) { a, b ->
         Haul.aluminium(a, b, SEED + 61, dpr.toDouble(), base = "#4a5054", dark = "#2c3135", strength = 0.09, screws = false)
     } else null
@@ -331,7 +332,7 @@ fun SkinHeader(title: String, subtitle: String, modifier: Modifier = Modifier, e
                     }
                     SkinId.Wildlands -> {
                         drawRect(Color(0xFF8E918C))
-                        tiled(steel)
+                        whole(steel)
                         drawRect(Color(0x59000000), Offset(0f, size.height - 2 * dpr), Size(size.width, 2 * dpr))
                     }
                     else -> {
