@@ -271,6 +271,7 @@ fun main(args: Array<String>) {
                 override fun show(pick: MapPick) { runCatching { table.showMap(pick) } }
                 override fun pickFile() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a map picture or PDF", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in MAP_FILE_TYPES }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
@@ -282,6 +283,7 @@ fun main(args: Array<String>) {
                 }
                 override fun addMap() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Add a map to this game", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in MAP_FILE_TYPES }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
@@ -371,6 +373,7 @@ fun main(args: Array<String>) {
                 override fun decline(requestId: Long) { runCatching { table.decline(requestId) } }
                 override fun openStory() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Open a story zip", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.setFilenameFilter { _, name -> name.endsWith(".zip", ignoreCase = true) }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
@@ -387,6 +390,7 @@ fun main(args: Array<String>) {
                 }
                 override fun prepFromBook() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick the adventure book and its maps", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.isMultipleMode = true
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in BookPrep.BOOK_TYPES + BookPrep.PICTURE_TYPES + BookPrep.LINK_TYPES }  // a short "…map….pdf" is taken as a map
                     dialog.isVisible = true
@@ -440,6 +444,7 @@ fun main(args: Array<String>) {
                     pictures.picture(key, key)?.let { MapPainter.guide(it, MapState(fog = false), false, 720, withMarker = false).toComposeImageBitmap() }
                 override fun addTablePictures() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Add pictures to this game", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.isMultipleMode = true
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif", "pdf") }
                     dialog.isVisible = true
@@ -478,6 +483,7 @@ fun main(args: Array<String>) {
                 }
                 override fun pickTablePicture() {
                     val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Pick a picture to show over the Table's map", java.awt.FileDialog.LOAD)
+                    dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
                     dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif") }
                     dialog.isVisible = true
                     val name = dialog.file ?: return
@@ -660,8 +666,15 @@ fun main(args: Array<String>) {
                     val storyMaps = currentStory?.pictures.orEmpty().filter { it.isMap }
                     val main = remember(contextMap, storyMaps) { mainMapOf(contextMap, storyMaps) }
                     // With no map open (a new or imported game), the main map opens by itself, on the Table too (fog applies): no picking needed.
+                    // A game saved on a book scan opens on that map's clean redraw instead, when prep drew one (2026-12-19:
+                    // the scan looked blurry next to the drawn map). Only when the game opens: picking the scan later sticks.
                     LaunchedEffect(main?.key, game.mapEdit == null) {
-                        if (main != null && (game.mapEdit == null || storyMaps.none { it.key == game.mapEdit?.id })) mapActions.show(MapPick(main.key, main.name))
+                        val open = game.mapEdit?.let { e -> storyMaps.firstOrNull { it.key == e.id } }
+                        val drawn = open?.let { drawnTwinOf(it, storyMaps) }
+                        when {
+                            main != null && open == null -> mapActions.show(MapPick(main.key, main.name))
+                            drawn != null -> mapActions.show(MapPick(drawn.key, drawn.name))
+                        }
                     }
                     MapPanel(game, currentStory?.pictures.orEmpty(), mapActions, game.mapEdit?.let { closeUpsOf(table, contextMap, it.id, pictures) }.orEmpty(), placesOn(contextMap, game.mapEdit?.name), waysOn(contextMap, game.mapEdit?.name, aiNotes.sceneId),
                         storyScale = contextMap?.dayOnFoot?.entries?.firstOrNull { org.tellersforge.screen.ai.MapNames.key(it.key) == org.tellersforge.screen.ai.MapNames.key(game.mapEdit?.name.orEmpty()) }?.value ?: 0f,
@@ -819,6 +832,10 @@ internal fun mainMapOf(contextMap: org.tellersforge.screen.ai.ContextMap?, maps:
     val best = maps.maxByOrNull { count(it.name) }?.takeIf { count(it.name) > 0 } ?: return maps.first()
     return maps.firstOrNull { it.name.equals("${best.name} ${org.tellersforge.screen.ai.DRAWN_SUFFIX}", true) } ?: best
 }
+
+/** The clean redraw of [map] ("<name> (drawn)") among [maps], or null if prep drew none or [map] is one itself. */
+internal fun drawnTwinOf(map: org.tellersforge.screen.game.StoryPicture, maps: List<org.tellersforge.screen.game.StoryPicture>): org.tellersforge.screen.game.StoryPicture? =
+    maps.firstOrNull { it.key != map.key && it.name.equals("${map.name} ${org.tellersforge.screen.ai.DRAWN_SUFFIX}", true) }
 
 /**
  * The close-up maps laid into the map [mapId], each with the pick that opens it. A close-up that is only

@@ -172,6 +172,7 @@ private fun FileStep(text: String, files: List<File>, types: Set<String>, title:
     }
     SkinButton("Add files…", small = true) {
         val dialog = java.awt.FileDialog(null as java.awt.Frame?, title, java.awt.FileDialog.LOAD)
+        dialog.directory = GameFiles.standardFolder(GameFiles.IMPORTS).path
         dialog.isMultipleMode = true
         dialog.setFilenameFilter { _, name -> name.substringAfterLast('.').lowercase() in types }
         dialog.isVisible = true

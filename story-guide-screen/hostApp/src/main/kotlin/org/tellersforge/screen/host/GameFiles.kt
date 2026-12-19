@@ -154,6 +154,17 @@ class GameFiles(private val store: GameStore, val root: File = standardRoot()) {
             return File(docs ?: File(home, "Documents").takeIf { it.isDirectory } ?: home, "Teller's Forge")
         }
 
+        /**
+         * A folder inside the standard place, made if missing (2026-12-19: one standard place for every
+         * Teller's Forge file: saves, backups, prep packets, imports and exports).
+         */
+        fun standardFolder(name: String): File = File(standardRoot(), name).apply { mkdirs() }
+
+        /** Where file pickers for books, maps, pictures and story zips start. */
+        const val IMPORTS = "Imports"
+        /** Where files the app hands out (e.g. maps for the AI) go. */
+        const val EXPORTS = "Exports"
+
         /** The user's Downloads folder, where a browser saves the AI's zip, or null if there is none. */
         fun downloads(): File? {
             val home = File(System.getProperty("user.home"))

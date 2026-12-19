@@ -77,8 +77,17 @@ class AiHelper(
     /** Reads a picture by its key (story, wiki or a map added to the game). */
     private val pictureBytes: (String) -> ByteArray? = { null },
 ) : AiActions {
-    /** Where "Save maps for the AI" puts the story's map pictures. */
-    val mapsFolder = java.io.File(store.folder, "Maps for the AI")
+    /**
+     * Where "Save maps for the AI" puts the story's map pictures: a new folder each time under
+     * Documents\Teller's Forge\Exports, so nothing the user kept there is ever replaced.
+     */
+    private val exportsRoot: () -> java.io.File = { GameFiles.standardFolder(GameFiles.EXPORTS) }
+    private val gameNameNow = gameName
+    private fun newMapsFolder(): java.io.File {
+        val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+        val game = gameNameNow().replace(Regex("""[^A-Za-z0-9 ._-]"""), "").trim().ifEmpty { "Game" }
+        return java.io.File(exportsRoot(), "$game maps for the AI $stamp")
+    }
     private val settingsState = MutableStateFlow(AiSettings.load(settingsFile))
     val settings: StateFlow<AiSettings> = settingsState.asStateFlow()
 
@@ -188,6 +197,7 @@ class AiHelper(
     override fun saveMapsForAi() {
         val maps = mapsFor()
         if (maps.isEmpty()) { say("This game has no maps yet. Add one in the Map panel (Add a map to this game…)."); return }
+        val mapsFolder = newMapsFolder()
         val saved = runCatching { saveMaps(pictureBytes, maps, mapsFolder) }.getOrElse { say("Couldn't save the maps: ${it.message}"); return }
         runCatching { java.awt.Desktop.getDesktop().open(mapsFolder) }
         say("Saved $saved map${if (saved == 1) "" else "s"} in ${mapsFolder.path}. Drag them into the AI chat with the prep packet.")
