@@ -488,4 +488,27 @@ class AiDeskTest {
         // The newest talk comes last in what the model reads.
         assertTrue(s.model.asked.last().substringAfter("JUST SAID").contains("Geyser Basins, it's pretty"))
     }
+
+    /** The app makes this helper as it starts, so a mistake in its start-up keeps the whole app from opening. */
+    @Test
+    fun theHelperStartsAndRunsItsFirstJobs() {
+        val ollama = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        ollama.createContext("/api/tags") { ex ->
+            val body = "{\"models\":[]}".toByteArray()
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+        }
+        ollama.start()
+        try {
+            val s = setup()
+            val settings = File(s.folder, "ai-settings.json")
+            AiSettings.save(AiSettings(ollamaUrl = "http://127.0.0.1:${ollama.address.port}"), settings)
+            val helper = AiHelper(s.store, s.card, s.table, { s.card.name }, { s.story }, settings)
+            val until = System.currentTimeMillis() + 10_000
+            while (helper.done.value == null && System.currentTimeMillis() < until) Thread.sleep(50)
+            assertContains(helper.done.value.orEmpty(), "No general chat model found")
+        } finally {
+            ollama.stop(0)
+        }
+    }
 }
