@@ -260,7 +260,8 @@ class AiDeskTest {
         } finally {
             server.stop(0)
         }
-        val gone = assertFailsWith<AiProblem> { OllamaClient.models("http://127.0.0.1:1") }
+        // Not an address on this computer: for those the app starts the real Ollama.
+        val gone = assertFailsWith<AiProblem> { OllamaClient.models("http://192.0.2.1:11434") }
         assertContains(gone.message!!, "Can't reach Ollama")
     }
 
@@ -486,5 +487,28 @@ class AiDeskTest {
         assertTrue(desk.notes.value.cards.any { it.effect.kind == org.tellersforge.screen.ai.EffectKind.PLACE && it.effect.name == "Pit Dogs Camp" }, desk.notes.value.cards.toString())
         // The newest talk comes last in what the model reads.
         assertTrue(s.model.asked.last().substringAfter("JUST SAID").contains("Geyser Basins, it's pretty"))
+    }
+
+    /** The app makes this helper as it starts, so a mistake in its start-up keeps the whole app from opening. */
+    @Test
+    fun theHelperStartsAndRunsItsFirstJobs() {
+        val ollama = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        ollama.createContext("/api/tags") { ex ->
+            val body = "{\"models\":[]}".toByteArray()
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+        }
+        ollama.start()
+        try {
+            val s = setup()
+            val settings = File(s.folder, "ai-settings.json")
+            AiSettings.save(AiSettings(ollamaUrl = "http://127.0.0.1:${ollama.address.port}"), settings)
+            val helper = AiHelper(s.store, s.card, s.table, { s.card.name }, { s.story }, settings)
+            val until = System.currentTimeMillis() + 10_000
+            while (helper.done.value == null && System.currentTimeMillis() < until) Thread.sleep(50)
+            assertContains(helper.done.value.orEmpty(), "No general chat model found")
+        } finally {
+            ollama.stop(0)
+        }
     }
 }

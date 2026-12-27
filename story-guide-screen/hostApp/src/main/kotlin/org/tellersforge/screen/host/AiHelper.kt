@@ -100,6 +100,12 @@ class AiHelper(
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "tf-ai").apply { isDaemon = true } }
     private val thinkQueued = AtomicBoolean(false)
 
+    /**
+     * Jobs waiting or running, so the model is only unloaded once nothing else is waiting for it.
+     * Must stay above the init block, which already queues the first jobs.
+     */
+    private val jobs = AtomicInteger(0)
+
     /** The Story Guide screen's own window, so docking can move it to the left. */
     @Volatile var hostWindow: java.awt.Window? = null
 
@@ -146,9 +152,6 @@ class AiHelper(
             else say("No general chat model found in Ollama. Pick a model in AI settings, or install one (ollama pull gemma3:4b).")
         }
     }
-
-    /** Jobs waiting or running, so the model is only unloaded once nothing else is waiting for it. */
-    private val jobs = AtomicInteger(0)
 
     /** Runs hard, then rests: when the last waiting job is done, the local AI gives the computer back. */
     private fun queue(job: () -> Unit) {
