@@ -183,6 +183,49 @@ class AiDeskTest {
     }
 
     @Test
+    fun theLocalAiUnloadsWhenTheWorkIsDone() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val unloads = mutableListOf<String>()
+        server.createContext("/api/chat") { ex ->
+            ex.requestBody.readBytes()
+            val b = """{"message":{"content":"ok"}}""".toByteArray()
+            ex.sendResponseHeaders(200, b.size.toLong()); ex.responseBody.use { it.write(b) }
+        }
+        server.createContext("/api/generate") { ex ->
+            unloads += ex.requestBody.readBytes().decodeToString()
+            ex.sendResponseHeaders(200, -1); ex.close()
+        }
+        server.start()
+        try {
+            val url = "http://127.0.0.1:${server.address.port}"
+            val first = OllamaClient(url, "gemma3:4b")
+            first.rest()
+            assertTrue(unloads.isEmpty(), "nothing was used, so nothing is unloaded")
+            first.chat("sys", "one")
+            first.chat("sys", "two")
+            assertTrue(unloads.isEmpty(), "it stays loaded between the questions of one run")
+            // The Story Guide changed the model during the run: both are unloaded, once.
+            val second = OllamaClient(url, "llama3.1:8b")
+            second.chat("sys", "three")
+            second.rest()
+            second.rest()
+            assertEquals(
+                setOf("""{"model":"gemma3:4b","keep_alive":0}""", """{"model":"llama3.1:8b","keep_alive":0}"""),
+                unloads.toSet(),
+            )
+            assertEquals(2, unloads.size)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun theScreenSaysHowLongTheAiHasBeenThinking() {
+        assertEquals("The AI is thinking… 5 s", workingText(5))
+        assertEquals("The AI is thinking… 2 min 5 s", workingText(125))
+    }
+
+    @Test
     fun ollamaAndWhisperClientsSpeakTheirLanguages() {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         var chatBody = ""

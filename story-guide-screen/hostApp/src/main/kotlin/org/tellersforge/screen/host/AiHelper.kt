@@ -5,6 +5,7 @@ import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -146,7 +147,17 @@ class AiHelper(
         }
     }
 
-    private fun queue(job: () -> Unit) { worker.execute { runCatching(job) } }
+    /** Jobs waiting or running, so the model is only unloaded once nothing else is waiting for it. */
+    private val jobs = AtomicInteger(0)
+
+    /** Runs hard, then rests: when the last waiting job is done, the local AI gives the computer back. */
+    private fun queue(job: () -> Unit) {
+        jobs.incrementAndGet()
+        worker.execute {
+            runCatching(job)
+            if (jobs.decrementAndGet() == 0) desk.model?.rest()
+        }
+    }
 
     /** Tips after new talk: at most one waiting at a time, so a slow model never builds a queue. */
     private fun queueThink() {

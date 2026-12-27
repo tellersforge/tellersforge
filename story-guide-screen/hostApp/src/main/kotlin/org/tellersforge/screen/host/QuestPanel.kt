@@ -62,6 +62,7 @@ fun QuestPanel(notes: QuestNotes, prepQuests: List<Quest>, busy: Boolean, action
             notStarted.forEach { q -> Mini(q.name) { actions.startQuest(q.name) } }
         }
     }
+    if (busy) AiWorking()
     Row(Modifier.padding(top = 4.dp)) { Mini(if (busy) "AI is thinking…" else "Update quest notes now") { if (!busy) actions.updateQuests() } }
     SkinDivider()
 }

@@ -41,6 +41,14 @@ The whole packet is kept to about 8,000 characters (drawers and the oldest talk 
 - **Repeats are dropped:** a tip or card is not added again when it says the same as one already shown, accepted or declined: most of its words match, or it makes the same change, or it is about the same hero or creature and shares a key word once names are left out (word families count as one, so "charges" and "stampede" are the same idea). The same idea about another hero still shows.
 - **No invented names:** the AI is told never to make up names, and the app checks: a tip, card or summary with a capitalised name found nowhere in the game (heroes, creatures, the story, the map) is dropped. Possessives and plurals of known names ("Wren's", "Roaches") are fine. A summary gets one retry naming the made-up names; if it still invents them, it is skipped and the talk kept. New characters and names need the owner's approval.
 
+## Running hard, then resting
+
+Every program in the suite that uses the local AI follows the same rule (owner, 2026-12-27):
+
+- **Quality before speed.** While it works, the local AI may use the whole computer.
+- **Then it lets go.** When the last waiting job is done, the app tells Ollama to unload the model, so the memory and the graphics card are free again. The next job loads it again. Only models this app used are unloaded.
+- **The app stands by.** It waits up to 30 minutes for one answer, and shows moving dots with the time so far in the AI helper and Quests panels, so a slow answer never looks like a stuck app.
+
 ## Setting up the local AI
 
 1. **Ollama** (local AI): already installed for the Writing Suite. A 4B model (such as gemma3:4b) answers in seconds, a 12B model gives better tips. Until the Story Guide picks a model in AI settings, the app picks the first *general* chat model installed (gemma3, llama3.x, qwen, mistral, phi), never a custom one such as a writing model. With no general model installed it asks the Story Guide to pick one.

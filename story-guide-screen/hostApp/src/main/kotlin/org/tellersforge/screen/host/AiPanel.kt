@@ -49,6 +49,7 @@ import org.tellersforge.screen.screens.SkinDivider
 @Composable
 fun AiPanel(view: AiView, game: GameSave, story: StoryPack?, actions: AiActions) {
     Head("AI helper")
+    if (view.busy) AiWorking()
     Listen(view.listening, actions, view.micLevel, view.lastPiece)
     view.message?.let { Small(it, Look.Accent) }
     view.done?.let { Small(it, Look.Live) }

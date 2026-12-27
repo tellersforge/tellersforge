@@ -22,10 +22,16 @@ import kotlinx.serialization.json.jsonPrimitive
 /** A problem talking to the local AI or Whisper, said in plain words. */
 class AiProblem(message: String) : Exception(message)
 
+/** What the screen says while the local AI works, [seconds] after it started. */
+fun workingText(seconds: Long): String = "The AI is thinking… " + if (seconds < 60) "$seconds s" else "${seconds / 60} min ${seconds % 60} s"
+
 /** The local AI, as the AI helper uses it: one question in, one answer out. */
 interface LocalModel {
     /** Asks the model. With [json] the model is told to answer in JSON. Slow: call it off the screen's thread. */
     fun chat(system: String, user: String, json: Boolean = false): String
+
+    /** The work is done for now: gives the computer's memory and graphics card back. The next [chat] loads the model again. */
+    fun rest() {}
 }
 
 /**
@@ -142,10 +148,12 @@ class OllamaClient(private val baseUrl: String, private val model: String) : Loc
                 add(buildJsonObject { put("role", "user"); put("content", user) })
             })
             put("options", buildJsonObject { put("temperature", 0.4) })
-            put("keep_alive", "30m")
+            // Long enough for the next question of the same run; [rest] unloads it as soon as the run is over.
+            put("keep_alive", KEEP_BETWEEN_QUESTIONS)
         }
+        inUse += baseUrl to model
         val reply = send(
-            HttpRequest.newBuilder(uri("/api/chat")).timeout(Duration.ofMinutes(3))
+            HttpRequest.newBuilder(uri("/api/chat")).timeout(PATIENCE)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(),
         )
@@ -154,6 +162,25 @@ class OllamaClient(private val baseUrl: String, private val model: String) : Loc
         (obj["error"] as? JsonPrimitive)?.let { throw AiProblem("Ollama says: ${it.content}") }
         return (obj["message"] as? JsonObject)?.get("content")?.jsonPrimitive?.content
             ?: throw AiProblem("Ollama's answer had no text.")
+    }
+
+    override fun rest() {
+        // Every model this app used, so changing the model or a setting during a run leaves none behind.
+        // Only those: resting never loads a model just to unload it, and never touches another program's.
+        for (used in inUse.toList()) {
+            inUse -= used
+            val (address, name) = used
+            val body = buildJsonObject { put("model", name); put("keep_alive", 0) }
+            // If this fails, Ollama unloads the model by itself after KEEP_BETWEEN_QUESTIONS.
+            runCatching {
+                http.send(
+                    HttpRequest.newBuilder(URI(address.trimEnd('/') + "/api/generate")).timeout(Duration.ofSeconds(30))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(),
+                    HttpResponse.BodyHandlers.discarding(),
+                )
+            }
+        }
     }
 
     private fun uri(path: String) = runCatching { URI(baseUrl.trimEnd('/') + path) }
@@ -169,7 +196,7 @@ class OllamaClient(private val baseUrl: String, private val model: String) : Loc
                 http.send(request, HttpResponse.BodyHandlers.ofString())
             }
         } catch (e: java.net.http.HttpTimeoutException) {
-            throw AiProblem("Ollama took too long to answer. A smaller model may help.")
+            throw AiProblem("Ollama didn't answer within ${PATIENCE.toMinutes()} minutes. A smaller model may help.")
         } catch (e: Exception) {
             throw AiProblem("Can't reach Ollama at $baseUrl. The app tried to start it; is Ollama installed?")
         }
@@ -179,6 +206,14 @@ class OllamaClient(private val baseUrl: String, private val model: String) : Loc
     }
 
     companion object {
+        /** How long to wait for one answer. A big model on a small computer is slow but good, so the app waits. */
+        val PATIENCE: Duration = Duration.ofMinutes(30)
+
+        private const val KEEP_BETWEEN_QUESTIONS = "5m"
+
+        /** The address and name of each model this app has asked something since it last rested. */
+        private val inUse: MutableSet<Pair<String, String>> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
         /**
          * General chat models the app may pick by itself, best first. Anything
          * else, such as a custom model built for another job (a writing model),
