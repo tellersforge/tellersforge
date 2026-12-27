@@ -147,3 +147,18 @@ compose.desktop {
 // Every packaging task gets the bundled wiki first.
 tasks.matching { it.name.startsWith("package") || it.name.startsWith("create") || it.name.startsWith("prepare") || it.name == "runDistributable" }
     .configureEach { dependsOn(bundleWiki) }
+
+// Windows only: without this, a new version lands beside the old one instead of replacing it (the script says why).
+val fixMsiUpdates = project.file("../packaging/fix-msi-updates.ps1")
+tasks.matching { it.name == "packageMsi" || it.name == "packageReleaseMsi" }.configureEach {
+    inputs.file(fixMsiUpdates)
+    doLast {
+        outputs.files.asFileTree.matching { include("**/*.msi") }.forEach { msi ->
+            val run = ProcessBuilder(
+                "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", fixMsiUpdates.path, "-Msi", msi.path,
+            ).redirectErrorStream(true).start()
+            val said = run.inputStream.bufferedReader().readText()
+            check(run.waitFor() == 0) { "The installer couldn't be fixed: $said" }
+        }
+    }
+}

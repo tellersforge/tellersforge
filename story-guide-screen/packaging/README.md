@@ -2,7 +2,7 @@
 
 The installers are built by Compose's packaging tasks; every setting lives in `hostApp/build.gradle.kts` (`nativeDistributions`).
 
-- **Windows installer (`.msi`):** `.\gradlew.bat :hostApp:packageMsi` (on Windows). Output: `hostApp/build/compose/binaries/main/msi/`. It installs per user (no admin needed), asks for the folder, adds a Start menu group "Teller's Forge" and a desktop shortcut. Newer versions replace older ones (fixed upgrade code).
+- **Windows installer (`.msi`):** `.\gradlew.bat :hostApp:packageMsi` (on Windows). Output: `hostApp/build/compose/binaries/main/msi/`. It installs per user (no admin needed), asks for the folder, adds a Start menu group "Teller's Forge" and a desktop shortcut. Newer versions replace older ones: the upgrade code never changes, the version number grows with every commit, and the build runs `fix-msi-updates.ps1` on the finished `.msi`, because a fault in Java's packaging tool would otherwise leave the old version beside the new one.
 - **Debian package (`.deb`):** `./gradlew :hostApp:packageDeb` (on Debian or Ubuntu, needs `fakeroot` and `dpkg`). Output: `hostApp/build/compose/binaries/main/deb/`. Install with `sudo apt install ./tellers-forge-screen_*.deb`.
 - **Bundled Bestiary:** the build copies `wiki/Bestiary/*.md` and the Bestiary pictures (`wiki/Images/BE-*`) into the app (`bundleWiki` task), so the creature picker works without the wiki folder. A wiki folder set in `TF_WIKI`, `~/Teller's Forge Screen/wiki` or above the app still wins.
 - **Java runtime:** each installer carries its own trimmed Java runtime (the `modules(...)` list). If the installed app fails with a missing class, run `.\gradlew.bat :hostApp:suggestRuntimeModules` and add what it lists.
