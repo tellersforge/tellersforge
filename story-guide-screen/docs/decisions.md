@@ -134,3 +134,7 @@ Danny: "the idea for the prep is to hand a PDF or DOC and maybe some image files
 - **The skins' own JavaScript, not Kotlin copies:** porting about 19,000 lines of painters by hand would drift from the previews. The host runs the very files in `skins/` in V8 (Javet, about 12 MB on Windows) through a stand-in canvas drawn with Skia, the same graphics library Compose uses. Checked against Chromium painting the same calls: the same pictures apart from faint edge pixels on a few status lamps. One source of truth: change a painter in `skins/` and the app follows on the next build.
 - **Android:** no V8 in the phone app yet, so these skins fall back to Plain there; the browser page shows them on any phone.
 - **Hero text in Roman Villa:** the wax tablet's letters are cut in (the app can't draw that yet), so the app uses pale wax letters there.
+
+## 2026-12-27 (the local AI runs hard, then rests)
+
+- **Rule (owner):** the local AI may take the whole computer while it works, quality before speed, then it unloads. The app stands by without giving up and shows that the AI is working. See "Running hard, then resting" in `ai-helper.md`.
