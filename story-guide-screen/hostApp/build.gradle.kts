@@ -12,6 +12,16 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Windows only puts an installer over an installed copy when its number is higher, so the last part grows with every
+// commit. Build releases from main in a full clone: a shallow one counts too few.
+val installerVersion: String = run {
+    val commits = providers.exec {
+        commandLine("git", "rev-list", "--count", "HEAD")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim().toIntOrNull() ?: 0 }
+    "0.1.${runCatching { commits.get() }.getOrDefault(0)}"
+}
+
 // The V8 engine for the system this build runs on (the installer is built on the system it is for).
 val javetV8: String = run {
     val os = System.getProperty("os.name").lowercase()
@@ -104,7 +114,7 @@ compose.desktop {
             // Windows installer (.msi) and Debian package (.deb).
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
             packageName = "tellers-forge-screen"
-            packageVersion = "0.1.0"
+            packageVersion = installerVersion
             description = "Teller's Forge digital Story Guide screen"
             vendor = "Teller's Forge"
             licenseFile.set(project.file("../LICENSE"))
@@ -137,3 +147,18 @@ compose.desktop {
 // Every packaging task gets the bundled wiki first.
 tasks.matching { it.name.startsWith("package") || it.name.startsWith("create") || it.name.startsWith("prepare") || it.name == "runDistributable" }
     .configureEach { dependsOn(bundleWiki) }
+
+// Windows only: without this, a new version lands beside the old one instead of replacing it (the script says why).
+val fixMsiUpdates = project.file("../packaging/fix-msi-updates.ps1")
+tasks.matching { it.name == "packageMsi" || it.name == "packageReleaseMsi" }.configureEach {
+    inputs.file(fixMsiUpdates)
+    doLast {
+        outputs.files.asFileTree.matching { include("**/*.msi") }.forEach { msi ->
+            val run = ProcessBuilder(
+                "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", fixMsiUpdates.path, "-Msi", msi.path,
+            ).redirectErrorStream(true).start()
+            val said = run.inputStream.bufferedReader().readText()
+            check(run.waitFor() == 0) { "The installer couldn't be fixed: $said" }
+        }
+    }
+}
