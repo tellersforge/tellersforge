@@ -260,7 +260,8 @@ class AiDeskTest {
         } finally {
             server.stop(0)
         }
-        val gone = assertFailsWith<AiProblem> { OllamaClient.models("http://127.0.0.1:1") }
+        // Not an address on this computer: for those the app starts the real Ollama.
+        val gone = assertFailsWith<AiProblem> { OllamaClient.models("http://192.0.2.1:11434") }
         assertContains(gone.message!!, "Can't reach Ollama")
     }
 
