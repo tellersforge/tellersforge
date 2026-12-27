@@ -12,6 +12,16 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Windows only puts an installer over an installed copy when its number is higher, so the last part grows with every
+// commit. Build releases from main in a full clone: a shallow one counts too few.
+val installerVersion: String = run {
+    val commits = providers.exec {
+        commandLine("git", "rev-list", "--count", "HEAD")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim().toIntOrNull() ?: 0 }
+    "0.1.${runCatching { commits.get() }.getOrDefault(0)}"
+}
+
 // The V8 engine for the system this build runs on (the installer is built on the system it is for).
 val javetV8: String = run {
     val os = System.getProperty("os.name").lowercase()
@@ -104,7 +114,7 @@ compose.desktop {
             // Windows installer (.msi) and Debian package (.deb).
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
             packageName = "tellers-forge-screen"
-            packageVersion = "0.1.0"
+            packageVersion = installerVersion
             description = "Teller's Forge digital Story Guide screen"
             vendor = "Teller's Forge"
             licenseFile.set(project.file("../LICENSE"))
